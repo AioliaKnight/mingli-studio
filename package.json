@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "astronomy-engine": "^2.1.19",
     "iztro": "^2.6.5",
     "lucide-react": "^0.511.0",
     "lunar-typescript": "^1.8.7",

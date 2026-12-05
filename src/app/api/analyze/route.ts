@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       gender: body.gender === "female" ? "female" : "male",
       city: body.city || "台北",
       longitude: typeof body.longitude === "number" ? body.longitude : 121.56,
+      latitude: typeof body.latitude === "number" ? body.latitude : 25.03,
       timezoneOffset: typeof body.timezoneOffset === "number" ? body.timezoneOffset : 8,
       targetYear: typeof body.targetYear === "number" ? body.targetYear : new Date().getFullYear(),
     });

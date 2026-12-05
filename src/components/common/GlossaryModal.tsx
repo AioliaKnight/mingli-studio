@@ -9,6 +9,8 @@ const CATEGORIES: ("全部" | GlossaryEntry["category"])[] = [
   "交叉驗證",
   "八字",
   "紫微",
+  "星盤",
+  "人類圖",
   "六爻",
   "工具",
 ];

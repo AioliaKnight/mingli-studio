@@ -1,10 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Noto_Serif_TC } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const notoSerif = Noto_Serif_TC({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "天機玄樞 · MingLi Studio｜五大命理體系交叉驗證平台",
+  title: "天機玄樞 · MingLi Studio｜九大東西方命理交叉驗證平台",
   description:
-    "整合九典八字、真太陽時運勢 K 線、iztro 紫微斗數（空宮借星／三方四正／化忌疊沖）、京房八宮六爻納甲、合盤擇日與跨體系交叉驗證框架。支援手機 PWA 安裝。",
+    "整合九典八字、五格姓名學、真太陽時運勢 K 線、iztro 紫微斗數、NASA星曆西洋星盤、人類圖 BodyGraph、京房六爻與跨體系交叉驗證。支援手機 PWA 安裝。",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -26,14 +40,14 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#090b10" },
-    { media: "(prefers-color-scheme: light)", color: "#090b10" },
+    { media: "(prefers-color-scheme: dark)", color: "#07080d" },
+    { media: "(prefers-color-scheme: light)", color: "#07080d" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant">
+    <html lang="zh-Hant" className={`${inter.variable} ${notoSerif.variable}`}>
       <body className="antialiased min-h-screen">{children}</body>
     </html>
   );

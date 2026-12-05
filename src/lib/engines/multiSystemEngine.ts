@@ -11,7 +11,9 @@ import type {
   ZiWeiResult,
 } from "../types";
 import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
+import { calculateHumanDesign } from "./humanDesignEngine";
 import { analyzeNameology, calculateDailyXiaoLiuRen } from "./nameologyEngine";
+import { calculateNatalChart } from "./natalChartEngine";
 import { calculateZiWei } from "./ziweiEngine";
 
 /**
@@ -115,7 +117,9 @@ export function buildCrossVerification(
   ziwei: ZiWeiResult,
   western: WesternAstroSnapshot,
   qimen: QimenSnapshot,
-  targetYear: number
+  targetYear: number,
+  natalChart?: ReturnType<typeof calculateNatalChart>,
+  humanDesign?: ReturnType<typeof calculateHumanDesign>
 ): UnifiedAnalysisResponse["crossVerification"] {
   const kPoint = bazi.fortuneKLine.find((k) => k.year === targetYear) || bazi.fortuneKLine[Math.floor(bazi.fortuneKLine.length / 2)];
   const baziBull = kPoint ? kPoint.trend === "bull" : bazi.dayMaster.strengthScore >= 50;
@@ -152,6 +156,7 @@ export function buildCrossVerification(
       evidences: [
         { system: "八字·子平真詮", finding: `${bazi.dayMaster.patternName}（喜用：${bazi.dayMaster.xiYong.join("、")}）`, basis: `月令${bazi.pillars[1].ganZhi}` },
         { system: "紫微·iztro", finding: `官祿宮坐${careerPalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `官祿宮(${careerPalace.earthlyBranch})` },
+        ...(humanDesign ? [{ system: "人類圖·BodyGraph", finding: `${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）｜策略：${humanDesign.strategy}`, basis: `已定義 ${humanDesign.definedCenters.length}/9 能量中心` }] : []),
         { system: "奇門遁甲", finding: `值使${qimen.zhiShiDoor.split("（")[0]}，利${qimen.auspiciousDirection}`, basis: `${qimen.dunType}${qimen.juNumber}局` },
       ],
     },
@@ -167,7 +172,7 @@ export function buildCrossVerification(
       evidences: [
         { system: "八字·滴天髓", finding: `日主${bazi.dayMaster.strengthLabel}(${bazi.dayMaster.strengthScore}分)，財星喜忌清晰`, basis: `五行權重分析` },
         { system: "紫微·iztro", finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、")}`, basis: `財帛宮(${wealthPalace.earthlyBranch})` },
-        { system: "西洋占星", finding: `${western.sunSign}(${western.sunElement})：${western.keyTrait}`, basis: `太陽星座與上升推算` },
+        ...(natalChart ? [{ system: "西洋星盤·天文星曆", finding: `太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}`, basis: `天頂MC落${natalChart.midheavenSign}` }] : [{ system: "西洋占星", finding: `${western.sunSign}(${western.sunElement})：${western.keyTrait}`, basis: `太陽星座與上升推算` }]),
       ],
     },
     {
@@ -194,6 +199,7 @@ export function buildCrossVerification(
       evidences: [
         { system: "八字·窮通寶典", finding: bazi.dayMaster.tiaoHou, basis: `${bazi.dayMaster.gan}日主生於${bazi.pillars[1].zhi}月` },
         { system: "紫微·化忌檢測", finding: `疾厄宮(${healthPalace.majorStars.map((s) => s.name).join("·")})｜流年壓力 ${ziwei.targetYearInfo.pressureScore}/100`, basis: `${targetYear} 流年四化` },
+        ...(humanDesign ? [{ system: "人類圖·內在權威", finding: `${humanDesign.authority}（非我警示：${humanDesign.notSelf}）`, basis: `決策與抗壓機制` }] : []),
       ],
     },
     {
@@ -224,7 +230,7 @@ export function buildCrossVerification(
     overallResonanceScore,
     strongSignalsCount,
     divergentSignalsCount,
-    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋占星 × 奇門遁甲】完成五維交叉驗證：共識別出 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。核心原則：強共識方向果斷布局，矛盾信號領域嚴設安全邊際。`,
+    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋星盤 × 人類圖 × 奇門遁甲】完成東西方五維交叉驗證：共識別出 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。核心原則：強共識方向果斷布局，矛盾信號領域嚴設安全邊際。`,
     dimensions,
   };
 }
@@ -239,6 +245,8 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
   };
   const bazi = calculateBazi(normalizedInput);
   const ziwei = calculateZiWei(normalizedInput);
+  const natalChart = calculateNatalChart(normalizedInput);
+  const humanDesign = calculateHumanDesign(normalizedInput);
   const nameology = analyzeNameology(
     input.name,
     input.formerName,
@@ -248,29 +256,41 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
   const dailyFortune = calculateDailyXiaoLiuRen();
   const western = calculateWesternAstro(normalizedInput, bazi);
   const qimen = calculateQimen(bazi);
-  const crossVerification = buildCrossVerification(bazi, ziwei, western, qimen, targetYear);
+  const crossVerification = buildCrossVerification(
+    bazi,
+    ziwei,
+    western,
+    qimen,
+    targetYear,
+    natalChart,
+    humanDesign
+  );
 
   return {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v2.0",
+      engineVersion: "MingLi-Studio v3.0",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
-        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱與五行喜忌，紫微命宮僅供參考。"
+        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"
         : undefined,
       integratedSkills: [
         "jinchenma94/bazi-skill (九典八字)",
-        "weizeW/mingli-skills (五維交叉驗證)",
+        "weizeW/mingli-skills (跨體系交叉驗證)",
         "xuemian168/bazi-skill (真太陽時/K線/合盤/擇日)",
         "learnwithu/mingli-master (iztro紫微空宮借星/化忌)",
         "baiyanwu/liuyao-skill (京房八宮納甲六爻)",
         "qianye-wuyu/yueyuan-bazi (假設-證據-反證檢核)",
         "hhszzzz/taibu & Brhiza/mingyu (小六壬速占/每日運勢)",
+        "astronomy-engine (NASA星曆西洋星盤)",
+        "Rave I-Ching 64閘門 (人類圖 BodyGraph)",
       ],
     },
     bazi,
     ziwei,
+    natalChart,
+    humanDesign,
     nameology,
     dailyFortune,
     western,

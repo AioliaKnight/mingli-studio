@@ -3,20 +3,21 @@ import type { TrueSolarTimeResult } from "../types";
 export interface CityPreset {
   name: string;
   longitude: number;
+  latitude: number;
   timezoneOffset: number;
 }
 
 export const CITY_PRESETS: CityPreset[] = [
-  { name: "台北 (121.56°E)", longitude: 121.56, timezoneOffset: 8 },
-  { name: "香港 (114.17°E)", longitude: 114.17, timezoneOffset: 8 },
-  { name: "北京 (116.41°E)", longitude: 116.41, timezoneOffset: 8 },
-  { name: "上海 (121.47°E)", longitude: 121.47, timezoneOffset: 8 },
-  { name: "深圳 (114.06°E)", longitude: 114.06, timezoneOffset: 8 },
-  { name: "成都 (104.07°E)", longitude: 104.07, timezoneOffset: 8 },
-  { name: "新加坡 (103.82°E)", longitude: 103.82, timezoneOffset: 8 },
-  { name: "東京 (139.69°E)", longitude: 139.69, timezoneOffset: 9 },
-  { name: "紐約 (74.01°W)", longitude: -74.01, timezoneOffset: -5 },
-  { name: "倫敦 (0.13°W)", longitude: -0.13, timezoneOffset: 0 },
+  { name: "台北 (121.56°E)", longitude: 121.56, latitude: 25.03, timezoneOffset: 8 },
+  { name: "香港 (114.17°E)", longitude: 114.17, latitude: 22.32, timezoneOffset: 8 },
+  { name: "北京 (116.41°E)", longitude: 116.41, latitude: 39.9, timezoneOffset: 8 },
+  { name: "上海 (121.47°E)", longitude: 121.47, latitude: 31.23, timezoneOffset: 8 },
+  { name: "深圳 (114.06°E)", longitude: 114.06, latitude: 22.54, timezoneOffset: 8 },
+  { name: "成都 (104.07°E)", longitude: 104.07, latitude: 30.57, timezoneOffset: 8 },
+  { name: "新加坡 (103.82°E)", longitude: 103.82, latitude: 1.35, timezoneOffset: 8 },
+  { name: "東京 (139.69°E)", longitude: 139.69, latitude: 35.68, timezoneOffset: 9 },
+  { name: "紐約 (74.01°W)", longitude: -74.01, latitude: 40.71, timezoneOffset: -5 },
+  { name: "倫敦 (0.13°W)", longitude: -0.13, latitude: 51.51, timezoneOffset: 0 },
 ];
 
 const SHICHEN_NAMES = [

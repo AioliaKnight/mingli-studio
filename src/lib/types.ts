@@ -12,6 +12,7 @@ export interface BirthInput {
   gender: Gender;
   city?: string;
   longitude?: number; // East positive, default 120
+  latitude?: number; // North positive, default 25.03
   timezoneOffset?: number; // Hours, default 8
   targetYear?: number;
 }
@@ -226,6 +227,92 @@ export interface LiuYaoResult {
   };
 }
 
+export interface NatalPlanetPosition {
+  key: string;
+  name: string;
+  symbol: string;
+  longitude: number; // 0..360
+  sign: string;
+  signSymbol: string;
+  signElement: "火" | "土" | "風" | "水";
+  degreeInSign: number;
+  house: number; // 1..12
+  plainMeaning: string;
+}
+
+export interface NatalAspect {
+  planetA: string;
+  planetB: string;
+  type: "合相" | "六分相" | "四分刑" | "三分拱" | "二分沖";
+  angle: number;
+  orb: number;
+  nature: "和諧" | "張力" | "融合";
+  note: string;
+}
+
+export interface NatalChartResult {
+  sunSign: string;
+  moonSign: string;
+  ascendantSign: string;
+  ascendantDegree: number;
+  midheavenSign: string;
+  midheavenDegree: number;
+  planets: NatalPlanetPosition[];
+  aspects: NatalAspect[];
+  elementsBalance: Record<"火" | "土" | "風" | "水", number>;
+  bigThreeSummary: string;
+  dominantElementNote: string;
+}
+
+export type HDCenterKey =
+  | "head"
+  | "ajna"
+  | "throat"
+  | "g"
+  | "heart"
+  | "spleen"
+  | "solarPlexus"
+  | "sacral"
+  | "root";
+
+export interface HDActivation {
+  planet: string;
+  symbol: string;
+  gate: number;
+  line: number;
+  longitude: number;
+}
+
+export interface HDChannelInfo {
+  id: string; // e.g. "34-20"
+  gates: [number, number];
+  centers: [HDCenterKey, HDCenterKey];
+  name: string;
+  theme: string;
+}
+
+export interface HumanDesignResult {
+  type: "顯示者" | "生產者" | "顯示生產者" | "投射者" | "反映者";
+  typeEn: string;
+  strategy: string;
+  signature: string;
+  notSelf: string;
+  authority: string;
+  authorityExplain: string;
+  profile: string; // e.g. "3/5"
+  profileName: string;
+  profileExplain: string;
+  definition: "單一定義" | "二分人" | "三分人" | "四分人" | "無定義";
+  incarnationCross: string;
+  designDateUtc: string;
+  definedCenters: HDCenterKey[];
+  undefinedCenters: HDCenterKey[];
+  channels: HDChannelInfo[];
+  personality: HDActivation[];
+  design: HDActivation[];
+  typePlainGuide: string;
+}
+
 export interface WesternAstroSnapshot {
   sunSign: string;
   sunElement: string;
@@ -264,6 +351,8 @@ export interface UnifiedAnalysisResponse {
   };
   bazi: BaziResult;
   ziwei: ZiWeiResult;
+  natalChart: NatalChartResult;
+  humanDesign: HumanDesignResult;
   nameology: NameologyResult;
   dailyFortune: DailyXiaoLiuRen;
   western: WesternAstroSnapshot;

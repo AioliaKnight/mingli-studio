@@ -7,6 +7,8 @@ import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { BaziPanel } from "@/components/panels/BaziPanel";
 import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
 import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
+import { NatalChartPanel } from "@/components/panels/NatalChartPanel";
+import { HumanDesignPanel } from "@/components/panels/HumanDesignPanel";
 import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
 import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
 import { GlossaryModal } from "@/components/common/GlossaryModal";
@@ -17,16 +19,22 @@ import {
   type SavedProfileItem,
 } from "@/components/common/BirthProfileForm";
 import { PwaInstallBanner } from "@/components/layout/PwaInstallBanner";
-import { APP_TABS, MobileBottomNav, type TabKey } from "@/components/layout/MobileBottomNav";
+import { DESKTOP_TABS, MobileBottomNav, type TabKey } from "@/components/layout/MobileBottomNav";
 import {
   BookMarked,
   ChevronDown,
   ChevronUp,
+  Coins,
+  Compass,
   Crown,
+  Fingerprint,
+  Layers,
   Moon,
+  Orbit,
   ShieldCheck,
   Sparkles,
   Sun,
+  TrendingUp,
   User,
 } from "lucide-react";
 
@@ -50,6 +58,7 @@ function formStateToBirthInput(s: BirthFormState): BirthInput {
     gender: s.gender,
     city: city.name,
     longitude: city.longitude,
+    latitude: city.latitude,
     timezoneOffset: city.timezoneOffset,
     targetYear: s.targetYear,
   };
@@ -123,10 +132,6 @@ export default function HomePage() {
       }
     } catch {
       // ignore storage errors
-    }
-
-    if (typeof window !== "undefined" && window.innerWidth >= 768) {
-      setFormExpanded(true);
     }
 
     runAnalysis(
@@ -208,9 +213,7 @@ export default function HomePage() {
     };
     setForm(nextForm);
     runAnalysis(formStateToBirthInput(nextForm));
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      setFormExpanded(false);
-    }
+    setFormExpanded(false);
   };
 
   const handleDeleteProfile = (id: string) => {
@@ -226,29 +229,28 @@ export default function HomePage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     runAnalysis(currentInput);
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      setFormExpanded(false);
-    }
+    setFormExpanded(false);
   };
 
   const tierLabel = tier === "master" ? "Master" : tier === "pro" ? "Pro" : "免費版";
+  const inUtilityGroup = activeTab === "kline" || activeTab === "liuyao" || activeTab === "tools";
 
   return (
     <div className={classicTheme ? "theme-classic min-h-screen" : "min-h-screen"}>
-      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-8">
-        {/* Top App Header */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/90">
+      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-10">
+        {/* Luxury Glass Top App Header */}
+        <header className="sticky top-0 z-30 backdrop-blur-2xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/80">
           <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold)]/15 border border-[var(--accent-gold)]/50 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-[var(--accent-gold)]" />
+              <div className="w-9 h-9 rounded-xl glass-pill flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-sm sm:text-lg font-extrabold tracking-tight truncate">
-                  天機玄樞 <span className="text-[var(--accent-gold)]">MingLi</span>
+                <h1 className="font-serif-editorial text-base sm:text-xl font-bold tracking-wide truncate">
+                  天機玄樞 <span className="text-[var(--accent-gold)] font-sans text-xs sm:text-sm font-semibold ml-1">MingLi Studio</span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  七大開源命理框架整合 · 農陽曆真太陽時 · 姓名八字補益 · PWA 行動應用
+                  東西方九大命理引擎 · 八字 × 紫微 × 西洋星盤 × 人類圖 × 京房六爻
                 </p>
               </div>
             </div>
@@ -269,8 +271,8 @@ export default function HomePage() {
                 onClick={() => setShowPricing(true)}
                 className={`text-xs px-2.5 sm:px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer ${
                   tier === "free"
-                    ? "bg-[var(--accent-gold)] text-black shadow-sm"
-                    : "border border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                    ? "bg-[var(--accent-gold)] text-[#090b10] shadow-md"
+                    : "glass-pill text-[var(--accent-gold)]"
                 }`}
               >
                 <Crown className="w-3.5 h-3.5" />
@@ -281,54 +283,24 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setClassicTheme((v) => !v)}
                 className="p-2 sm:px-3 sm:py-1.5 rounded-xl surface-card flex items-center gap-1 text-xs cursor-pointer hover:border-[var(--accent-gold)]"
-                aria-label="切換明暗主題"
+                aria-label="切換星曜黑金與宋瓷宣紙主題"
               >
                 {classicTheme ? (
                   <Moon className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
                 ) : (
                   <Sun className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
                 )}
-                <span className="hidden lg:inline">{classicTheme ? "賽博玄金" : "典藏宣紙"}</span>
+                <span className="hidden lg:inline">{classicTheme ? "星曜黑金" : "宋瓷宣紙"}</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        <main className="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
           {/* PWA Mobile Install Prompt Banner */}
           <PwaInstallBanner />
 
-          {/* 3-Step Beginner Onboarding Strip */}
-          {showOnboarding && (
-            <div className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[var(--accent-gold)]/30">
-              <div className="space-y-1">
-                <div className="text-xs font-bold text-[var(--accent-gold)]">
-                  第一次使用？3 步驟快速讀懂你的多維命盤
-                </div>
-                <div className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  <strong className="text-[var(--text-main)]">① 填寫姓名與生日</strong>（支援陽曆／農曆自動換算、民國年對照、十二時辰與不確定時辰）→{" "}
-                  <strong className="text-[var(--text-main)]">② 先看「交叉驗證總覽」</strong>（含今日小六壬速占與假設反證）→{" "}
-                  <strong className="text-[var(--text-main)]">③ 點下方分頁看八字姓名／K線／紫微／六爻</strong>（每頁皆附白話詳解）。
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowOnboarding(false);
-                  try {
-                    localStorage.setItem("mingli_onboarding_hidden", "1");
-                  } catch {
-                    // ignore
-                  }
-                }}
-                className="text-xs px-3 py-1.5 rounded-lg surface-elevated shrink-0 self-start sm:self-center cursor-pointer"
-              >
-                知道了
-              </button>
-            </div>
-          )}
-
-          {/* Collapsible Mobile-First Birth & Name Profile Section */}
+          {/* Compact Collapsible Birth & Name Profile Section */}
           <section className="surface-card rounded-2xl overflow-hidden">
             <div className="px-4 py-3 flex items-center justify-between gap-2">
               <button
@@ -336,7 +308,7 @@ export default function HomePage() {
                 onClick={() => setFormExpanded((v) => !v)}
                 className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-[var(--accent-gold)]/15 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
                   <User className="w-4 h-4 text-[var(--accent-gold)]" />
                 </div>
                 <div className="min-w-0">
@@ -356,9 +328,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setFormExpanded((v) => !v)}
-                className="text-xs px-3 py-1.5 rounded-xl surface-elevated flex items-center gap-1 shrink-0 cursor-pointer font-semibold text-[var(--accent-gold)]"
+                className="text-xs px-3 py-1.5 rounded-xl glass-pill flex items-center gap-1 shrink-0 cursor-pointer font-semibold text-[var(--accent-gold)]"
               >
-                {formExpanded ? "收合表單" : "修改姓名/生日"}
+                {formExpanded ? "收合" : "修改姓名/生日"}
                 {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
             </div>
@@ -377,25 +349,122 @@ export default function HomePage() {
             )}
           </section>
 
+          {/* Luxury 4-System Archetype Identity Banner (East × West at a glance!) */}
+          {analysis && (
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("bazi")}
+                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer group"
+              >
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+                  <span>八字四柱 · 日主</span>
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                </div>
+                <div className="font-serif-editorial text-base sm:text-lg font-bold text-[var(--accent-gold)] mt-1">
+                  {analysis.bazi.dayMaster.gan}{analysis.bazi.dayMaster.element} · {analysis.bazi.dayMaster.patternName}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.bazi.dayMaster.strengthLabel} · 喜{analysis.bazi.dayMaster.xiYong.join("")} ｜ 姓名契合 {analysis.nameology.baziMatchScore}分
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("ziwei")}
+                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer"
+              >
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+                  <span>紫微斗數 · 格局</span>
+                  <Layers className="w-3.5 h-3.5 text-rose-400" />
+                </div>
+                <div className="font-serif-editorial text-base sm:text-lg font-bold mt-1 truncate">
+                  {analysis.ziwei.patternBadges[0]}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.ziwei.fiveElementsClass} · 流年壓力 {analysis.ziwei.targetYearInfo.pressureScore}/100
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("natal")}
+                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-cyan)] transition-all cursor-pointer"
+              >
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+                  <span>西洋星盤 · 三大主軸</span>
+                  <Orbit className="w-3.5 h-3.5 text-[var(--accent-cyan)]" />
+                </div>
+                <div className="font-serif-editorial text-base sm:text-lg font-bold text-[var(--accent-cyan)] mt-1 truncate">
+                  ☉{analysis.natalChart.sunSign.slice(0, 2)} · ☽{analysis.natalChart.moonSign.slice(0, 2)} · ↑{analysis.natalChart.ascendantSign.slice(0, 2)}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  天頂 MC {analysis.natalChart.midheavenSign} · {analysis.natalChart.aspects.length} 組核心相位
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("humandesign")}
+                className="surface-card rounded-2xl p-3.5 text-left hover:border-emerald-400 transition-all cursor-pointer"
+              >
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
+                  <span>人類圖 · 原廠設計</span>
+                  <Fingerprint className="w-3.5 h-3.5 text-emerald-400" />
+                </div>
+                <div className="font-serif-editorial text-base sm:text-lg font-bold text-emerald-400 mt-1 truncate">
+                  {analysis.humanDesign.type} {analysis.humanDesign.profile}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.humanDesign.authority.split("（")[0]} · {analysis.humanDesign.channels.length} 條天賦通道
+                </div>
+              </button>
+            </section>
+          )}
+
+          {/* Dismissible 3-Step Onboarding */}
+          {showOnboarding && (
+            <div className="surface-elevated rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div className="text-[var(--text-muted)] leading-relaxed">
+                <strong className="text-[var(--accent-gold)]">快速上手：</strong>
+                點上方「修改姓名/生日」可切換國曆／農曆與十二時辰 → 點擊四張身分卡可直達對應系統 → 看不懂名詞隨時點右上「百科」。
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOnboarding(false);
+                  try {
+                    localStorage.setItem("mingli_onboarding_hidden", "1");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="px-3 py-1 rounded-lg surface-card shrink-0 self-start sm:self-center cursor-pointer font-semibold"
+              >
+                收起提示
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl p-4 bg-rose-500/15 border border-rose-500/40 text-rose-300 text-sm">
               {error}
             </div>
           )}
 
-          {/* Desktop Tab Switcher */}
+          {/* Desktop 8-Tab Luxury Pill Navigation */}
           <nav className="hidden md:flex flex-wrap gap-2" aria-label="桌面功能分頁">
-            {APP_TABS.map(({ key, label, icon: Icon }) => {
+            {DESKTOP_TABS.map(({ key, label, icon: Icon }) => {
               const active = activeTab === key;
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-xl text-xs lg:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                     active
-                      ? "bg-[var(--accent-gold)] text-black shadow-md"
-                      : "surface-card text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                      ? "bg-[var(--accent-gold)] text-[#090b10] shadow-md"
+                      : "surface-card text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--border-strong)]"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -404,6 +473,31 @@ export default function HomePage() {
               );
             })}
           </nav>
+
+          {/* Mobile Sub-Switcher for the 6th bottom tab (K線 / 六爻 / 合盤擇吉) */}
+          {inUtilityGroup && (
+            <div className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card text-xs">
+              {(
+                [
+                  ["kline", "運勢 K 線", TrendingUp],
+                  ["liuyao", "京房六爻", Coins],
+                  ["tools", "合盤擇吉", Compass],
+                ] as const
+              ).map(([k, lbl, Icon]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setActiveTab(k)}
+                  className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                    activeTab === k ? "bg-[var(--accent-gold)] text-[#090b10]" : "text-[var(--text-muted)]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Active Module Content */}
           {activeTab === "liuyao" ? (
@@ -425,17 +519,19 @@ export default function HomePage() {
                   onUpgradeClick={() => setShowPricing(true)}
                 />
               )}
-              {activeTab === "kline" && (
-                <FortuneKLineChart
-                  data={analysis.bazi.fortuneKLine}
-                  targetYear={analysis.meta.targetYear}
+              {activeTab === "ziwei" && (
+                <ZiWeiGrid
+                  ziwei={analysis.ziwei}
                   tier={tier}
                   onUpgradeClick={() => setShowPricing(true)}
                 />
               )}
-              {activeTab === "ziwei" && (
-                <ZiWeiGrid
-                  ziwei={analysis.ziwei}
+              {activeTab === "natal" && <NatalChartPanel chart={analysis.natalChart} />}
+              {activeTab === "humandesign" && <HumanDesignPanel hd={analysis.humanDesign} />}
+              {activeTab === "kline" && (
+                <FortuneKLineChart
+                  data={analysis.bazi.fortuneKLine}
+                  targetYear={analysis.meta.targetYear}
                   tier={tier}
                   onUpgradeClick={() => setShowPricing(true)}
                 />
@@ -451,7 +547,7 @@ export default function HomePage() {
             </>
           ) : (
             <div className="surface-card rounded-2xl p-12 text-center text-sm text-[var(--text-muted)]">
-              正在計算真太陽時、四柱八字、姓名五行補益、紫微十二宮與跨體系交叉驗證矩陣...
+              正在同步計算真太陽時、九典八字、紫微十二宮、NASA 西洋星盤與人類圖 64 閘門...
             </div>
           )}
         </main>
@@ -462,7 +558,7 @@ export default function HomePage() {
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <span>
               <strong>隱私保護與免責聲明：</strong>
-              你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤顯示機率結構，行動決定現實（僅供文化研究與自我探索，不構成醫療、法律或投資建議）。
+              你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤與人類圖皆為機率與自我探索地圖，行動決定現實（不構成醫療、法律或投資建議）。
             </span>
           </div>
           <div className="flex items-center gap-3 shrink-0">

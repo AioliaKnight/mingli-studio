@@ -1,25 +1,40 @@
 @import "tailwindcss";
 
+/* Theme 1 (Default): Celestial Obsidian & Champagne Rose-Gold */
 :root {
-  --bg-page: #090b10;
-  --bg-card: #121620;
-  --bg-card-elevated: #171c28;
-  --border-subtle: rgba(212, 175, 55, 0.22);
-  --text-main: #eef1f6;
-  --text-muted: #939db0;
-  --accent-gold: #e5b84b;
-  --accent-cyan: #2bd9fe;
+  --bg-page: #07080d;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 15% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 0%, rgba(230, 194, 122, 0.12), transparent 55%),
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(167, 139, 250, 0.08), transparent 60%);
+  --bg-card: rgba(16, 19, 30, 0.82);
+  --bg-card-elevated: rgba(24, 28, 43, 0.86);
+  --border-subtle: rgba(230, 194, 122, 0.16);
+  --border-strong: rgba(230, 194, 122, 0.42);
+  --text-main: #f3f1eb;
+  --text-muted: #989eb3;
+  --accent-gold: #e6c27a;
+  --accent-cyan: #a78bfa;
+  --accent-jade: #34d399;
+  --accent-rose: #fb7185;
+  --shadow-card: 0 12px 36px -14px rgba(0, 0, 0, 0.65);
 }
 
+/* Theme 2: Song Porcelain Silk Ivory & Antique Bronze */
 .theme-classic {
-  --bg-page: #f7f3ea;
-  --bg-card: #fffdf8;
-  --bg-card-elevated: #f3ecdd;
-  --border-subtle: rgba(148, 107, 45, 0.28);
-  --text-main: #231d16;
-  --text-muted: #6b5e4c;
-  --accent-gold: #a66d1b;
-  --accent-cyan: #1f6f78;
+  --bg-page: #f7f3eb;
+  --bg-glow: radial-gradient(ellipse 75% 45% at 15% 0%, rgba(158, 107, 36, 0.09), transparent 60%),
+    radial-gradient(ellipse 65% 40% at 88% 0%, rgba(91, 75, 158, 0.07), transparent 55%);
+  --bg-card: rgba(255, 253, 249, 0.94);
+  --bg-card-elevated: rgba(242, 236, 224, 0.85);
+  --border-subtle: rgba(154, 107, 47, 0.22);
+  --border-strong: rgba(154, 107, 47, 0.5);
+  --text-main: #1d1914;
+  --text-muted: #6e6253;
+  --accent-gold: #9e6b24;
+  --accent-cyan: #5b4b9e;
+  --accent-jade: #1e7a6d;
+  --accent-rose: #c24157;
+  --shadow-card: 0 10px 30px -14px rgba(74, 52, 24, 0.14);
 }
 
 html {
@@ -29,19 +44,32 @@ html {
 
 body {
   background-color: var(--bg-page);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
   color: var(--text-main);
-  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  font-family: var(--font-sans), "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
 }
 
 .surface-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px);
 }
 
 .surface-elevated {
   background-color: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
+}
+
+.glass-pill {
+  background: linear-gradient(135deg, rgba(230, 194, 122, 0.16), rgba(167, 139, 250, 0.12));
+  border: 1px solid var(--border-strong);
 }
 
 .no-scrollbar::-webkit-scrollbar {
