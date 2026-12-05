@@ -292,12 +292,51 @@ body {
   animation: radarPulse 2.2s ease-in-out infinite;
 }
 
+/* WuXing Five-Elements Generative Flow & Staggered Reveal Animations */
+@keyframes wuxingFlow {
+  0% { stroke-dashoffset: 36; }
+  100% { stroke-dashoffset: 0; }
+}
+.wuxing-flow-line {
+  stroke-dasharray: 6 6;
+  animation: wuxingFlow 2.6s linear infinite;
+}
+
+@keyframes wuxingHalo {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(1.16); }
+}
+.wuxing-xi-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wuxingHalo 2.8s ease-in-out infinite;
+}
+
+@keyframes barReveal {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+.animate-bar-reveal {
+  transform-origin: left center;
+  animation: barReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 90ms; }
+.stagger-3 { animation-delay: 140ms; }
+.stagger-4 { animation-delay: 190ms; }
+.stagger-5 { animation-delay: 240ms; }
+.stagger-6 { animation-delay: 290ms; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scroll-reveal,
   .animate-shuffle-left,
   .animate-shuffle-right,
   .tarot-shimmer::after,
-  .radar-pulse {
+  .radar-pulse,
+  .wuxing-flow-line,
+  .wuxing-xi-halo,
+  .animate-bar-reveal {
     animation: none !important;
   }
   .tarot-flip-inner,

@@ -6,6 +6,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
 import {
   ArrowRight,
   BookOpen,
@@ -264,12 +265,12 @@ export function BaziPanel({
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {bazi.pillars.map((p) => {
+          {bazi.pillars.map((p, idx) => {
             const isDay = p.label === "日柱";
             return (
               <div
                 key={p.label}
-                className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 ${
+                className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 card-interactive animate-scroll-reveal stagger-${idx + 1} ${
                   isDay ? "border-[var(--accent-cinnabar)]/70 ring-1 ring-[var(--accent-cinnabar)]/20" : ""
                 }`}
               >
@@ -331,6 +332,9 @@ export function BaziPanel({
           })}
         </div>
       </section>
+
+      {/* 2.5 Interactive Animated BaZi × Nameology WuXing Synergy Wheel */}
+      <WuXingSynergyWheel bazi={bazi} nameology={nameology} />
 
       {/* 3. Five Elements Weighted Distribution + Branch Interactions & ShenSha */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -451,10 +455,10 @@ export function BaziPanel({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {bazi.facetCommentaries.map((f) => (
+            {bazi.facetCommentaries.map((f, idx) => (
               <article
                 key={f.key}
-                className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 card-interactive"
+                className={`surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 card-interactive animate-scroll-reveal stagger-${idx + 1}`}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
