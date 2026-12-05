@@ -2,12 +2,16 @@
 
 import React, { useState } from "react";
 import type { RadarAxisItem, UnifiedAnalysisResponse } from "@/lib/types";
+import type { PlanTier } from "@/lib/entitlements";
 import type { TabKey } from "@/components/layout/MobileBottomNav";
+import { PaywallGate } from "@/components/common/PaywallGate";
 import {
   ArrowUpRight,
+  CalendarRange,
   Check,
   Compass,
   Copy,
+  Crown,
   Fingerprint,
   Layers,
   MessageSquareText,
@@ -17,6 +21,8 @@ import {
   ShieldAlert,
   Sparkles,
   Swords,
+  Target,
+  TrendingUp,
   UserCheck,
   Wand2,
 } from "lucide-react";
@@ -169,16 +175,21 @@ function SixDimRadarChart({
 export function MasterOverviewPanel({
   data,
   userName,
+  tier,
   onNavigate,
   onOpenConsult,
+  onUpgradeClick,
 }: {
   data: UnifiedAnalysisResponse;
   userName: string;
+  tier: PlanTier;
   onNavigate: (tab: TabKey) => void;
   onOpenConsult: () => void;
+  onUpgradeClick: () => void;
 }) {
   const syn = data.masterSynthesis;
   const [selectedAxisKey, setSelectedAxisKey] = useState<RadarAxisItem["key"]>("timing");
+  const [proTab, setProTab] = useState<"roadmap" | "quarters" | "wealth" | "protocol">("roadmap");
   const [copied, setCopied] = useState(false);
 
   const activeAxis =
@@ -639,6 +650,206 @@ export function MasterOverviewPanel({
         </div>
       </section>
 
+      {/* 4B. Pro/Master Exclusive Strategic Dossier (3-Year Roadmap + 4-Season Calendar + Wealth Matrix + Decision Protocol) */}
+      {syn.proStrategicDossier && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
+                <Crown className="w-4 h-4 tone-gold" />
+                尊榮全卷・未來三年戰略藍圖 × 四季攻守曆 × 財官矩陣
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                結合未來三年大運流年 K 線、四季五行強弱、財官攻防破口與重大決策四步協議。
+              </p>
+            </div>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+              Pro / Master 專享深析
+            </span>
+          </div>
+
+          <PaywallGate
+            tier={tier}
+            feature="pro_strategic_dossier"
+            title="解鎖「未來三年戰略藍圖 × 四季攻守曆 × 財官攻防矩陣」"
+            description="把命盤轉化為未來 36 個月可執行的攻守計畫：精準鎖定黃金進攻季、防堵忌神漏財破口並建立個人決策標準作業。"
+            bullets={[
+              `未來三年演進（${data.meta.targetYear}–${data.meta.targetYear + 2}）：逐年攻守定位、K 線動能與倉位焦點`,
+              "四季五行攻守曆：依個人喜用忌神精算 Q1–Q4 最佳簽約／啟動季與風控季",
+              "財官四象限矩陣＋四步決策協議：主財源引擎、漏財破口、倍增槓桿與奇門利方",
+            ]}
+            onUpgradeClick={onUpgradeClick}
+          >
+            <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
+              {/* Sub-tab Switcher (Clean & Scannable — Zero Wall of Text!) */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-[var(--border-subtle)]">
+                {(
+                  [
+                    ["roadmap", "未來三年藍圖", TrendingUp],
+                    ["quarters", "四季攻守曆", CalendarRange],
+                    ["wealth", "財官攻防矩陣", Target],
+                    ["protocol", "重大決策協議", Scale],
+                  ] as const
+                ).map(([k, lbl, Icon]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setProTab(k)}
+                    className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      proTab === k
+                        ? "btn-imperial shadow-xs"
+                        : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              {proTab === "roadmap" && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 animate-tab-enter">
+                  {syn.proStrategicDossier.threeYearRoadmap.map((yr) => (
+                    <div
+                      key={yr.year}
+                      className="surface-elevated rounded-xl p-4 space-y-2 border border-[var(--border-subtle)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-serif-editorial font-extrabold text-base">
+                          {yr.year} · {yr.ganZhi}
+                        </span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                            yr.posture === "積極擴張"
+                              ? "pill-jade"
+                              : yr.posture === "精準突破"
+                              ? "pill-gold"
+                              : yr.posture === "築底佈局"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {yr.posture}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <span>大運：{yr.daYun}</span>
+                        <span className="font-mono font-bold tone-gold">K線 {yr.kClose}</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[var(--accent-gold)] to-[var(--accent-jade)] animate-bar-reveal"
+                          style={{ width: `${yr.kClose}%` }}
+                        />
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92 pt-0.5">
+                        {yr.actionFocus}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {proTab === "quarters" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-tab-enter">
+                  {syn.proStrategicDossier.quarterlyCalendar.map((q) => (
+                    <div
+                      key={q.quarter}
+                      className="surface-elevated rounded-xl p-3.5 space-y-2 border border-[var(--border-subtle)]"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-serif-editorial font-bold text-sm">{q.quarter}</span>
+                        <span className="font-mono text-xs font-extrabold tone-gold">{q.score}分</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-[10.5px]">
+                        <span className="text-[var(--text-muted)]">{q.months}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-bold ${
+                            q.rating === "黃金進攻季"
+                              ? "pill-jade"
+                              : q.rating === "穩步累積季"
+                              ? "pill-gold"
+                              : q.rating === "彈性調整季"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {q.rating}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                        <strong className="tone-jade">宜：</strong>
+                        {q.bestFor}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        <strong className="tone-cinnabar">避：</strong>
+                        {q.avoid}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {proTab === "wealth" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs animate-tab-enter">
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-jade)]">
+                    <div className="font-bold tone-jade">① 主財源變現引擎</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">
+                      {syn.proStrategicDossier.wealthRiskMatrix.incomeEngine}
+                    </p>
+                  </div>
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-gold)]">
+                    <div className="font-bold tone-gold">② 最高勝率倍增槓桿</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">
+                      {syn.proStrategicDossier.wealthRiskMatrix.leveragePoint}
+                    </p>
+                  </div>
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-cinnabar)]">
+                    <div className="font-bold tone-cinnabar">③ 潛在漏財與盲點破口</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">
+                      {syn.proStrategicDossier.wealthRiskMatrix.leakageRisk}
+                    </p>
+                  </div>
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-cyan)]">
+                    <div className="font-bold tone-indigo">④ 忌神與高壓防禦底線</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">
+                      {syn.proStrategicDossier.wealthRiskMatrix.defenseFloor}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {proTab === "protocol" && (
+                <div className="space-y-3 animate-tab-enter">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    {syn.proStrategicDossier.decisionProtocol.map((p) => (
+                      <div
+                        key={p.step}
+                        className="surface-elevated rounded-xl p-3.5 space-y-1 border border-[var(--border-subtle)]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                            {p.step}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
+                            {p.system}
+                          </span>
+                        </div>
+                        <p className="leading-relaxed text-[var(--text-main)]/92">{p.rule}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-xl p-3 surface-card border border-[var(--border-strong)]/60 text-xs leading-relaxed">
+                    <strong className="tone-gold">✦ 七脈分歧調停心法：</strong>
+                    {syn.proStrategicDossier.divergenceArbitration}
+                  </div>
+                </div>
+              )}
+            </div>
+          </PaywallGate>
+        </section>
+      )}
+
       {/* 5. Personalized Lucky Elements + Daily XiaoLiuRen Quick Ribbon */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs">
@@ -690,7 +901,7 @@ export function MasterOverviewPanel({
               💡 {data.dailyFortune.dailyActionTip}
             </p>
           </div>
-          <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)] no-print">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-subtle)] no-print">
             <button
               type="button"
               onClick={() => onNavigate("kline")}

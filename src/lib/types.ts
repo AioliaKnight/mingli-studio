@@ -443,6 +443,39 @@ export interface StrategicDomainAction {
   mantra: string;
 }
 
+export interface ProThreeYearNode {
+  year: number;
+  ganZhi: string;
+  daYun: string;
+  kClose: number;
+  posture: "積極擴張" | "精準突破" | "築底佈局" | "嚴守現金流";
+  headline: string;
+  actionFocus: string;
+}
+
+export interface ProQuarterWindow {
+  quarter: "Q1 春生" | "Q2 夏長" | "Q3 秋收" | "Q4 冬藏";
+  months: string;
+  dominantElement: ElementName;
+  score: number;
+  rating: "黃金進攻季" | "穩步累積季" | "彈性調整季" | "防守蓄能季";
+  bestFor: string;
+  avoid: string;
+}
+
+export interface ProStrategicDossier {
+  threeYearRoadmap: ProThreeYearNode[];
+  quarterlyCalendar: ProQuarterWindow[];
+  wealthRiskMatrix: {
+    incomeEngine: string;
+    leakageRisk: string;
+    leveragePoint: string;
+    defenseFloor: string;
+  };
+  decisionProtocol: { step: string; system: string; rule: string }[];
+  divergenceArbitration: string;
+}
+
 export interface MasterSynthesisReport {
   overallScore: number; // 0-100
   overallGrade: "上上承運之局" | "中上蓄勢之局" | "動靜相參之局" | "潛龍築底之局";
@@ -463,6 +496,7 @@ export interface MasterSynthesisReport {
     directions: string;
     rhythmTip: string;
   };
+  proStrategicDossier?: ProStrategicDossier;
   plainTextBrief: string;
 }
 

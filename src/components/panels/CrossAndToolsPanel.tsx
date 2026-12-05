@@ -536,10 +536,23 @@ export function CrossVerificationPanel({
               ]}
               onUpgradeClick={onUpgradeClick}
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {proDimensions.map((item) => (
-                  <DimensionCard key={item.dimension} item={item} />
-                ))}
+              <div className="space-y-4">
+                {data.masterSynthesis.proStrategicDossier?.divergenceArbitration && (
+                  <div className="antique-frame rounded-2xl p-4 text-xs sm:text-sm leading-relaxed space-y-1">
+                    <div className="font-serif-editorial font-bold tone-cinnabar flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 tone-gold" />
+                      Pro 尊榮深析：七脈分歧調停與高勝率執行心法
+                    </div>
+                    <p className="text-[var(--text-main)]/95">
+                      {data.masterSynthesis.proStrategicDossier.divergenceArbitration}
+                    </p>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {proDimensions.map((item) => (
+                    <DimensionCard key={item.dimension} item={item} />
+                  ))}
+                </div>
               </div>
             </PaywallGate>
           )}

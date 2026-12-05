@@ -1,6 +1,7 @@
 export type PlanTier = "free" | "pro" | "master";
 
 export type PremiumFeatureKey =
+  | "pro_strategic_dossier"
   | "cross_full_dimensions"
   | "personal_deep_dossier"
   | "bazi_classical_citations"
@@ -9,7 +10,8 @@ export type PremiumFeatureKey =
   | "compat_and_timing"
   | "unlimited_consult"
   | "json_export"
-  | "unlimited_profiles";
+  | "unlimited_profiles"
+  | "master_api_playbook";
 
 export interface PricingPlan {
   tier: PlanTier;
@@ -27,15 +29,15 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     tier: "free",
     name: "免費體驗版",
-    tagline: "完整體驗九脈合參全盤總論與基礎精算排盤",
+    tagline: "完整體驗十脈合參總覽與天文真太陽時排盤",
     monthlyPriceTwd: 0,
     yearlyPriceTwd: 0,
     monthlyPriceUsd: "$0",
     highlights: [
-      "九脈全盤總論、六維能量雷達與古典詩批（支援列印 PDF）",
-      "個人性格原廠剖析、事業藍圖、12 個月流月與古風分享卡",
-      "秒級天文真太陽時、NASA 星盤、人類圖 64 閘門、78 張偉特塔羅與京房六爻",
-      "「天機問事顧問」一對一命盤問答（體驗 3 次）",
+      "全盤總論、六維盤勢雷達與古典詩批（支援列印 PDF）",
+      "七脈 6×7 投票熱力矩陣＋前三大維度交叉驗證",
+      "真太陽時八字、紫微十二宮、NASA 星盤、人類圖與 78 張塔羅",
+      "「天機問事顧問」一對一命盤問答（免費體驗 3 次）",
       "本機最多儲存 2 組常用命盤檔案",
     ],
     ctaLabel: "目前方案",
@@ -43,41 +45,42 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     tier: "pro",
     name: "專業推演版 Pro",
-    tagline: "解鎖全部深度個人專論、45 年 K 線與無限命盤問事",
+    tagline: "為重大生涯、投資與關係決策打造的深度全卷",
     monthlyPriceTwd: 299,
     yearlyPriceTwd: 2490,
     monthlyPriceUsd: "$9.9",
-    badge: "最受歡迎",
+    badge: "最受歡迎・省30%",
     highlights: [
+      "解鎖「未來三年戰略藍圖 × 四季攻守曆 × 財官攻防矩陣」深析專卷",
+      "解鎖全部 6 維七脈交叉驗證、分歧調停策略與反證檢核",
       "解鎖個人「財富守財風控」與「親密關係伴侶畫像」深度專論",
-      "解鎖無限次「天機問事顧問」一對一命盤深度問答",
-      "解鎖完整 5 維跨體系交叉驗證與《躍淵》反證檢核",
       "解鎖《滴天髓》《窮通寶典》《三命通會》60 日柱九典詳批",
-      "解鎖 45 年人生運勢 K 線圖、紫微化忌疊沖與雙人合盤／7日擇吉",
-      "無限儲存家人、伴侶與商業合夥人命盤檔案",
+      "解鎖 45 年人生運勢 K 線、紫微化忌疊沖、合盤配對與 7 日擇吉",
+      "無限次「天機問事顧問」問答＋無限組親友／合夥人命盤管理",
     ],
-    ctaLabel: "升級 Pro 解鎖全卷",
+    ctaLabel: "立即升級 Pro 全卷",
   },
   {
     tier: "master",
     name: "尊榮顧問版 Master",
-    tagline: "面向高階決策者、命理創作者與商業 API 開發者",
+    tagline: "高階決策者、命理創作者與商業工作流旗艦方案",
     monthlyPriceTwd: 699,
     yearlyPriceTwd: 5990,
     monthlyPriceUsd: "$22.9",
-    badge: "商轉／顧問專用",
+    badge: "顧問／商轉旗艦",
     highlights: [
-      "包含專業推演版 Pro 全部無限權益與尊榮標章",
-      "一鍵匯出九脈全體系結構化 JSON（可直接串接外部 AI 工作流）",
-      "支援進階 LLM 增強問事模式（串接自有 OpenAI / Gemini API）",
-      "預留商業 REST API Key 權限（支援嵌入自有 App／LINE Bot）",
-      "優先使用未來進階模組（印度占星、奇門進階飛盤與客戶管理後台）",
+      "包含專業推演版 Pro 全部深度專卷與無限權益",
+      "解鎖「高階決策協議書」與全體系結構化 JSON 一鍵匯出",
+      "支援進階 LLM 增強問事模式（自由串接自有 OpenAI / Gemini）",
+      "預留商業 REST API Key 權限（可嵌入 App / LINE Bot / 內容工作流）",
+      "優先解鎖後續高階模組（客戶檔案管理、奇門飛盤與專屬顧問報告版型）",
     ],
     ctaLabel: "升級 Master 尊榮版",
   },
 ];
 
-const FEATURE_MIN_TIER: Record<PremiumFeatureKey, PlanTier> = {
+export const FEATURE_MIN_TIER: Record<PremiumFeatureKey, PlanTier> = {
+  pro_strategic_dossier: "pro",
   cross_full_dimensions: "pro",
   personal_deep_dossier: "pro",
   bazi_classical_citations: "pro",
@@ -85,8 +88,9 @@ const FEATURE_MIN_TIER: Record<PremiumFeatureKey, PlanTier> = {
   ziwei_huaji_alerts: "pro",
   compat_and_timing: "pro",
   unlimited_consult: "pro",
-  json_export: "pro",
+  json_export: "master",
   unlimited_profiles: "pro",
+  master_api_playbook: "master",
 };
 
 const TIER_RANK: Record<PlanTier, number> = {
@@ -97,6 +101,10 @@ const TIER_RANK: Record<PlanTier, number> = {
 
 export function hasFeatureAccess(currentTier: PlanTier, feature: PremiumFeatureKey): boolean {
   return TIER_RANK[currentTier] >= TIER_RANK[FEATURE_MIN_TIER[feature]];
+}
+
+export function getRequiredTier(feature: PremiumFeatureKey): PlanTier {
+  return FEATURE_MIN_TIER[feature];
 }
 
 export function isPaywallEnforced(): boolean {

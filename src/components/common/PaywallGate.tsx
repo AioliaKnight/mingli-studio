@@ -1,8 +1,13 @@
 "use client";
 
 import React from "react";
-import { hasFeatureAccess, type PlanTier, type PremiumFeatureKey } from "@/lib/entitlements";
-import { Crown, Lock, Sparkles } from "lucide-react";
+import {
+  getRequiredTier,
+  hasFeatureAccess,
+  type PlanTier,
+  type PremiumFeatureKey,
+} from "@/lib/entitlements";
+import { Crown, Lock, ShieldCheck, Sparkles } from "lucide-react";
 
 interface PaywallGateProps {
   tier: PlanTier;
@@ -27,47 +32,63 @@ export function PaywallGate({
     return <>{children}</>;
   }
 
+  const reqTier = getRequiredTier(feature);
+  const isMasterOnly = reqTier === "master";
+
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-[var(--accent-gold)]/40">
-      {/* Blurred preview underneath to create commercial conversion pull */}
-      <div className="pointer-events-none select-none blur-[6px] opacity-40 max-h-[340px] overflow-hidden">
+    <div className="relative rounded-2xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-card)]">
+      {/* Blurred authentic content peek */}
+      <div className="pointer-events-none select-none blur-[5px] opacity-45 max-h-[360px] overflow-hidden">
         {children}
       </div>
 
-      {/* Commercial Unlock Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-page)] via-[var(--bg-page)]/90 to-[var(--bg-page)]/60 flex items-center justify-center p-4 sm:p-6">
-        <div className="surface-card max-w-md w-full rounded-2xl p-5 sm:p-6 text-center space-y-3.5 shadow-2xl border border-[var(--accent-gold)]/60">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--accent-gold)]/15 border border-[var(--accent-gold)]/50 mx-auto flex items-center justify-center">
-            <Lock className="w-5 h-5 text-[var(--accent-gold)]" />
+      {/* Luxury Classical Unlock Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-page)] via-[var(--bg-page)]/92 to-[var(--bg-page)]/55 flex items-center justify-center p-4 sm:p-6">
+        <div className="antique-frame max-w-lg w-full rounded-2xl p-5 sm:p-6 text-center space-y-3.5 shadow-2xl">
+          <div className="flex items-center justify-center gap-2">
+            <span className="w-9 h-9 rounded-xl seal-stamp inline-flex items-center justify-center shadow-md">
+              {isMasterOnly ? <Crown className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            </span>
+            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isMasterOnly ? "pill-cinnabar" : "pill-gold"}`}>
+              {isMasterOnly ? "Master 尊榮顧問版獨家專卷" : "Pro 專業推演版深度解析"}
+            </span>
           </div>
+
           <div className="space-y-1">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-gold)] flex items-center justify-center gap-1">
-              <Crown className="w-3.5 h-3.5" />
-              Pro 專業版專屬深度分析
-            </div>
-            <h4 className="text-base sm:text-lg font-extrabold">{title}</h4>
+            <h4 className="font-serif-editorial text-base sm:text-lg font-extrabold tracking-wide">
+              {title}
+            </h4>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">{description}</p>
           </div>
 
-          <ul className="text-left text-xs space-y-1.5 surface-elevated rounded-xl p-3">
+          <ul className="text-left text-xs space-y-1.5 surface-elevated rounded-xl p-3.5 border border-[var(--border-subtle)]">
             {bullets.map((b, i) => (
-              <li key={i} className="flex items-start gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0 mt-0.5" />
-                <span>{b}</span>
+              <li key={i} className="flex items-start gap-2">
+                <Sparkles className="w-3.5 h-3.5 tone-gold shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{b}</span>
               </li>
             ))}
           </ul>
 
-          <button
-            type="button"
-            onClick={onUpgradeClick}
-            className="w-full py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm cursor-pointer shadow-lg"
-          >
-            查看方案並立即解鎖
-          </button>
-          <p className="text-[10px] text-[var(--text-muted)]">
-            支援未來一鍵串接 Stripe / 綠界 LINE Pay / Binance Pay · 目前可於方案頁免費體驗切換
-          </p>
+          <div className="space-y-2 pt-0.5">
+            <button
+              type="button"
+              onClick={onUpgradeClick}
+              className="w-full py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm cursor-pointer shadow-lg active:scale-[0.98]"
+            >
+              {isMasterOnly ? "升級 Master 解鎖尊榮專卷 ✦" : "升級 Pro 解鎖深度全卷（NT$ 208/月起）✦"}
+            </button>
+            <div className="flex items-center justify-center gap-3 text-[10.5px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3 tone-jade" />
+                本機隱私加密
+              </span>
+              <span>·</span>
+              <span>隨時可取消</span>
+              <span>·</span>
+              <span>支援信用卡 / LINE Pay / USDT</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

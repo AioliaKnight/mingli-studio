@@ -372,6 +372,127 @@ export function buildMasterSynthesis(params: {
     rhythmTip: `遇事遵循人類圖【${humanDesign.strategy}】與【${humanDesign.authority.split("（")[0]}】，重要簽約前配合「未來 7 日專屬擇吉」挑上吉日。`,
   };
 
+  // --- 4B. Pro/Master Exclusive Strategic Dossier (3-Year Roadmap + 4-Season Calendar + Wealth Matrix + Decision Protocol) ---
+  const threeYearRoadmap = [0, 1, 2].map((offset) => {
+    const yr = targetYear + offset;
+    const pt = bazi.fortuneKLine.find((k) => k.year === yr);
+    const dy = bazi.daYun.find((d) => yr >= d.startYear && yr <= d.endYear) || currentDaYun;
+    const close = pt?.close ?? (offset === 0 ? kClose : clamp(kClose + (offset === 1 ? 4 : -2), 40, 88));
+    const isBullYr = pt ? pt.trend === "bull" : close >= 60;
+    const isXiDaYun = dy?.favorability === "喜用";
+    const posture: "積極擴張" | "精準突破" | "築底佈局" | "嚴守現金流" =
+      isBullYr && close >= 68
+        ? "積極擴張"
+        : isBullYr || isXiDaYun
+        ? "精準突破"
+        : close >= 52
+        ? "築底佈局"
+        : "嚴守現金流";
+    const tagsStr = pt?.tags?.slice(0, 2).join("・") || (isBullYr ? "順勢推進" : "結構盤整");
+    return {
+      year: yr,
+      ganZhi: pt?.ganZhi || `${yr}年`,
+      daYun: pt?.daYun || dy?.ganZhi || "大運轉換",
+      kClose: close,
+      posture,
+      headline: `${yr}（${pt?.ganZhi || ""}）${tagsStr}｜${posture}`,
+      actionFocus:
+        posture === "積極擴張"
+          ? `順勢放大主賽道產出與資產配置，把握【${dm.xiYong[0]}】屬性合作與品牌溢價窗口。`
+          : posture === "精準突破"
+          ? `集中火力攻克 1–2 個最高槓桿目標，切忌分散資源到不熟悉領域。`
+          : posture === "築底佈局"
+          ? `優先升級系統壁壘、核心人脈與現金儲備，逢低累積長期籌碼。`
+          : `防禦為先，嚴控槓桿與合約風險，確保流動性安全邊際高於 6 個月開支。`,
+    };
+  });
+
+  const quarterSpecs: {
+    quarter: "Q1 春生" | "Q2 夏長" | "Q3 秋收" | "Q4 冬藏";
+    months: string;
+    el: ElementName;
+  }[] = [
+    { quarter: "Q1 春生", months: "2–4 月（寅卯辰）", el: "木" },
+    { quarter: "Q2 夏長", months: "5–7 月（巳午未）", el: "火" },
+    { quarter: "Q3 秋收", months: "8–10 月（申酉戌）", el: "金" },
+    { quarter: "Q4 冬藏", months: "11–1 月（亥子丑）", el: "水" },
+  ];
+
+  const quarterlyCalendar = quarterSpecs.map((q) => {
+    const isXi = dm.xiYong.includes(q.el);
+    const isJi = dm.jiShen.includes(q.el);
+    const qScore = clamp(
+      66 + (isXi ? 18 : 0) - (isJi ? 16 : 0) + (q.el === "土" ? 4 : 0) - (highPressure ? 5 : 0)
+    );
+    const rating: "黃金進攻季" | "穩步累積季" | "彈性調整季" | "防守蓄能季" =
+      qScore >= 80
+        ? "黃金進攻季"
+        : qScore >= 68
+        ? "穩步累積季"
+        : qScore >= 56
+        ? "彈性調整季"
+        : "防守蓄能季";
+    return {
+      quarter: q.quarter,
+      months: q.months,
+      dominantElement: q.el,
+      score: qScore,
+      rating,
+      bestFor: isXi
+        ? `當令【${q.el}】正合你喜用！最利簽約、提案、發表新作品與擴大曝光。`
+        : isJi
+        ? `【${q.el}】氣偏旺屬忌神考驗期，宜做內部覆盤、流程優化與精簡開支。`
+        : `五行氣場中和，適合穩健交付既定專案、深耕客戶關係與技能升級。`,
+      avoid: isJi
+        ? "避免在情緒壓力高峰倉促加碼、借貸或做不可逆重大變動。"
+        : "避免因進展順遂而輕忽合約細節與時間排程。",
+    };
+  });
+
+  const divergentDims = crossDimensions.filter((d) => d.signalType === "矛盾信號");
+  const wealthRiskMatrix = {
+    incomeEngine: `以八字【${dm.patternName}】× 紫微財帛【${wealthStarsText}】× 星盤天頂【${natalChart.midheavenSign}】為核心變現引擎，最適合靠專業定價權與可複用系統創造主動現金流。`,
+    leakageRisk: `忌神【${dm.jiShen.join("、")}】當令或紫微流年壓力高檔（${pressureScore}/100）時，最易因「人情面子、情緒性消費或追高短線項目」出現無謂損耗。`,
+    leveragePoint: `姓名總格【${nameology.fiveGrids.zongGe.num}畫・${nameology.fiveGrids.zongGe.luck}】搭配人類圖【${humanDesign.type}（${humanDesign.channels.length}條通道）】，在喜用【${dm.xiYong[0]}】大運或季度放大槓桿勝率最高。`,
+    defenseFloor: `任何單筆高風險投入不超過可支配資產 15%，並優先保留 6 個月緊急預備金；簽約前必核對人類圖【${humanDesign.authority.split("（")[0]}】與奇門利方【${qimen.auspiciousDirection}】。`,
+  };
+
+  const decisionProtocol = [
+    {
+      step: "01・能量啟動檢核",
+      system: `人類圖 · ${humanDesign.type}`,
+      rule: `先確認是否符合你的原廠策略【${humanDesign.strategy}】，絕不因焦慮或他人催促強行發起。`,
+    },
+    {
+      step: "02・內在權威拍板",
+      system: `人類圖 · ${humanDesign.authority.split("（")[0]}`,
+      rule: `重大決定務必經由【${humanDesign.authority.split("（")[0]}】確認，同時觀察月亮【${natalChart.moonSign}】是否處於過度情緒放大狀態。`,
+    },
+    {
+      step: "03・天時五行對頻",
+      system: `八字喜用 · ${dm.xiYong.join("／")}`,
+      rule: `優先將關鍵談判、簽約或上線排在【${quarterlyCalendar.find((q) => q.rating === "黃金進攻季")?.quarter || "Q1"}】或「未來 7 日擇吉」上吉日。`,
+    },
+    {
+      step: "04・空間方位與反證",
+      system: `奇門遁甲 · ${qimen.zhiShiDoor.split("（")[0]}`,
+      rule: `重要會面可借力【${qimen.auspiciousDirection}】方位，並針對本命反證風險預先寫下「最壞情境止損線」。`,
+    },
+  ];
+
+  const divergenceArbitration =
+    divergentDims.length > 0
+      ? `七脈交叉驗證在【${divergentDims.map((d) => d.dimension).join("、")}】偵測到東西分歧：代表「高回報機會與結構阻力並存」。專業解法為「雙軌試水溫法」——先以 20% 資源小步實測 30 天，以真實數據驗證後再決定是否加碼。`
+      : `七脈交叉驗證整體方向高度一致（共振 ${overallResonanceScore}%，無劇烈矛盾分歧），可將 80% 精力直接投入核心主戰場，無需過度猶豫內耗。`;
+
+  const proStrategicDossier = {
+    threeYearRoadmap,
+    quarterlyCalendar,
+    wealthRiskMatrix,
+    decisionProtocol,
+    divergenceArbitration,
+  };
+
   // --- 5. Copyable Plain-Text Master Dossier Summary ---
   const plainTextBrief = [
     `【天機玄樞 · 九脈合參全盤總論】`,
@@ -414,6 +535,7 @@ export function buildMasterSynthesis(params: {
     riskGuardrails,
     actionPlaybook,
     luckyElementsGuide,
+    proStrategicDossier,
     plainTextBrief,
   };
 }

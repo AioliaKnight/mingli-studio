@@ -729,8 +729,10 @@ export default function HomePage() {
                     <MasterOverviewPanel
                       data={analysis}
                       userName={form.name.trim() || "緣主"}
+                      tier={tier}
                       onNavigate={handleNavigate}
                       onOpenConsult={() => setShowConsult(true)}
+                      onUpgradeClick={() => setShowPricing(true)}
                     />
                   )}
                   {activeTab === "personal" && (
@@ -815,50 +817,54 @@ export default function HomePage() {
               )}
               </div>
 
-              {/* Commercial Trust & Privacy Footer */}
-              <footer className="pt-6 border-t border-[var(--border-subtle)] mt-6 text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 tone-jade shrink-0 mt-0.5" />
-                  <span>
-                    <strong>隱私保護與免責聲明：</strong>
-                    你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤與人類圖皆為機率與自我探索地圖，行動決定現實（不構成醫療、法律或投資建議）。
-                  </span>
+              {/* Compact Commercial Trust & Privacy Footer (Detailed Legal in Modal) */}
+              <footer className="pt-4 border-t border-[var(--border-subtle)] mt-6 text-[11.5px] text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 tone-jade shrink-0" />
+                  <span>本機隱私排盤・不構成醫療法律投資建議</span>
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab("privacy")}
+                    className="tone-gold font-semibold hover:underline cursor-pointer no-print"
+                  >
+                    （詳情）
+                  </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 shrink-0 no-print">
                   <button
                     type="button"
                     onClick={() => setLegalTab("faq")}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                    className="hover:text-[var(--accent-gold)] cursor-pointer"
                   >
-                    常見問題 FAQ
+                    FAQ
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalTab("privacy")}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                    className="hover:text-[var(--accent-gold)] cursor-pointer"
                   >
                     隱私政策
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalTab("terms")}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                    className="hover:text-[var(--accent-gold)] cursor-pointer"
                   >
                     服務條款
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowGlossary(true)}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                    className="hover:text-[var(--accent-gold)] cursor-pointer"
                   >
                     典籍百科
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowPricing(true)}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline font-semibold tone-cinnabar"
+                    className="hover:underline cursor-pointer font-bold tone-cinnabar"
                   >
-                    商業方案
+                    商業會員方案
                   </button>
                 </div>
               </footer>
