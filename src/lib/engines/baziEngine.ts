@@ -8,6 +8,7 @@ import type {
   FortuneKLinePoint,
   PillarDetail,
 } from "../types";
+import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import { computeTrueSolarTime } from "./trueSolarTime";
 
 export const GAN_ELEMENT: Record<string, ElementName> = {
@@ -371,7 +372,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
       element: GAN_ELEMENT[hg],
       tenGod: getTenGod(dayGan, hg),
     })),
-    naYin,
+    naYin: SIXTY_JIAZI_DB[gan + zhi]?.naYin || naYin,
     lifeStage,
     kongWang,
   });
@@ -474,10 +475,11 @@ export function calculateBazi(input: BirthInput): BaziResult {
     jiShen = [powerEl, wealthEl, outputEl];
   }
 
-  // Authentic《子平真詮》透干取格
+  // Authentic《子平真詮》透干取格 +《三命通會》六十甲子日柱精批
   const pattern = determinePattern(dayGan, monthZhi, pillars[1].hiddenStems, [yearGan, monthGan, timeGan]);
   const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi);
   const interactions = detectBranchInteractions(pillars);
+  const jiaziInfo = SIXTY_JIAZI_DB[pillars[2].ganZhi];
 
   // Authentic ShenSha scan (including 十干祿神 & true Yang-stem 羊刃)
   const shenSha: BaziResult["shenSha"] = [];
@@ -539,14 +541,14 @@ export function calculateBazi(input: BirthInput): BaziResult {
     },
     {
       book: "《三命通會》",
-      topic: `日柱本象與地支合沖：${pillars[2].ganZhi}（${pillars[2].naYin}）`,
-      excerpt: "「日干為己身，日支為配偶與根基；地支三合六合主聚氣，六沖相刑主變動。」",
+      topic: `六十甲子日柱精批：${pillars[2].ganZhi}（${pillars[2].naYin} · ${jiaziInfo?.archetype || "本命日柱"}）`,
+      excerpt: `「日干為己身，日支為配偶與根基。」${jiaziInfo ? `【${pillars[2].ganZhi}日柱】：${jiaziInfo.classicalNote}` : ""}`,
       interpretation: `日柱【${pillars[2].ganZhi}】坐下主氣【${pillars[2].hiddenStems[0]?.tenGod || "比肩"}】，十二長生居【${pillars[2].lifeStage}】，時干【${pillars[3].tenGod}】主中晚運收成。${
         interactions.length > 0
           ? `原局地支呈現【${interactions.join("、")}】，對事業節奏與關係互動具顯著牽動。`
           : "原局四支無劇烈六沖，結構相對平穩內斂。"
       }`,
-      basis: `日柱納音【${pillars[2].naYin}】｜日柱旬空【${pillars[2].kongWang}】`,
+      basis: `日柱納音【${pillars[2].naYin}】${jiaziInfo?.specialTags?.length ? `｜日柱特徵：${jiaziInfo.specialTags.join("、")}` : ""}｜旬空【${pillars[2].kongWang}】`,
     },
   ];
 

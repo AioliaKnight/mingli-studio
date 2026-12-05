@@ -1,4 +1,5 @@
 import { Solar } from "lunar-typescript";
+import { ICHING_64_DB } from "../data/iching64Hexagrams";
 import type { ElementName, LiuYaoLine, LiuYaoResult } from "../types";
 import { ELEMENT_CONTROLLED_BY, ELEMENT_CONTROLS, ELEMENT_PRODUCED_BY, ELEMENT_PRODUCES, ZHI_ELEMENT } from "./baziEngine";
 
@@ -337,8 +338,14 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
   const yingLine = lines.find((l) => l.isYing)!;
   const shiStrength = evaluateLineStrength(shiLine.branch, shiLine.element, monthBranch, dayBranch, shiLine.isMoving);
 
+  const baseClassic = ICHING_64_DB[baseMeta.name];
+  const chgClassic = ICHING_64_DB[chgMeta.name];
+
   const traceBasis: string[] = [
     `本卦【${baseMeta.name}】（${baseMeta.palace}·${baseMeta.palaceElement}·${baseMeta.generation}），變卦【${chgMeta.name}】｜${monthBranch}月 ${dayGanZhi}日（旬空：${xunKong.join("")}）`,
+    ...(baseClassic
+      ? [`《周易·第${baseClassic.kingWen}卦 ${baseClassic.name}》卦辭：「${baseClassic.guaCi}」｜象曰：「${baseClassic.xiangZhuan}」`]
+      : []),
     `世爻在${shiLine.positionName}（${shiLine.sixRelative}${shiLine.branch}${shiLine.element}·${shiLine.sixGod}）：${shiStrength.status}${shiLine.isKongWang ? "；且逢旬空" : ""}`,
     `應爻在${yingLine.positionName}（${yingLine.sixRelative}${yingLine.branch}${yingLine.element}）`,
   ];
@@ -367,21 +374,27 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
   else if (score <= -2) tendency = "阻礙較多";
   else if (movingLines.length >= 2) tendency = "動中求變";
 
+  const classicTail = baseClassic
+    ? `【《周易》卦意：${baseClassic.plainMeaning}${chgClassic && chgMeta.name !== baseMeta.name ? ` → 終局趨向「${chgClassic.name}」：${chgClassic.plainMeaning}` : ""}】`
+    : "";
+
   const summary =
-    tendency === "偏吉"
+    (tendency === "偏吉"
       ? `卦象【${baseMeta.name}】之【${chgMeta.name}】得月日氣勢與動爻助益，世爻【${shiStrength.status.split("（")[0]}】，所問之事具備推進條件。`
       : tendency === "阻礙較多"
       ? `卦象【${baseMeta.name}】阻力訊號明顯（世爻${shiStrength.status.split("（")[0]}、應克世或動爻化克退），建議先守住底線、延後高風險拍板。`
       : tendency === "動中求變"
       ? `多爻齊動（共 ${movingLines.length} 動爻），局勢正處快速變化期，需盯緊變卦【${chgMeta.name}】的轉折節點。`
-      : `卦象【${baseMeta.name}】整體中平，尚欠臨門一腳，宜補齊籌碼與資訊後再行決斷。`;
+      : `卦象【${baseMeta.name}】整體中平，尚欠臨門一腳，宜補齊籌碼與資訊後再行決斷。`) +
+    (classicTail ? ` ${classicTail}` : "");
 
   const actionAdvice =
-    shiLine.isKongWang
+    (shiLine.isKongWang
       ? `世爻逢【${xunKong.join("")}】空，短期先觀望驗證，待出空填實（逢${xunKong.join("／")}日或沖空之日）再出手更穩妥。`
       : movingLines.length === 0
       ? "六爻皆靜，現狀短期難以劇烈翻轉，依月日旺衰節奏穩健推進即可。"
-      : `重點盯緊【${movingLines.map((m) => `${m.positionName}${m.sixRelative}`).join("、")}】的變化方向，順勢而為。`;
+      : `重點盯緊【${movingLines.map((m) => `${m.positionName}${m.sixRelative}`).join("、")}】的變化方向，順勢而為。`) +
+    (baseClassic ? ` 易經策論：${baseClassic.decisionAdvice}` : "");
 
   return {
     question: input.question || "問近期局勢與決策走向",

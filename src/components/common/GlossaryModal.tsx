@@ -27,6 +27,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
     const matchQ =
       !q ||
       item.term.toLowerCase().includes(q) ||
+      (item.sourceBook || "").toLowerCase().includes(q) ||
       item.short.toLowerCase().includes(q) ||
       item.detail.toLowerCase().includes(q);
     return matchCat && matchQ;
@@ -44,12 +45,15 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
         {/* Header */}
         <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div>
-            <h3 className="font-extrabold text-base flex items-center gap-2">
-              <BookMarked className="w-4 h-4 text-[var(--accent-gold)]" />
-              命理白話小百科（看懂每一項指標）
+            <h3 className="font-serif-editorial font-extrabold text-base flex items-center gap-2">
+              <BookMarked className="w-4 h-4 tone-cinnabar" />
+              九脈典籍百科資料庫
+              <span className="text-[11px] font-sans px-2 py-0.5 rounded-full pill-gold font-semibold">
+                共 {GLOSSARY_LIST.length} 條
+              </span>
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              零門檻讀懂真太陽時、喜用神、空宮借星、化忌疊沖與京房六爻
+              零門檻讀懂九大命理體系核心法則、天文星曆、64 閘門、京房六爻與奇門定局
             </p>
           </div>
           <button
@@ -96,15 +100,22 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
         <div className="p-5 overflow-y-auto space-y-3">
           {filtered.map((item) => (
             <div key={item.term} className="surface-elevated rounded-2xl p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="font-bold text-sm text-[var(--accent-gold)]">{item.term}</h4>
-                <span className="text-[10px] px-2 py-0.5 rounded-full surface-card text-[var(--text-muted)]">
-                  {item.category}
-                </span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h4 className="font-serif-editorial font-bold text-sm tone-cinnabar">{item.term}</h4>
+                <div className="flex items-center gap-1.5">
+                  {item.sourceBook && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-medium">
+                      {item.sourceBook}
+                    </span>
+                  )}
+                  <span className="text-[10px] px-2 py-0.5 rounded-full surface-card text-[var(--text-muted)]">
+                    {item.category}
+                  </span>
+                </div>
               </div>
-              <p className="text-xs font-semibold">{item.short}</p>
+              <p className="text-xs font-semibold text-[var(--text-main)]">{item.short}</p>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">{item.detail}</p>
-              <div className="text-[11px] px-3 py-2 rounded-lg bg-[var(--accent-gold)]/10 text-[var(--accent-gold)]">
+              <div className="text-[11px] px-3 py-2 rounded-lg pill-gold font-medium">
                 💡 實戰怎麼看：{item.practicalTip}
               </div>
             </div>

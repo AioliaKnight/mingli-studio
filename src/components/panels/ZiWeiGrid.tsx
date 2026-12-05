@@ -6,6 +6,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
+import { ZIWEI_PALACES_DB, ZIWEI_STARS_DB } from "@/lib/data/ziweiStarsDB";
 import { AlertTriangle, Grid2x2, Layers, List, Sparkles } from "lucide-react";
 
 const PALACE_MEANING: Record<string, string> = {
@@ -198,10 +199,15 @@ export function ZiWeiGrid({
             </button>
           </div>
         </div>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
           <strong>宮位主掌：</strong>
-          {PALACE_MEANING[activePalace.name] || "本宮結構分析"}｜<strong>三方四正聯動：</strong>
+          {ZIWEI_PALACES_DB[activePalace.name]?.domain || PALACE_MEANING[activePalace.name] || "本宮結構分析"}｜<strong>三方四正聯動：</strong>
           {activePalace.sanFangIndices.map((i) => ziwei.palaces[i]?.name).join(" ↔ ")}
+          {ZIWEI_PALACES_DB[activePalace.name]?.sanFangNote && (
+            <span className="block mt-1 opacity-90">
+              ▸ 典籍解宮：{ZIWEI_PALACES_DB[activePalace.name].sanFangNote}
+            </span>
+          )}
         </p>
         {activePalace.isEmptyPalace ? (
           <p className="text-xs text-[var(--accent-cyan)]">
@@ -217,16 +223,35 @@ export function ZiWeiGrid({
           </p>
         )}
         {activePalace.majorStars.length > 0 && (
-          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1">
-            {activePalace.majorStars.map((st) => (
-              <div key={st.name} className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
-                <strong className="text-[var(--accent-gold)]">
-                  ★ {st.name}
-                  {st.borrowed ? "（對宮借星）" : ""}：
-                </strong>
-                {ZIWEI_STAR_PLAIN[st.name] || "核心主星能量進駐，主導本宮特質。"}
-              </div>
-            ))}
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+            {activePalace.majorStars.map((st) => {
+              const starClassic = ZIWEI_STARS_DB[st.name];
+              return (
+                <div key={st.name} className="text-[11px] leading-relaxed text-[var(--text-main)]/92 surface-elevated rounded-lg px-3 py-2">
+                  <div>
+                    <strong className="tone-gold">
+                      ★ {st.name}
+                      {st.borrowed ? "（對宮借星）" : ""}
+                    </strong>
+                    {starClassic && (
+                      <span className="text-[10px] text-[var(--text-muted)] ml-1.5">
+                        〔{starClassic.element} · {starClassic.huaQi}〕
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5">
+                    {starClassic
+                      ? `${starClassic.mingTrait} ${starClassic.careerWealth}`
+                      : ZIWEI_STAR_PLAIN[st.name] || "核心主星能量進駐，主導本宮特質。"}
+                  </div>
+                  {starClassic && (
+                    <div className="text-[10.5px] tone-indigo mt-0.5">
+                      四化要訣：{starClassic.siHuaNote}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

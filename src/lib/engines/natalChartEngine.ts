@@ -1,4 +1,5 @@
 import * as Astronomy from "astronomy-engine";
+import { ASTRO_HOUSES_DB } from "../data/astroAndHumanDesignDB";
 import type { BirthInput, NatalAspect, NatalChartResult, NatalPlanetPosition } from "../types";
 
 const ZODIAC_SIGNS: { name: string; symbol: string; element: "火" | "土" | "風" | "水" }[] = [
@@ -178,6 +179,8 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
       elementsBalance[s.element] += b.key === "Sun" || b.key === "Moon" ? 2 : 1;
     }
     const baseMeaning = PLANET_PLAIN[b.key] || "";
+    const houseInfo = ASTRO_HOUSES_DB[house];
+    const houseSuffix = houseInfo ? `｜落【${houseInfo.name}】：聚焦${houseInfo.domain}` : "";
     return {
       key: b.key,
       name: retro ? `${b.name}℞` : b.name,
@@ -188,9 +191,10 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
       signElement: s.element,
       degreeInSign: s.degreeInSign,
       house,
-      plainMeaning: retro
-        ? `${baseMeaning}（本命逆行℞：能量偏向內化反芻、獨立思考與大器晚成）`
-        : baseMeaning,
+      plainMeaning:
+        (retro
+          ? `${baseMeaning}（本命逆行℞：能量內化反芻、獨立思考與大器晚成）`
+          : baseMeaning) + houseSuffix,
     };
   });
 

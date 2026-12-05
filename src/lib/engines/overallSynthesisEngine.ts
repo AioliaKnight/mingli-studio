@@ -1,3 +1,5 @@
+import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
+import { ZIWEI_STARS_DB } from "../data/ziweiStarsDB";
 import type {
   BaziResult,
   CrossVerificationItem,
@@ -83,6 +85,7 @@ export function buildMasterSynthesis(params: {
 
   const dm = bazi.dayMaster;
   const dmMeta = DAY_MASTER_ARCHETYPE[dm.gan] || { title: "五行和鳴・自立成局", image: `${dm.gan}${dm.element}成形` };
+  const dayPillarClassic = SIXTY_JIAZI_DB[bazi.pillars[2].ganZhi];
 
   // Locate current DaYun & targetYear K-Line point
   const currentDaYun =
@@ -243,6 +246,7 @@ export function buildMasterSynthesis(params: {
 
   // Classical Poetic Couplet (7-char x 2, dynamically rooted in actual pillars & stars)
   const topMainStar = mingPalace.majorStars[0]?.name || "紫微";
+  const topMainStarClassic = ZIWEI_STARS_DB[topMainStar];
   const xiMain = dm.xiYong[0] || "木";
   const hdShortAuth = humanDesign.authority.split("（")[0].slice(0, 4);
   const coupletLine1 = `${dmMeta.image}成${dm.patternName.slice(0, 2)}，${topMainStar}入命曜中宮`;
@@ -258,7 +262,7 @@ export function buildMasterSynthesis(params: {
       title: "本命底盤與天賦結構",
       subtitle: "你是什麼樣的人・原局根基總判",
       headline: `${dm.gan}${dm.element}${dm.strengthLabel}配「${dm.patternName}」，天生自帶【${ziwei.patternBadges[0]}】與【${humanDesign.type} ${humanDesign.profile}】能量底色`,
-      body: `${userName}此造以【${dm.gan}${dm.element}】為本命日主，生於${bazi.pillars[1].zhi}月（${dm.deLing ? "得令當旺" : "月令未直接生扶"}），綜合根氣評分 ${dm.strengthScore}/100，定性為「${dm.strengthLabel}・${dm.patternName}」。紫微斗數命宮落【${mingPalace.earthlyBranch}宮】坐【${mingStarsText}】，屬「${ziwei.fiveElementsClass}」，與西洋星盤「太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}」高度呼應——外在呈現${natalChart.ascendantSign}的氣場與節奏，內在情感則由${natalChart.moonSign}驅動。更關鍵的是，人類圖揭示你的原廠設定為「${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）」，擁有 ${humanDesign.channels.length} 條貫通通道，意味著你並非靠死拼硬撐取勝，而是需要建立「高度契合自己能量設計」的專屬戰場。`,
+      body: `${userName}此造以【${bazi.pillars[2].ganZhi}】為日柱（${dayPillarClassic ? `《三命通會》稱「${dayPillarClassic.archetype}」：${dayPillarClassic.classicalNote}` : `${dm.gan}${dm.element}日主`}），生於${bazi.pillars[1].zhi}月（${dm.deLing ? "得令當旺" : "月令未直接生扶"}），綜合根氣評分 ${dm.strengthScore}/100，定性為「${dm.strengthLabel}・${dm.patternName}」。紫微斗數命宮落【${mingPalace.earthlyBranch}宮】坐【${mingStarsText}】${topMainStarClassic ? `（${topMainStar}：${topMainStarClassic.huaQi}）` : ""}，屬「${ziwei.fiveElementsClass}」，與西洋星盤「太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}」高度呼應。更關鍵的是，人類圖揭示你的原廠設定為「${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）」，擁有 ${humanDesign.channels.length} 條貫通通道，意味著你最適合建立「高度契合自己能量設計」的專屬戰場。`,
       keyTakeaway: `天賦公式：以【${dm.patternName}】立專業壁壘，用【${natalChart.midheavenSign}】天頂方向做事業定位，並依循人類圖「${humanDesign.strategy}」篩選機會。`,
       sources: ["八字九典", "紫微十二宮", "NASA星盤", "人類圖64閘門"],
     },

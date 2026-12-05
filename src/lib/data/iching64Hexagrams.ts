@@ -1,0 +1,78 @@
+export interface HexagramClassicEntry {
+  kingWen: number;
+  name: string;
+  guaCi: string;
+  xiangZhuan: string;
+  plainMeaning: string;
+  decisionAdvice: string;
+}
+
+/**
+ * 完整《周易》六十四卦原典卦辭、大象傳與實戰決策資料庫（全 64 卦零缺漏）
+ */
+export const ICHING_64_DB: Record<string, HexagramClassicEntry> = {
+  乾為天: { kingWen: 1, name: "乾為天", guaCi: "元，亨，利，貞。", xiangZhuan: "天行健，君子以自強不息。", plainMeaning: "純陽健行、主導權在握，大局開闊向上。", decisionAdvice: "正值開創黃金期，宜果斷主導並持之以恆，但戒亢龍有悔、防過度自滿。" },
+  坤為地: { kingWen: 2, name: "坤為地", guaCi: "元亨，利牝馬之貞。先迷後得主，利。", xiangZhuan: "地勢坤，君子以厚德載物。", plainMeaning: "厚載承順、借力使力，以配合與累積勝過硬搶先手。", decisionAdvice: "宜順勢協作、扎實打底，跟隨成熟主線或貴人推進，切忌盲目冒進爭鋒。" },
+  水雷屯: { kingWen: 3, name: "水雷屯", guaCi: "元亨利貞，勿用有攸往，利建侯。", xiangZhuan: "雲雷，屯；君子以經綸。", plainMeaning: "萬事起頭難、蓄勢破土期，阻力在所難免但生機已萌。", decisionAdvice: "切忌急於求成，先理順架構、找對核心夥伴與資源，穩步突破初期瓶頸。" },
+  山水蒙: { kingWen: 4, name: "山水蒙", guaCi: "亨。匪我求童蒙，童蒙求我。", xiangZhuan: "山下出泉，蒙；君子以果行育德。", plainMeaning: "資訊尚不明朗或處於學習摸索期，需防盲從與誤判。", decisionAdvice: "先求證、請教真正專家或小額試錯，把規則弄懂後再投入大資源。" },
+  水天需: { kingWen: 5, name: "水天需", guaCi: "有孚，光亨，貞吉。利涉大川。", xiangZhuan: "雲上於天，需；君子以飲食宴樂。", plainMeaning: "時機正在醞釀、前方雖有險阻但終可渡過，關鍵在「等待」。", decisionAdvice: "保持信心與充沛現金／體力，耐心等到明確觸發訊號再出手。" },
+  天水訟: { kingWen: 6, name: "天水訟", guaCi: "有孚，窒惕，中吉，終凶。", xiangZhuan: "天與水違行，訟；君子以作事謀始。", plainMeaning: "立場相背、易生口舌合約爭議或意見分歧。", decisionAdvice: "見好就收、以和為貴，凡事事前白紙黑字立清條款，切忌意氣用事打持久戰。" },
+  地水師: { kingWen: 7, name: "地水師", guaCi: "貞，丈人吉，無咎。", xiangZhuan: "地中有水，師；君子以容民畜眾。", plainMeaning: "團隊動員、紀律作戰之象，需有資深統帥與嚴密計畫。", decisionAdvice: "明確分工與風控紀律，依靠有實戰經驗的核心負責人帶隊推進。" },
+  水地比: { kingWen: 8, name: "水地比", guaCi: "吉。原筮元永貞，無咎。", xiangZhuan: "地上有水，比；先王以建萬國，親諸侯。", plainMeaning: "親和結盟、合作共贏之象，人和是最大資產。", decisionAdvice: "主動連結志同道合的夥伴與客戶，早加入核心圈者得先機，切忌猶豫落後。" },
+  風天小畜: { kingWen: 9, name: "風天小畜", guaCi: "亨。密雲不雨，自我西郊。", xiangZhuan: "風行天上，小畜；君子以懿文德。", plainMeaning: "能量正在積蓄但尚未到全面爆發點，小有斬獲。", decisionAdvice: "以小步累積、優化細節與作品口碑為主，莫強求一步登天。" },
+  天澤履: { kingWen: 10, name: "天澤履", guaCi: "履虎尾，不咥人，亨。", xiangZhuan: "上天下澤，履；君子以辨上下，定民志。", plainMeaning: "如履薄冰、身處高風險卻可憑禮法與紀律化險為夷。", decisionAdvice: "嚴格遵守合規、合約與風險邊界，謙遜穩行反能成就大事。" },
+  地天泰: { kingWen: 11, name: "地天泰", guaCi: "小往大來，吉亨。", xiangZhuan: "天地交，泰；后以財成天地之道。", plainMeaning: "陰陽交通、上下順暢，付出小而回報大的上佳順風局。", decisionAdvice: "把握黃金窗口大膽推進核心計畫，同時居安思危、留存盈餘。" },
+  天地否: { kingWen: 12, name: "天地否", guaCi: "否之匪人，不利君子貞，大往小來。", xiangZhuan: "天地不交，否；君子以儉德辟難。", plainMeaning: "溝通阻隔、資源不流通，處於事倍功半的低谷閉塞期。", decisionAdvice: "收斂鋒芒、縮減無效開支與槓桿，專注修煉內功靜待否極泰來。" },
+  天火同人: { kingWen: 13, name: "天火同人", guaCi: "同人於野，亨。利涉大川，利君子貞。", xiangZhuan: "天與火，同人；君子以類族辨物。", plainMeaning: "志同道合、公開結盟，破除門戶之見即可成大事。", decisionAdvice: "把合作範圍放大到跨界與公開社群，以透明共贏凝聚最大助力。" },
+  火天大有: { kingWen: 14, name: "火天大有", guaCi: "元亨。", xiangZhuan: "火在天上，大有；君子以遏惡揚善，順天休命。", plainMeaning: "日中天際、資源豐盛、名利雙收的極佳旺局。", decisionAdvice: "大格局布局同時懂得分享紅利與嚴格把關品質，切忌盛極而驕。" },
+  地山謙: { kingWen: 15, name: "地山謙", guaCi: "亨，君子有終。", xiangZhuan: "地中有山，謙；君子以裒多益寡，稱物平施。", plainMeaning: "內含實力卻外顯謙遜，六爻皆吉的長勝格局。", decisionAdvice: "低調務實、把功勞讓給團隊、把利潤留給客戶，反能獲得最長久回報。" },
+  雷地豫: { kingWen: 16, name: "雷地豫", guaCi: "利建侯行師。", xiangZhuan: "雷出地奮，豫；先王以作樂崇德。", plainMeaning: "順勢而動、士氣高昂、人心喜悅，利於啟動大型行動。", decisionAdvice: "趁勢造勢並提前做好預案，但須防過度樂觀而鬆懈風控。" },
+  澤雷隨: { kingWen: 17, name: "澤雷隨", guaCi: "元亨利貞，無咎。", xiangZhuan: "澤中有雷，隨；君子以嚮晦入宴息。", plainMeaning: "順應時勢與市場變化，與時俱進則處處逢源。", decisionAdvice: "切忌死守舊觀念，順應大趨勢與客戶真實需求靈活調整策略。" },
+  山風蠱: { kingWen: 18, name: "山風蠱", guaCi: "元亨，利涉大川。先甲三日，後甲三日。", xiangZhuan: "山下有風，蠱；君子以振民育德。", plainMeaning: "舊制度積弊已現，必須大刀闊斧整頓革新才能重生。", decisionAdvice: "正視系統漏洞與歷史遺留問題，事前周密規劃、事後持續追蹤改革。" },
+  地澤臨: { kingWen: 19, name: "地澤臨", guaCi: "元亨利貞。至于八月有凶。", xiangZhuan: "澤上有地，臨；君子以教思無窮，容保民無疆。", plainMeaning: "陽氣漸盛、機會主動臨門，但盛勢有週期上限。", decisionAdvice: "趁上升週期快速擴大成果，同時提前設定中期獲利了結與防禦線。" },
+  風地觀: { kingWen: 20, name: "風地觀", guaCi: "盥而不薦，有孚顒若。", xiangZhuan: "風行地上，觀；先王以省方觀民設教。", plainMeaning: "冷靜觀察、拉高視角審視全局之象，宜看透本質再行動。", decisionAdvice: "先做深度調研與數據覆盤，切忌被短線情緒牽著鼻子走。" },
+  火雷噬嗑: { kingWen: 21, name: "火雷噬嗑", guaCi: "亨，利用獄。", xiangZhuan: "雷電，噬嗑；先王以明罰敕法。", plainMeaning: "中間有梗阻必須果斷咬碎清除，局勢方能暢通。", decisionAdvice: "立明規則、果斷處理拖後腿的流程或爭議，不要姑息養奸。" },
+  山火賁: { kingWen: 22, name: "山火賁", guaCi: "亨。小利有攸往。", xiangZhuan: "山下有火，賁；君子以明庶政，無敢折獄。", plainMeaning: "重視品牌包裝、美感呈現與形象加分，宜小事修飾。", decisionAdvice: "提升視覺與表達質感有助破冰，但核心實力仍須紮實、切忌華而不實。" },
+  山地剝: { kingWen: 23, name: "山地剝", guaCi: "不利有攸往。", xiangZhuan: "山附於地，剝；上以厚下安宅。", plainMeaning: "基礎遭侵蝕、籌碼流失之象，處於必須果斷止血的防禦期。", decisionAdvice: "切忌逆勢重倉或擴張，立刻停損、保全核心根基與現金流，靜待轉機。" },
+  地雷復: { kingWen: 24, name: "地雷復", guaCi: "亨。出入無疾，朋來無咎。反復其道，七日來復。", xiangZhuan: "雷在地中，復；先王以至日閉關。", plainMeaning: "一陽來復、谷底反轉之象，生機初萌尚需細心呵護。", decisionAdvice: "開始小步回補與啟動新局，但初期動能尚嫩，切忌操之過急。" },
+  天雷無妄: { kingWen: 25, name: "天雷無妄", guaCi: "元亨利貞。其匪正有眚，不利有攸往。", xiangZhuan: "天下雷行，物與無妄；先王以茂對時育萬物。", plainMeaning: "順應天道本心、不投機取巧則亨通；一有私心妄念必生災咎。", decisionAdvice: "回歸第一性原理與誠信本分，遠離高風險投機與擦邊球。" },
+  山天大畜: { kingWen: 26, name: "山天大畜", guaCi: "利貞，不家食吉，利涉大川。", xiangZhuan: "天在山中，大畜；君子以多識前言往行，以畜其德。", plainMeaning: "厚積薄發、資源與實力已累積到可跨出大舞台的水準。", decisionAdvice: "走出舒適圈承接更大專案，把過去累積的專業知識全面變現。" },
+  山雷頤: { kingWen: 27, name: "山雷頤", guaCi: "貞吉。觀頤，自求口實。", xiangZhuan: "山下有雷，頤；君子以慎言語，節飲食。", plainMeaning: "養生蓄力、慎言節慾，靠自身正當實力自給自足。", decisionAdvice: "管住嘴（慎言防是非）與現金支出，先穩固基本盤與身心狀態。" },
+  澤風大過: { kingWen: 28, name: "澤風大過", guaCi: "棟橈，利有攸往，亨。", xiangZhuan: "澤滅木，大過；君子以獨立不懼，遯世無悶。", plainMeaning: "負荷過重、結構承壓已達臨界點，必須非常之舉方能破局。", decisionAdvice: "果斷減壓減負或採取反共識的結構性變革，切忌繼續硬扛超載。" },
+  坎為水: { kingWen: 29, name: "坎為水", guaCi: "習坎，有孚，維心亨，行有尚。", xiangZhuan: "水洊至，習坎；君子以常德行，習教事。", plainMeaning: "重重險阻考驗期，唯有內心定力與反覆磨練專業方能突圍。", decisionAdvice: "穩住心態、不逃避問題，用紮實風控與持續執行一步步跨過難關。" },
+  離為火: { kingWen: 30, name: "離為火", guaCi: "利貞，亨。畜牝牛，吉。", xiangZhuan: "明兩作，離；大人以繼明照于四方。", plainMeaning: "光明附麗、洞察清晰，找到正確依託平台即可大放異彩。", decisionAdvice: "善用傳播、內容與清晰願景建立影響力，同時保持柔順不剛愎。" },
+  澤山咸: { kingWen: 31, name: "澤山咸", guaCi: "亨，利貞，取女吉。", xiangZhuan: "山上有澤，咸；君子以虛受人。", plainMeaning: "心意相通、情感與合作高度共振，以誠感人無往不利。", decisionAdvice: "保持開放空杯心態傾聽對方需求，極利情感升溫與高信任度合作。" },
+  雷風恆: { kingWen: 32, name: "雷風恆", guaCi: "亨，無咎，利貞，利有攸往。", xiangZhuan: "雷風，恆；君子以立不易方。", plainMeaning: "長久穩定、持續複利之象，貴在方向正確且貫徹到底。", decisionAdvice: "守住已經驗證有效的核心主線，拒絕三心二意與頻繁換賽道。" },
+  天山遁: { kingWen: 33, name: "天山遁", guaCi: "亨，小利貞。", xiangZhuan: "天下有山，遁；君子以遠小人，不惡而嚴。", plainMeaning: "退一步海闊天空，主動戰略性撤退以保全實力與主導權。", decisionAdvice: "見勢不對及早抽身獲利了結，遠離消耗你的人事與低效戰場。" },
+  雷天大壯: { kingWen: 34, name: "雷天大壯", guaCi: "利貞。", xiangZhuan: "雷在天上，大壯；君子以非禮弗履。", plainMeaning: "氣勢如虹、動能極強，最忌恃強蠻幹而觸礁。", decisionAdvice: "力量大更要守規則與邊界，把猛勁用在正道與關鍵突破口。" },
+  火地晉: { kingWen: 35, name: "火地晉", guaCi: "康侯用錫馬蕃庶，晝日三接。", xiangZhuan: "明出地上，晉；君子以自昭明德。", plainMeaning: "旭日東升、步步高升之吉象，易獲賞識、資源與曝光。", decisionAdvice: "主動展現成果與專業價值，積極爭取上位資源與高層合作。" },
+  地火明夷: { kingWen: 36, name: "地火明夷", guaCi: "利艱貞。", xiangZhuan: "明入地中，明夷；君子以蒞眾，用晦而明。", plainMeaning: "光明受掩、環境暫時不利於高調張揚，宜韜光養晦。", decisionAdvice: "外愚內智、低調潛行，保護核心底牌與資金安全，待黎明再現。" },
+  風火家人: { kingWen: 37, name: "風火家人", guaCi: "利女貞。", xiangZhuan: "風自火出，家人；君子以言有物而行有恆。", plainMeaning: "先安內後攘外，內部團隊與家庭秩序穩固則外局自順。", decisionAdvice: "先把內部流程、帳目與核心團隊權責理順，言行一致建立凝聚力。" },
+  火澤睽: { kingWen: 38, name: "火澤睽", guaCi: "小事吉。", xiangZhuan: "上火下澤，睽；君子以同而異。", plainMeaning: "志趣相左、觀點分歧，強求一致反生摩擦。", decisionAdvice: "求同存異，適合處理局部小事與各自獨立分工，暫緩重大合併。" },
+  水山蹇: { kingWen: 39, name: "水山蹇", guaCi: "利西南，不利東北；利見大人，貞吉。", xiangZhuan: "山上有水，蹇；君子以反身修德。", plainMeaning: "前路坎坷、寸步難行，硬闖徒耗心力。", decisionAdvice: "暫停硬衝、回頭檢視自身短板，並主動向高人貴人請益借道。" },
+  雷水解: { kingWen: 40, name: "雷水解", guaCi: "利西南，無所往，其來復吉；有攸往，夙吉。", xiangZhuan: "雷雨作，解；君子以赦過宥罪。", plainMeaning: "春雷甘霖、僵局緩解、問題迎刃而解的鬆綁轉折。", decisionAdvice: "看準解除危機的窗口立刻迅速落實，莫拖延，事成後宜寬容收尾。" },
+  山澤損: { kingWen: 41, name: "山澤損", guaCi: "有孚，元吉，無咎，可貞，利有攸往。", xiangZhuan: "山下有澤，損；君子以懲忿窒欲。", plainMeaning: "先捨後得、做減法去蕪存菁，克制慾望反得長遠增益。", decisionAdvice: "主動砍掉低效專案與情緒衝動，把資源集中在最核心的一件事。" },
+  風雷益: { kingWen: 42, name: "風雷益", guaCi: "利有攸往，利涉大川。", xiangZhuan: "風雷，益；君子以見善則遷，有過則改。", plainMeaning: "損上益下、順風加碼之大吉象，投入能獲得倍數回饋。", decisionAdvice: "果斷推進擴張與升級計畫，看到好方法立刻迭代吸收。" },
+  澤天夬: { kingWen: 43, name: "澤天夬", guaCi: "揚于王庭，孚號有厲，告自邑，不利即戎。", xiangZhuan: "澤上於天，夬；君子以施祿及下，居德則忌。", plainMeaning: "決斷時刻已到，必須公開明快地切斷隱患或做出抉擇。", decisionAdvice: "態度堅定但方式講求策略與公開透明，切忌憑蠻力引發反撲。" },
+  天風姤: { kingWen: 44, name: "天風姤", guaCi: "女壯，勿用取女。", xiangZhuan: "天下有風，姤；后以施命誥四方。", plainMeaning: "意外邂逅或突發變數介入，初期看似迷人實則暗藏失控風險。", decisionAdvice: "對突如其來的誘人機會或合作務必嚴格背調，防微杜漸。" },
+  澤地萃: { kingWen: 45, name: "澤地萃", guaCi: "亨。王假有廟，利見大人，亨，利貞。", xiangZhuan: "澤上於地，萃；君子以除戎器，戒不虞。", plainMeaning: "人潮、資金與資源高度聚集，利於社群、品牌與資本運作。", decisionAdvice: "趁勢聚合資源並對接關鍵大人物，同時備好突發風控預案。" },
+  地風升: { kingWen: 46, name: "地風升", guaCi: "元亨，用見大人，勿恤，南征吉。", xiangZhuan: "地中生木，升；君子以順德，積小以高大。", plainMeaning: "積小成大、穩步攀升的長期成長曲線，方向正確必有所成。", decisionAdvice: "堅持每日複利累積並積極連結正向平台，切忌貪快跳步。" },
+  澤水困: { kingWen: 47, name: "澤水困", guaCi: "亨，貞，大人吉，無咎，有言不信。", xiangZhuan: "澤無水，困；君子以致命遂志。", plainMeaning: "資金或資源暫時枯竭，說再多別人也難信，唯有用行動證明。", decisionAdvice: "少說多做、死守底線與核心信念，熬過流動性緊縮期即見轉機。" },
+  水風井: { kingWen: 48, name: "水風井", guaCi: "改邑不改井，無喪無得。往來井井。", xiangZhuan: "木上有水，井；君子以勞民勸相。", plainMeaning: "深耕底層價值、細水長流，只要井水清冽不竭，人自會慕名而來。", decisionAdvice: "持續打磨核心產品與專業護城河，切忌「功虧一簣、贏其瓶」。" },
+  澤火革: { kingWen: 49, name: "澤火革", guaCi: "巳日乃孚，元亨利貞，悔亡。", xiangZhuan: "澤中有火，革；君子以治曆明時。", plainMeaning: "時機成熟的徹底變革與轉型，破舊立新方能開創新局。", decisionAdvice: "改就改徹底，選對時間點推出全新版本或商業模式，贏得長久信任。" },
+  火風鼎: { kingWen: 50, name: "火風鼎", guaCi: "元吉，亨。", xiangZhuan: "木上有火，鼎；君子以正位凝命。", plainMeaning: "穩重立鼎、制度成形、人才與資源兼備的上吉大格局。", decisionAdvice: "建立長久可傳承的品牌與制度，穩守核心定位即可持續收割。" },
+  震為雷: { kingWen: 51, name: "震為雷", guaCi: "亨。震來虩虩，笑言啞啞。", xiangZhuan: "洊雷，震；君子以恐懼修省。", plainMeaning: "突發震盪或震撼消息來襲，先驚後安、反成覺醒契機。", decisionAdvice: "遇到黑天鵝或突變切勿恐慌亂砍，冷靜自省穩住節奏反可轉危為安。" },
+  艮為山: { kingWen: 52, name: "艮為山", guaCi: "艮其背，不獲其身，行其庭，不見其人，無咎。", xiangZhuan: "兼山，艮；君子以思不出其位。", plainMeaning: "時止則止、時行則行，現在正是冷靜停手與專注本分之時。", decisionAdvice: "按兵不動、不越位干預他人之事，靜心沉澱勝過盲目折騰。" },
+  風山漸: { kingWen: 53, name: "風山漸", guaCi: "女歸吉，利貞。", xiangZhuan: "山上有木，漸；君子以居賢德善俗。", plainMeaning: "循序漸進、步步為營，按部就班推展必得圓滿正果。", decisionAdvice: "分階段設立里程碑穩步前進，婚姻合作與長線投資皆大吉。" },
+  雷澤歸妹: { kingWen: 54, name: "雷澤歸妹", guaCi: "征凶，無攸利。", xiangZhuan: "澤上有雷，歸妹；君子以永終知敝。", plainMeaning: "倉促躁進或名不正言不順的結合，易留下長遠後患。", decisionAdvice: "切忌衝動拍板或接受不對等條件，凡事看清終局風險再做承諾。" },
+  雷火豐: { kingWen: 55, name: "雷火豐", guaCi: "亨，王假之，勿憂，宜日中。", xiangZhuan: "雷電皆至，豐；君子以折獄致刑。", plainMeaning: "如日中天、盛大豐盈，但高點過後須防由盛轉衰。", decisionAdvice: "趁業績與聲勢高峰果斷落袋為安並優化結構，切忌在山頂加槓桿。" },
+  火山旅: { kingWen: 56, name: "火山旅", guaCi: "小亨，旅貞吉。", xiangZhuan: "山上有火，旅；君子以明慎用刑，而不留獄。", plainMeaning: "客居流動、環境變動不居，利短線出差跨界，不利重資產綁定。", decisionAdvice: "保持輕資產與高靈活性，低調守正、小利可圖，速戰速決。" },
+  巽為風: { kingWen: 57, name: "巽為風", guaCi: "小亨，利有攸往，利見大人。", xiangZhuan: "隨風，巽；君子以申命行事。", plainMeaning: "如風滲透、柔性說服與反覆溝通，以細緻策略攻克目標。", decisionAdvice: "不硬碰硬，善用內容傳播、反覆溝通與關鍵貴人牽線達成目的。" },
+  兌為澤: { kingWen: 58, name: "兌為澤", guaCi: "亨，利貞。", xiangZhuan: "麗澤，兌；君子以朋友講習。", plainMeaning: "喜悅和諧、交流暢旺，口才、社群與人脈帶來好運。", decisionAdvice: "多與同頻夥伴交流切磋、以正向溝通談判，但須防空談無實質落地。" },
+  風水渙: { kingWen: 59, name: "風水渙", guaCi: "亨。王假有廟，利涉大川，利貞。", xiangZhuan: "風行水上，渙；先王以享于帝立廟。", plainMeaning: "冰釋前嫌、打破僵局，但也須防團隊或資源渙散流失。", decisionAdvice: "藉機化解舊心結與僵化框架，同時以明確共同願景重新凝聚人心。" },
+  水澤節: { kingWen: 60, name: "水澤節", guaCi: "亨。苦節不可貞。", xiangZhuan: "澤上有水，節；君子以制數度，議德行。", plainMeaning: "建立紀律、預算與風險節制則亨通，但過苛過緊反而難以為繼。", decisionAdvice: "訂立合理可持續的倉位、預算與作息制度，張弛有度方能長久。" },
+  風澤中孚: { kingWen: 61, name: "風澤中孚", guaCi: "豚魚吉，利涉大川，利貞。", xiangZhuan: "澤上有風，中孚；君子以議獄緩死。", plainMeaning: "誠信感召力極強，由衷的信任能化解萬難、跨越險阻。", decisionAdvice: "以最大誠意與透明度經營客戶與夥伴，長期信用就是你最強的槓桿。" },
+  雷山小過: { kingWen: 62, name: "雷山小過", guaCi: "亨，利貞。可小事，不可大事。", xiangZhuan: "山上有雷，小過；君子以行過乎恭，喪過乎哀，用過乎儉。", plainMeaning: "宜小不宜大、宜下不宜上，謙卑謹慎微調可得小勝。", decisionAdvice: "暫緩豪賭與大項目擴張，專注小額迭代、降本增效與低調修繕。" },
+  水火既濟: { kingWen: 63, name: "水火既濟", guaCi: "亨小，利貞。初吉終亂。", xiangZhuan: "水在火上，既濟；君子以思患而預防之。", plainMeaning: "事已功成、局勢完美平衡，但完美往往意味著潛在鬆懈風險。", decisionAdvice: "成果到手後立刻做風險盤點與二次加固，防「初吉終亂」。" },
+  火水未濟: { kingWen: 64, name: "火水未濟", guaCi: "亨，小狐汔濟，濡其尾，無攸利。", xiangZhuan: "火在水上，未濟；君子以慎辨物居方。", plainMeaning: "尚未收官、充滿無限可能的新起點，最怕最後一哩路大意翻車。", decisionAdvice: "距離成功越近越要冷靜審慎，把每個環節擺正定位、補齊最後一塊拼圖。" },
+};

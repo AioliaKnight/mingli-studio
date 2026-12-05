@@ -1,3 +1,4 @@
+import { HD_GATES_DB } from "../data/astroAndHumanDesignDB";
 import type {
   BirthInput,
   HDActivation,
@@ -340,8 +341,14 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
   const definition: HumanDesignResult["definition"] =
     comps === 0 ? "無定義" : comps === 1 ? "單一定義" : comps === 2 ? "二分人" : comps === 3 ? "三分人" : "四分人";
 
-  const sunGateLabel = GATE_ICHING_NAME[pSun.gate] || `第${pSun.gate}閘門`;
+  const pSunGateInfo = HD_GATES_DB[pSun.gate];
+  const sunGateLabel = pSunGateInfo
+    ? `${pSunGateInfo.iching}・${pSunGateInfo.theme}`
+    : GATE_ICHING_NAME[pSun.gate] || `第${pSun.gate}閘門`;
   const incarnationCross = `${profMeta.angle}之【${pSun.gate}號・${sunGateLabel}】（${pSun.gate}/${personality[1].gate} ｜ ${dSun.gate}/${design[1].gate}）`;
+  const enrichedTypeGuide = pSunGateInfo
+    ? `${typePlainGuide} 本命個性太陽落第 ${pSun.gate} 閘門（${pSunGateInfo.iching}）：高頻天賦為「${pSunGateInfo.gift}」，低頻須防「${pSunGateInfo.shadow}」。`
+    : typePlainGuide;
 
   return {
     type,
@@ -362,6 +369,6 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
     channels,
     personality,
     design,
-    typePlainGuide,
+    typePlainGuide: enrichedTypeGuide,
   };
 }
