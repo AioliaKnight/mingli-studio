@@ -1,5 +1,6 @@
 import { Solar } from "lunar-typescript";
 import type {
+  BaziFacetItem,
   BaziResult,
   BirthInput,
   ClassicalCitation,
@@ -666,6 +667,80 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const prevJie = lunar.getPrevJieQi(false);
   const nextJie = lunar.getNextJieQi(false);
 
+  // Six-Facet Comprehensive BaZi Commentary (性格 / 事業 / 財富 / 感情 / 健康養生 / 大運節律)
+  const dominantElEntry = Object.entries(elements).sort((a, b) => b[1].pct - a[1].pct)[0];
+  const weakestElEntry = Object.entries(elements).sort((a, b) => a[1].pct - b[1].pct)[0];
+  const healthMap: Record<ElementName, string> = {
+    木: "肝膽、筋骨、視力疲勞與情緒舒展",
+    火: "心血管、睡眠節律、血壓與用腦過度上火",
+    土: "脾胃消化、代謝濕氣與規律飲食節奏",
+    金: "呼吸系統、鼻喉過敏、皮膚與肩頸緊繃",
+    水: "腎氣泌尿、下肢循環、耳鳴與熬夜透支",
+  };
+  const peakDy = daYun.find((d) => d.favorability === "喜用") || daYun[2] || daYun[0];
+  const spouseHiddenTg = pillars[2].hiddenStems[0]?.tenGod || "比肩";
+  const hasPeach = uniqueShenSha.some((s) => s.name.includes("桃花"));
+  const hasTianYi = uniqueShenSha.some((s) => s.name.includes("天乙"));
+
+  const facetCommentaries: BaziFacetItem[] = [
+    {
+      key: "personality",
+      title: "性格心性與處事底色",
+      score: Math.min(95, Math.max(62, 74 + (deDiCount >= 2 ? 8 : 2))),
+      badge: `${pillars[2].ganZhi}日柱 · ${jiaziInfo?.archetype.split("・")[0] || strengthLabel}`,
+      analysis: `以【${dayGan}${dmEl}】為本元，呈「${strengthLabel}・${pattern.name}」結構。${jiaziInfo ? jiaziInfo.classicalNote : ""} 四柱天干見【${[pillars[0].tenGod, pillars[1].tenGod, pillars[3].tenGod].join("、")}】，外顯處事兼具${pillars[1].tenGod}的專業格調與${pillars[3].tenGod}的長遠考量。`,
+      advice: isStrong
+        ? `你內在動能充沛且主見鮮明，最適合透過高難度作品與系統化輸出釋放能量，切忌陷入原地空轉或過度強勢。`
+        : `你心思細膩且善於借勢協作，關鍵在於先建立穩固的專業底盤與信任團隊，別把所有責任全扛在自己肩上。`,
+      basis: `日柱${pillars[2].ganZhi}(${pillars[2].naYin})｜強弱 ${strengthScore} 分`,
+    },
+    {
+      key: "career",
+      title: "事業格局與職場賽道",
+      score: Math.min(95, Math.max(60, 72 + (["正官格", "七殺格", "食神格", "偏財格", "建祿格"].includes(pattern.name) ? 10 : 5))),
+      badge: `${pattern.name} · 月令${monthZhi}`,
+      analysis: `${pattern.desc} 原局${hasTianYi ? "帶天乙貴人，關鍵晉升與轉型時刻易得長輩或高階資源提攜；" : "講求憑自身硬核實力與長期口碑突圍；"}時干【${pillars[3].tenGod}】主中晚年事業定型方向，適合往【${xiYong.join("、")}】五行對應領域深耕。`,
+      advice: `優先選擇能發揮「${pattern.name}」壁壘的賽道，把核心能力產品化、系統化，遠比單純換公司更有長期槓桿。`,
+      basis: pattern.basis,
+    },
+    {
+      key: "wealth",
+      title: "財富格局與理財節奏",
+      score: Math.min(95, Math.max(58, 68 + (pillars.some((p) => p.tenGod.includes("財")) ? 12 : 4) + (isStrong ? 6 : 0))),
+      badge: isStrong ? "身強任財・主動創富" : "先固根基・穩健複利",
+      analysis: `原局五行【${dominantElEntry?.[0]}】最旺（${dominantElEntry?.[1].pct}%）、【${weakestElEntry?.[0]}】最弱（${weakestElEntry?.[1].pct}%）。${isStrong ? "身強可承受較大市場波動與商業風險，逢財星與食傷大運流年具備明顯財富躍升潛力。" : "屬專業現金流與團隊借力創富型，最忌在忌神年單兵高槓桿重倉，穩步定投與打造訂閱／顧問現金流最能留住大財。"}`,
+      advice: `嚴守「喜用【${xiYong.join("、")}】波段進攻、忌神【${jiShen[0]}】年份鎖死現金流」的鐵律，避免情緒化追高。`,
+      basis: `喜用神【${xiYong.join("、")}】｜忌神【${jiShen.join("、")}】`,
+    },
+    {
+      key: "relationship",
+      title: "感情婚姻與貴人互動",
+      score: Math.min(94, Math.max(60, 75 - (interactions.some((i) => i.includes("沖")) ? 7 : 0) + (hasTianYi ? 6 : 0))),
+      badge: `夫妻宮${dayZhi}（坐${spouseHiddenTg}）`,
+      analysis: `日支【${dayZhi}】為配偶宮，主氣藏干為【${spouseHiddenTg}】，代表你在親密關係中重視實質默契與長期安全感。${hasPeach ? "命帶咸池桃花，天生具公眾親和力與人緣魅力；" : "感情偏向慢熱務實、重質不重量；"}${interactions.length > 0 ? `原局地支見【${interactions.join("、")}】，互動節奏張力較鮮明，溝通貴在透明直接。` : "原局地支平和無烈沖，相處節奏穩定長久。"}`,
+      advice: `最理想伴侶與長期商業合夥人，以對方命局偏旺【${xiYong.join("或")}】五行者為上選，自然形成雙向補運。`,
+      basis: `日支${dayZhi}藏干【${pillars[2].hiddenStems.map((h) => h.gan).join("")}】`,
+    },
+    {
+      key: "health",
+      title: "體質養生與《窮通》調候",
+      score: Math.min(92, Math.max(62, 76 - ((dominantElEntry?.[1].pct ?? 20) >= 42 ? 8 : 0))),
+      badge: `${getSeasonKey(monthZhi)}月調候 · 補${xiYong[0]}`,
+      analysis: `依《窮通寶典》：${tiaoHou.text} 從五行過旺與偏缺觀察，命局【${dominantElEntry?.[0]}】氣較重而【${weakestElEntry?.[0]}】氣偏弱，日常養生宜特別照護「${healthMap[weakestElEntry?.[0] as ElementName] || "作息與代謝平衡"}」與「${healthMap[dominantElEntry?.[0] as ElementName] || "身心減壓"}」。`,
+      advice: `規律睡眠與飲食是最直接的五行調候，日常居家與工作空間可適度增加【${xiYong.join("、")}】對應色系與自然採光。`,
+      basis: `最旺${dominantElEntry?.[0]}(${dominantElEntry?.[1].pct}%) / 最弱${weakestElEntry?.[0]}(${weakestElEntry?.[1].pct}%)`,
+    },
+    {
+      key: "luckRhythm",
+      title: "大運起伏與黃金節點",
+      score: Math.min(95, Math.max(64, 72 + daYun.filter((d) => d.favorability === "喜用").length * 5)),
+      badge: peakDy ? `高峰運：${peakDy.ganZhi}（${peakDy.startAge}-${peakDy.endAge}歲）` : "大運平穩推進",
+      analysis: `八步十年大運中，共有 ${daYun.filter((d) => d.favorability === "喜用").length} 步「喜用順風大運」。其中【${peakDy?.ganZhi || ""}大運（${peakDy?.startAge}–${peakDy?.endAge} 歲，${peakDy?.startYear}–${peakDy?.endYear}）】氣場最順應喜用，是擴大個人版圖與資產躍升的黃金十年。`,
+      advice: `命好不如運好，運好不如踩準節奏——把重大轉型與擴張排在喜用大運，忌神運則重在修煉系統與累積口碑。`,
+      basis: `八步大運起運排盤（${input.gender === "male" ? "乾造" : "坤造"}順逆）`,
+    },
+  ];
+
   return {
     solarText: `${solar.getYear()}年${solar.getMonth()}月${solar.getDay()}日 ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
     lunarText: `${lunar.getYearInGanZhi()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} ${lunar.getTimeZhi()}時`,
@@ -688,6 +763,15 @@ export function calculateBazi(input: BirthInput): BaziResult {
       tiaoHou: tiaoHou.text,
     },
     elements,
+    branchInteractions: interactions,
+    dayPillarHighlight: jiaziInfo
+      ? {
+          archetype: jiaziInfo.archetype,
+          specialTags: jiaziInfo.specialTags,
+          classicalNote: jiaziInfo.classicalNote,
+        }
+      : undefined,
+    facetCommentaries,
     shenSha: uniqueShenSha,
     citations,
     daYun,

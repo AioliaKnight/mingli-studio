@@ -1,5 +1,11 @@
 import { Solar } from "lunar-typescript";
-import type { DailyXiaoLiuRen, ElementName, NameologyResult } from "../types";
+import type {
+  DailyXiaoLiuRen,
+  ElementName,
+  NameGridDetail,
+  NameologyFacet,
+  NameologyResult,
+} from "../types";
 import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from "./baziEngine";
 
 // Five-element mapping by tail digit of Wuge numerology (1,2木 3,4火 5,6土 7,8金 9,0水)
@@ -104,11 +110,46 @@ function lookupCharProfile(ch: string): { strokes: number; element: ElementName;
   return { strokes: latinStrokes, element: el, note: `外文字元 ${latinStrokes} 數 · 五行屬${el}`, verified: true };
 }
 
+const ELEMENT_RADICAL_SAMPLES: Record<
+  ElementName,
+  { radicals: string; sampleChars: string[] }
+> = {
+  木: { radicals: "木、艹、竹、禾、林", sampleChars: ["楷", "榮", "柏", "森", "萱", "嘉", "謙", "樺"] },
+  火: { radicals: "日、火、光、心、灬", sampleChars: ["明", "煜", "煥", "晴", "耀", "昱", "哲", "晨"] },
+  土: { radicals: "土、山、玉、王、宀", sampleChars: ["宇", "安", "辰", "宥", "培", "坤", "瑋", "恩"] },
+  金: { radicals: "金、釒、玉、刀、刂", sampleChars: ["銘", "鈞", "睿", "鋒", "宸", "瑜", "瑞", "誠"] },
+  水: { radicals: "水、氵、雨、子、亥", sampleChars: ["澤", "涵", "霖", "沛", "淵", "翰", "博", "恆"] },
+};
+
+const ZODIAC_NAMING_TIPS: Record<string, string> = {
+  鼠: "生肖屬鼠（子水）：喜見「宀、口、米、豆、王、申、辰」字根主得洞穴衣食與三合貴人；忌見「午、馬、火」沖克。",
+  牛: "生肖屬牛（丑土）：喜見「艹、田、車、宀、巳、酉」主豐草安居與三合助力；忌見「羊、未、心」字根。",
+  虎: "生肖屬虎（寅木）：喜見「山、林、王、君、午、戌」主虎入山林顯威儀；忌見「申、猴、人、口」受困。",
+  兔: "生肖屬兔（卯木）：喜見「艹、月、宀、禾、亥、未」主狡兔三窟衣食無憂；忌見「酉、金、日」相沖。",
+  龍: "生肖屬龍（辰土）：喜見「日、月、星、水、氵、申、子」主飛龍在天得水顯貴；忌見「戌、犬、山」受困。",
+  蛇: "生肖屬蛇（巳火）：喜見「口、宀、木、衣、酉、丑」主升格化龍與藏身安穩；忌見「亥、豬、虎」相刑沖。",
+  馬: "生肖屬馬（午火）：喜見「艹、禾、木、寅、戌、巾」主千里馬得草披彩衣；忌見「子、水、田」受阻。",
+  羊: "生肖屬羊（未土）：喜見「艹、禾、米、木、亥、卯」主豐草溫飽、三合貴人旺；忌見「丑、牛、戌」相沖。",
+  猴: "生肖屬猴（申金）：喜見「木、王、人、宀、子、辰」主美猴王登樹封王、三合帶貴；忌見「寅、虎、亥」相沖害。",
+  雞: "生肖屬雞（酉金）：喜見「禾、米、豆、山、巳、丑」主金雞得食登枝鳳凰格；忌見「卯、兔、犬」相沖。",
+  狗: "生肖屬狗（戌土）：喜見「宀、人、亻、心、寅、午」主忠犬得主安居、三合相助；忌見「辰、龍、酉」相沖。",
+  豬: "生肖屬豬（亥水）：喜見「宀、口、田、豆、卯、未」主有屋有糧福祿安穩；忌見「巳、蛇、猴」相沖害。",
+};
+
+function relationWord(a: ElementName, b: ElementName): string {
+  if (ELEMENT_PRODUCES[a] === b) return "相生（上助下）";
+  if (ELEMENT_PRODUCES[b] === a) return "反生（下助上）";
+  if (a === b) return "比和（同氣相助）";
+  if (ELEMENT_CONTROLS[a] === b) return "相克（上壓下）";
+  return "反克（下沖上）";
+}
+
 export function analyzeNameology(
   rawName: string | undefined,
   formerName: string | undefined,
   xiYong: ElementName[],
-  jiShen: ElementName[]
+  jiShen: ElementName[],
+  zodiac?: string
 ): NameologyResult {
   const clean = (rawName || "緣主").trim() || "緣主";
   const chars = Array.from(clean.replace(/\s+/g, "")).slice(0, 4);
@@ -193,18 +234,134 @@ export function analyzeNameology(
       : "水、氵、海、流動智慧意象，色系偏深海藍黑"
   }）。${formerNote}`;
 
+  const waiEl = numToElement(wai);
+  const zongEl = numToElement(zong);
+
+  const fitTag = (el: ElementName): NameGridDetail["baziFit"] =>
+    xiYong.includes(el) ? "喜用加分" : jiShen.includes(el) ? "偏忌宜調" : "中性平穩";
+
+  const fiveGridsDetailed: NameGridDetail[] = [
+    {
+      label: "天格",
+      domain: "祖蔭家風・長輩緣與外在第一印象",
+      num: tian,
+      element: tianEl,
+      luck: get81Luck(tian),
+      baziFit: fitTag(tianEl),
+      commentary: `天格為姓氏定數（${tian}數屬${tianEl}），主先天家學與外界對你家族背景的直覺感受，重點看它是否生助人格。`,
+    },
+    {
+      label: "人格",
+      domain: "核心主運・性格底色與 25–48 歲事業力",
+      num: ren,
+      element: renEl,
+      luck: get81Luck(ren),
+      baziFit: fitTag(renEl),
+      commentary: `人格是整組姓名最關鍵的主運核心（${ren}數屬${renEl}，${get81Luck(ren).split("（")[0]}）${xiYong.includes(renEl) ? "，正好補益你的八字喜用神，對個人決斷力與事業爆發極為加分" : "，主導你中壯年處事風格，宜搭配日常喜用色系與專業定位放大優勢"}。`,
+    },
+    {
+      label: "地格",
+      domain: "前運基礎・早年積累、內在情感與下屬緣",
+      num: di,
+      element: diEl,
+      luck: get81Luck(di),
+      baziFit: fitTag(diEl),
+      commentary: `地格主 36 歲前根基與親密關係互動（${di}數屬${diEl}，${get81Luck(di).split("（")[0]}）${ELEMENT_PRODUCES[renEl] === diEl || ELEMENT_PRODUCES[diEl] === renEl ? "，與人格五行相生，代表內外協調、感情與基礎穩健" : "，代表早年多靠實戰磨練自立成材"}。`,
+    },
+    {
+      label: "外格",
+      domain: "副運人脈・社交魅力、客戶緣與貴人提攜",
+      num: wai,
+      element: waiEl,
+      luck: get81Luck(wai),
+      baziFit: fitTag(waiEl),
+      commentary: `外格反映你對外連結資源、社群口碑與跨界貴人運（${wai}數屬${waiEl}，${get81Luck(wai).split("（")[0]}），適合評估對外稱呼與個人品牌名稱。`,
+    },
+    {
+      label: "總格",
+      domain: "後運總成・中晚年資產沉澱與一生格局天花板",
+      num: zong,
+      element: zongEl,
+      luck: get81Luck(zong),
+      baziFit: fitTag(zongEl),
+      commentary: `總格為全名總畫數（${zong}數屬${zongEl}，${get81Luck(zong).split("（")[0]}），主 45 歲後最終財庫與名聲收成${xiYong.includes(zongEl) ? "，與八字喜用同頻，屬越走越旺的長青名局" : "，重在長期信用複利與資產風控"}。`,
+    },
+  ];
+
+  // SanCai Flow Analysis (天 -> 人 -> 地)
+  const trRel = relationWord(tianEl, renEl);
+  const rdRel = relationWord(renEl, diEl);
+  const bothProduce =
+    (ELEMENT_PRODUCES[tianEl] === renEl || tianEl === renEl) &&
+    (ELEMENT_PRODUCES[renEl] === diEl || ELEMENT_PRODUCES[diEl] === renEl || renEl === diEl);
+  const anyClash = ELEMENT_CONTROLS[tianEl] === renEl || ELEMENT_CONTROLS[renEl] === diEl;
+  const sanCaiFlow: NonNullable<NameologyResult["sanCaiFlow"]> = {
+    relation: `天格(${tianEl}) → ${trRel} → 人格(${renEl}) → ${rdRel} → 地格(${diEl})`,
+    grade: bothProduce ? "上吉連生" : !anyClash ? "吉順相助" : ELEMENT_CONTROLS[tianEl] === renEl && ELEMENT_CONTROLS[renEl] === diEl ? "磨練相克" : "平穩中和",
+    explanation: bothProduce
+      ? `三才【${sanCai}】呈相生流通之象：長輩體制、核心自我與下屬基礎三層氣場順暢銜接，做事阻力較小、貴人易得。`
+      : anyClash
+      ? `三才【${sanCai}】帶有相克張力，代表人生不走平庸安逸路線，早中期常須靠自身硬實力突破體制或環境考驗，磨過即成大器。`
+      : `三才【${sanCai}】結構平穩均衡，無劇烈衝克，適合靠持續累積口碑與專業複利穩步向上。`,
+  };
+
+  const facets: NameologyFacet[] = [
+    {
+      facet: "事業名望",
+      score: Math.min(96, Math.max(55, score + (GREAT_LUCK_NUMS.has(((ren - 1) % 81) + 1) ? 6 : -3))),
+      verdict: `人格 ${ren} 數（${renEl}・${get81Luck(ren).split("（")[0]}）搭配天格 ${tian} 數（${tianEl}），${ELEMENT_PRODUCES[tianEl] === renEl ? "得上級平台與體制庇蔭，極利建立專業權威" : "偏向靠個人獨立實力打響名號，適合建立個人品牌壁壘"}。`,
+      tip: `對外名片、履歷與自媒體標題可多強化【${xiYong[0]}】意象關鍵字，放大職場辨識度。`,
+    },
+    {
+      facet: "財富聚氣",
+      score: Math.min(96, Math.max(55, score + (xiYong.includes(zongEl) ? 8 : jiShen.includes(zongEl) ? -5 : 2))),
+      verdict: `總格 ${zong} 數（${zongEl}・${get81Luck(zong).split("（")[0]}）主中晚年財庫收成，${xiYong.includes(zongEl) ? "與八字喜用高度吻合，名稱自帶長期聚財複利磁場" : "財運重在「先立專業再穩現金流」，公司名或品牌名建議納入喜用五行"}。`,
+      tip: `若開設工作室、品牌或投資帳戶名稱，優先選用帶【${xiYong.join("／")}】部首的吉數組合。`,
+    },
+    {
+      facet: "人際感情",
+      score: Math.min(96, Math.max(55, score + (GREAT_LUCK_NUMS.has(((wai - 1) % 81) + 1) ? 5 : 0))),
+      verdict: `外格 ${wai} 數（${waiEl}）主社交貴人，地格 ${di} 數（${diEl}）主親密基礎；${ELEMENT_PRODUCES[renEl] === diEl || ELEMENT_PRODUCES[diEl] === renEl ? "人格與地格相生，相處溫潤重承諾，容易建立高信任核心圈" : "外冷內熱、重原則邊界，與你深度同頻的摯友與伴侶雖不求多但極長久"}。`,
+      tip: `日常高頻被稱呼的小名／英文名直接參與外格人際共振，選用順口且呼應喜用的稱呼最加分。`,
+    },
+    {
+      facet: "補運命名",
+      score: Math.min(96, Math.max(58, hitsXiYong.length > 0 ? score + 4 : score)),
+      verdict: hitsXiYong.length > 0
+        ? `本名「${clean}」已自然納入八字喜用【${hitsXiYong.join("、")}】，底盤已具正向補益，無須大動干戈改本名，只需在字號或英文名微調加分即可。`
+        : `本名「${clean}」字面尚未直接補進最核心喜用【${xiYong.join("、")}】，強烈建議透過筆名、藝名、社群 ID 或品牌名補齊該五行氣場。`,
+      tip: `優先參考下方針對【${xiYong.join("、")}】精選的康熙喜用部首與吉字範例。`,
+    },
+  ];
+
+  const recommendedRadicals = xiYong.slice(0, 2).map((el) => ({
+    element: el,
+    radicals: ELEMENT_RADICAL_SAMPLES[el].radicals,
+    sampleChars: ELEMENT_RADICAL_SAMPLES[el].sampleChars,
+  }));
+
+  const zodiacHint = zodiac && ZODIAC_NAMING_TIPS[zodiac]
+    ? ZODIAC_NAMING_TIPS[zodiac]
+    : undefined;
+
   return {
     analyzedName: clean,
     formerName: formerName?.trim() || undefined,
+    isCompoundSurname: isCompound,
     charBreakdown: breakdown,
     fiveGrids: {
       tianGe: { num: tian, element: tianEl, luck: get81Luck(tian) },
       renGe: { num: ren, element: renEl, luck: get81Luck(ren) },
       diGe: { num: di, element: diEl, luck: get81Luck(di) },
-      waiGe: { num: wai, element: numToElement(wai), luck: get81Luck(wai) },
-      zongGe: { num: zong, element: numToElement(zong), luck: get81Luck(zong) },
+      waiGe: { num: wai, element: waiEl, luck: get81Luck(wai) },
+      zongGe: { num: zong, element: zongEl, luck: get81Luck(zong) },
     },
+    fiveGridsDetailed,
     sanCai,
+    sanCaiFlow,
+    zodiacHint,
+    facets,
+    recommendedRadicals,
     baziMatchScore: score,
     baziMatchSummary,
     namingAdvice,

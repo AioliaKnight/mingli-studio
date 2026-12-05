@@ -17,9 +17,27 @@ export interface BirthInput {
   targetYear?: number;
 }
 
+export interface NameGridDetail {
+  label: "天格" | "人格" | "地格" | "外格" | "總格";
+  domain: string;
+  num: number;
+  element: ElementName;
+  luck: string;
+  baziFit: "喜用加分" | "中性平穩" | "偏忌宜調";
+  commentary: string;
+}
+
+export interface NameologyFacet {
+  facet: "事業名望" | "財富聚氣" | "人際感情" | "補運命名";
+  score: number;
+  verdict: string;
+  tip: string;
+}
+
 export interface NameologyResult {
   analyzedName: string;
   formerName?: string;
+  isCompoundSurname?: boolean;
   charBreakdown: { char: string; strokes: number; element: ElementName; note: string }[];
   fiveGrids: {
     tianGe: { num: number; element: ElementName; luck: string };
@@ -28,7 +46,16 @@ export interface NameologyResult {
     waiGe: { num: number; element: ElementName; luck: string };
     zongGe: { num: number; element: ElementName; luck: string };
   };
+  fiveGridsDetailed?: NameGridDetail[];
   sanCai: string;
+  sanCaiFlow?: {
+    relation: string;
+    grade: "上吉連生" | "吉順相助" | "平穩中和" | "磨練相克";
+    explanation: string;
+  };
+  zodiacHint?: string;
+  facets?: NameologyFacet[];
+  recommendedRadicals?: { element: ElementName; radicals: string; sampleChars: string[] }[];
   baziMatchScore: number; // 0-100
   baziMatchSummary: string;
   namingAdvice: string;
@@ -104,6 +131,16 @@ export interface FortuneKLinePoint {
   tags: string[];
 }
 
+export interface BaziFacetItem {
+  key: "personality" | "career" | "wealth" | "relationship" | "health" | "luckRhythm";
+  title: string;
+  score: number;
+  badge: string;
+  analysis: string;
+  advice: string;
+  basis: string;
+}
+
 export interface BaziResult {
   solarText: string;
   lunarText: string;
@@ -126,6 +163,9 @@ export interface BaziResult {
     tiaoHou: string;
   };
   elements: Record<ElementName, { count: number; weight: number; pct: number }>;
+  branchInteractions?: string[];
+  dayPillarHighlight?: { archetype: string; specialTags: string[]; classicalNote: string };
+  facetCommentaries?: BaziFacetItem[];
   shenSha: { name: string; pillar: string; meaning: string }[];
   citations: ClassicalCitation[];
   daYun: DaYunItem[];

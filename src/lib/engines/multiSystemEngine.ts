@@ -314,7 +314,8 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     input.name,
     input.formerName,
     bazi.dayMaster.xiYong,
-    bazi.dayMaster.jiShen
+    bazi.dayMaster.jiShen,
+    bazi.zodiac
   );
   const dailyFortune = calculateDailyXiaoLiuRen();
   const western = calculateWesternAstro(normalizedInput, natalChart);

@@ -1,12 +1,24 @@
 "use client";
 
-import React from "react";
-import type { BaziResult, ElementName, NameologyResult } from "@/lib/types";
+import React, { useState } from "react";
+import type { BaziResult, ElementName, NameGridDetail, NameologyResult } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
-import { BookOpen, Clock, Compass, Flame, ShieldAlert, Sparkles, Type } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Flame,
+  HeartHandshake,
+  Layers,
+  ShieldAlert,
+  Sparkles,
+  Type,
+} from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
   木: "pill-jade",
@@ -27,221 +39,381 @@ const EL_BAR: Record<ElementName, string> = {
 export function BaziPanel({
   bazi,
   nameology,
+  targetYear,
   tier,
   onUpgradeClick,
 }: {
   bazi: BaziResult;
   nameology: NameologyResult;
+  targetYear?: number;
   tier: PlanTier;
   onUpgradeClick: () => void;
 }) {
   const { dayMaster, trueSolar } = bazi;
+  const activeYear = targetYear || new Date().getFullYear();
+  const [selectedGrid, setSelectedGrid] = useState<NameGridDetail["label"]>("人格");
+
+  const detailedGrids = nameology.fiveGridsDetailed || [];
+  const activeGridObj =
+    detailedGrids.find((g) => g.label === selectedGrid) || detailedGrids[1] || detailedGrids[0];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <InfoExplainer
-        title="新手看懂八字排盤（30 秒快速入門）"
-        summary="先看「日柱天干」代表你自己，再看「身旺／身弱」找出最補運的喜用神五行。"
+        title="如何同頁合參「子平八字命盤 × 康熙五格姓名學」？"
+        summary="八字是你的「先天原廠配置（喜用神決定你缺什麼能量）」，姓名學則是天天被呼喚的「後天磁場補益（檢驗三才五格與字義五行是否正好補到你的喜用神）」。"
         details={[
-          "四柱分別對應不同人生階段：年柱（原生家庭／祖輩）、月柱（事業格局／青年期）、日柱（你自己與配偶宮）、時柱（子女／晚運與最終收成）。",
-          "「身旺」不是比較好、「身弱」也不是比較差，核心在於五行平衡：身旺適合透過輸出（食傷）、財星或壓力挑戰（官殺）發揮實力；身弱則最需要貴人支援（印星）與團隊互助（比劫）。",
-          "我們已先用天文公式把你的出生鐘錶時間校正為「真太陽時」，避免時辰交界排錯時柱。",
+          "第一眼先看卷首雙核卡：左邊確認你的日主強弱、月令格局與喜用神；右邊立即對照你的姓名康熙畫數、三才流向與八字契合評分。",
+          "四柱八字中「日柱（天干為日主、地支為夫妻宮）」是全盤座標中心，本頁已以硃砂框特別標記，並整合《三命通會》六十甲子專屬日柱精批。",
+          "往下可完整閱讀「八字六大面向全景評論」、「五格逐格詳解」、「姓名四大面向評析」以及針對你喜用神精選的「補運部首與開運好字範例」。",
         ]}
       />
 
-      {/* True Solar Time & Lunar Banner */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--accent-gold)] font-semibold">
-            <Clock className="w-4 h-4" />
-            真太陽時天文校正 · 經度＋均時差
+      {/* 1. Unified BaZi × Nameology Dual-Core Hero Banner */}
+      <section className="antique-frame rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          {/* Left Core: BaZi Natal Summary + True Solar Time */}
+          <div className="xl:col-span-7 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-md seal-stamp inline-flex items-center justify-center font-serif-editorial text-xs font-bold shrink-0">
+                    八字
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-bold tracking-wider tone-gold">
+                      子平四柱原局 · 先天命造核心
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {bazi.lunarText}（生肖：{bazi.zodiac}）｜{bazi.jieQiContext}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xs px-2.5 py-1 rounded-full pill-cinnabar font-bold">
+                  {dayMaster.patternName} · {dayMaster.strengthLabel} ({dayMaster.strengthScore}分)
+                </span>
+              </div>
+
+              {/* Four Pillars Compact Classical Ribbon */}
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {bazi.pillars.map((p) => {
+                  const isDay = p.label === "日柱";
+                  return (
+                    <div
+                      key={p.label}
+                      className={`rounded-xl py-2.5 px-2 border ${
+                        isDay
+                          ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
+                          : "surface-elevated border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-center gap-1">
+                        <span>{p.label}</span>
+                        {isDay && <span className="tone-cinnabar font-bold">★</span>}
+                      </div>
+                      <div className="font-serif-editorial text-xl sm:text-2xl font-bold tracking-widest mt-0.5 text-[var(--text-main)]">
+                        {p.ganZhi}
+                      </div>
+                      <div className="text-[10px] tone-gold font-semibold mt-0.5 truncate">
+                        {p.tenGod} · {p.naYin}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Day Pillar 60-Jiazi Highlight */}
+              {bazi.dayPillarHighlight && (
+                <div className="rounded-xl px-3.5 py-2.5 surface-elevated border-l-4 border-[var(--accent-cinnabar)] text-xs leading-relaxed">
+                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      日柱精批：{bazi.pillars[2].ganZhi}（{bazi.dayPillarHighlight.archetype}）
+                    </strong>
+                    {bazi.dayPillarHighlight.specialTags.map((t) => (
+                      <span key={t} className="text-[10px] px-1.5 py-0.5 rounded pill-gold font-semibold">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[var(--text-main)]/90">{bazi.dayPillarHighlight.classicalNote}</p>
+                </div>
+              )}
+            </div>
+
+            {/* XiYong / JiShen & True Solar Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)] text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[var(--text-muted)]">喜用：</span>
+                {dayMaster.xiYong.map((el) => (
+                  <span key={el} className={`px-2 py-0.5 rounded-md font-bold ${EL_COLOR[el]}`}>
+                    {el}
+                  </span>
+                ))}
+                <span className="text-[var(--text-muted)] ml-1">忌神：</span>
+                {dayMaster.jiShen.map((el) => (
+                  <span key={el} className="px-2 py-0.5 rounded-md surface-elevated opacity-85 font-semibold">
+                    {el}
+                  </span>
+                ))}
+              </div>
+              <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 tone-gold" />
+                真太陽時 <strong className="tone-gold font-mono">{trueSolar.trueSolarTime.slice(11)}</strong>（{trueSolar.totalOffsetMin >= 0 ? "+" : ""}{trueSolar.totalOffsetMin}m）
+              </div>
+            </div>
           </div>
-          <div className="text-sm sm:text-base font-medium leading-snug">
-            平太陽時 <span className="opacity-70">{trueSolar.civilTime}</span> → 真太陽時{" "}
-            <span className="text-[var(--accent-gold)] font-bold">{trueSolar.trueSolarTime}</span>
-            <span className="inline-block mt-1 sm:mt-0 sm:ml-2 text-xs px-2 py-0.5 rounded-full surface-elevated">
-              {trueSolar.shichenName}
-            </span>
-          </div>
-          <div className="text-xs text-[var(--text-muted)]">
-            農曆：{bazi.lunarText}（生肖：{bazi.zodiac}）｜{bazi.jieQiContext}
+
+          {/* Right Core: Nameology Instant Harmony Dashboard */}
+          <div className="xl:col-span-5 surface-elevated rounded-2xl p-4 flex flex-col justify-between gap-3.5 border border-[var(--border-subtle)]">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-md seal-stamp inline-flex items-center justify-center font-serif-editorial text-xs font-bold shrink-0">
+                    姓名
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-bold tracking-wider tone-indigo">
+                      康熙五格姓名學 · 後天補益磁場
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {nameology.isCompoundSurname ? "複姓五格剖象" : "單姓五格剖象"} · 三才【{nameology.sanCai}】
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] text-[var(--text-muted)]">名×命契合度</div>
+                  <div className="text-xl font-mono font-extrabold tone-cinnabar leading-none">
+                    {nameology.baziMatchScore}
+                    <span className="text-[11px] font-normal opacity-75">/100</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Calligraphy Character Tiles */}
+              <div className="flex items-center justify-center gap-2.5 py-1">
+                {nameology.charBreakdown.map((c, idx) => (
+                  <div
+                    key={`${c.char}-${idx}`}
+                    className="flex-1 max-w-[92px] surface-card rounded-xl p-2.5 text-center border border-[var(--border-strong)]/60"
+                  >
+                    <div className="font-serif-editorial text-2xl font-bold text-[var(--text-main)] leading-none">
+                      {c.char}
+                    </div>
+                    <div className="text-[10px] font-mono text-[var(--text-muted)] mt-1.5">
+                      {c.strokes} 畫
+                    </div>
+                    <span className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-bold ${EL_COLOR[c.element]}`}>
+                      {c.element}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Harmony Meter */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-[var(--text-muted)]">八字喜用補益指數</span>
+                  {nameology.sanCaiFlow && (
+                    <span className="px-2 py-0.5 rounded-full pill-jade text-[10px] font-bold">
+                      三才：{nameology.sanCaiFlow.grade}
+                    </span>
+                  )}
+                </div>
+                <div className="h-2 rounded-full bar-track overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${nameology.baziMatchScore}%`,
+                      backgroundColor:
+                        nameology.baziMatchScore >= 80
+                          ? "#1b664f"
+                          : nameology.baziMatchScore >= 68
+                          ? "#8c5a14"
+                          : "#a62c22",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                {nameology.baziMatchSummary}
+              </p>
+            </div>
+
+            {nameology.zodiacHint && (
+              <div className="text-[11px] px-3 py-2 rounded-lg pill-gold leading-relaxed">
+                <strong>🐾 生肖姓名參看：</strong>
+                {nameology.zodiacHint}
+              </div>
+            )}
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="surface-elevated rounded-xl px-2.5 py-2 text-center">
-            <div className="text-[10px] text-[var(--text-muted)]">經度修正</div>
-            <div className="font-mono font-bold text-sm">
-              {trueSolar.longitudeOffsetMin >= 0 ? "+" : ""}
-              {trueSolar.longitudeOffsetMin}m
-            </div>
-          </div>
-          <div className="surface-elevated rounded-xl px-2.5 py-2 text-center">
-            <div className="text-[10px] text-[var(--text-muted)]">均時差</div>
-            <div className="font-mono font-bold text-sm">
-              {trueSolar.equationOfTimeMin >= 0 ? "+" : ""}
-              {trueSolar.equationOfTimeMin}m
-            </div>
-          </div>
-          <div className="surface-elevated rounded-xl px-2.5 py-2 text-center">
-            <div className="text-[10px] text-[var(--text-muted)]">總偏移</div>
-            <div className="font-mono font-bold text-sm text-[var(--accent-gold)]">
-              {trueSolar.totalOffsetMin >= 0 ? "+" : ""}
-              {trueSolar.totalOffsetMin}m
-            </div>
+      </section>
+
+      {/* 2. Detailed Four Pillars Grid + True Solar Metrics */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+            <Layers className="w-4 h-4 tone-cinnabar" />
+            四柱八字詳盤（年・月・日・時藏干納音與長生）
+          </h3>
+          <div className="text-[11px] text-[var(--text-muted)]">
+            經度修正 {trueSolar.longitudeOffsetMin >= 0 ? "+" : ""}{trueSolar.longitudeOffsetMin}m ｜ 天文均時差{" "}
+            {trueSolar.equationOfTimeMin >= 0 ? "+" : ""}{trueSolar.equationOfTimeMin}m ｜ {trueSolar.shichenName}
           </div>
         </div>
-      </div>
 
-      {/* Four Pillars Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {bazi.pillars.map((p) => (
-          <div key={p.label} className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold">{p.label}</span>
-                <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
-                  {PILLAR_LIFE_STAGE[p.label]?.age}
-                </span>
-              </div>
-              <span className="text-[11px] px-2 py-0.5 rounded-md surface-elevated font-semibold text-[var(--accent-gold)]">
-                {p.tenGod}
-              </span>
-            </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {bazi.pillars.map((p) => {
+            const isDay = p.label === "日柱";
+            return (
+              <div
+                key={p.label}
+                className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 ${
+                  isDay ? "border-[var(--accent-cinnabar)]/70 ring-1 ring-[var(--accent-cinnabar)]/20" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold">{p.label}</span>
+                    <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
+                      {PILLAR_LIFE_STAGE[p.label]?.age}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded-md font-bold ${
+                      isDay ? "pill-cinnabar" : "pill-gold"
+                    }`}
+                  >
+                    {p.tenGod}
+                  </span>
+                </div>
 
-            <div className="text-[10px] text-[var(--text-muted)] leading-snug">
-              {PILLAR_LIFE_STAGE[p.label]?.represents}
-            </div>
+                <div className="text-[10px] text-[var(--text-muted)] leading-snug">
+                  {PILLAR_LIFE_STAGE[p.label]?.represents}
+                </div>
 
-            <div className="flex items-center justify-center gap-2.5 py-1.5">
-              <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.ganElement]}`}>
-                <span className="text-xl sm:text-2xl font-bold leading-none">{p.gan}</span>
-                <span className="text-[10px] mt-1 opacity-80">{p.ganElement}</span>
-              </div>
-              <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.zhiElement]}`}>
-                <span className="text-xl sm:text-2xl font-bold leading-none">{p.zhi}</span>
-                <span className="text-[10px] mt-1 opacity-80">{p.zhiElement}</span>
-              </div>
-            </div>
+                <div className="flex items-center justify-center gap-2.5 py-1.5">
+                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.ganElement]}`}>
+                    <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.gan}</span>
+                    <span className="text-[10px] mt-1 opacity-85">{p.ganElement}</span>
+                  </div>
+                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.zhiElement]}`}>
+                    <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.zhi}</span>
+                    <span className="text-[10px] mt-1 opacity-85">{p.zhiElement}</span>
+                  </div>
+                </div>
 
-            <div className="space-y-1 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
-              <div className="flex justify-between gap-1">
-                <span className="text-[var(--text-muted)] shrink-0">藏干</span>
-                <span className="font-medium text-right truncate">
-                  {p.hiddenStems.map((h) => `${h.gan}(${h.tenGod})`).join(" ")}
-                </span>
+                <div className="space-y-1 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
+                  <div className="flex justify-between gap-1">
+                    <span className="text-[var(--text-muted)] shrink-0">地支藏干</span>
+                    <span className="font-medium text-right truncate">
+                      {p.hiddenStems.map((h) => `${h.gan}(${h.tenGod})`).join(" ")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-1">
+                    <span className="text-[var(--text-muted)] shrink-0">納音・長生</span>
+                    <span className="text-right truncate">
+                      {p.naYin}・{p.lifeStage}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">旬空</span>
+                    <span className="font-mono">{p.kongWang}</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-[var(--border-subtle)]/60 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                    <strong className="tone-gold">{p.tenGod}白話：</strong>
+                    {TEN_GOD_PLAIN[p.tenGod] || "主導此階段互動能量"}
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between gap-1">
-                <span className="text-[var(--text-muted)] shrink-0">納音·長生</span>
-                <span className="text-right truncate">
-                  {p.naYin}·{p.lifeStage}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">旬空</span>
-                <span className="font-mono">{p.kongWang}</span>
-              </div>
-              <div className="pt-1.5 border-t border-[var(--border-subtle)]/60 text-[10.5px] text-[var(--text-muted)] leading-snug">
-                <strong className="text-[var(--accent-gold)]">{p.tenGod}白話：</strong>
-                {TEN_GOD_PLAIN[p.tenGod] || "主導此階段互動能量"}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      </section>
 
-      {/* Day Master Strength + Five Elements */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* 3. Five Elements Weighted Distribution + Branch Interactions & ShenSha */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
-              <Flame className="w-4 h-4 text-[var(--accent-gold)]" />
-              日主強弱與格局定性
+            <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+              <Flame className="w-4 h-4 tone-cinnabar" />
+              五行能量精算（月令 × 藏干分層加權）
             </h3>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] font-bold">
-              {dayMaster.patternName}
+            <span className="text-[11px] text-[var(--text-muted)]">
+              {dayMaster.deLing ? "得令" : "失令"} · 得地 {dayMaster.deDiCount} 柱 · 得勢 {dayMaster.deShiCount} 透
             </span>
           </div>
-
-          <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="surface-elevated rounded-xl p-2.5 sm:p-3">
-              <div className="text-[11px] text-[var(--text-muted)]">日主本元</div>
-              <div className="text-lg sm:text-xl font-bold mt-1">
-                {dayMaster.gan}
-                <span className="text-xs ml-0.5 text-[var(--accent-gold)]">
-                  ({dayMaster.polarity}{dayMaster.element})
-                </span>
-              </div>
-            </div>
-            <div className="surface-elevated rounded-xl p-2.5 sm:p-3">
-              <div className="text-[11px] text-[var(--text-muted)]">強弱量化</div>
-              <div className="text-lg sm:text-xl font-bold mt-1">{dayMaster.strengthScore}/100</div>
-              <div className="text-[11px] text-[var(--accent-gold)]">{dayMaster.strengthLabel}</div>
-            </div>
-            <div className="surface-elevated rounded-xl p-2.5 sm:p-3">
-              <div className="text-[11px] text-[var(--text-muted)]">令 / 地 / 勢</div>
-              <div className="text-xs sm:text-sm font-bold mt-2">
-                {dayMaster.deLing ? "得令" : "失令"}·{dayMaster.deDiCount}柱·{dayMaster.deShiCount}透
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 text-sm pt-1">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-[var(--text-muted)]">喜用神（補運五行）：</span>
-              {dayMaster.xiYong.map((el) => (
-                <span key={el} className={`text-xs px-2.5 py-0.5 rounded-md border font-bold ${EL_COLOR[el]}`}>
-                  {el}
-                </span>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-[var(--text-muted)]">忌神：</span>
-              {dayMaster.jiShen.map((el) => (
-                <span key={el} className="text-xs px-2 py-0.5 rounded-md surface-elevated opacity-80">
-                  {el}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="text-xs p-3 rounded-xl surface-elevated leading-relaxed">
-            <span className="font-bold text-[var(--accent-gold)]">窮通調候白話建議：</span>
-            {dayMaster.tiaoHou}
-          </div>
-        </div>
-
-        <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
-          <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
-            <Compass className="w-4 h-4 text-[var(--accent-gold)]" />
-            五行能量分布（含月令加權）與神煞
-          </h3>
 
           <div className="space-y-2.5">
             {(["木", "火", "土", "金", "水"] as ElementName[]).map((el) => {
               const stat = bazi.elements[el];
+              const isXi = dayMaster.xiYong.includes(el);
+              const isJi = dayMaster.jiShen.includes(el);
               return (
                 <div key={el} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-semibold">
-                      {el}{" "}
-                      <span className="text-[var(--text-muted)]">
-                        （出現 {stat.count} 次｜權重 {stat.weight}）
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <span>{el}</span>
+                      {isXi && <span className="text-[9.5px] px-1.5 py-0.2 rounded pill-jade font-bold">喜用</span>}
+                      {isJi && <span className="text-[9.5px] px-1.5 py-0.2 rounded pill-cinnabar font-bold">忌神</span>}
+                      <span className="text-[var(--text-muted)] font-normal">
+                        （{stat.count} 字｜權重 {stat.weight}）
                       </span>
                     </span>
                     <span className="font-mono font-bold">{stat.pct}%</span>
                   </div>
                   <div className="h-2 rounded-full bar-track overflow-hidden">
-                    <div className={`h-full rounded-full ${EL_BAR[el]}`} style={{ width: `${Math.max(4, stat.pct)}%` }} />
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${EL_BAR[el]}`}
+                      style={{ width: `${Math.max(4, stat.pct)}%` }}
+                    />
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="pt-2 border-t border-[var(--border-subtle)]">
-            <div className="text-xs text-[var(--text-muted)] mb-2 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-              命局核心神煞（點擊或懸停看含義）
+          <div className="text-xs p-3 rounded-xl surface-elevated leading-relaxed">
+            <strong className="tone-gold">《窮通寶典》調候建議：</strong>
+            {dayMaster.tiaoHou}
+          </div>
+        </div>
+
+        <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+            <Compass className="w-4 h-4 tone-gold" />
+            地支合沖結構與核心神煞詳解
+          </h3>
+
+          {/* Branch Interactions */}
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">四柱地支三合・六合・六沖檢測</div>
+            <div className="flex flex-wrap gap-1.5">
+              {bazi.branchInteractions && bazi.branchInteractions.length > 0 ? (
+                bazi.branchInteractions.map((inter) => (
+                  <span
+                    key={inter}
+                    className={`text-xs px-2.5 py-1 rounded-lg font-bold ${
+                      inter.includes("沖") ? "pill-cinnabar" : "pill-jade"
+                    }`}
+                  >
+                    {inter}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs px-2.5 py-1 rounded-lg surface-elevated text-[var(--text-muted)]">
+                  四柱地支平和穩健，無劇烈六沖相害
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* ShenSha */}
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+            <div className="text-xs font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 tone-gold" />
+              原局核心神煞一覽
             </div>
             <div className="space-y-1.5">
               {bazi.shenSha.length > 0 ? (
@@ -250,8 +422,8 @@ export function BaziPanel({
                     key={`${s.name}-${s.pillar}`}
                     className="text-xs px-3 py-1.5 rounded-lg surface-elevated flex items-center justify-between gap-2"
                   >
-                    <span>
-                      <strong className="text-[var(--accent-gold)]">{s.name}</strong>
+                    <span className="shrink-0">
+                      <strong className="tone-gold">{s.name}</strong>
                       <span className="ml-1 text-[var(--text-muted)]">({s.pillar})</span>
                     </span>
                     <span className="text-[11px] text-[var(--text-muted)] text-right">{s.meaning}</span>
@@ -263,100 +435,248 @@ export function BaziPanel({
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Nameology × BaZi XiYong Integration Panel */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
-            <Type className="w-4 h-4 text-[var(--accent-gold)]" />
-            五格姓名學 × 八字喜用補益分析（{nameology.analyzedName}）
-          </h3>
-          <span className="text-xs px-3 py-1 rounded-full bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] font-bold">
-            姓名×八字契合度 {nameology.baziMatchScore}/100 · 三才【{nameology.sanCai}】
+      {/* 4. BaZi Six-Facet Deep Commentary Grid (性格 / 事業 / 財富 / 感情 / 養生 / 大運) */}
+      {bazi.facetCommentaries && bazi.facetCommentaries.length > 0 && (
+        <section className="space-y-3.5">
+          <div>
+            <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
+              <Sparkles className="w-4 h-4 tone-cinnabar" />
+              八字原局・六大人生面向深度評析
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              依據你的四柱十神、六十甲子日柱、月令透干格局與五行強弱，逐一剖析六大生活面向。
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {bazi.facetCommentaries.map((f) => (
+              <article
+                key={f.key}
+                className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 card-interactive"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-serif-editorial font-bold text-base">{f.title}</h4>
+                    <span className="text-xs font-mono font-extrabold px-2 py-0.5 rounded-md pill-gold">
+                      {f.score} 分
+                    </span>
+                  </div>
+                  <span className="inline-block text-[11px] px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                    {f.badge}
+                  </span>
+                  <p className="text-xs sm:text-[13px] leading-[1.8] text-[var(--text-main)]/92">
+                    {f.analysis}
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-2.5 border-t border-[var(--border-subtle)]">
+                  <div className="text-xs px-3 py-2 rounded-lg pill-jade leading-relaxed font-medium">
+                    <strong>▸ 實戰建議：</strong>
+                    {f.advice}
+                  </div>
+                  <div className="text-[10.5px] text-[var(--text-muted)]">依據：{f.basis}</div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. Deep Nameology × BaZi Comprehensive Section (五格逐格詳解 + 三才流向 + 四面向評語 + 補運選字) */}
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <div>
+            <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
+              <Type className="w-4 h-4 tone-indigo" />
+              康熙五格姓名學深度剖析 × 八字補運選字（{nameology.analyzedName}）
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              拆解天、人、地、外、總五格 81 數理吉凶、三才生克流向與姓名對事業／財富／感情的後天影響。
+            </p>
+          </div>
+          <span className="text-xs px-3 py-1 rounded-full pill-gold font-bold">
+            契合度 {nameology.baziMatchScore}/100 · 三才【{nameology.sanCai}】
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-          <div className="md:col-span-5 surface-elevated rounded-xl p-3.5 space-y-2">
-            <div className="text-xs font-bold text-[var(--text-muted)]">逐字五行結構與筆畫</div>
-            <div className="space-y-1.5">
-              {nameology.charBreakdown.map((c, idx) => (
-                <div key={`${c.char}-${idx}`} className="flex items-center justify-between text-xs surface-card rounded-lg px-3 py-1.5">
-                  <span className="text-base font-extrabold">{c.char}</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">{c.note}</span>
-                  <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${EL_COLOR[c.element]}`}>
-                    {c.element}
+        {/* SanCai Flow Diagram */}
+        {nameology.sanCaiFlow && (
+          <div className="surface-elevated rounded-xl p-4 space-y-2 border-l-4 border-[var(--accent-gold)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold tone-gold flex items-center gap-1.5 flex-wrap">
+                <span>三才生克流向：</span>
+                <span className="font-serif-editorial text-sm text-[var(--text-main)]">
+                  {nameology.sanCaiFlow.relation}
+                </span>
+              </div>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-jade font-bold">
+                {nameology.sanCaiFlow.grade}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+              {nameology.sanCaiFlow.explanation}
+            </p>
+          </div>
+        )}
+
+        {/* Interactive 5-Grid Cards + Selected Grid Deep Commentary */}
+        {detailedGrids.length > 0 && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              {detailedGrids.map((g) => {
+                const active = g.label === selectedGrid;
+                const fitClass =
+                  g.baziFit === "喜用加分"
+                    ? "pill-jade"
+                    : g.baziFit === "偏忌宜調"
+                    ? "pill-cinnabar"
+                    : "surface-card text-[var(--text-muted)]";
+                return (
+                  <button
+                    key={g.label}
+                    type="button"
+                    onClick={() => setSelectedGrid(g.label)}
+                    className={`rounded-xl p-3 text-center transition-all cursor-pointer border ${
+                      active
+                        ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
+                        : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold text-[var(--text-muted)]">{g.label}</div>
+                    <div className="text-xl font-mono font-extrabold text-[var(--text-main)] mt-0.5">
+                      {g.num}
+                    </div>
+                    <div className="flex items-center justify-center gap-1 mt-1">
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${EL_COLOR[g.element]}`}>
+                        {g.element}
+                      </span>
+                      <span className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold ${fitClass}`}>
+                        {g.baziFit}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] mt-1 truncate">
+                      {g.luck.split("（")[0]}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeGridObj && (
+              <div className="surface-elevated rounded-xl p-4 space-y-1.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-serif-editorial font-bold text-sm">
+                    {activeGridObj.label}（{activeGridObj.num} 數・五行屬{activeGridObj.element}）—{" "}
+                    <span className="tone-gold">{activeGridObj.domain}</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full pill-gold font-bold text-[11px]">
+                    81 數理：{activeGridObj.luck}
                   </span>
                 </div>
-              ))}
-            </div>
+                <p className="leading-relaxed text-[var(--text-main)]/92">{activeGridObj.commentary}</p>
+              </div>
+            )}
           </div>
+        )}
 
-          <div className="md:col-span-7 space-y-2.5">
-            <div className="grid grid-cols-5 gap-1.5 text-center text-xs">
-              {(
-                [
-                  ["天格", nameology.fiveGrids.tianGe],
-                  ["人格", nameology.fiveGrids.renGe],
-                  ["地格", nameology.fiveGrids.diGe],
-                  ["外格", nameology.fiveGrids.waiGe],
-                  ["總格", nameology.fiveGrids.zongGe],
-                ] as const
-              ).map(([label, g]) => (
-                <div key={label} className="surface-elevated rounded-xl p-2 space-y-0.5">
-                  <div className="text-[10px] text-[var(--text-muted)]">{label}</div>
-                  <div className="text-sm font-extrabold font-mono">{g.num}</div>
-                  <div className="text-[10px] text-[var(--accent-gold)] font-bold">{g.element}</div>
-                  <div className="text-[9.5px] text-[var(--text-muted)] leading-tight">{g.luck.split("（")[0]}</div>
+        {/* Nameology 4-Facet Commentary Cards */}
+        {nameology.facets && nameology.facets.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {nameology.facets.map((nf) => (
+              <div key={nf.facet} className="surface-elevated rounded-xl p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-serif-editorial font-bold text-sm flex items-center gap-1.5">
+                    <HeartHandshake className="w-3.5 h-3.5 tone-cinnabar" />
+                    姓名對【{nf.facet}】之影響
+                  </span>
+                  <span className="text-xs font-mono font-bold tone-gold">{nf.score} 分</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-main)]/92">{nf.verdict}</p>
+                <div className="text-[11px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)] flex items-start gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
+                  <span>{nf.tip}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Recommended Radicals & Auspicious Characters for XiYong */}
+        {nameology.recommendedRadicals && nameology.recommendedRadicals.length > 0 && (
+          <div className="rounded-xl p-4 surface-elevated space-y-3 border border-[var(--border-strong)]/60">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-bold tone-cinnabar flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                專屬補運命名／藝名／品牌字號推薦（對齊八字喜用：{dayMaster.xiYong.join("、")}）
+              </div>
+              <span className="text-[11px] text-[var(--text-muted)]">可用於英文名意象、自媒體稱呼或公司字號</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {nameology.recommendedRadicals.map((rec) => (
+                <div key={rec.element} className="surface-card rounded-xl p-3 space-y-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-0.5 rounded font-bold ${EL_COLOR[rec.element]}`}>
+                      補【{rec.element}】喜用
+                    </span>
+                    <span className="text-[var(--text-muted)]">推薦部首：{rec.radicals}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-[var(--text-muted)]">康熙吉字參考：</span>
+                    {rec.sampleChars.map((ch) => (
+                      <span
+                        key={ch}
+                        className="font-serif-editorial text-sm font-bold px-2 py-0.5 rounded-md surface-elevated border border-[var(--border-subtle)]"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
-            <p className="text-xs leading-relaxed surface-elevated rounded-xl p-3">
-              <strong className="text-[var(--accent-gold)]">白話契合評語：</strong>
-              {nameology.baziMatchSummary}
-            </p>
-            <p className="text-xs leading-relaxed text-[var(--text-muted)] px-1">
-              💡 <strong>補運命名／字號方向：</strong>
-              {nameology.namingAdvice}
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed flex items-start gap-1.5">
+              <ArrowRight className="w-3.5 h-3.5 tone-gold shrink-0 mt-0.5" />
+              <span>{nameology.namingAdvice}</span>
             </p>
           </div>
-        </div>
-      </div>
+        )}
+      </section>
 
-      {/* Classical Books Traceable Citations (Commercial Pro Gate) */}
+      {/* 6. Classical Books Traceable Citations (Commercial Pro Gate) */}
       <PaywallGate
         tier={tier}
         feature="bazi_classical_citations"
-        title="解鎖《子平真詮》《窮通寶典》九典原局溯源"
-        description="將傳統九本八字經典逐條對照你的四柱結構，給出有憑有據的格局、調候與用神深度論斷。"
+        title="解鎖《子平真詮》《窮通寶典》《滴天髓》《三命通會》九典原局溯源"
+        description="將傳統八字經典原文逐條對照你的四柱與六十甲子日柱，給出可驗證的格局、調候與用神深度論斷。"
         bullets={[
-          "《子平真詮》月令格局定性與破格／成格條件",
-          "《窮通寶典》寒暖燥濕調候指南與實務補運法",
-          "《滴天髓》《三命通會》日柱心性與晚景格局解析",
+          "《子平真詮》月令透干取格法則與成敗條件",
+          "《窮通寶典》十干四季專屬調候指南與實務補運法",
+          "《滴天髓》《三命通會》十干原文與六十甲子日柱精批",
         ]}
         onUpgradeClick={onUpgradeClick}
       >
         <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[var(--accent-gold)]" />
-              九典八字溯源論斷 · jinchenma94/bazi-skill
+            <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+              <BookOpen className="w-4 h-4 tone-gold" />
+              九典八字原典溯源論斷
             </h3>
-            <span className="text-xs text-[var(--text-muted)]">每項斷語皆標註原局排盤依據</span>
+            <span className="text-xs text-[var(--text-muted)]">每條斷語皆附原典摘錄與原局排盤依據</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {bazi.citations.map((c) => (
               <div key={c.book + c.topic} className="surface-elevated rounded-xl p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded pill-gold">
                     {c.book}
                   </span>
                   <span className="text-xs font-semibold">{c.topic}</span>
                 </div>
-                <p className="text-xs italic text-[var(--text-muted)]">{c.excerpt}</p>
+                <p className="text-xs italic text-[var(--text-muted)] leading-relaxed">{c.excerpt}</p>
                 <p className="text-sm leading-relaxed">{c.interpretation}</p>
-                <div className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+                <div className="text-[11px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)]">
                   溯源依據：{c.basis}
                 </div>
               </div>
@@ -365,41 +685,56 @@ export function BaziPanel({
         </div>
       </PaywallGate>
 
-      {/* DaYun Timeline */}
+      {/* 7. DaYun 10-Year Timeline (Highlights Current Decade) */}
       <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[var(--accent-gold)]" />
-            八步大運走勢（每十年一個主軸）
+          <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 tone-gold" />
+            八步十年大運走勢（高亮 {activeYear} 現行大運）
           </h3>
-          <span className="text-xs text-[var(--text-muted)]">綠標「喜用」宜擴張進攻，紅標「忌神」重風控守成</span>
+          <span className="text-xs text-[var(--text-muted)]">松石「喜用」宜擴張進攻，硃砂「忌神」重風控守成</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {bazi.daYun.map((dy) => (
-            <div key={dy.index} className="surface-elevated rounded-xl p-3 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-lg font-bold">{dy.ganZhi}</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                    dy.favorability === "喜用"
-                      ? "pill-jade"
-                      : dy.favorability === "忌神"
-                      ? "pill-cinnabar"
-                      : "surface-card text-[var(--text-muted)]"
-                  }`}
-                >
-                  {dy.favorability}
-                </span>
+          {bazi.daYun.map((dy) => {
+            const isCurrent = activeYear >= dy.startYear && activeYear <= dy.endYear;
+            return (
+              <div
+                key={dy.index}
+                className={`surface-elevated rounded-xl p-3 space-y-1.5 border ${
+                  isCurrent
+                    ? "border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
+                    : "border-transparent"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-serif-editorial text-lg font-bold">{dy.ganZhi}</span>
+                    {isCurrent && (
+                      <span className="text-[9.5px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
+                    )}
+                  </div>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                      dy.favorability === "喜用"
+                        ? "pill-jade"
+                        : dy.favorability === "忌神"
+                        ? "pill-cinnabar"
+                        : "surface-card text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {dy.favorability}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  {dy.startAge}–{dy.endAge} 歲（{dy.startYear}–{dy.endYear}）
+                </div>
+                <div className="text-xs font-semibold tone-gold">
+                  {dy.ganTenGod} · 地支{dy.element}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] leading-snug">{dy.summary}</p>
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                {dy.startAge}–{dy.endAge} 歲（{dy.startYear}–{dy.endYear}）
-              </div>
-              <div className="text-xs font-semibold text-[var(--accent-gold)]">
-                {dy.ganTenGod} · 地支{dy.element}
-              </div>
-              <p className="text-[11px] text-[var(--text-muted)] leading-snug">{dy.summary}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

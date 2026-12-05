@@ -708,6 +708,7 @@ export default function HomePage() {
                     <BaziPanel
                       bazi={analysis.bazi}
                       nameology={analysis.nameology}
+                      targetYear={analysis.meta.targetYear}
                       tier={tier}
                       onUpgradeClick={() => setShowPricing(true)}
                     />
