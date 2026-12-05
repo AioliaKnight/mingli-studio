@@ -129,6 +129,25 @@ a,
   background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-card);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(182, 134, 62, 0.08), transparent 28%),
+    radial-gradient(circle at 100% 100%, rgba(166, 44, 34, 0.06), transparent 28%);
+}
+
+/* Classical Palace / Pillar Active Radiance */
+@keyframes palaceBreath {
+  0%, 100% {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-cinnabar) 55%, transparent),
+      0 6px 18px -8px color-mix(in srgb, var(--accent-cinnabar) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-cinnabar) 75%, transparent),
+      0 10px 24px -8px color-mix(in srgb, var(--accent-cinnabar) 50%, transparent);
+  }
+}
+
+.palace-active-glow {
+  animation: palaceBreath 2.8s ease-in-out infinite;
 }
 
 /* Traditional Cinnabar Seal Stamp */
@@ -419,7 +438,8 @@ a,
   .astro-compass-spin,
   .aspect-flow,
   .hd-channel-flow,
-  .hd-center-halo {
+  .hd-center-halo,
+  .palace-active-glow {
     animation: none !important;
   }
   .tarot-flip-inner,
