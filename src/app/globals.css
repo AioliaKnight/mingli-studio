@@ -184,3 +184,20 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Clean Classical Dossier Print / Save-as-PDF Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fcf8ef !important;
+    color: #241b13 !important;
+  }
+  .surface-card,
+  .surface-elevated,
+  .antique-frame {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

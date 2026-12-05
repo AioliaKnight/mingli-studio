@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
+import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
 import { BaziPanel } from "@/components/panels/BaziPanel";
 import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
 import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
@@ -19,7 +20,12 @@ import {
   type SavedProfileItem,
 } from "@/components/common/BirthProfileForm";
 import { PwaInstallBanner } from "@/components/layout/PwaInstallBanner";
-import { DESKTOP_TABS, MobileBottomNav, type TabKey } from "@/components/layout/MobileBottomNav";
+import {
+  DESKTOP_TABS,
+  MobileBottomNav,
+  NAV_GROUPS,
+  type TabKey,
+} from "@/components/layout/MobileBottomNav";
 import {
   BookMarked,
   ChevronDown,
@@ -27,12 +33,11 @@ import {
   Coins,
   Compass,
   Crown,
-  Fingerprint,
-  Layers,
   Moon,
-  Orbit,
+  Scale,
+  ScrollText,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
   TrendingUp,
   User,
@@ -65,13 +70,12 @@ function formStateToBirthInput(s: BirthFormState): BirthInput {
 }
 
 export default function HomePage() {
-  const [inkNightMode, setInkNightMode] = useState(false); // default = 宣紙墨韻古風!
-  const [activeTab, setActiveTab] = useState<TabKey>("cross");
+  const [inkNightMode, setInkNightMode] = useState(false); // default = 宣紙墨韻古風
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [tier, setTier] = useState<PlanTier>("free");
   const [showGlossary, setShowGlossary] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
   const [formExpanded, setFormExpanded] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(true);
 
   const [form, setForm] = useState<BirthFormState>({
     name: "陳宇軒",
@@ -126,9 +130,6 @@ export default function HomePage() {
       if (rawProfiles) {
         const parsed = JSON.parse(rawProfiles) as SavedProfileItem[];
         if (Array.isArray(parsed) && parsed.length > 0) setSavedProfiles(parsed);
-      }
-      if (localStorage.getItem("mingli_onboarding_hidden") === "1") {
-        setShowOnboarding(false);
       }
     } catch {
       // ignore storage errors
@@ -232,36 +233,54 @@ export default function HomePage() {
     setFormExpanded(false);
   };
 
+  const handleNavigate = (tab: TabKey) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const tierLabel = tier === "master" ? "Master" : tier === "pro" ? "Pro" : "免費版";
+  const inOverviewGroup = activeTab === "overview" || activeTab === "cross";
   const inUtilityGroup = activeTab === "kline" || activeTab === "liuyao" || activeTab === "tools";
+  const activeTabMeta = DESKTOP_TABS.find((t) => t.key === activeTab);
 
   return (
     <div className={inkNightMode ? "theme-ink min-h-screen" : "min-h-screen"}>
       <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-10">
         {/* Classical Antique Scroll Header with Cinnabar Seal */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-strong)] bg-[var(--bg-page)]/92">
-          <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-strong)] bg-[var(--bg-page)]/94 no-print">
+          <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-xs leading-none tracking-tighter"
-                aria-hidden="true"
+              <button
+                type="button"
+                onClick={() => handleNavigate("overview")}
+                className="w-9 h-9 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-xs leading-none tracking-tighter cursor-pointer"
+                title="回到全盤總論"
               >
                 玄樞
-              </div>
+              </button>
               <div className="min-w-0">
                 <h1 className="font-serif-editorial text-lg sm:text-xl font-bold tracking-[0.14em] truncate flex items-center gap-2">
                   <span>天機玄樞</span>
-                  <span className="hidden sm:inline text-xs font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
+                  <span className="hidden sm:inline text-[11px] font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
                     古今九脈合參
                   </span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  八字九典 · 紫微斗數 · 西洋星盤 · 人類圖 · 京房六爻 · 奇門擇吉
+                  整體盤勢總論 · 八字九典 · 紫微斗數 · 西洋星盤 · 人類圖 · 京房六爻
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setFormExpanded((v) => !v)}
+                className="hidden lg:flex text-xs px-3 py-1.5 rounded-lg surface-card items-center gap-1.5 cursor-pointer hover:border-[var(--border-strong)] font-semibold"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 tone-gold" />
+                <span>{formExpanded ? "收合生辰表單" : "修改命造 / 生辰"}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setShowGlossary(true)}
@@ -294,297 +313,365 @@ export default function HomePage() {
                 ) : (
                   <Moon className="w-3.5 h-3.5 tone-gold" />
                 )}
-                <span className="hidden lg:inline">{inkNightMode ? "宣紙墨韻" : "墨玉金箋"}</span>
+                <span className="hidden xl:inline">{inkNightMode ? "宣紙墨韻" : "墨玉金箋"}</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
+        <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
           {/* PWA Mobile Install Prompt Banner */}
-          <PwaInstallBanner />
+          <div className="mb-4 no-print">
+            <PwaInstallBanner />
+          </div>
 
-          {/* Compact Collapsible Birth & Name Profile Section */}
-          <section className="surface-card rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setFormExpanded((v) => !v)}
-                className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
-                  <User className="w-4 h-4 text-[var(--accent-gold)]" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-bold truncate">
-                    {form.name || "緣主"} · {form.gender === "male" ? "乾造(男)" : "坤造(女)"} ·{" "}
-                    {form.calendarType === "lunar" ? `農曆${form.isLeapMonth ? "閏" : ""}` : "陽曆"}{" "}
-                    {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
-                    {form.unknownTime ? "（時辰待定）" : `${pad2(form.hour)}:${pad2(form.minute)}`}
+          {/* Professional 2-Column Workstation Layout on Desktop (lg+) */}
+          <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6 items-start">
+            {/* Desktop Left Sticky Classical Index Sidebar (典籍卷目) */}
+            <aside className="hidden lg:block sticky top-[76px] space-y-4 no-print">
+              {/* Compact Dossier Profile Card */}
+              <div className="surface-card rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-9 h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4 tone-gold" />
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {selectedCity.name} ｜ 推算 {form.targetYear} 流年
-                    {form.formerName ? ` ｜ 曾用名：${form.formerName}` : ""}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-serif-editorial font-bold text-sm truncate">
+                      {form.name || "緣主"} · {form.gender === "male" ? "乾造" : "坤造"}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                      {form.calendarType === "lunar" ? `農曆${form.isLeapMonth ? "閏" : ""}` : "陽曆"}{" "}
+                      {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
+                      {form.unknownTime ? "時待定" : `${pad2(form.hour)}:${pad2(form.minute)}`}
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                      {selectedCity.name.split(" ")[0]} ｜ 推算 {form.targetYear} 年
+                    </div>
                   </div>
                 </div>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => setFormExpanded((v) => !v)}
-                className="text-xs px-3 py-1.5 rounded-xl glass-pill flex items-center gap-1 shrink-0 cursor-pointer font-semibold text-[var(--accent-gold)]"
-              >
-                {formExpanded ? "收合" : "修改姓名/生日"}
-                {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-            </div>
+                {/* Live Mini KPI Strip */}
+                {analysis && (
+                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[var(--border-subtle)] text-center">
+                    <div className="surface-elevated rounded-lg py-1.5 px-1">
+                      <div className="text-[9.5px] text-[var(--text-muted)]">全盤氣場</div>
+                      <div className="text-xs font-mono font-extrabold tone-cinnabar">
+                        {analysis.masterSynthesis.overallScore}
+                      </div>
+                    </div>
+                    <div className="surface-elevated rounded-lg py-1.5 px-1">
+                      <div className="text-[9.5px] text-[var(--text-muted)]">共振度</div>
+                      <div className="text-xs font-mono font-extrabold tone-jade">
+                        {analysis.crossVerification.overallResonanceScore}%
+                      </div>
+                    </div>
+                    <div className="surface-elevated rounded-lg py-1.5 px-1">
+                      <div className="text-[9.5px] text-[var(--text-muted)]">流年壓力</div>
+                      <div className="text-xs font-mono font-extrabold tone-gold">
+                        {analysis.ziwei.targetYearInfo.pressureScore}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-            {formExpanded && (
-              <BirthProfileForm
-                state={form}
-                onChange={handlePatchForm}
-                onSubmit={handleSubmit}
-                onSaveProfile={handleSaveProfile}
-                savedProfiles={savedProfiles}
-                onLoadProfile={handleLoadProfile}
-                onDeleteProfile={handleDeleteProfile}
-                loading={loading}
-              />
-            )}
-          </section>
-
-          {/* Classical 4-System Archetype Identity Banner (High-Contrast Mineral Pigments) */}
-          {analysis && (
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab("bazi")}
-                className="antique-frame rounded-xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer min-w-0 overflow-hidden"
-              >
-                <div className="text-[10.5px] tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1 font-semibold">
-                  <span className="truncate">子平八字 · 本命日主</span>
-                  <Sparkles className="w-3.5 h-3.5 tone-gold shrink-0" />
-                </div>
-                <div className="font-serif-editorial text-sm sm:text-lg font-bold tone-gold mt-1 truncate">
-                  {analysis.bazi.dayMaster.gan}{analysis.bazi.dayMaster.element} · {analysis.bazi.dayMaster.patternName}
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.bazi.dayMaster.strengthLabel} · 喜{analysis.bazi.dayMaster.xiYong.join("")} ｜ 姓名 {analysis.nameology.baziMatchScore}分
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("ziwei")}
-                className="antique-frame rounded-xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-cinnabar)] transition-all cursor-pointer min-w-0 overflow-hidden"
-              >
-                <div className="text-[10.5px] tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1 font-semibold">
-                  <span className="truncate">紫微斗數 · 命盤格局</span>
-                  <Layers className="w-3.5 h-3.5 tone-cinnabar shrink-0" />
-                </div>
-                <div className="font-serif-editorial text-sm sm:text-lg font-bold tone-cinnabar mt-1 truncate">
-                  {analysis.ziwei.patternBadges[0]}
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.ziwei.fiveElementsClass} · 壓力 {analysis.ziwei.targetYearInfo.pressureScore}/100
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("natal")}
-                className="antique-frame rounded-xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-cyan)] transition-all cursor-pointer min-w-0 overflow-hidden"
-              >
-                <div className="text-[10.5px] tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1 font-semibold">
-                  <span className="truncate">西洋星盤 · 三大主軸</span>
-                  <Orbit className="w-3.5 h-3.5 tone-indigo shrink-0" />
-                </div>
-                <div className="font-serif-editorial text-sm sm:text-lg font-bold tone-indigo mt-1 truncate">
-                  ☉{analysis.natalChart.sunSign.slice(0, 2)} · ☽{analysis.natalChart.moonSign.slice(0, 2)} · ↑{analysis.natalChart.ascendantSign.slice(0, 2)}
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  天頂 {analysis.natalChart.midheavenSign} · {analysis.natalChart.aspects.length} 組相位
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("humandesign")}
-                className="antique-frame rounded-xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-jade)] transition-all cursor-pointer min-w-0 overflow-hidden"
-              >
-                <div className="text-[10.5px] tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1 font-semibold">
-                  <span className="truncate">人類圖 · 原廠設計</span>
-                  <Fingerprint className="w-3.5 h-3.5 tone-jade shrink-0" />
-                </div>
-                <div className="font-serif-editorial text-sm sm:text-lg font-bold tone-jade mt-1 truncate">
-                  {analysis.humanDesign.type} {analysis.humanDesign.profile}
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.humanDesign.authority.split("（")[0]} · {analysis.humanDesign.channels.length} 條通道
-                </div>
-              </button>
-            </section>
-          )}
-
-          {/* Dismissible 3-Step Onboarding */}
-          {showOnboarding && (
-            <div className="surface-elevated rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-              <div className="text-[var(--text-muted)] leading-relaxed">
-                <strong className="text-[var(--accent-gold)]">快速上手：</strong>
-                點上方「修改姓名/生日」可切換國曆／農曆與十二時辰 → 點擊四張身分卡可直達對應系統 → 看不懂名詞隨時點右上「百科」。
+                <button
+                  type="button"
+                  onClick={() => setFormExpanded((v) => !v)}
+                  className="w-full py-1.5 px-3 rounded-lg surface-elevated hover:border-[var(--border-strong)] text-xs font-semibold tone-gold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  {formExpanded ? "收合生辰表單" : "修改姓名 / 生日"}
+                  {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowOnboarding(false);
-                  try {
-                    localStorage.setItem("mingli_onboarding_hidden", "1");
-                  } catch {
-                    // ignore
-                  }
-                }}
-                className="px-3 py-1 rounded-lg surface-card shrink-0 self-start sm:self-center cursor-pointer font-semibold"
-              >
-                收起提示
-              </button>
-            </div>
-          )}
 
-          {error && (
-            <div className="rounded-xl p-4 pill-cinnabar text-sm font-medium">
-              {error}
-            </div>
-          )}
+              {/* Grouped Classical Scroll Index */}
+              <nav className="surface-card rounded-2xl p-3 space-y-3.5" aria-label="典籍卷目側欄導覽">
+                {NAV_GROUPS.map((grp) => (
+                  <div key={grp.group} className="space-y-1">
+                    <div className="px-2 text-[10.5px] font-bold tracking-[0.18em] text-[var(--text-muted)]">
+                      {grp.group}
+                    </div>
+                    <div className="space-y-1">
+                      {grp.items.map(({ key, label, desc, icon: Icon }) => {
+                        const active = activeTab === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => handleNavigate(key)}
+                            className={`w-full text-left px-2.5 py-2 rounded-xl flex items-start gap-2.5 transition-all cursor-pointer ${
+                              active
+                                ? "btn-imperial shadow-sm"
+                                : "hover:bg-[var(--bg-elevated)] text-[var(--text-main)]"
+                            }`}
+                          >
+                            <Icon
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                active ? "text-[var(--btn-primary-text)]" : "tone-gold"
+                              }`}
+                            />
+                            <div className="min-w-0">
+                              <div className="font-serif-editorial text-[13px] font-bold leading-tight">
+                                {label}
+                              </div>
+                              <div
+                                className={`text-[10px] truncate mt-0.5 ${
+                                  active ? "opacity-85" : "text-[var(--text-muted)]"
+                                }`}
+                              >
+                                {desc}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+            </aside>
 
-          {/* Desktop 8-Tab Classical Seal Pill Navigation */}
-          <nav className="hidden md:flex flex-wrap gap-2" aria-label="桌面功能分頁">
-            {DESKTOP_TABS.map(({ key, label, icon: Icon }) => {
-              const active = activeTab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveTab(key)}
-                  className={`px-3.5 py-2 rounded-lg text-xs lg:text-sm font-serif-editorial font-bold tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
-                    active
-                      ? "btn-imperial shadow-md"
-                      : "surface-card text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--border-strong)]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
+            {/* Main Reading & Analysis Column */}
+            <main className="min-w-0 space-y-4">
+              {/* Mobile / Tablet Compact Profile Bar + Collapsible Birth Form (Also opens on Desktop when triggered) */}
+              <section className={`surface-card rounded-2xl overflow-hidden no-print ${formExpanded ? "" : "lg:hidden"}`}>
+                <div className="px-4 py-3 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormExpanded((v) => !v)}
+                    className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4 tone-gold" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold truncate">
+                        {form.name || "緣主"} · {form.gender === "male" ? "乾造(男)" : "坤造(女)"} ·{" "}
+                        {form.calendarType === "lunar" ? `農曆${form.isLeapMonth ? "閏" : ""}` : "陽曆"}{" "}
+                        {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
+                        {form.unknownTime ? "（時辰待定）" : `${pad2(form.hour)}:${pad2(form.minute)}`}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        {selectedCity.name} ｜ 推算 {form.targetYear} 流年
+                        {form.formerName ? ` ｜ 曾用名：${form.formerName}` : ""}
+                      </div>
+                    </div>
+                  </button>
 
-          {/* Mobile Sub-Switcher for the 6th bottom tab (K線 / 六爻 / 合盤擇吉) */}
-          {inUtilityGroup && (
-            <div className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card text-xs">
-              {(
-                [
-                  ["kline", "運勢 K 線", TrendingUp],
-                  ["liuyao", "京房六爻", Coins],
-                  ["tools", "合盤擇吉", Compass],
-                ] as const
-              ).map(([k, lbl, Icon]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setActiveTab(k)}
-                  className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                    activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {lbl}
-                </button>
-              ))}
-            </div>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => setFormExpanded((v) => !v)}
+                    className="text-xs px-3 py-1.5 rounded-xl glass-pill flex items-center gap-1 shrink-0 cursor-pointer font-semibold tone-gold"
+                  >
+                    {formExpanded ? "收合" : "修改姓名/生日"}
+                    {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
 
-          {/* Active Module Content */}
-          {activeTab === "liuyao" ? (
-            <LiuYaoPanel />
-          ) : analysis ? (
-            <>
-              {activeTab === "cross" && (
-                <CrossVerificationPanel
-                  data={analysis}
-                  tier={tier}
-                  onUpgradeClick={() => setShowPricing(true)}
-                />
-              )}
-              {activeTab === "bazi" && (
-                <BaziPanel
-                  bazi={analysis.bazi}
-                  nameology={analysis.nameology}
-                  tier={tier}
-                  onUpgradeClick={() => setShowPricing(true)}
-                />
-              )}
-              {activeTab === "ziwei" && (
-                <ZiWeiGrid
-                  ziwei={analysis.ziwei}
-                  tier={tier}
-                  onUpgradeClick={() => setShowPricing(true)}
-                />
-              )}
-              {activeTab === "natal" && <NatalChartPanel chart={analysis.natalChart} />}
-              {activeTab === "humandesign" && <HumanDesignPanel hd={analysis.humanDesign} />}
-              {activeTab === "kline" && (
-                <FortuneKLineChart
-                  data={analysis.bazi.fortuneKLine}
-                  targetYear={analysis.meta.targetYear}
-                  tier={tier}
-                  onUpgradeClick={() => setShowPricing(true)}
-                />
-              )}
-              {activeTab === "tools" && (
-                <CompatAndTimingPanel
-                  primaryInput={currentInput}
-                  data={analysis}
-                  tier={tier}
-                  onUpgradeClick={() => setShowPricing(true)}
-                />
-              )}
-            </>
-          ) : (
-            <div className="surface-card rounded-2xl p-12 text-center text-sm text-[var(--text-muted)]">
-              正在同步計算真太陽時、九典八字、紫微十二宮、NASA 西洋星盤與人類圖 64 閘門...
-            </div>
-          )}
-        </main>
+                {formExpanded && (
+                  <BirthProfileForm
+                    state={form}
+                    onChange={handlePatchForm}
+                    onSubmit={handleSubmit}
+                    onSaveProfile={handleSaveProfile}
+                    savedProfiles={savedProfiles}
+                    onLoadProfile={handleLoadProfile}
+                    onDeleteProfile={handleDeleteProfile}
+                    loading={loading}
+                  />
+                )}
+              </section>
 
-        {/* Commercial Trust & Privacy Footer */}
-        <footer className="max-w-7xl mx-auto px-4 sm:px-6 py-6 border-t border-[var(--border-subtle)] mt-6 text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 tone-jade shrink-0 mt-0.5" />
-            <span>
-              <strong>隱私保護與免責聲明：</strong>
-              你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤與人類圖皆為機率與自我探索地圖，行動決定現實（不構成醫療、法律或投資建議）。
-            </span>
+              {/* Tablet (md to lg) Horizontal Tab Strip */}
+              <nav className="hidden md:flex lg:hidden flex-wrap gap-2 no-print" aria-label="平板功能分頁">
+                {DESKTOP_TABS.map(({ key, label, icon: Icon }) => {
+                  const active = activeTab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleNavigate(key)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-serif-editorial font-bold tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                        active
+                          ? "btn-imperial shadow-sm"
+                          : "surface-card text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Mobile Sub-Switcher for 總論 / 交叉驗證 */}
+              {inOverviewGroup && (
+                <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl surface-card text-xs no-print">
+                  {(
+                    [
+                      ["overview", "全盤總論・大師評論", ScrollText],
+                      ["cross", "九脈五維交叉驗證", Scale],
+                    ] as const
+                  ).map(([k, lbl, Icon]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNavigate(k)}
+                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                        activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Mobile Sub-Switcher for K線 / 六爻 / 合盤擇吉 */}
+              {inUtilityGroup && (
+                <div className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card text-xs no-print">
+                  {(
+                    [
+                      ["kline", "運勢 K 線", TrendingUp],
+                      ["liuyao", "京房六爻", Coins],
+                      ["tools", "合盤擇吉", Compass],
+                    ] as const
+                  ).map(([k, lbl, Icon]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNavigate(k)}
+                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                        activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Current Chapter Context Ribbon on Non-Overview Pages */}
+              {activeTab !== "overview" && activeTabMeta && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--border-subtle)] no-print">
+                  <div className="flex items-center gap-2">
+                    <activeTabMeta.icon className="w-4 h-4 tone-cinnabar" />
+                    <h2 className="font-serif-editorial text-lg font-bold tracking-wider">
+                      {activeTabMeta.label}
+                    </h2>
+                    <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
+                      — {activeTabMeta.desc}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate("overview")}
+                    className="text-xs px-2.5 py-1 rounded-lg surface-card hover:border-[var(--border-strong)] font-semibold tone-gold cursor-pointer"
+                  >
+                    ← 返回全盤總論
+                  </button>
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-xl p-4 pill-cinnabar text-sm font-medium">
+                  {error}
+                </div>
+              )}
+
+              {/* Active Module Content */}
+              {activeTab === "liuyao" ? (
+                <LiuYaoPanel />
+              ) : analysis ? (
+                <>
+                  {activeTab === "overview" && (
+                    <MasterOverviewPanel
+                      data={analysis}
+                      userName={form.name.trim() || "緣主"}
+                      onNavigate={handleNavigate}
+                    />
+                  )}
+                  {activeTab === "cross" && (
+                    <CrossVerificationPanel
+                      data={analysis}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                    />
+                  )}
+                  {activeTab === "bazi" && (
+                    <BaziPanel
+                      bazi={analysis.bazi}
+                      nameology={analysis.nameology}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                    />
+                  )}
+                  {activeTab === "ziwei" && (
+                    <ZiWeiGrid
+                      ziwei={analysis.ziwei}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                    />
+                  )}
+                  {activeTab === "natal" && <NatalChartPanel chart={analysis.natalChart} />}
+                  {activeTab === "humandesign" && <HumanDesignPanel hd={analysis.humanDesign} />}
+                  {activeTab === "kline" && (
+                    <FortuneKLineChart
+                      data={analysis.bazi.fortuneKLine}
+                      targetYear={analysis.meta.targetYear}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                    />
+                  )}
+                  {activeTab === "tools" && (
+                    <CompatAndTimingPanel
+                      primaryInput={currentInput}
+                      data={analysis}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                    />
+                  )}
+                </>
+              ) : (
+                <div className="surface-card rounded-2xl p-12 text-center text-sm text-[var(--text-muted)]">
+                  正在同步推演九脈命盤、六維盤勢雷達與大師綜合評論...
+                </div>
+              )}
+
+              {/* Commercial Trust & Privacy Footer */}
+              <footer className="pt-6 border-t border-[var(--border-subtle)] mt-6 text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 tone-jade shrink-0 mt-0.5" />
+                  <span>
+                    <strong>隱私保護與免責聲明：</strong>
+                    你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤與人類圖皆為機率與自我探索地圖，行動決定現實（不構成醫療、法律或投資建議）。
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0 no-print">
+                  <button
+                    type="button"
+                    onClick={() => setShowGlossary(true)}
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                  >
+                    典籍百科
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPricing(true)}
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                  >
+                    商業方案
+                  </button>
+                </div>
+              </footer>
+            </main>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowGlossary(true)}
-              className="hover:text-[var(--accent-gold)] cursor-pointer underline"
-            >
-              白話百科
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowPricing(true)}
-              className="hover:text-[var(--accent-gold)] cursor-pointer underline"
-            >
-              商業方案
-            </button>
-          </div>
-        </footer>
+        </div>
 
         {/* Mobile Native-Style Fixed Bottom App Bar */}
-        <MobileBottomNav activeTab={activeTab} onChange={setActiveTab} />
+        <MobileBottomNav activeTab={activeTab} onChange={handleNavigate} />
 
         {/* Modals */}
         <GlossaryModal open={showGlossary} onClose={() => setShowGlossary(false)} />

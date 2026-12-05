@@ -340,6 +340,55 @@ export interface CrossVerificationItem {
   evidences: { system: string; finding: string; basis: string }[];
 }
 
+export interface RadarAxisItem {
+  key: "foundation" | "wealth" | "career" | "relationship" | "resilience" | "timing";
+  label: string;
+  shortLabel: string;
+  score: number; // 0-100
+  tag: string;
+  reason: string;
+}
+
+export interface MasterCommentaryChapter {
+  numeral: "壹" | "貳" | "參" | "肆";
+  title: string;
+  subtitle: string;
+  headline: string;
+  body: string;
+  keyTakeaway: string;
+  sources: string[];
+}
+
+export interface StrategicDomainAction {
+  domain: "事業決策" | "財富佈局" | "關係經營" | "身心調候";
+  doAction: string;
+  avoidAction: string;
+  mantra: string;
+}
+
+export interface MasterSynthesisReport {
+  overallScore: number; // 0-100
+  overallGrade: "上上承運之局" | "中上蓄勢之局" | "動靜相參之局" | "潛龍築底之局";
+  archetypeTitle: string;
+  poeticCouplet: [string, string];
+  currentPhaseTag: "順風擴張期" | "結構突破期" | "穩健築底期" | "防禦蓄能期";
+  currentPhaseSummary: string;
+  currentDaYunBrief: string;
+  radarAxes: RadarAxisItem[];
+  chapters: MasterCommentaryChapter[];
+  coreStrengths: { title: string; detail: string; source: string }[];
+  riskGuardrails: { title: string; detail: string; source: string }[];
+  actionPlaybook: StrategicDomainAction[];
+  luckyElementsGuide: {
+    xiYong: ElementName[];
+    jiShen: ElementName[];
+    colors: string;
+    directions: string;
+    rhythmTip: string;
+  };
+  plainTextBrief: string;
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -349,6 +398,7 @@ export interface UnifiedAnalysisResponse {
     unknownTimeNotice?: string;
     integratedSkills: string[];
   };
+  masterSynthesis: MasterSynthesisReport;
   bazi: BaziResult;
   ziwei: ZiWeiResult;
   natalChart: NatalChartResult;

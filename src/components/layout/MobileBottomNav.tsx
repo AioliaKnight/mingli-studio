@@ -9,10 +9,12 @@ import {
   Layers,
   Orbit,
   Scale,
+  ScrollText,
   TrendingUp,
 } from "lucide-react";
 
 export type TabKey =
+  | "overview"
   | "cross"
   | "bazi"
   | "ziwei"
@@ -22,20 +24,41 @@ export type TabKey =
   | "liuyao"
   | "tools";
 
-export const DESKTOP_TABS: {
+export interface NavItemConfig {
   key: TabKey;
   label: string;
+  desc: string;
   icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { key: "cross", label: "交叉總覽", icon: Scale },
-  { key: "bazi", label: "八字姓名", icon: BookOpen },
-  { key: "ziwei", label: "紫微斗數", icon: Layers },
-  { key: "natal", label: "西洋星盤", icon: Orbit },
-  { key: "humandesign", label: "人類圖", icon: Fingerprint },
-  { key: "kline", label: "運勢 K 線", icon: TrendingUp },
-  { key: "liuyao", label: "京房六爻", icon: Coins },
-  { key: "tools", label: "合盤擇吉", icon: Compass },
+}
+
+export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
+  {
+    group: "卷首總論",
+    items: [
+      { key: "overview", label: "全盤總論", desc: "整體盤勢・六維雷達・大師總評", icon: ScrollText },
+      { key: "cross", label: "交叉驗證", desc: "東西九脈五維共振・反證檢核", icon: Scale },
+    ],
+  },
+  {
+    group: "原局命盤",
+    items: [
+      { key: "bazi", label: "八字姓名", desc: "九典四柱・十神大運・五格補益", icon: BookOpen },
+      { key: "ziwei", label: "紫微斗數", desc: "十二宮三方四正・化忌疊沖", icon: Layers },
+      { key: "natal", label: "西洋星盤", desc: "NASA天文星曆・黃道十二宮輪盤", icon: Orbit },
+      { key: "humandesign", label: "人類圖", desc: "64閘門・九大能量中心與權威", icon: Fingerprint },
+    ],
+  },
+  {
+    group: "流運占決",
+    items: [
+      { key: "kline", label: "運勢 K 線", desc: "45年人生大運流年 OHLC 走勢", icon: TrendingUp },
+      { key: "liuyao", label: "京房六爻", desc: "傳統納甲筮法・即時銅錢占卦", icon: Coins },
+      { key: "tools", label: "合盤擇吉", desc: "雙人八字合盤・未來7日擇吉", icon: Compass },
+    ],
+  },
 ];
+
+export const DESKTOP_TABS: NavItemConfig[] = NAV_GROUPS.flatMap((g) => g.items);
 
 const MOBILE_PRIMARY_TABS: {
   key: TabKey;
@@ -43,7 +66,7 @@ const MOBILE_PRIMARY_TABS: {
   matchKeys: TabKey[];
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { key: "cross", shortLabel: "總覽", matchKeys: ["cross"], icon: Scale },
+  { key: "overview", shortLabel: "總論", matchKeys: ["overview", "cross"], icon: ScrollText },
   { key: "bazi", shortLabel: "八字", matchKeys: ["bazi"], icon: BookOpen },
   { key: "ziwei", shortLabel: "紫微", matchKeys: ["ziwei"], icon: Layers },
   { key: "natal", shortLabel: "星盤", matchKeys: ["natal"], icon: Orbit },
@@ -61,7 +84,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="手機底部導覽列"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-page)]/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-strong)] bg-[var(--bg-page)]/96 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] no-print"
     >
       <div className="grid grid-cols-6 px-1 py-1.5">
         {MOBILE_PRIMARY_TABS.map(({ key, shortLabel, matchKeys, icon: Icon }) => {
