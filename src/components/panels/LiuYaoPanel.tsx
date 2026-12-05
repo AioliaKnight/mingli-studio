@@ -158,7 +158,7 @@ export function LiuYaoPanel() {
       if (res.ok) {
         setResult(data);
         setHistory((prev) => {
-          const next = [data, ...prev].slice(0, 6);
+          const next = [data, ...prev].slice(0, 24);
           writeStorage(STORAGE_KEYS.LIUYAO_HISTORY, next);
           return next;
         });

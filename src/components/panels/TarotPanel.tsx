@@ -378,7 +378,7 @@ export function TarotPanel({
     setReadingTab("summary");
     setStage("reading");
     setHistory((prev) => {
-      const next = [data, ...prev.filter((h) => h.castTime !== data.castTime)].slice(0, 6);
+      const next = [data, ...prev.filter((h) => h.castTime !== data.castTime)].slice(0, 24);
       writeStorage(STORAGE_KEYS.TAROT_HISTORY, next);
       return next;
     });

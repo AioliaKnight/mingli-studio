@@ -7,9 +7,14 @@ import { MotionTabStage } from "@/components/common/MotionPrimitives";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import {
+  bootstrapVaultDB,
+  buildAnalysisCacheKey,
   clearAllMingliMemory,
+  getCachedChartAnalysis,
   readStorage,
+  setCachedChartAnalysis,
   STORAGE_KEYS,
+  subscribeVaultChanges,
   writeStorage,
 } from "@/lib/storage";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
@@ -134,19 +139,36 @@ export default function HomePage() {
   const currentInput = formStateToBirthInput(form);
 
   const runAnalysis = async (payload: BirthInput, showToast = false) => {
-    setLoading(true);
     setError(null);
+    const cacheKey = buildAnalysisCacheKey(payload);
+
+    // Instant IndexedDB cache hit when not explicitly forcing recalculation
+    if (!showToast) {
+      const cached = await getCachedChartAnalysis<UnifiedAnalysisResponse>(cacheKey);
+      if (cached) {
+        setAnalysis(cached);
+        setLoading(false);
+        return;
+      }
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
+      const json = (await res.json()) as UnifiedAnalysisResponse & { error?: string };
       if (!res.ok) throw new Error(json.error || "排盤失敗");
       setAnalysis(json);
+      void setCachedChartAnalysis(
+        cacheKey,
+        `${payload.name || "未命名"} · ${payload.date} (${payload.targetYear || new Date().getFullYear()})`,
+        json
+      );
       if (showToast) {
-        toast.success(`已更新「${payload.name}」十脈命盤`);
+        toast.success(`已更新「${payload.name}」十脈命盤並寫入本機快取`);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "排盤計算發生異常";
@@ -158,6 +180,13 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    void bootstrapVaultDB();
+    const unsubSync = subscribeVaultChanges((topic) => {
+      if (topic === STORAGE_KEYS.SAVED_PROFILES) {
+        const nextProfiles = readStorage<SavedProfileItem[]>(STORAGE_KEYS.SAVED_PROFILES, []);
+        setSavedProfiles(nextProfiles);
+      }
+    });
     let initialForm = DEFAULT_FORM;
     try {
       const savedTier = localStorage.getItem(STORAGE_KEYS.TIER) as PlanTier | null;
@@ -208,6 +237,9 @@ export default function HomePage() {
     }
 
     runAnalysis(formStateToBirthInput(initialForm));
+    return () => {
+      unsubSync();
+    };
   }, []);
 
   const handleToggleTheme = () => {

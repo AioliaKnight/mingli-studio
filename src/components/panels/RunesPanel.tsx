@@ -173,7 +173,7 @@ export function RunesPanel({
     setResult(next);
     setSelectedIdx(0);
     setHistory((prev) => {
-      const updated = [next, ...prev].slice(0, 6);
+      const updated = [next, ...prev].slice(0, 24);
       writeStorage(STORAGE_KEYS.RUNES_HISTORY, updated);
       return updated;
     });

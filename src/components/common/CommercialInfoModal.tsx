@@ -21,7 +21,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "我的姓名與生辰隱私安全嗎？",
-    a: "100% 尊重隱私。本平台不強制註冊登入，所有已儲存的命盤檔案、占卜紀錄與方案設定皆僅存放於您裝置本機瀏覽器（localStorage），運算請求完成即釋放，絕不寫入第三方廣告追蹤庫。",
+    a: "100% 尊重隱私。本平台不強制註冊登入，所有已儲存的命盤檔案、排盤快取、占卜覺察日誌與方案設定皆採用本機 IndexedDB ＋ localStorage 雙軌離線儲存於您的裝置，絕不寫入第三方廣告追蹤庫。",
   },
   {
     q: "升級 Pro / Master 尊榮會員包含哪些獨家深度內容？",
@@ -123,7 +123,7 @@ export function CommercialInfoModal({
           {tab === "privacy" && (
             <div className="space-y-3 surface-elevated rounded-xl p-4 leading-[1.85]">
               <h4 className="font-serif-editorial font-bold text-sm tone-gold">隱私權保護政策（Privacy Policy）</h4>
-              <p>1. <strong>本機優先儲存原則</strong>：您輸入之姓名、出生日期時間與常用檔案僅保存於您個人瀏覽器的 <code>localStorage</code>，您可隨時一鍵清除。</p>
+              <p>1. <strong>本機雙軌離線儲存原則</strong>：您輸入之姓名、出生日期時間、常用檔案與占卜日誌採用瀏覽器原生 <code>IndexedDB</code> ＋ <code>localStorage</code> 雙軌加密校驗儲存於您個人裝置，並可隨時匯出 JSON / Markdown 或一鍵清除。</p>
               <p>2. <strong>最小化資料傳輸</strong>：生辰參數僅於排盤瞬間送入運算引擎，不寫入外部資料庫、不植入廣告追蹤器，亦絕不向任何第三方出售資訊。</p>
               <p>3. <strong>金流加密合規</strong>：所有付費交易皆交由符合 PCI-DSS 國際安全標準之第三方支付機構（Stripe / 綠界科技 / Binance Pay）處理，本站絕不經手或儲存完整卡號。</p>
             </div>

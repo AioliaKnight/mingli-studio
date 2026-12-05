@@ -32,19 +32,31 @@ import {
 } from "@/lib/data/unifiedKnowledgeRegistry";
 import {
   clearAllMingliMemory,
+  deleteUnifiedDivinationRecord,
+  exportDivinationJournalMarkdown,
   exportMingliVault,
   getVaultStats,
+  getVaultStorageHealth,
+  idbClearAnalysisCache,
+  idbListDivinationLogs,
   importMingliVault,
+  type DivinationKind,
   type MingliVaultStats,
+  type UnifiedDivinationLog,
+  type VaultStorageHealth,
 } from "@/lib/storage";
+import { toast } from "sonner";
 import {
   BookMarked,
   CheckCircle2,
   Compass,
   Database,
   Download,
+  FileText,
+  HardDrive,
   Layers,
   Orbit,
+  RefreshCw,
   ScrollText,
   Search,
   Sparkles,
@@ -108,8 +120,23 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
   const [query, setQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const [vaultStats, setVaultStats] = useState<MingliVaultStats | null>(null);
+  const [vaultHealth, setVaultHealth] = useState<VaultStorageHealth | null>(null);
+  const [divinationLogs, setDivinationLogs] = useState<UnifiedDivinationLog[]>([]);
+  const [logKindFilter, setLogKindFilter] = useState<DivinationKind | "all">("all");
+  const [logSearch, setLogSearch] = useState("");
+  const [importMode, setImportMode] = useState<"merge" | "overwrite">("merge");
   const [vaultFeedback, setVaultFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshVaultPanel = async (kind: DivinationKind | "all" = logKindFilter, search = logSearch) => {
+    setVaultStats(getVaultStats());
+    const [health, logs] = await Promise.all([
+      getVaultStorageHealth(),
+      idbListDivinationLogs(kind, search),
+    ]);
+    setVaultHealth(health);
+    setDivinationLogs(logs);
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -117,10 +144,17 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
 
   useEffect(() => {
     if (open) {
-      setVaultStats(getVaultStats());
+      void refreshVaultPanel();
       setVaultFeedback(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, libTab]);
+
+  useEffect(() => {
+    if (open && libTab === "vault") {
+      void idbListDivinationLogs(logKindFilter, logSearch).then(setDivinationLogs);
+    }
+  }, [open, libTab, logKindFilter, logSearch]);
 
   useEffect(() => {
     if (!open) return;
@@ -244,26 +278,61 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `mingli-studio-vault-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `mingli-studio-vault-v3-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setVaultFeedback("已匯出完整本機命盤與占卜記憶備份檔（JSON），可於任何裝置還原。");
+    const msg = `已匯出 Vault v3 完整性校驗備份檔（Checksum #${snap.checksum}），可跨裝置安全還原。`;
+    setVaultFeedback(msg);
+    toast.success("已匯出完整 JSON 資料庫備份");
+    void refreshVaultPanel();
+  };
+
+  const handleExportMarkdownJournal = async () => {
+    const md = await exportDivinationJournalMarkdown();
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mingli-divination-journal-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setVaultFeedback("已匯出 Markdown 占卜覺察日誌（可直接匯入 Obsidian / Notion 收藏）。");
+    toast.success("已匯出占卜覺察日誌 (.md)");
   };
 
   const handleImportVaultFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    const res = importMingliVault(text);
+    const res = importMingliVault(text, importMode);
     setVaultFeedback(res.message);
-    setVaultStats(getVaultStats());
+    if (res.ok) toast.success(res.message);
+    else toast.error(res.message);
+    setTimeout(() => void refreshVaultPanel(), 180);
     e.target.value = "";
+  };
+
+  const handleClearCache = async () => {
+    const cleared = await idbClearAnalysisCache();
+    const msg = cleared > 0 ? `已清理 ${cleared} 筆十脈排盤快取，下次切換檔案將重新即時運算。` : "目前尚無已儲存的排盤快取。";
+    setVaultFeedback(msg);
+    toast.success(msg);
+    void refreshVaultPanel();
+  };
+
+  const handleDeleteLogItem = async (item: UnifiedDivinationLog) => {
+    await deleteUnifiedDivinationRecord(item);
+    toast.success(`已刪除「${item.title}」紀錄`);
+    void refreshVaultPanel();
   };
 
   const handleClearVault = () => {
     clearAllMingliMemory();
+    setDivinationLogs([]);
     setVaultStats(getVaultStats());
-    setVaultFeedback("已清空所有本機暫存記憶與占卜歷史。");
+    void refreshVaultPanel();
+    setVaultFeedback("已清空所有本機 IndexedDB 與暫存記憶。");
+    toast.success("已清空本機資料庫記憶");
   };
 
   const filteredGlossary = useMemo(() => {
@@ -1138,23 +1207,62 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
 
-          {/* TAB: Local Vault Manager & 20-Skill Registry */}
+          {/* TAB: Hybrid IndexedDB Local Vault Manager & 22-Skill Registry */}
           {libTab === "vault" && (
             <div className="space-y-4 text-xs">
-              <div className="antique-frame rounded-2xl p-4 space-y-3">
+              <div className="antique-frame rounded-2xl p-4 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-serif-editorial font-bold text-sm flex items-center gap-1.5 tone-cinnabar">
                       <Database className="w-4 h-4" />
-                      本機隱私資料庫管理中心（Vault v2.0 · 100% 離線儲存於您的裝置）
+                      本機雙軌資料庫管理中心（Vault v3.0 · IndexedDB ＋ 本機鏡像）
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      支援跨裝置匯出／還原您保存的所有命造檔案、塔羅、盧恩、六爻與一對一問事紀錄。
+                      所有命造檔案、塔羅覺察筆記、盧恩、六爻、問事紀錄與十脈排盤快取皆 100% 離線儲存於您的裝置，支援跨分頁同步與完整性校驗備份。
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
-                    佔用 {vaultStats?.totalKB || "0.0"} KB
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
+                        vaultHealth?.idbAvailable ? "pill-jade" : "pill-gold"
+                      }`}
+                    >
+                      {vaultHealth?.idbAvailable ? "IndexedDB 雙軌啟用" : "本機鏡像模式"}
+                    </span>
+                    <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                      鏡像 {vaultStats?.totalKB || "0.0"} KB
+                    </span>
+                  </div>
+                </div>
+
+                {/* Quota & Engine Health Strip */}
+                <div className="surface-elevated rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <HardDrive className="w-3.5 h-3.5 tone-indigo shrink-0" />
+                    <span>
+                      十脈排盤快取：<strong className="tone-indigo font-mono">{vaultHealth?.cachedChartsCount ?? 0}</strong> 份
+                    </span>
+                    <span>·</span>
+                    <span>
+                      統一占卜日誌：<strong className="tone-gold font-mono">{vaultHealth?.divinationLogsCount ?? divinationLogs.length}</strong> 筆
+                    </span>
+                    {vaultHealth?.estimatedUsageMB && vaultHealth?.estimatedQuotaMB && (
+                      <>
+                        <span>·</span>
+                        <span className="text-[var(--text-muted)]">
+                          瀏覽器空間 {vaultHealth.estimatedUsageMB} MB / {vaultHealth.estimatedQuotaMB} MB
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearCache}
+                    className="text-[11px] px-2.5 py-1 rounded-lg surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    清理排盤快取
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
@@ -1163,7 +1271,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                     ["塔羅紀錄", vaultStats?.tarotRecords ?? 0],
                     ["盧恩紀錄", vaultStats?.runesRecords ?? 0],
                     ["六爻紀錄", vaultStats?.liuyaoRecords ?? 0],
-                    ["問事紀錄", vaultStats?.consultRecords ?? 0],
+                    ["問事提問", vaultStats?.consultRecords ?? 0],
                   ].map(([lbl, cnt]) => (
                     <div key={lbl as string} className="surface-elevated rounded-xl p-2.5">
                       <div className="text-[10px] text-[var(--text-muted)]">{lbl}</div>
@@ -1179,15 +1287,43 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                     className="px-3 py-1.5 rounded-xl btn-imperial font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    匯出完整 JSON 備份
+                    匯出 v3 完整備份 (JSON)
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleExportMarkdownJournal}
+                    className="px-3 py-1.5 rounded-xl pill-indigo font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    匯出占卜日誌 (.md)
+                  </button>
+                  <div className="inline-flex items-center rounded-xl surface-elevated p-0.5 border border-[var(--border-subtle)]">
+                    <button
+                      type="button"
+                      onClick={() => setImportMode("merge")}
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
+                        importMode === "merge" ? "pill-jade" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      合併匯入
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImportMode("overwrite")}
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
+                        importMode === "overwrite" ? "pill-gold" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      覆蓋還原
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="px-3 py-1.5 rounded-xl pill-jade font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    匯入還原備份檔
+                    選擇備份檔匯入
                   </button>
                   <input
                     ref={fileInputRef}
@@ -1208,6 +1344,116 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
 
                 {vaultFeedback && (
                   <div className="rounded-xl px-3 py-2 pill-jade font-semibold">{vaultFeedback}</div>
+                )}
+              </div>
+
+              {/* Unified Cross-System Divination Journal Browser (Powered by IndexedDB) */}
+              <div className="surface-elevated rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-serif-editorial font-bold text-sm tone-indigo">
+                    跨系統占卜與問事統一檢索庫（IndexedDB 即時索引）
+                  </div>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {(
+                      [
+                        ["all", "全部"],
+                        ["tarot", "塔羅"],
+                        ["runes", "盧恩"],
+                        ["liuyao", "六爻"],
+                        ["consult", "問事"],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setLogKindFilter(k)}
+                        className={`px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
+                          logKindFilter === k ? "btn-imperial" : "surface-card text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={logSearch}
+                    onChange={(e) => setLogSearch(e.target.value)}
+                    placeholder="搜尋歷史提問、牌名、卦名或個人覺察筆記…"
+                    className="w-full rounded-xl pl-8 pr-3 py-2 text-xs surface-card border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+                  />
+                </div>
+
+                {divinationLogs.length === 0 ? (
+                  <div className="surface-card rounded-xl py-5 px-4 text-center text-[11px] text-[var(--text-muted)]">
+                    目前尚無符合條件的占卜紀錄；每次進行塔羅、盧恩、六爻或一對一問事後皆會自動歸檔於此（最多保留各 24 筆）。
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                    {divinationLogs.map((item) => {
+                      const pill =
+                        item.kind === "tarot"
+                          ? "pill-cinnabar"
+                          : item.kind === "runes"
+                          ? "pill-indigo"
+                          : item.kind === "liuyao"
+                          ? "pill-gold"
+                          : "pill-jade";
+                      const badgeTxt =
+                        item.kind === "tarot"
+                          ? "塔羅"
+                          : item.kind === "runes"
+                          ? "盧恩"
+                          : item.kind === "liuyao"
+                          ? "六爻"
+                          : "問事";
+                      return (
+                        <div
+                          key={item.id}
+                          className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${pill}`}>
+                                {badgeTxt}
+                              </span>
+                              <span className="font-bold truncate">{item.title}</span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-[10px] font-mono text-[var(--text-muted)]">{item.createdAt}</span>
+                              {item.kind !== "consult" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLogItem(item)}
+                                  className="text-[var(--text-muted)] hover:text-[var(--accent-cinnabar)] cursor-pointer"
+                                  title="刪除此筆紀錄"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-[11px] text-[var(--text-main)]/92 font-medium">
+                            問：{item.question}
+                          </div>
+                          {item.summary && (
+                            <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-2">
+                              {item.summary}
+                            </div>
+                          )}
+                          {item.note && (
+                            <div className="text-[10.5px] px-2.5 py-1 rounded-lg surface-elevated tone-gold">
+                              ✎ 覺察筆記：{item.note}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
 
