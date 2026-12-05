@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Serif_TC } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,7 +17,7 @@ const notoSerif = Noto_Serif_TC({
 });
 
 export const metadata: Metadata = {
-  title: "天機玄樞 · MingLi Studio｜九大東西方命理交叉驗證平台",
+  title: "天機玄樞 · MingLi Studio｜東西十脈命理交叉驗證平台",
   description:
     "整合九典八字、五格姓名學、真太陽時運勢 K 線、iztro 紫微斗數、NASA星曆西洋星盤、人類圖 BodyGraph、京房六爻與跨體系交叉驗證。支援手機 PWA 安裝。",
   manifest: "/manifest.webmanifest",
@@ -48,7 +49,22 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-Hant" className={`${inter.variable} ${notoSerif.variable}`}>
-      <body className="antialiased min-h-screen">{children}</body>
+      <body className="antialiased min-h-screen">
+        {children}
+        <Toaster
+          position="top-center"
+          richColors
+          closeButton
+          duration={2600}
+          toastOptions={{
+            style: {
+              borderRadius: "14px",
+              fontFamily: "var(--font-sans), sans-serif",
+              fontSize: "13px",
+            },
+          }}
+        />
+      </body>
     </html>
   );
 }

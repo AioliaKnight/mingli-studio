@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import {
@@ -25,6 +26,7 @@ import { GlossaryModal } from "@/components/common/GlossaryModal";
 import { PricingModal } from "@/components/common/PricingModal";
 import { MasterConsultantModal } from "@/components/common/MasterConsultantModal";
 import { CommercialInfoModal, type CommercialTab } from "@/components/common/CommercialInfoModal";
+import { AppDialog } from "@/components/common/AppDialog";
 import {
   BirthProfileForm,
   type BirthFormState,
@@ -39,8 +41,6 @@ import {
 } from "@/components/layout/MobileBottomNav";
 import {
   BookMarked,
-  ChevronDown,
-  ChevronUp,
   Coins,
   Compass,
   Crown,
@@ -131,7 +131,7 @@ export default function HomePage() {
   const selectedCity = CITY_PRESETS[form.cityIdx] || CITY_PRESETS[0];
   const currentInput = formStateToBirthInput(form);
 
-  const runAnalysis = async (payload: BirthInput) => {
+  const runAnalysis = async (payload: BirthInput, showToast = false) => {
     setLoading(true);
     setError(null);
     try {
@@ -143,8 +143,13 @@ export default function HomePage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "排盤失敗");
       setAnalysis(json);
+      if (showToast) {
+        toast.success(`已更新「${payload.name}」十脈命盤`);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "排盤計算發生異常");
+      const msg = e instanceof Error ? e.message : "排盤計算發生異常";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -207,6 +212,7 @@ export default function HomePage() {
     setInkNightMode((v) => {
       const next = !v;
       writeStorage(STORAGE_KEYS.THEME, next ? "ink" : "paper");
+      toast.info(next ? "已切換為墨玉金箋（深色護眼）" : "已切換為宣紙墨韻（日間模式）");
       return next;
     });
   };
@@ -256,6 +262,7 @@ export default function HomePage() {
 
   const handleSaveProfile = () => {
     upsertSavedProfile(form, true);
+    toast.success(`已收藏「${form.name.trim() || "緣主"}」至本機命造庫`);
   };
 
   const handleLoadProfile = (p: SavedProfileItem) => {
@@ -279,7 +286,7 @@ export default function HomePage() {
     setForm(nextForm);
     writeStorage(STORAGE_KEYS.LAST_FORM, nextForm);
     setHasSavedMemory(true);
-    runAnalysis(formStateToBirthInput(nextForm));
+    runAnalysis(formStateToBirthInput(nextForm), true);
     setFormExpanded(false);
   };
 
@@ -287,6 +294,7 @@ export default function HomePage() {
     const next = savedProfiles.filter((p) => p.id !== id);
     setSavedProfiles(next);
     writeStorage(STORAGE_KEYS.SAVED_PROFILES, next);
+    toast.info("已從收藏列表移除該命造");
   };
 
   const handleClearMemory = () => {
@@ -296,6 +304,7 @@ export default function HomePage() {
     setHasSavedMemory(false);
     setInkNightMode(false);
     runAnalysis(formStateToBirthInput(DEFAULT_FORM));
+    toast.info("已清除本機暫存記憶並重設範例命造");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -303,7 +312,7 @@ export default function HomePage() {
     writeStorage(STORAGE_KEYS.LAST_FORM, form);
     setHasSavedMemory(true);
     upsertSavedProfile(form, false);
-    runAnalysis(currentInput);
+    runAnalysis(currentInput, true);
     setFormExpanded(false);
   };
 
@@ -321,57 +330,38 @@ export default function HomePage() {
   return (
     <div className={inkNightMode ? "theme-ink min-h-screen" : "min-h-screen"}>
       <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-10">
-        {/* Classical Antique Scroll Header with Cinnabar Seal */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-strong)] bg-[var(--bg-page)]/92 shadow-[0_6px_24px_-16px_rgba(36,27,19,0.28)] no-print">
-          <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => handleNavigate("overview")}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-[11px] sm:text-xs leading-none tracking-tighter cursor-pointer active:scale-95"
-                title="回到全盤總論"
-              >
+        {/* Minimalist Classical Header */}
+        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/90 no-print">
+          <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => handleNavigate("overview")}
+              className="flex items-center gap-2.5 min-w-0 cursor-pointer group text-left"
+            >
+              <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-[11px] leading-none tracking-tighter group-active:scale-95 transition-transform">
                 玄樞
-              </button>
-              <div className="min-w-0">
-                <h1 className="font-serif-editorial text-base sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.14em] truncate flex items-center gap-2">
-                  <span>天機玄樞</span>
-                  <span className="hidden sm:inline text-[11px] font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
-                    東西十脈交叉驗證
-                  </span>
-                </h1>
-                <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  天文精算排盤 · 典籍原義白話解碼 · 未來三年決策藍圖
-                </p>
-              </div>
-            </div>
+              </span>
+              <span className="font-serif-editorial text-base sm:text-lg font-bold tracking-[0.14em] truncate">
+                天機玄樞
+              </span>
+            </button>
 
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setShowConsult(true)}
-                className="min-h-[34px] text-[11px] sm:text-xs px-2 sm:px-3 py-1.5 rounded-lg pill-jade font-bold flex items-center gap-1 cursor-pointer active:scale-95"
-                title="一對一命盤問事顧問"
-              >
-                <MessageSquareText className="w-3.5 h-3.5" />
-                <span className="sm:hidden">問事</span>
-                <span className="hidden sm:inline">天機問事</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFormExpanded((v) => !v)}
-                className="hidden xl:flex text-xs px-3 py-1.5 rounded-lg surface-card items-center gap-1.5 cursor-pointer hover:border-[var(--border-strong)] font-semibold"
+                onClick={() => setFormExpanded(true)}
+                className="min-h-[36px] text-xs px-2.5 sm:px-3 py-1.5 rounded-xl surface-card hover:border-[var(--border-strong)] flex items-center gap-1.5 cursor-pointer font-semibold active:scale-95"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 tone-gold" />
-                <span>{formExpanded ? "收合生辰表單" : "修改命造"}</span>
+                <span className="hidden sm:inline">{form.name || "修改生辰"}</span>
+                <span className="sm:hidden">生辰</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowGlossary(true)}
-                className="min-h-[34px] text-xs px-2 sm:px-3 py-1.5 rounded-lg surface-card flex items-center gap-1 cursor-pointer hover:border-[var(--border-strong)] font-semibold active:scale-95"
-                title="九脈典籍百科資料庫"
+                className="min-h-[36px] text-xs px-2.5 sm:px-3 py-1.5 rounded-xl surface-card hover:border-[var(--border-strong)] flex items-center gap-1.5 cursor-pointer font-semibold active:scale-95"
+                title="十脈典籍百科與資料庫管理"
               >
                 <BookMarked className="w-3.5 h-3.5 tone-gold" />
                 <span className="hidden sm:inline">典籍百科</span>
@@ -379,243 +369,151 @@ export default function HomePage() {
 
               <button
                 type="button"
-                onClick={() => setShowPricing(true)}
-                className={`min-h-[34px] text-[11px] sm:text-xs px-2 sm:px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer active:scale-95 ${
-                  tier === "free" ? "btn-imperial shadow-sm" : "pill-gold"
-                }`}
+                onClick={() => setShowConsult(true)}
+                className="min-h-[36px] text-xs px-2.5 sm:px-3.5 py-1.5 rounded-xl btn-imperial font-bold flex items-center gap-1.5 cursor-pointer active:scale-95"
+                title="一對一命盤問事顧問"
               >
-                <Crown className="w-3.5 h-3.5" />
-                <span>{tier === "free" ? "解鎖" : tierLabel}</span>
-                {tier === "free" && <span className="hidden sm:inline -ml-1">全卷</span>}
+                <MessageSquareText className="w-3.5 h-3.5" />
+                <span>問事</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="min-h-[34px] p-2 sm:px-3 sm:py-1.5 rounded-lg surface-card flex items-center gap-1 text-xs cursor-pointer hover:border-[var(--border-strong)] font-semibold active:scale-95"
-                aria-label="切換宣紙墨韻與墨玉金箋"
+                className="min-h-[36px] w-9 rounded-xl surface-card flex items-center justify-center cursor-pointer hover:border-[var(--border-strong)] active:scale-95"
+                aria-label="切換日間宣紙與夜間墨玉主題"
+                title={inkNightMode ? "切換日間宣紙模式" : "切換夜間墨玉模式"}
               >
                 {inkNightMode ? (
-                  <Sun className="w-3.5 h-3.5 tone-gold" />
+                  <Sun className="w-4 h-4 tone-gold" />
                 ) : (
-                  <Moon className="w-3.5 h-3.5 tone-gold" />
+                  <Moon className="w-4 h-4 tone-gold" />
                 )}
-                <span className="hidden xl:inline">{inkNightMode ? "宣紙墨韻" : "墨玉金箋"}</span>
               </button>
             </div>
           </div>
-          {/* Imperial Gold Reading Progress Hairline */}
+          {/* Hairline Reading Progress */}
           <div className="h-[2px] w-full bg-transparent overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[var(--accent-gold)] via-[var(--accent-cinnabar)] to-[var(--accent-jade)] transition-[width] duration-150"
-              style={{ width: `${loading ? 100 : scrollPct}%`, opacity: loading ? 0.85 : scrollPct > 1 ? 0.9 : 0 }}
+              style={{ width: `${loading ? 100 : scrollPct}%`, opacity: loading ? 0.85 : scrollPct > 2 ? 0.85 : 0 }}
             />
           </div>
         </header>
 
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-4 sm:py-7">
+        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
           {/* PWA Mobile Install Prompt Banner */}
-          <div className="mb-4 no-print">
+          <div className="mb-3 no-print">
             <PwaInstallBanner />
           </div>
 
-          {/* Professional 2-Column Workstation Layout on Desktop (lg+) */}
-          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7 items-start">
-            {/* Desktop Left Sticky Classical Index Sidebar (典籍卷目) */}
-            <aside className="hidden lg:block sticky top-[76px] space-y-4 no-print">
-              {/* Compact Dossier Profile Card */}
-              <div className="surface-card rounded-2xl p-3.5 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-9 h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
-                    <User className="w-4 h-4 tone-gold" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-serif-editorial font-bold text-sm truncate">
-                      {form.name || "緣主"} · {form.gender === "male" ? "乾造" : "坤造"}
+          {/* Serene 2-Column Editorial Layout on Desktop (lg+) */}
+          <div className="lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8 items-start">
+            {/* Minimalist Left Sticky Sidebar */}
+            <aside className="hidden lg:block sticky top-[68px] space-y-4 no-print">
+              {/* Clean Profile Pill Card */}
+              <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-full glass-pill flex items-center justify-center shrink-0">
+                      <User className="w-3.5 h-3.5 tone-gold" />
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                      {form.calendarType === "lunar" ? `農曆${form.isLeapMonth ? "閏" : ""}` : "陽曆"}{" "}
-                      {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
-                      {form.unknownTime ? "時待定" : `${pad2(form.hour)}:${pad2(form.minute)}`}
-                    </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] truncate flex items-center gap-1.5">
-                      <span>{selectedCity.name.split(" ")[0]} ｜ {form.targetYear} 年</span>
-                      {memoryHydrated && hasSavedMemory && (
-                        <span className="text-[9.5px] px-1.5 py-0.2 rounded pill-jade font-semibold">
-                          已記憶
-                        </span>
-                      )}
+                    <div className="min-w-0">
+                      <div className="font-serif-editorial font-bold text-sm truncate">
+                        {form.name || "緣主"} · {form.gender === "male" ? "乾" : "坤"}
+                      </div>
+                      <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                        {form.year}-{pad2(form.month)}-{pad2(form.day)} · {form.targetYear}年
+                      </div>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormExpanded(true)}
+                    className="p-1.5 rounded-lg surface-elevated hover:border-[var(--border-strong)] cursor-pointer shrink-0"
+                    title="修改生辰資料"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5 tone-gold" />
+                  </button>
                 </div>
 
-                {/* Interactive Live Mini KPI Strip */}
-                {analysis && (
-                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[var(--border-subtle)] text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("overview")}
-                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
-                      title="跳轉全盤總論"
-                    >
-                      <div className="text-[9.5px] text-[var(--text-muted)]">全盤氣場</div>
-                      <div className="text-xs font-mono font-extrabold tone-cinnabar">
-                        {analysis.masterSynthesis.overallScore}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("cross")}
-                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
-                      title="跳轉十脈交叉驗證矩陣"
-                    >
-                      <div className="text-[9.5px] text-[var(--text-muted)]">十脈共振</div>
-                      <div className="text-xs font-mono font-extrabold tone-jade">
-                        {analysis.crossVerification.overallResonanceScore}%
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("ziwei")}
-                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
-                      title="跳轉紫微流年壓力檢視"
-                    >
-                      <div className="text-[9.5px] text-[var(--text-muted)]">流年壓力</div>
-                      <div className="text-xs font-mono font-extrabold tone-gold">
-                        {analysis.ziwei.targetYearInfo.pressureScore}
-                      </div>
-                    </button>
+                {tier === "free" ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowPricing(true)}
+                    className="w-full py-1.5 px-2.5 rounded-xl pill-gold text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 active:scale-[0.98]"
+                  >
+                    <Crown className="w-3.5 h-3.5" />
+                    解鎖全卷會員
+                  </button>
+                ) : (
+                  <div className="text-[10.5px] text-center py-1 rounded-lg pill-jade font-bold">
+                    ✦ {tierLabel} 尊榮權限啟用中
                   </div>
                 )}
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setFormExpanded((v) => !v)}
-                    className="py-1.5 px-2 rounded-lg surface-elevated hover:border-[var(--border-strong)] text-[11px] font-semibold tone-gold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    {formExpanded ? "收合" : "修改生辰"}
-                    {formExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowConsult(true)}
-                    className="py-1.5 px-2 rounded-lg pill-jade text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <MessageSquareText className="w-3 h-3" />
-                    問事顧問
-                  </button>
-                </div>
               </div>
 
-              {/* Grouped Classical Scroll Index */}
-              <nav className="surface-card rounded-2xl p-3 space-y-3.5" aria-label="典籍卷目側欄導覽">
+              {/* Clean 1-Line Navigation Index */}
+              <nav className="surface-card rounded-2xl p-2.5 space-y-3.5" aria-label="典籍卷目側欄導覽">
                 {NAV_GROUPS.map((grp) => (
-                  <div key={grp.group} className="space-y-1">
-                    <div className="px-2 text-[10.5px] font-bold tracking-[0.18em] text-[var(--text-muted)]">
+                  <div key={grp.group} className="space-y-0.5">
+                    <div className="px-2.5 pb-1 text-[10px] font-bold tracking-[0.18em] text-[var(--text-muted)]/80">
                       {grp.group}
                     </div>
-                    <div className="space-y-1">
-                      {grp.items.map(({ key, label, desc, icon: Icon }) => {
-                        const active = activeTab === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => handleNavigate(key)}
-                            className={`w-full text-left px-2.5 py-2 rounded-xl flex items-start gap-2.5 transition-all cursor-pointer ${
-                              active
-                                ? "btn-imperial shadow-sm"
-                                : "hover:bg-[var(--bg-elevated)] text-[var(--text-main)]"
+                    {grp.items.map(({ key, label, icon: Icon }) => {
+                      const active = activeTab === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => handleNavigate(key)}
+                          className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 transition-all cursor-pointer ${
+                            active
+                              ? "btn-imperial shadow-xs"
+                              : "hover:bg-[var(--bg-elevated)] text-[var(--text-main)]"
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? "text-[var(--btn-primary-text)]" : "tone-gold"
                             }`}
-                          >
-                            <Icon
-                              className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                active ? "text-[var(--btn-primary-text)]" : "tone-gold"
-                              }`}
-                            />
-                            <div className="min-w-0">
-                              <div className="font-serif-editorial text-[13px] font-bold leading-tight">
-                                {label}
-                              </div>
-                              <div
-                                className={`text-[10px] truncate mt-0.5 ${
-                                  active ? "opacity-85" : "text-[var(--text-muted)]"
-                                }`}
-                              >
-                                {desc}
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                          />
+                          <span className="font-serif-editorial text-[13px] font-bold tracking-wide truncate">
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
               </nav>
             </aside>
 
             {/* Main Reading & Analysis Column */}
-            <main className="min-w-0 space-y-4">
-              {/* Mobile / Tablet Compact Profile Bar + Collapsible Birth Form (Also opens on Desktop when triggered) */}
-              <section className={`surface-card rounded-2xl overflow-hidden no-print ${formExpanded ? "" : "lg:hidden"}`}>
-                <div className="px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormExpanded((v) => !v)}
-                    className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
-                  >
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill flex items-center justify-center shrink-0">
-                      <User className="w-4 h-4 tone-gold" />
+            <main className="min-w-0 space-y-5">
+              {/* Mobile Compact Profile Pill (Opens Clean Birth Dialog!) */}
+              <button
+                type="button"
+                onClick={() => setFormExpanded(true)}
+                className="lg:hidden w-full surface-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left no-print cursor-pointer active:scale-[0.99]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full glass-pill flex items-center justify-center shrink-0">
+                    <User className="w-3.5 h-3.5 tone-gold" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">
+                      {form.name || "緣主"} · {form.gender === "male" ? "乾造" : "坤造"} · {form.year}/{pad2(form.month)}/{pad2(form.day)}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold truncate flex items-center gap-1.5">
-                        <span className="truncate">
-                          {form.name || "緣主"} · {form.gender === "male" ? "乾造" : "坤造"} ·{" "}
-                          {form.year}/{pad2(form.month)}/{pad2(form.day)}
-                        </span>
-                        {memoryHydrated && hasSavedMemory && (
-                          <span className="text-[9px] px-1.5 py-[1px] rounded pill-jade font-semibold shrink-0">
-                            已記憶
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] truncate">
-                        {form.unknownTime ? "時辰待定" : `${pad2(form.hour)}:${pad2(form.minute)}`} · {selectedCity.name.split(" ")[0]} · {form.targetYear}流年
-                        {analysis && (
-                          <span className="ml-1 tone-gold font-semibold">
-                            ｜{analysis.bazi.dayMaster.gan}{analysis.bazi.dayMaster.element}日主
-                          </span>
-                        )}
-                      </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                      {form.unknownTime ? "時辰待定" : `${pad2(form.hour)}:${pad2(form.minute)}`} · {selectedCity.name.split(" ")[0]} · {form.targetYear}流年
                     </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFormExpanded((v) => !v)}
-                    className="min-h-[34px] text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-xl glass-pill flex items-center gap-1 shrink-0 cursor-pointer font-semibold tone-gold active:scale-95"
-                  >
-                    <span>{formExpanded ? "收合" : "改資料"}</span>
-                    {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
+                  </div>
                 </div>
-
-                {formExpanded && (
-                  <BirthProfileForm
-                    state={form}
-                    onChange={handlePatchForm}
-                    onSubmit={handleSubmit}
-                    onSaveProfile={handleSaveProfile}
-                    savedProfiles={savedProfiles}
-                    onLoadProfile={handleLoadProfile}
-                    onDeleteProfile={handleDeleteProfile}
-                    onClearMemory={handleClearMemory}
-                    hasSavedMemory={hasSavedMemory}
-                    loading={loading}
-                  />
-                )}
-              </section>
+                <span className="text-[11px] px-2.5 py-1 rounded-lg surface-elevated font-semibold tone-gold shrink-0">
+                  修改
+                </span>
+              </button>
 
               {/* Tablet (md to lg) Horizontal Tab Strip */}
               <nav className="hidden md:flex lg:hidden flex-wrap gap-2 no-print" aria-label="平板功能分頁">
@@ -690,25 +588,18 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Current Chapter Context Ribbon on Non-Overview Pages */}
+              {/* Clean Minimal Chapter Title */}
               {activeTab !== "overview" && activeTabMeta && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-[var(--border-subtle)] no-print">
+                <div className="flex items-center justify-between gap-2 no-print">
                   <div className="flex items-center gap-2">
                     <activeTabMeta.icon className="w-4 h-4 tone-cinnabar" />
                     <h2 className="font-serif-editorial text-lg font-bold tracking-wider">
                       {activeTabMeta.label}
                     </h2>
-                    <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
-                      — {activeTabMeta.desc}
-                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate("overview")}
-                    className="text-xs px-2.5 py-1 rounded-lg surface-card hover:border-[var(--border-strong)] font-semibold tone-gold cursor-pointer"
-                  >
-                    ← 返回全盤總論
-                  </button>
+                  <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
+                    {activeTabMeta.desc}
+                  </span>
                 </div>
               )}
 
@@ -927,7 +818,28 @@ export default function HomePage() {
         {/* Mobile Native-Style Fixed Bottom App Bar */}
         <MobileBottomNav activeTab={activeTab} onChange={handleNavigate} />
 
-        {/* Modals */}
+        {/* Modals (Radix UI Dialog + Unified Popups) */}
+        <AppDialog
+          open={formExpanded}
+          onOpenChange={setFormExpanded}
+          title="生辰命造設定與收藏管理"
+          description="支援陽曆／農曆、真太陽時經度校正與多組命造快速切換"
+          icon={<SlidersHorizontal className="w-4 h-4" />}
+          maxWidthClass="sm:max-w-2xl"
+        >
+          <BirthProfileForm
+            state={form}
+            onChange={handlePatchForm}
+            onSubmit={handleSubmit}
+            onSaveProfile={handleSaveProfile}
+            savedProfiles={savedProfiles}
+            onLoadProfile={handleLoadProfile}
+            onDeleteProfile={handleDeleteProfile}
+            onClearMemory={handleClearMemory}
+            hasSavedMemory={hasSavedMemory}
+            loading={loading}
+          />
+        </AppDialog>
         <GlossaryModal open={showGlossary} onClose={() => setShowGlossary(false)} />
         <PricingModal
           open={showPricing}

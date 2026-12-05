@@ -724,65 +724,39 @@ export function CompatAndTimingPanel({
 
   return (
     <div className="space-y-5">
-      {/* Clean Two-Mode Sub-Navigation Bar */}
-      <div className="surface-card rounded-2xl p-2 flex flex-wrap sm:flex-nowrap items-center gap-2">
+      {/* Clean Compact 2-Tab Pill Switcher */}
+      <div className="inline-flex p-1 rounded-xl surface-card border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => setToolsSubTab("luopan")}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
             toolsSubTab === "luopan"
-              ? "btn-imperial shadow-sm"
-              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              ? "btn-imperial shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
-          <Compass className="w-4 h-4 shrink-0" />
-          實景八卦羅盤 × 玄空九宮飛星
+          <Compass className="w-3.5 h-3.5 shrink-0" />
+          實景八卦奇門羅盤
         </button>
         <button
           type="button"
           onClick={() => setToolsSubTab("compat_timing")}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
             toolsSubTab === "compat_timing"
-              ? "btn-imperial shadow-sm"
-              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              ? "btn-imperial shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
-          <HeartHandshake className="w-4 h-4 shrink-0" />
-          雙人八字合盤 × 未來 7 日擇吉
+          <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+          八字合盤 × 7日擇吉
         </button>
       </div>
 
       {toolsSubTab === "luopan" ? (
-        <div className="space-y-5 animate-tab-enter">
-          <InfoExplainer
-            title="實景手機羅盤 × 即時奇門遁甲 × 當日十二時辰指揮台使用指南"
-            summary="整合「玄空流年飛星 × 個人八宅命卦 × 即時時家轉盤奇門（八門八神九星）× 當日十二時辰青龍黃道」，手機實景與桌面互動雙軌連動。"
-            details={[
-              "當日十二時辰互動時程條：即時高亮當下時辰，點選今日任一兩小時時段即可重算該時辰奇門九宮，並自動將羅盤轉向最優吉門方位。",
-              "三種羅盤圖層切換：可隨時在「綜合全盤（飛星×奇門）」「玄空飛星」「奇門八門」間切換；下方九宮格亦支援「即時奇門九宮盤 ⇄ 洛書飛星盤」雙向點擊連動。",
-              "手機實景定位：點擊「啟動手機實景羅盤」彈出校準引導視窗，支援 iOS Safari 與 Android 磁力計；桌面版自動啟用高精拖曳轉盤與方位鎖定。",
-            ]}
-          />
-
-          {/* Flagship Interactive Mobile Compass + 24 Mountains + Bagua + Live Qimen + Daily 12-Shichen */}
+        <div className="space-y-4 animate-tab-enter">
+          {/* Unified Minimalist Luopan × Qimen × 12-Shichen Command Card */}
           {fengShui && (
-            <section className="antique-frame rounded-2xl p-4 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-                <div>
-                  <h4 className="font-serif-editorial font-extrabold text-base sm:text-lg flex items-center gap-2">
-                    <Compass className="w-4 h-4 tone-cinnabar" />
-                    {fengShui.targetYear} 天機實景八卦羅盤 × 即時奇門與當日時程
-                  </h4>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    本命 <strong className="tone-cinnabar">{fengShui.kuaName}（{fengShui.lifeGroup}・{fengShui.kuaElement}行）</strong>｜
-                    流年 <strong className="tone-gold">{fengShui.centerStarName}</strong> 入中宮｜二十四山 × 奇門八門八神 × 十二時辰實時對位
-                  </p>
-                </div>
-                <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-bold">
-                  實景羅盤 · 奇門即時 · 12時辰
-                </span>
-              </div>
-
+            <section className="surface-card rounded-3xl p-4 sm:p-6">
               <FengShuiLuopan
                 fengShui={fengShui}
                 selectedDirection={selectedPalaceDir}
@@ -793,22 +767,22 @@ export function CompatAndTimingPanel({
             </section>
           )}
 
-          {/* Birth-Hour Natal Qimen Reference Card */}
-          <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-2.5">
-            <h4 className="font-bold text-sm sm:text-base flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[var(--accent-gold)]" />
-              原局出生時家奇門遁甲（終身格局與本命利方參考）
-            </h4>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
-                {data.qimen.dunType} {data.qimen.juNumber} 局
+          {/* Quiet Collapsible Birth-Hour Qimen Reference Strip */}
+          <details className="surface-card rounded-2xl px-4 py-3 text-xs group">
+            <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)]">
+              <span className="flex items-center gap-2 min-w-0">
+                <Compass className="w-3.5 h-3.5 tone-gold shrink-0" />
+                <span className="truncate">
+                  原局出生時家奇門：{data.qimen.dunType}{data.qimen.juNumber}局 · 值使{data.qimen.zhiShiDoor.split("（")[0]} · 本命利方 {data.qimen.auspiciousDirection}
+                </span>
               </span>
-              <span className="px-2.5 py-1 rounded-lg surface-elevated">值符：{data.qimen.zhiFuStar}</span>
-              <span className="px-2.5 py-1 rounded-lg surface-elevated">值使：{data.qimen.zhiShiDoor}</span>
-              <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">本命利方：{data.qimen.auspiciousDirection}</span>
-            </div>
-            <p className="text-sm leading-relaxed">{data.qimen.strategyNote}</p>
-          </div>
+              <span className="text-[10.5px] tone-gold shrink-0 group-open:hidden">詳解</span>
+              <span className="text-[10.5px] tone-gold shrink-0 hidden group-open:inline">收合</span>
+            </summary>
+            <p className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] text-xs leading-relaxed text-[var(--text-main)]/90">
+              {data.qimen.strategyNote}
+            </p>
+          </details>
         </div>
       ) : (
         <div className="space-y-5 animate-tab-enter">
