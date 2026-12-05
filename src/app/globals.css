@@ -83,6 +83,7 @@ body {
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  touch-action: manipulation;
 }
 
 body {
@@ -92,6 +93,19 @@ body {
   color: var(--text-main);
   font-family: var(--font-sans), "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
   transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+/* Prevent iOS Safari scroll jank with fixed backgrounds */
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 .font-serif-editorial {
@@ -328,6 +342,30 @@ body {
 .stagger-5 { animation-delay: 240ms; }
 .stagger-6 { animation-delay: 290ms; }
 
+/* Mobile Bottom Sheet & ZiWei SanFang Line Animations */
+@keyframes sheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-sheet-up {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sanFangDash {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+.sanfang-line {
+  stroke-dasharray: 5 4;
+  animation: sanFangDash 1.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scroll-reveal,
   .animate-shuffle-left,
@@ -336,7 +374,9 @@ body {
   .radar-pulse,
   .wuxing-flow-line,
   .wuxing-xi-halo,
-  .animate-bar-reveal {
+  .animate-bar-reveal,
+  .animate-sheet-up,
+  .sanfang-line {
     animation: none !important;
   }
   .tarot-flip-inner,

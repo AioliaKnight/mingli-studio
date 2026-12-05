@@ -331,6 +331,8 @@ export function WuXingSynergyWheel({
                   onClick={() => setActiveEl(el)}
                   onMouseEnter={() => setActiveEl(el)}
                 >
+                  {/* Enlarged Invisible Touch Target for Mobile Thumbs */}
+                  <circle cx={x} cy={y} r={34} fill="transparent" />
                   {/* Animated Breathing Halo for XiYong Elements */}
                   {isXi && (
                     <circle
@@ -387,7 +389,32 @@ export function WuXingSynergyWheel({
             })}
           </svg>
 
-          <div className="flex items-center justify-center gap-4 text-[10.5px] text-[var(--text-muted)]">
+          {/* Mobile 5-Element Quick-Tap Thumb Bar */}
+          <div className="grid grid-cols-5 gap-1.5 w-full pt-1 sm:hidden">
+            {ELEMENTS_ORDER.map((el) => {
+              const isSel = el === activeEl;
+              const isXi = xiYong.includes(el);
+              return (
+                <button
+                  key={el}
+                  type="button"
+                  onClick={() => setActiveEl(el)}
+                  className={`py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95 flex flex-col items-center leading-tight ${
+                    isSel
+                      ? "btn-imperial border-transparent shadow-xs"
+                      : "surface-card border-[var(--border-subtle)] text-[var(--text-main)]"
+                  }`}
+                >
+                  <span>{el}</span>
+                  <span className={`text-[9px] font-mono ${isSel ? "opacity-90" : isXi ? "tone-jade" : "text-[var(--text-muted)]"}`}>
+                    {bazi.elements[el].pct}%{isXi ? "★" : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[10.5px] text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
               <span className="w-3 h-0.5 bg-[#1b664f] inline-block" />
               外環順行相生

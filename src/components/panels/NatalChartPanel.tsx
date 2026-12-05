@@ -193,6 +193,7 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
                   className="cursor-pointer"
                   onClick={() => setSelectedPlanet(p)}
                 >
+                  <circle cx={pos.x} cy={pos.y} r={21} fill="transparent" />
                   <circle
                     cx={pos.x}
                     cy={pos.y}
@@ -215,9 +216,29 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
               );
             })}
           </svg>
-          <p className="text-[11px] text-[var(--text-muted)] mt-1">
-            點擊星盤上任一行星符號，右側即時顯示星座、宮位與白話特質
+          <p className="text-[11px] text-[var(--text-muted)] mt-1 text-center">
+            點擊星盤上任一行星符號，或點下方快捷列即時查看星座、宮位與白話特質
           </p>
+          {/* Mobile Horizontal Planet Quick-Tap Rail */}
+          <div className="flex lg:hidden items-center gap-1.5 w-full overflow-x-auto pt-2.5 pb-0.5 no-scrollbar snap-x">
+            {chart.planets.map((p) => {
+              const active = selectedPlanet.key === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setSelectedPlanet(p)}
+                  className={`snap-start shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                    active
+                      ? "btn-imperial border-transparent"
+                      : "surface-elevated border-[var(--border-subtle)] text-[var(--text-main)]"
+                  }`}
+                >
+                  {p.symbol} {p.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Right: Selected Planet Detail + Planet List */}

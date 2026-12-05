@@ -230,6 +230,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
 
     return (
       <g key={c.key} className="cursor-pointer" onClick={() => setSelectedCenter(c.key)}>
+        <circle cx={c.x} cy={c.y} r={30} fill="transparent" />
         {shapeEl}
         <text
           x={c.x}
@@ -338,8 +339,36 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
             {CENTERS_META.map((c) => renderShape(c))}
           </svg>
           <p className="text-[11px] text-[var(--text-muted)] text-center mt-1">
-            點擊任一能量中心查看「有色／空白」專屬解說｜金線＝已接通天賦通道
+            點擊任一能量中心查看「有色／空白」專屬解說｜硃砂線＝已接通天賦通道
           </p>
+          {/* Mobile 9-Center Quick-Tap Rail */}
+          <div className="flex lg:hidden items-center gap-1.5 w-full overflow-x-auto pt-2.5 pb-0.5 no-scrollbar snap-x">
+            {CENTERS_META.map((c) => {
+              const isDef = definedSet.has(c.key);
+              const isSel = selectedCenter === c.key;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => setSelectedCenter(c.key)}
+                  className={`snap-start shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 active:scale-95 ${
+                    isSel
+                      ? "btn-imperial border-transparent"
+                      : "surface-elevated border-[var(--border-subtle)] text-[var(--text-main)]"
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full inline-block"
+                    style={{
+                      backgroundColor: isDef ? c.definedColor : "transparent",
+                      border: `1.5px solid ${isSel ? "#fdf8ee" : isDef ? c.definedColor : "var(--text-muted)"}`,
+                    }}
+                  />
+                  <span>{c.name.replace("中心", "").replace("（自我方向）", "")}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Right: Center Detail + Profile + Connected Channels */}

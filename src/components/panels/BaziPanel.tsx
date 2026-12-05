@@ -95,28 +95,44 @@ export function BaziPanel({
                 </span>
               </div>
 
-              {/* Four Pillars Compact Classical Ribbon */}
-              <div className="grid grid-cols-4 gap-2 text-center">
+              {/* Four Pillars Compact Classical Ribbon (Mobile-Optimized Vertical Gan/Zhi Stacking) */}
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-center">
                 {bazi.pillars.map((p) => {
                   const isDay = p.label === "日柱";
                   return (
                     <div
                       key={p.label}
-                      className={`rounded-xl py-2.5 px-2 border ${
+                      className={`rounded-xl py-2 sm:py-2.5 px-1 sm:px-2 border flex flex-col items-center justify-between gap-1 ${
                         isDay
                           ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
                           : "surface-elevated border-[var(--border-subtle)]"
                       }`}
                     >
-                      <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-center gap-1">
+                      <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-center gap-0.5 leading-none">
                         <span>{p.label}</span>
                         {isDay && <span className="tone-cinnabar font-bold">★</span>}
                       </div>
-                      <div className="font-serif-editorial text-xl sm:text-2xl font-bold tracking-widest mt-0.5 text-[var(--text-main)]">
-                        {p.ganZhi}
+                      <span
+                        className={`text-[9.5px] sm:text-[10px] px-1.5 py-[1px] rounded font-bold leading-tight ${
+                          isDay ? "pill-cinnabar" : "pill-gold"
+                        }`}
+                      >
+                        {p.tenGod}
+                      </span>
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 my-0.5">
+                        <span
+                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-serif-editorial text-base sm:text-xl font-bold inline-flex items-center justify-center leading-none ${EL_COLOR[p.ganElement]}`}
+                        >
+                          {p.gan}
+                        </span>
+                        <span
+                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-serif-editorial text-base sm:text-xl font-bold inline-flex items-center justify-center leading-none ${EL_COLOR[p.zhiElement]}`}
+                        >
+                          {p.zhi}
+                        </span>
                       </div>
-                      <div className="text-[10px] tone-gold font-semibold mt-0.5 truncate">
-                        {p.tenGod} · {p.naYin}
+                      <div className="text-[9.5px] sm:text-[10px] text-[var(--text-muted)] font-medium leading-none truncate w-full">
+                        {p.naYin}
                       </div>
                     </div>
                   );
@@ -305,16 +321,24 @@ export function BaziPanel({
                   </div>
                 </div>
 
-                <div className="space-y-1 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
-                  <div className="flex justify-between gap-1">
+                <div className="space-y-1.5 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
                     <span className="text-[var(--text-muted)] shrink-0">地支藏干</span>
-                    <span className="font-medium text-right truncate">
-                      {p.hiddenStems.map((h) => `${h.gan}(${h.tenGod})`).join(" ")}
-                    </span>
+                    <div className="flex flex-wrap sm:justify-end gap-1">
+                      {p.hiddenStems.map((h) => (
+                        <span
+                          key={`${h.gan}-${h.tenGod}`}
+                          className="text-[10px] px-1.5 py-[1px] rounded surface-elevated font-medium"
+                        >
+                          {h.gan}
+                          <span className="text-[var(--text-muted)]">({h.tenGod})</span>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <div className="flex justify-between gap-1">
                     <span className="text-[var(--text-muted)] shrink-0">納音・長生</span>
-                    <span className="text-right truncate">
+                    <span className="text-right">
                       {p.naYin}・{p.lifeStage}
                     </span>
                   </div>
@@ -525,10 +549,10 @@ export function BaziPanel({
           </div>
         )}
 
-        {/* Interactive 5-Grid Cards + Selected Grid Deep Commentary */}
+        {/* Interactive 5-Grid Cards + Selected Grid Deep Commentary (5-in-a-row on Mobile too, zero orphan gap!) */}
         {detailedGrids.length > 0 && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
               {detailedGrids.map((g) => {
                 const active = g.label === selectedGrid;
                 const fitClass =
@@ -542,25 +566,27 @@ export function BaziPanel({
                     key={g.label}
                     type="button"
                     onClick={() => setSelectedGrid(g.label)}
-                    className={`rounded-xl p-3 text-center transition-all cursor-pointer border ${
+                    className={`rounded-xl py-2 px-1 sm:p-3 text-center transition-all cursor-pointer border active:scale-95 ${
                       active
                         ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
                         : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
                     }`}
                   >
-                    <div className="text-[11px] font-bold text-[var(--text-muted)]">{g.label}</div>
-                    <div className="text-xl font-mono font-extrabold text-[var(--text-main)] mt-0.5">
+                    <div className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)]">
+                      {g.label}
+                    </div>
+                    <div className="text-base sm:text-xl font-mono font-extrabold text-[var(--text-main)] mt-0.5 leading-none">
                       {g.num}
                     </div>
-                    <div className="flex items-center justify-center gap-1 mt-1">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${EL_COLOR[g.element]}`}>
+                    <div className="flex items-center justify-center gap-0.5 sm:gap-1 mt-1.5 flex-wrap">
+                      <span className={`text-[9.5px] sm:text-[10px] px-1.5 py-0.2 sm:py-0.5 rounded font-bold ${EL_COLOR[g.element]}`}>
                         {g.element}
                       </span>
-                      <span className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold ${fitClass}`}>
+                      <span className={`hidden sm:inline text-[9.5px] px-1.5 py-0.5 rounded font-bold ${fitClass}`}>
                         {g.baziFit}
                       </span>
                     </div>
-                    <div className="text-[10px] text-[var(--text-muted)] mt-1 truncate">
+                    <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)] mt-1 truncate">
                       {g.luck.split("（")[0]}
                     </div>
                   </button>
@@ -689,22 +715,25 @@ export function BaziPanel({
         </div>
       </PaywallGate>
 
-      {/* 7. DaYun 10-Year Timeline (Highlights Current Decade) */}
+      {/* 7. DaYun 10-Year Timeline (Mobile Horizontal Snap Rail + Desktop 4-Col Grid) */}
       <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 tone-gold" />
             八步十年大運走勢（高亮 {activeYear} 現行大運）
           </h3>
-          <span className="text-xs text-[var(--text-muted)]">松石「喜用」宜擴張進攻，硃砂「忌神」重風控守成</span>
+          <span className="text-[11px] sm:text-xs text-[var(--text-muted)]">
+            <span className="sm:hidden">← 左右滑動瀏覽八步大運 →</span>
+            <span className="hidden sm:inline">松石「喜用」宜擴張進攻，硃砂「忌神」重風控守成</span>
+          </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="flex overflow-x-auto pb-1.5 gap-2.5 snap-x no-scrollbar sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
           {bazi.daYun.map((dy) => {
             const isCurrent = activeYear >= dy.startYear && activeYear <= dy.endYear;
             return (
               <div
                 key={dy.index}
-                className={`surface-elevated rounded-xl p-3 space-y-1.5 border ${
+                className={`snap-start shrink-0 w-[166px] sm:w-auto surface-elevated rounded-xl p-3 space-y-1.5 border ${
                   isCurrent
                     ? "border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
                     : "border-transparent"
