@@ -3,8 +3,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { getTarotArtworkPath, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
-import { recommendTarotSpread } from "@/lib/data/tarotAdvancedMeta";
+import { getTarotArtworkPath, TAROT_78_DECK, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
+import { getTarotEsotericMeta } from "@/lib/data/tarotDeepSystemsDB";
+import {
+  getMinorNumerologyStage,
+  getTarotVisualSymbolism,
+  recommendTarotSpread,
+  reframeTarotQuestion,
+} from "@/lib/data/tarotAdvancedMeta";
 import {
   buildClarifierInsight,
   ELEMENTAL_DIGNITY_SPREADS,
@@ -23,11 +29,13 @@ import type {
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { AppDialog } from "@/components/common/AppDialog";
 import {
+  BookMarked,
   BookOpen,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Copy,
   Eye,
   Hand,
@@ -35,10 +43,12 @@ import {
   History,
   KeyRound,
   Layers,
+  PenLine,
   Plus,
   RefreshCw,
   RotateCw,
   Scale,
+  Search,
   Shuffle,
   Sparkles,
   Wand2,
@@ -232,6 +242,14 @@ export function TarotPanel({
   const [history, setHistory] = useState<TarotSpreadResult[]>([]);
   const [readingTab, setReadingTab] = useState<"summary" | "elements" | "narrative" | "hidden">("summary");
   const [showLineageDialog, setShowLineageDialog] = useState(false);
+  const [showPhysicalModal, setShowPhysicalModal] = useState(false);
+  const [manualSlots, setManualSlots] = useState<{ cardId: string; isReversed: boolean }[]>([]);
+  const [submittingManual, setSubmittingManual] = useState(false);
+  const [showDeckAtlasModal, setShowDeckAtlasModal] = useState(false);
+  const [atlasQuery, setAtlasQuery] = useState("");
+  const [atlasSuitFilter, setAtlasSuitFilter] = useState<"all" | "major" | "wands" | "cups" | "swords" | "pentacles">("all");
+  const [atlasSelectedId, setAtlasSelectedId] = useState<string>("major-0");
+  const [journalNote, setJournalNote] = useState("");
   const [mounted, setMounted] = useState(false);
 
   const [lightboxCard, setLightboxCard] = useState<{
@@ -269,14 +287,94 @@ export function TarotPanel({
   );
 
   const smartSpreadRec = useMemo(() => recommendTarotSpread(question), [question]);
+  const questionReframe = useMemo(() => reframeTarotQuestion(question), [question]);
 
-  const commitReading = (data: TarotSpreadResult) => {
+  const filteredAtlasCards = useMemo(() => {
+    const q = atlasQuery.trim().toLowerCase();
+    return TAROT_78_DECK.filter((c) => {
+      if (atlasSuitFilter !== "all" && c.suit !== atlasSuitFilter) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.nameEn.toLowerCase().includes(q) ||
+        c.suitLabel.toLowerCase().includes(q) ||
+        c.astro.toLowerCase().includes(q) ||
+        c.uprightKeywords.some((k) => k.toLowerCase().includes(q)) ||
+        c.reversedKeywords.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [atlasQuery, atlasSuitFilter]);
+
+  const selectedAtlasCard = useMemo(
+    () => TAROT_78_DECK.find((c) => c.id === atlasSelectedId) || TAROT_78_DECK[0],
+    [atlasSelectedId]
+  );
+
+  const openPhysicalDeckModal = () => {
+    const count = activeSpreadMeta.cardCount;
+    const defaults = TAROT_78_DECK.slice(0, count).map((c) => ({
+      cardId: c.id,
+      isReversed: false,
+    }));
+    setManualSlots(defaults);
+    setShowPhysicalModal(true);
+  };
+
+  const submitPhysicalDeck = async () => {
+    const ids = manualSlots.map((s) => s.cardId);
+    if (new Set(ids).size !== ids.length) {
+      toast.error("同一副實體牌陣中不可重複選擇相同的牌，請調整重複牌位");
+      return;
+    }
+    setSubmittingManual(true);
+    try {
+      const res = await fetch("/api/tarot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spreadId,
+          question: question.trim() || SAMPLE_TAROT_QUESTIONS[0],
+          deckMode: "full78",
+          allowReversed: true,
+          userXiYong,
+          manualCards: manualSlots,
+        }),
+      });
+      const data = (await res.json()) as TarotSpreadResult;
+      if (res.ok) {
+        commitReading(data, true);
+        setShowPhysicalModal(false);
+        toast.success(`已完成「${activeSpreadMeta.name.split("（")[0]}」實體牌入陣解讀`);
+      } else {
+        toast.error("實體牌解讀失敗，請稍後再試");
+      }
+    } catch {
+      toast.error("實體牌解讀連線異常");
+    } finally {
+      setSubmittingManual(false);
+    }
+  };
+
+  const handleSaveJournalNote = (nextNote: string) => {
+    setJournalNote(nextNote);
+    if (!result) return;
+    const updated: TarotSpreadResult = { ...result, userNote: nextNote };
+    setResult(updated);
+    setHistory((prev) => {
+      const next = prev.map((h) => (h.castTime === updated.castTime ? updated : h));
+      writeStorage(STORAGE_KEYS.TAROT_HISTORY, next);
+      return next;
+    });
+  };
+
+  const commitReading = (data: TarotSpreadResult, autoRevealAll = false) => {
     setResult(data);
-    setFlippedIndices([]);
+    setFlippedIndices(autoRevealAll ? data.cards.map((_, i) => i) : []);
     setSelectedCardIdx(0);
     setDrawnClarifiers([]);
     setSelectedClarifierIdx(null);
     setClarifierTargetIdx(data.clarifierRecommendation?.suggestedTargetIndex ?? 0);
+    setJournalNote(data.userNote || "");
     setReadingTab("summary");
     setStage("reading");
     setHistory((prev) => {
@@ -441,6 +539,7 @@ export function TarotPanel({
         ? `\n▸ 五段弧線：\n  起點：${result.narrativeArc.origin}\n  張力：${result.narrativeArc.tension}\n  轉折：${result.narrativeArc.turning}\n  出口：${result.narrativeArc.exit}\n  回響：${result.narrativeArc.echo}`
         : "",
       `\n▸ 行動清單：\n${result.actionChecklist.map((t, i) => `  ${i + 1}. ${t}`).join("\n")}`,
+      journalNote.trim() ? `\n▸ 個人覺察筆記：\n  ${journalNote.trim()}` : "",
     ].filter(Boolean);
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -707,16 +806,36 @@ export function TarotPanel({
 
               <button
                 type="button"
+                onClick={openPhysicalDeckModal}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer font-semibold pill-indigo hover:opacity-90 active:scale-95"
+                title="手邊有實體偉特塔羅牌？直接輸入你親手抽出的牌局進行完整三層解讀"
+              >
+                <Hand className="w-3 h-3" />
+                實體牌入陣
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowDeckAtlasModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer font-semibold surface-elevated border-[var(--border-subtle)] text-[var(--text-main)] hover:border-[var(--accent-gold)] active:scale-95"
+                title="翻閱完整 78 張偉特塔羅牌義、黃金黎明稱號與圖像符號典籍"
+              >
+                <BookMarked className="w-3 h-3 tone-gold" />
+                78 牌義典籍
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowSeedInput((v) => !v)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer font-semibold ${
                   showSeedInput || customSeed.trim()
                     ? "pill-gold"
                     : "surface-elevated border-[var(--border-subtle)] text-[var(--text-muted)]"
                 }`}
-                title="輸入 12 碼種子碼以 100% 重現歷史牌局"
+                title="輸入 12 碼牌局編號以 100% 重現歷史牌局"
               >
                 <KeyRound className="w-3 h-3" />
-                種子覆盤
+                編號覆盤
               </button>
             </div>
           </div>
@@ -831,6 +950,27 @@ export function TarotPanel({
                 洗牌・展開扇形牌陣
               </button>
             </div>
+
+            {/* Guided Question Reframer (trailofbits / benbenzhangai inspired) */}
+            {questionReframe && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl surface-elevated border border-[var(--accent-cyan)]/45">
+                <div className="space-y-0.5 flex-1 min-w-[220px]">
+                  <div className="font-bold tone-indigo">✦ {questionReframe.issueTag}</div>
+                  <div className="text-[var(--text-main)]/90">「{questionReframe.reframedQuestion}」</div>
+                  <div className="text-[10.5px] text-[var(--text-muted)]">{questionReframe.whyBetter}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuestion(questionReframe.reframedQuestion);
+                    toast.success("已套用更聚焦的開放式問法");
+                  }}
+                  className="text-[11px] px-2.5 py-1 rounded-lg pill-indigo font-bold cursor-pointer hover:opacity-90 shrink-0"
+                >
+                  套用此問法 →
+                </button>
+              </div>
+            )}
 
             {/* Question-to-Spread Fit Suggestion */}
             {smartSpreadRec && smartSpreadRec.spreadId !== spreadId && (
@@ -1877,6 +2017,38 @@ export function TarotPanel({
                     </div>
                   )}
 
+                  {/* RWS Visual Iconography, Jungian Archetype & 1-10 Numerology Stage */}
+                  {activeCard.visualSymbolism && (
+                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <strong className="tone-gold flex items-center gap-1">
+                          <Compass className="w-3.5 h-3.5" />
+                          偉特圖像密碼 × 榮格原型
+                        </strong>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
+                          {activeCard.visualSymbolism.jungianArchetype}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-[var(--text-main)]/90">
+                        <div>
+                          <span className="font-bold text-[var(--text-muted)]">色調氣氛：</span>
+                          {activeCard.visualSymbolism.palette}
+                        </div>
+                        {activeCard.numerologyStage && (
+                          <div>
+                            <span className="font-bold text-[var(--text-muted)]">數字階段：</span>
+                            <span className="tone-indigo font-semibold">{activeCard.numerologyStage.stageTitle}</span>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        <strong className="text-[var(--text-main)]">畫面關鍵意象：</strong>
+                        {activeCard.visualSymbolism.keyMotifs}
+                        {activeCard.numerologyStage ? `；${activeCard.numerologyStage.lifecycleNote}` : ""}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                     <div className="surface-elevated rounded-xl p-3 space-y-1">
                       <div className="font-bold tone-gold">事業與財富啟示</div>
@@ -1921,6 +2093,11 @@ export function TarotPanel({
                         ? "黃金黎明單牌底色 ＋《Book T》元素尊貴雙層解讀"
                         : "黃金黎明單牌底色 ＋ 獨立牌位全陣解讀"}
                     </span>
+                    {result.drawSource === "physical_deck" && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                        實體牌入陣
+                      </span>
+                    )}
                     <span className="font-mono text-[10px] opacity-75">#{result.seed}</span>
                   </div>
                 </div>
@@ -2027,12 +2204,47 @@ export function TarotPanel({
                     </div>
                   </div>
 
-                  {result.reflectionPrompt && (
-                    <div className="rounded-xl p-3.5 surface-card border border-[var(--border-strong)]/60 text-xs leading-relaxed space-y-1">
-                      <div className="font-serif-editorial font-bold tone-cinnabar">▸ 歸還主權・給自己的深度提問</div>
-                      <p className="text-[var(--text-main)]/90">{result.reflectionPrompt}</p>
+                  {/* Personal Tarot Reflection Journal (Auto-Saved per Reading) */}
+                  <div className="rounded-2xl p-4 surface-card border border-[var(--border-strong)]/60 text-xs leading-relaxed space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="font-serif-editorial font-bold tone-cinnabar flex items-center gap-1.5">
+                        <PenLine className="w-3.5 h-3.5" />
+                        歸還主權・占卜當下覺察筆記
+                      </div>
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        自動保存在本機歷史紀錄，複製報告時會一併帶入
+                      </span>
                     </div>
-                  )}
+                    {(result.journalPrompts && result.journalPrompts.length > 0
+                      ? result.journalPrompts
+                      : result.reflectionPrompt
+                      ? [result.reflectionPrompt]
+                      : []
+                    ).length > 0 && (
+                      <div className="space-y-1">
+                        {(result.journalPrompts && result.journalPrompts.length > 0
+                          ? result.journalPrompts
+                          : result.reflectionPrompt
+                          ? [result.reflectionPrompt]
+                          : []
+                        ).map((jp, idx) => (
+                          <div
+                            key={idx}
+                            className="text-[11px] text-[var(--text-main)]/90 px-2.5 py-1.5 rounded-lg surface-elevated"
+                          >
+                            ▸ {jp}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <textarea
+                      rows={2}
+                      value={journalNote}
+                      onChange={(e) => handleSaveJournalNote(e.target.value)}
+                      placeholder="寫下你看到這副牌陣的第一直覺、觸動你的畫面細節，或決定在 48 小時內執行的第一步…"
+                      className="w-full rounded-xl px-3 py-2 text-xs surface-elevated border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] resize-y"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -2311,6 +2523,43 @@ export function TarotPanel({
                     </div>
                   )}
 
+                  {/* 1-10 Minor Arcana Numerological Lifecycle Progression (King7D / julianduque inspired) */}
+                  {result.numerologyProgression && (
+                    <div className="surface-elevated rounded-2xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="font-bold tone-gold">小牌 1–10 數字生命週期進程</div>
+                        <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                          {result.numerologyProgression.dominantPhase}
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        {result.numerologyProgression.stageSummary}
+                      </p>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center text-[10.5px]">
+                        {(
+                          [
+                            ["萌芽 1–3", result.numerologyProgression.counts.seed1to3, "pill-jade"],
+                            ["試煉 4–6", result.numerologyProgression.counts.test4to6, "pill-cinnabar"],
+                            ["深耕 7–9", result.numerologyProgression.counts.craft7to9, "pill-indigo"],
+                            ["收官 10", result.numerologyProgression.counts.climax10, "pill-gold"],
+                            ["大阿爾克那", result.numerologyProgression.counts.major, "pill-cinnabar"],
+                            ["宮廷人物", result.numerologyProgression.counts.court, "pill-indigo"],
+                          ] as const
+                        ).map(([lbl, cnt, cls]) => (
+                          <div
+                            key={lbl}
+                            className={`rounded-lg px-2 py-1.5 ${
+                              cnt > 0 ? `${cls} font-bold` : "surface-card text-[var(--text-muted)] opacity-60"
+                            }`}
+                          >
+                            <div>{lbl}</div>
+                            <div className="font-mono text-xs mt-0.5">{cnt} 張</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {result.numerologyPatterns && result.numerologyPatterns.length > 0 && (
                     <div className="space-y-1.5">
                       {result.numerologyPatterns.map((pat, i) => (
@@ -2415,6 +2664,229 @@ export function TarotPanel({
           )}
         </div>
       )}
+
+      {/* Radix Dialog: Physical Deck Manual Input (inspired by alrex5401/claude-tarot) */}
+      <AppDialog
+        open={showPhysicalModal}
+        onOpenChange={setShowPhysicalModal}
+        title={`實體牌入陣 · ${activeSpreadMeta.name.split("（")[0]}`}
+        description="手邊已用實體偉特塔羅親手抽好牌？依序輸入各牌位牌名與正逆位，立即啟用完整三層解讀與綜合總評"
+        icon={<Hand className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-xl"
+      >
+        <div className="p-5 space-y-3.5 text-xs">
+          <div className="surface-elevated rounded-xl px-3 py-2 text-[11px] text-[var(--text-muted)]">
+            問事題目：<strong className="text-[var(--text-main)]">{question.trim() || SAMPLE_TAROT_QUESTIONS[0]}</strong>
+          </div>
+          <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+            {activeSpreadMeta.positions.map((pos, idx) => {
+              const slot = manualSlots[idx] || { cardId: TAROT_78_DECK[idx]?.id || "major-0", isReversed: false };
+              return (
+                <div
+                  key={pos.label}
+                  className="surface-elevated rounded-xl p-2.5 flex flex-wrap items-center gap-2 border border-[var(--border-subtle)]"
+                >
+                  <div className="min-w-[110px] shrink-0">
+                    <div className="font-bold tone-cinnabar">
+                      第 {idx + 1} 位 · {pos.label}
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] line-clamp-1">{pos.role}</div>
+                  </div>
+                  <select
+                    value={slot.cardId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setManualSlots((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, cardId: val } : item))
+                      );
+                    }}
+                    className="flex-1 min-w-[160px] rounded-lg px-2.5 py-1.5 text-xs surface-card border border-[var(--border-strong)]/60"
+                  >
+                    {TAROT_78_DECK.map((card) => (
+                      <option key={card.id} value={card.id}>
+                        {card.suit === "major" ? `[大牌 ${card.roman}]` : `[${card.suitLabel.split("・")[0]}]`} {card.name}（{card.nameEn}）
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setManualSlots((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, isReversed: !item.isReversed } : item))
+                      )
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer shrink-0 ${
+                      slot.isReversed ? "pill-cinnabar" : "pill-jade"
+                    }`}
+                  >
+                    {slot.isReversed ? "逆位 ↻" : "正位"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setShowPhysicalModal(false)}
+              className="px-4 py-2 rounded-xl surface-elevated font-semibold cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              disabled={submittingManual}
+              onClick={submitPhysicalDeck}
+              className="px-5 py-2 rounded-xl btn-imperial font-bold cursor-pointer disabled:opacity-60"
+            >
+              {submittingManual ? "解析牌局中…" : "提交實體牌陣・立即解讀"}
+            </button>
+          </div>
+        </div>
+      </AppDialog>
+
+      {/* Radix Dialog: 78-Card Rider-Waite-Smith Encyclopedia Atlas (gokimedia / Toth-Tarot-Handbook inspired) */}
+      <AppDialog
+        open={showDeckAtlasModal}
+        onOpenChange={setShowDeckAtlasModal}
+        title="78 張偉特塔羅牌義與圖像典籍"
+        description="隨時翻閱正逆位關鍵義、黃金黎明稱號、十度區間、圖像密碼與榮格原型"
+        icon={<BookMarked className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-3xl"
+      >
+        <div className="p-4 sm:p-5 space-y-3.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[180px]">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={atlasQuery}
+                onChange={(e) => setAtlasQuery(e.target.value)}
+                placeholder="搜尋牌名、英文、星象或關鍵字（如：星星、權杖三、土星）"
+                className="w-full rounded-xl pl-8 pr-3 py-2 text-xs surface-elevated border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+              />
+            </div>
+            <div className="flex gap-1 flex-wrap">
+              {(
+                [
+                  ["all", "全 78"],
+                  ["major", "大牌 22"],
+                  ["wands", "權杖"],
+                  ["cups", "聖杯"],
+                  ["swords", "寶劍"],
+                  ["pentacles", "星幣"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setAtlasSuitFilter(k)}
+                  className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
+                    atlasSuitFilter === k ? "btn-imperial" : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <div className="md:col-span-5 max-h-[52vh] overflow-y-auto space-y-1 pr-1">
+              {filteredAtlasCards.map((c) => {
+                const active = c.id === selectedAtlasCard.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setAtlasSelectedId(c.id)}
+                    className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      active ? "btn-imperial" : "surface-elevated hover:border-[var(--accent-gold)]"
+                    }`}
+                  >
+                    <span className="font-bold truncate">
+                      {c.roman}. {c.name}
+                    </span>
+                    <span className={`text-[10px] shrink-0 ${active ? "opacity-90" : "text-[var(--text-muted)]"}`}>
+                      {c.element} · {c.astro}
+                    </span>
+                  </button>
+                );
+              })}
+              {filteredAtlasCards.length === 0 && (
+                <div className="text-center py-6 text-[var(--text-muted)]">查無符合條件的塔羅牌</div>
+              )}
+            </div>
+
+            {selectedAtlasCard && (() => {
+              const eso = getTarotEsotericMeta(
+                selectedAtlasCard.id,
+                selectedAtlasCard.suit,
+                selectedAtlasCard.number,
+                selectedAtlasCard.element
+              );
+              const vis = getTarotVisualSymbolism(selectedAtlasCard, false);
+              const numStg = getMinorNumerologyStage(selectedAtlasCard);
+              return (
+                <div className="md:col-span-7 surface-elevated rounded-2xl p-3.5 space-y-2.5 max-h-[52vh] overflow-y-auto">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={getTarotArtworkPath(selectedAtlasCard.id)}
+                      alt={selectedAtlasCard.name}
+                      className="w-20 aspect-[2/3] rounded-xl object-cover border border-[var(--accent-gold)]/70 shrink-0 shadow-sm"
+                    />
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="font-serif-editorial text-base font-bold">
+                        {selectedAtlasCard.roman}. {selectedAtlasCard.name}
+                        <span className="text-xs font-sans font-normal text-[var(--text-muted)] ml-1.5">
+                          {selectedAtlasCard.nameEn}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${EL_PILL[selectedAtlasCard.element]}`}>
+                          {selectedAtlasCard.suitLabel}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
+                          {selectedAtlasCard.astro}
+                        </span>
+                      </div>
+                      <div className="text-[11px] tone-indigo font-semibold">
+                        黃金黎明：{eso.goldenDawnTitle}（{eso.kabbalahOrDecan}）
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="surface-card rounded-xl p-2.5 space-y-1">
+                    <div className="font-bold tone-jade">正位核心：{selectedAtlasCard.uprightKeywords.join(" · ")}</div>
+                    <p className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
+                      {selectedAtlasCard.uprightMeaning}
+                    </p>
+                  </div>
+
+                  <div className="surface-card rounded-xl p-2.5 space-y-1">
+                    <div className="font-bold tone-cinnabar">逆位提醒：{selectedAtlasCard.reversedKeywords.join(" · ")}</div>
+                    <p className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
+                      {selectedAtlasCard.reversedMeaning}
+                    </p>
+                  </div>
+
+                  <div className="surface-card rounded-xl p-2.5 space-y-1">
+                    <div className="font-bold tone-gold">圖像符號與榮格原型 · {vis.jungianArchetype}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      色調：{vis.palette}｜意象：{vis.keyMotifs}
+                    </div>
+                    {numStg && (
+                      <div className="text-[11px] tone-indigo font-medium">
+                        {numStg.stageTitle}：{numStg.lifecycleNote}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      </AppDialog>
 
       {/* Radix Dialog: Clear 3-Tier Lineage Architecture (Golden Dawn vs Elemental Dignities vs Modern) */}
       <AppDialog

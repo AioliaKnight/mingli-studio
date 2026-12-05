@@ -17,6 +17,7 @@ export async function POST(request: Request) {
         body.timeFactor === "night"
           ? body.timeFactor
           : undefined,
+      manualCards: Array.isArray(body.manualCards) ? body.manualCards : undefined,
     });
     return NextResponse.json(result);
   } catch (err) {

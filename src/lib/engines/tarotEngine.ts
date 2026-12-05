@@ -1,9 +1,12 @@
 import { MAJOR_ARCANA, TAROT_78_DECK, type TarotCardDef, type TarotElement } from "../data/tarot78DB";
 import { getTarotEsotericMeta } from "../data/tarotDeepSystemsDB";
 import {
+  analyzeNumerologyProgression,
   estimateTarotTiming,
   evaluateYesNoPolarity,
   getCourtCardProfile,
+  getMinorNumerologyStage,
+  getTarotVisualSymbolism,
   MAJOR_META_THINKING,
 } from "../data/tarotAdvancedMeta";
 import type {
@@ -1001,6 +1004,7 @@ export interface DrawTarotInput {
   userXiYong?: ElementName[];
   seed?: string;
   timeFactor?: TimeFactorKey;
+  manualCards?: { cardId: string; isReversed?: boolean }[];
 }
 
 export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
@@ -1015,32 +1019,50 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   const timeMeta = TIME_FACTOR_META[timeFactor];
   const rng = createSeededRng(`${seed}|${timeFactor}|${spread.id}`);
 
-  // Weighted Without-Replacement Cryptographic Draw (aligned with daman-ovo-0404/tarot-skill)
+  // Weighted Without-Replacement Cryptographic Draw OR Physical-Deck Human-Drawn Intake (alrex5401/claude-tarot)
   const pool: TarotCardDef[] = [...(deckMode === "major22" ? MAJOR_ARCANA : TAROT_78_DECK)];
   const pickedDefs: TarotCardDef[] = [];
+  const manualFlags: (boolean | undefined)[] = [];
+  const isPhysicalDeck =
+    Array.isArray(input.manualCards) && input.manualCards.length === spread.positions.length;
 
-  for (const pos of spread.positions) {
-    const weights = pool.map((card) => {
-      const isMajor = card.suit === "major";
-      // Subtle Major affinity on key structural positions (only in 78-card mode)
-      const keyW = deckMode === "full78" && pos.keyPosition && isMajor ? 1.45 : 1.0;
-      const timeHit =
-        (timeMeta.boost.includes("major") && isMajor) ||
-        timeMeta.boost.includes(card.element);
-      return keyW * (timeHit ? 1.08 : 1.0);
-    });
-
-    const totalW = weights.reduce((a, b) => a + b, 0);
-    let target = rng() * totalW;
-    let chosenIdx = 0;
-    for (let i = 0; i < weights.length; i++) {
-      target -= weights[i];
-      if (target <= 0) {
-        chosenIdx = i;
-        break;
+  if (isPhysicalDeck && input.manualCards) {
+    for (const mc of input.manualCards) {
+      const idxInPool = pool.findIndex((c) => c.id === mc.cardId);
+      if (idxInPool >= 0) {
+        pickedDefs.push(pool.splice(idxInPool, 1)[0]);
+        manualFlags.push(Boolean(mc.isReversed));
+      } else {
+        const fallback = TAROT_78_DECK.find((c) => c.id === mc.cardId) || pool.splice(0, 1)[0];
+        pickedDefs.push(fallback);
+        manualFlags.push(Boolean(mc.isReversed));
       }
     }
-    pickedDefs.push(pool.splice(chosenIdx, 1)[0]);
+  } else {
+    for (const pos of spread.positions) {
+      const weights = pool.map((card) => {
+        const isMajor = card.suit === "major";
+        // Subtle Major affinity on key structural positions (only in 78-card mode)
+        const keyW = deckMode === "full78" && pos.keyPosition && isMajor ? 1.45 : 1.0;
+        const timeHit =
+          (timeMeta.boost.includes("major") && isMajor) ||
+          timeMeta.boost.includes(card.element);
+        return keyW * (timeHit ? 1.08 : 1.0);
+      });
+
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let target = rng() * totalW;
+      let chosenIdx = 0;
+      for (let i = 0; i < weights.length; i++) {
+        target -= weights[i];
+        if (target <= 0) {
+          chosenIdx = i;
+          break;
+        }
+      }
+      pickedDefs.push(pool.splice(chosenIdx, 1)[0]);
+      manualFlags.push(undefined);
+    }
   }
 
   const elementDistribution: Record<TarotElement, number> = { 火: 0, 水: 0, 風: 0, 土: 0 };
@@ -1050,7 +1072,12 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   const drawnPairs = pickedDefs.map((card, idx) => {
     const pos = spread.positions[idx];
     const reversedProb = pos.uprightBias ? 0.28 : 0.36;
-    const isReversed = allowReversed ? rng() < reversedProb : false;
+    const isReversed =
+      manualFlags[idx] !== undefined
+        ? Boolean(manualFlags[idx])
+        : allowReversed
+        ? rng() < reversedProb
+        : false;
     elementDistribution[card.element] += 1;
     if (card.suit === "major") majorCount += 1;
     if (isReversed) reversedCount += 1;
@@ -1082,6 +1109,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       remediationKey: esoteric.remediationKey,
       courtProfile: getCourtCardProfile(card),
       metaThinking: card.suit === "major" ? MAJOR_META_THINKING[card.number] : undefined,
+      visualSymbolism: getTarotVisualSymbolism(card, isReversed),
+      numerologyStage: getMinorNumerologyStage(card),
     };
 
     return { def: card, card: drawnCard };
@@ -1155,10 +1184,13 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       remediationKey: cEsoteric.remediationKey,
       courtProfile: getCourtCardProfile(cDef),
       metaThinking: cDef.suit === "major" ? MAJOR_META_THINKING[cDef.number] : undefined,
+      visualSymbolism: getTarotVisualSymbolism(cDef, isRev),
+      numerologyStage: getMinorNumerologyStage(cDef),
     });
   }
 
   const cards = drawnPairs.map((x) => x.card);
+  const numerologyProgression = analyzeNumerologyProgression(cards);
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
     (el) => elementDistribution[el] === 0
   );
@@ -1281,6 +1313,14 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
 
   const reflectionPrompt = `如果這組主牌陣只是你內心早已知道的答案的一面鏡子，面對終局核心「${finalCard.name}」，你本週最願意跨出哪一個最小卻最真實的改變？`;
 
+  const journalPrompts = [
+    finalCard.visualSymbolism?.journalPrompt || reflectionPrompt,
+    ...(firstCard.cardId !== finalCard.cardId && firstCard.visualSymbolism?.journalPrompt
+      ? [firstCard.visualSymbolism.journalPrompt]
+      : []),
+    ...(firstMajorMeta?.sharpPrompt ? [`元思維自省：${firstMajorMeta.sharpPrompt}`] : []),
+  ].slice(0, 3);
+
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const castTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -1294,6 +1334,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     timeFactor,
     timeFactorLabel: timeMeta.label,
     deckMode,
+    drawSource: isPhysicalDeck ? "physical_deck" : "digital_fan",
     cards,
     elementDistribution,
     missingElements,
@@ -1308,6 +1349,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     energyMotto,
     cardRelations: relations,
     numerologyPatterns,
+    numerologyProgression,
     quintessenceCard,
     shadowCard,
     auxiliaryRoleNote,
@@ -1317,6 +1359,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     yesNoSignal,
     timingEstimate,
     narrativeArc,
+    journalPrompts,
     reflectionPrompt,
     synthesisVerdict,
     eastWestLinkNote,

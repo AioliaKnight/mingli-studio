@@ -595,6 +595,35 @@ export interface DrawnTarotCard {
   remediationKey?: string;
   courtProfile?: TarotCourtProfile;
   metaThinking?: { biasBroken: string; sharpPrompt: string };
+  visualSymbolism?: TarotVisualSymbolism;
+  numerologyStage?: { stageNumber: number; stageTitle: string; lifecycleNote: string };
+}
+
+export interface TarotVisualSymbolism {
+  palette: string;
+  keyMotifs: string;
+  jungianArchetype: string;
+  journalPrompt: string;
+}
+
+export interface TarotNumerologyProgression {
+  dominantPhase: string;
+  stageSummary: string;
+  counts: {
+    seed1to3: number;
+    test4to6: number;
+    craft7to9: number;
+    climax10: number;
+    major: number;
+    court: number;
+  };
+}
+
+export interface TarotQuestionReframe {
+  needsReframe: boolean;
+  issueTag: string;
+  reframedQuestion: string;
+  whyBetter: string;
 }
 
 export interface TarotCourtProfile {
@@ -748,6 +777,10 @@ export interface TarotSpreadResult {
   yesNoSignal?: TarotYesNoSignal;
   timingEstimate?: TarotTimingEstimate;
   narrativeArc?: TarotNarrativeArc;
+  numerologyProgression?: TarotNumerologyProgression;
+  journalPrompts?: string[];
+  drawSource?: "digital_fan" | "physical_deck";
+  userNote?: string;
   reflectionPrompt?: string;
   synthesisVerdict: string;
   eastWestLinkNote: string;
