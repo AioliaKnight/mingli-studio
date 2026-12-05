@@ -18,6 +18,7 @@ import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
 import { NatalChartPanel } from "@/components/panels/NatalChartPanel";
 import { HumanDesignPanel } from "@/components/panels/HumanDesignPanel";
 import { TarotPanel } from "@/components/panels/TarotPanel";
+import { RunesPanel } from "@/components/panels/RunesPanel";
 import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
 import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
 import { GlossaryModal } from "@/components/common/GlossaryModal";
@@ -98,6 +99,7 @@ function formStateToBirthInput(s: BirthFormState): BirthInput {
 export default function HomePage() {
   const [inkNightMode, setInkNightMode] = useState(false); // default = 宣紙墨韻古風
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [westernOracleMode, setWesternOracleMode] = useState<"tarot" | "runes">("tarot");
   const [tier, setTier] = useState<PlanTier>("free");
   const [showGlossary, setShowGlossary] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
@@ -160,7 +162,10 @@ export default function HomePage() {
       if (savedTheme === "ink") setInkNightMode(true);
       else if (savedTheme === "paper") setInkNightMode(false);
 
-      const urlTab = new URLSearchParams(window.location.search).get("tab") as TabKey | null;
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get("tab") as TabKey | null;
+      const urlOracle = params.get("oracle");
+      if (urlOracle === "runes") setWesternOracleMode("runes");
       const savedTab = readStorage<TabKey | null>(STORAGE_KEYS.ACTIVE_TAB, null);
       const preferredTab = urlTab || savedTab;
       if (preferredTab && DESKTOP_TABS.some((t) => t.key === preferredTab)) {
@@ -665,7 +670,7 @@ export default function HomePage() {
                   {(
                     [
                       ["kline", "運勢K線", TrendingUp],
-                      ["tarot", "偉特塔羅", Wand2],
+                      ["tarot", "塔羅盧恩", Wand2],
                       ["liuyao", "六爻梅花", Coins],
                       ["tools", "風水擇吉", Compass],
                     ] as const
@@ -718,11 +723,48 @@ export default function HomePage() {
               {activeTab === "liuyao" ? (
                 <LiuYaoPanel />
               ) : activeTab === "tarot" ? (
-                <TarotPanel
-                  natalTarot={analysis?.natalTarot}
-                  targetYear={analysis?.meta.targetYear}
-                  userXiYong={analysis?.bazi.dayMaster.xiYong}
-                />
+                <div className="space-y-5">
+                  {/* Twin Western Oracle Mode Switcher */}
+                  <div className="surface-card rounded-2xl p-2 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setWesternOracleMode("tarot")}
+                      className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                        westernOracleMode === "tarot"
+                          ? "btn-imperial shadow-sm"
+                          : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                      }`}
+                    >
+                      <Wand2 className="w-4 h-4 shrink-0" />
+                      偉特塔羅（78 張全牌組・九大牌陣）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWesternOracleMode("runes")}
+                      className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                        westernOracleMode === "runes"
+                          ? "btn-imperial shadow-sm"
+                          : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                      }`}
+                    >
+                      <Compass className="w-4 h-4 shrink-0" />
+                      北歐盧恩符文（24 古弗薩克神諭石）
+                    </button>
+                  </div>
+
+                  {westernOracleMode === "runes" ? (
+                    <RunesPanel
+                      birthRune={analysis?.birthRune}
+                      baziXiYong={analysis?.bazi.dayMaster.xiYong}
+                    />
+                  ) : (
+                    <TarotPanel
+                      natalTarot={analysis?.natalTarot}
+                      targetYear={analysis?.meta.targetYear}
+                      userXiYong={analysis?.bazi.dayMaster.xiYong}
+                    />
+                  )}
+                </div>
               ) : analysis ? (
                 <>
                   {activeTab === "overview" && (
@@ -731,6 +773,10 @@ export default function HomePage() {
                       userName={form.name.trim() || "緣主"}
                       tier={tier}
                       onNavigate={handleNavigate}
+                      onOpenRunes={() => {
+                        setWesternOracleMode("runes");
+                        handleNavigate("tarot");
+                      }}
                       onOpenConsult={() => setShowConsult(true)}
                       onUpgradeClick={() => setShowPricing(true)}
                     />

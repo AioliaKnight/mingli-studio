@@ -784,6 +784,85 @@ export interface MeihuaResult {
   actionTip: string;
 }
 
+export type RuneAett = "弗雷亞之組" | "海姆達爾之組" | "提爾之組";
+
+export type RuneSpreadId = "single" | "norns" | "cross" | "choice_two";
+
+export interface RuneDefinition {
+  index: number; // 1..24
+  id: string;
+  glyph: string;
+  svgPaths: string[];
+  nameEn: string;
+  nameZh: string;
+  oldNorseMeaning: string;
+  aett: RuneAett;
+  element: "火" | "水" | "風" | "土";
+  reversible: boolean; // 15 true, 9 false (symmetrical)
+  solarRange: string;
+  startMD: [number, number];
+  runePoem: string;
+  uprightKeywords: string[];
+  uprightPlain: string;
+  merkstaveKeywords: string[];
+  merkstavePlain: string;
+  actionAdvice: string;
+}
+
+export interface BirthRuneProfile {
+  rune: RuneDefinition;
+  solarWindow: string;
+  lifeTheme: string;
+  plainSummary: string;
+}
+
+export interface DrawnRuneItem {
+  positionIndex: number;
+  positionLabel: string;
+  positionDesc: string;
+  rune: RuneDefinition;
+  orientation: "正位" | "逆位" | "對稱不可逆";
+  activeKeywords: string[];
+  activePlain: string;
+}
+
+export interface RuneChoiceComparison {
+  optionAScore: number;
+  optionBScore: number;
+  margin: number;
+  verdict: "能量偏向選項 A" | "能量偏向選項 B" | "勢均力敵・依內在價值定奪";
+  optionASummary: string;
+  optionBSummary: string;
+  tieBreakAdvice: string;
+}
+
+export interface RunePairSynergy {
+  pairLabel: string;
+  title: string;
+  insight: string;
+}
+
+export interface RuneSpreadResult {
+  spreadId: RuneSpreadId;
+  spreadName: string;
+  question: string;
+  seed: string;
+  castTime: string;
+  allowMerkstave: boolean;
+  drawn: DrawnRuneItem[];
+  aettCounts: Record<RuneAett, number>;
+  dominantAett: RuneAett;
+  elementCounts: Record<"火" | "水" | "風" | "土", number>;
+  merkstaveCount: number;
+  overallScore: number;
+  tendency: "順風顯化" | "主動破局" | "沉澱轉化" | "謹慎防禦";
+  choiceComparison?: RuneChoiceComparison;
+  pairSynergies?: RunePairSynergy[];
+  eastWestLinkNote?: string;
+  synthesisVerdict: string;
+  actionChecklist: string[];
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -808,6 +887,7 @@ export interface UnifiedAnalysisResponse {
   numerology?: NumerologyProfile;
   annualProfection?: HellenisticProfection;
   vedicNakshatra?: VedicNakshatraInfo;
+  birthRune?: BirthRuneProfile;
   crossVerification: {
     overallResonanceScore: number;
     strongSignalsCount: number;

@@ -562,7 +562,7 @@ export function CrossVerificationPanel({
 
       {/* Integrated Skills Attribution */}
       <div className="surface-card rounded-2xl p-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-[var(--text-muted)] font-semibold">東西多脈與十七套開源命理引擎已同步校驗：</span>
+        <span className="text-[var(--text-muted)] font-semibold">東西多脈與二十套開源命理引擎已同步校驗：</span>
         {data.meta.integratedSkills.map((sk) => (
           <span key={sk} className="px-2.5 py-1 rounded-lg surface-elevated flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 tone-jade shrink-0" />

@@ -16,8 +16,9 @@ interface ConsultResponse {
   actionStep: string;
 }
 
-function detectIntent(q: string): "career" | "wealth" | "love" | "timing" | "decade" | "stress" | "general" {
+function detectIntent(q: string): "career" | "wealth" | "love" | "timing" | "decade" | "stress" | "fengshui_rune" | "general" {
   const s = q.toLowerCase();
+  if (/風水|方位|辦公桌|床頭|飛星|八宅|五黃|文昌|盧恩|符文|月宿|靈數|歲運/.test(s)) return "fengshui_rune";
   if (/工作|轉職|換工作|創業|升遷|職場|事業|合夥|副業|跳槽|專案/.test(s)) return "career";
   if (/財|錢|投資|股票|加密|幣|買房|理財|賺錢|副業|收入|虧損|槓桿/.test(s)) return "wealth";
   if (/感情|愛情|桃花|結婚|婚姻|伴侶|對象|分手|正緣|曖昧|夫妻/.test(s)) return "love";
@@ -115,6 +116,30 @@ function buildDeterministicConsult(req: ConsultRequest): ConsultResponse {
         `今日小六壬：${analysis.dailyFortune.palace}｜奇門：${analysis.qimen.dunType}${analysis.qimen.juNumber}局`,
       ],
       actionStep: `若需精確到「哪一天、幾點鐘」簽約或發布，請切換至「合盤擇吉」生成未來 7 日專屬吉日吉時表。`,
+    };
+  }
+
+  if (intent === "fengshui_rune") {
+    const fs = analysis.fengShui;
+    const br = analysis.birthRune;
+    const vn = analysis.vedicNakshatra;
+    const ap = analysis.annualProfection;
+    const nm = analysis.numerology;
+    return {
+      mode: "nine_system_engine",
+      topicLabel: `${year} 風水方位・本命盧恩與跨文化天賦`,
+      verdictHeadline: fs
+        ? `本命【${fs.kuaName}·${fs.lifeGroup}】｜${year} 大旺方在【${fs.annualHighlights.topProsperityDir.split("（")[0]}】｜本命盧恩【${br ? `${br.rune.glyph} ${br.rune.nameZh.split("（")[0]}` : "古弗薩克"}】`
+        : `${year} 跨系統空間佈局與本命天賦總覽`,
+      answer: `${name}你好，整合玄空九宮飛星、八宅命卦、北歐古弗薩克本命盧恩與印度／希臘古占為你回答「${question}」：\n\n1. 空間風水重點：${fs ? `你屬【${fs.kuaName}（${fs.lifeGroup}）】，${year} 年【${fs.centerStarName}】入中；最旺事業喜慶在【${fs.annualHighlights.topProsperityDir}】，正財在【${fs.annualHighlights.topWealthDir}】，文昌在【${fs.annualHighlights.topStudyDir}】，務必避開【${fs.annualHighlights.avoidFiveYellowDir}】動土或堆放雜物。` : "請前往「風水擇吉」查看專屬九宮飛星羅盤。"}\n2. 北歐盧恩與印度月宿：${br ? `你的本命盧恩是【${br.rune.glyph} ${br.rune.nameEn} · ${br.rune.nameZh}】（${br.rune.aett}），代表「${br.rune.oldNorseMeaning}」；` : ""}${vn ? `印度占星 27 月宿落【第 ${vn.index} 宿 ${vn.nameZh}（${vn.nameEn}）】——${vn.gift}。` : ""}\n3. 年度推進節奏：${ap ? `古典希臘歲運今年啟動【第 ${ap.activatedHouse} 宮 ${ap.profectedSign}】，年度主星為【${ap.timeLord}】（${ap.theme}）；` : ""}${nm ? `生命靈數 ${nm.lifePathNumber} 號逢流年數 ${nm.personalYearNumber}（${nm.personalYearTheme}）。` : ""}`,
+      evidences: [
+        fs ? `八宅 × 飛星：${fs.kuaName}（${fs.lifeGroup}）｜旺方 ${fs.annualHighlights.topProsperityDir}` : `奇門利方：${analysis.qimen.auspiciousDirection}`,
+        br ? `本命盧恩：${br.rune.glyph} ${br.rune.nameEn}（${br.solarWindow}）` : `本命塔羅：${analysis.natalTarot.soulCard.name}`,
+        vn ? `印度月宿：${vn.nameZh} (${vn.nameEn})｜希臘歲運：第 ${ap?.activatedHouse || 1} 宮` : `八字喜用：${dm.xiYong.join("、")}`,
+      ],
+      actionStep: fs
+        ? `立刻將主要辦公位或常用閱讀區靠向【${fs.annualHighlights.topProsperityDir.split("（")[0]}】或【${fs.annualHighlights.topWealthDir.split("（")[0]}】，並前往「塔羅盧恩」切換至北歐盧恩神諭石抽一組諾恩三女神陣驗證當下決策。`
+        : `前往「風水擇吉」與「塔羅盧恩」檢視完整互動羅盤與北歐古弗薩克符文陣。`,
     };
   }
 
