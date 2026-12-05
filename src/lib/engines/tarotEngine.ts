@@ -1,5 +1,11 @@
 import { MAJOR_ARCANA, TAROT_78_DECK, type TarotCardDef, type TarotElement } from "../data/tarot78DB";
 import { getTarotEsotericMeta } from "../data/tarotDeepSystemsDB";
+import {
+  estimateTarotTiming,
+  evaluateYesNoPolarity,
+  getCourtCardProfile,
+  MAJOR_META_THINKING,
+} from "../data/tarotAdvancedMeta";
 import type {
   BirthInput,
   DrawnTarotCard,
@@ -1074,6 +1080,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       reversalLens: esoteric.reversalLens,
       reversalDecode: esoteric.reversalDecode,
       remediationKey: esoteric.remediationKey,
+      courtProfile: getCourtCardProfile(card),
+      metaThinking: card.suit === "major" ? MAJOR_META_THINKING[card.number] : undefined,
     };
 
     return { def: card, card: drawnCard };
@@ -1145,6 +1153,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       reversalLens: cEsoteric.reversalLens,
       reversalDecode: cEsoteric.reversalDecode,
       remediationKey: cEsoteric.remediationKey,
+      courtProfile: getCourtCardProfile(cDef),
+      metaThinking: cDef.suit === "major" ? MAJOR_META_THINKING[cDef.number] : undefined,
     });
   }
 
@@ -1178,6 +1188,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   const firstCard = cards[0];
   const midCard = cards[Math.floor(cards.length / 2)];
   const finalCard = cards[cards.length - 1];
+  const yesNoSignal = evaluateYesNoPolarity(finalCard, cards);
+  const timingEstimate = estimateTarotTiming(finalCard);
 
   let overallTendency: TarotSpreadResult["overallTendency"] = "轉折契機";
   let energyMotto = "順勢破局";
@@ -1278,6 +1290,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     clarifierPool,
     clarifierRecommendation,
     choiceComparison,
+    yesNoSignal,
+    timingEstimate,
     narrativeArc,
     reflectionPrompt,
     synthesisVerdict,

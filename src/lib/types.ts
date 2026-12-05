@@ -579,6 +579,29 @@ export interface DrawnTarotCard {
   reversalLens?: "解脫翻轉" | "能量內化" | "時機延遲" | "過載失衡";
   reversalDecode?: string;
   remediationKey?: string;
+  courtProfile?: TarotCourtProfile;
+  metaThinking?: { biasBroken: string; sharpPrompt: string };
+}
+
+export interface TarotCourtProfile {
+  rankLabel: string;
+  elementCombo: string;
+  internalState: string;
+  externalPerson: string;
+  stageRole: string;
+}
+
+export interface TarotYesNoSignal {
+  verdict: "明確偏向「是」（Yes）" | "溫和偏向「是」（Leaning Yes）" | "視條件而定（Maybe）" | "偏向「否／暫緩」（No / Pause）";
+  confidenceLabel: string;
+  conditionNote: string;
+}
+
+export interface TarotTimingEstimate {
+  pace: "快速啟動（天～數週）" | "敏捷轉折（週～月）" | "自然發酵（數週～一季）" | "穩健長線（一季～半年）";
+  windowLabel: string;
+  seasonRef: string;
+  plainNote: string;
 }
 
 export type TarotSpreadId =
@@ -708,6 +731,8 @@ export interface TarotSpreadResult {
   clarifierPool?: TarotClarifierCard[];
   clarifierRecommendation?: TarotClarifierRecommendation;
   choiceComparison?: TarotChoiceComparison;
+  yesNoSignal?: TarotYesNoSignal;
+  timingEstimate?: TarotTimingEstimate;
   narrativeArc?: TarotNarrativeArc;
   reflectionPrompt?: string;
   synthesisVerdict: string;

@@ -1013,7 +1013,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
         "prisriorg/jyotish (印度占星 Lahiri 歲差 27 月宿 Nakshatra)",
         "Hellenistic Annual Profections & Pythagorean Numerology (希臘歲運法×生命靈數)",
         "Rave I-Ching 64閘門 (人類圖 BodyGraph)",
-        "Tarot Master v4.0 (10大牌陣・五張十字雙路徑・嚴格單張補牌・古典黃金黎明與現代流派分層)",
+        "Tarot Master v4.5 (10大牌陣・智能配陣・是非應期・宮廷四階・大牌元思維・嚴格單張補牌與流派分層)",
         "dajiaohuang/divination-skills (read-runes-elder-futhark 24古弗薩克盧恩規範)",
         "sapuyou45-bit/oraclebone (CSPRNG 可稽核抽符引擎)",
         "evoluteur/rune-reading & stscoundrel/elder-futhark (北歐三組與本命盧恩)",

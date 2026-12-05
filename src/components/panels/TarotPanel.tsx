@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getTarotArtworkPath, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
+import { recommendTarotSpread } from "@/lib/data/tarotAdvancedMeta";
 import {
   buildClarifierInsight,
   ELEMENTAL_DIGNITY_SPREADS,
@@ -262,6 +263,8 @@ export function TarotPanel({
     () => TAROT_SPREADS.find((s) => s.id === spreadId) || TAROT_SPREADS[1],
     [spreadId]
   );
+
+  const smartSpreadRec = useMemo(() => recommendTarotSpread(question), [question]);
 
   const commitReading = (data: TarotSpreadResult) => {
     setResult(data);
@@ -821,6 +824,23 @@ export function TarotPanel({
                 洗牌・展開扇形牌陣
               </button>
             </div>
+
+            {/* Smart Question-to-Spread Auto Recommender (inspired by gokimedia/claude-skill-tarot) */}
+            {smartSpreadRec && smartSpreadRec.spreadId !== spreadId && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl surface-elevated border border-[var(--accent-gold)]/45">
+                <span className="text-[var(--text-muted)]">
+                  <strong className="tone-gold">✦ 智能配陣建議：</strong>
+                  {smartSpreadRec.reason} → 推薦改用 <strong className="text-[var(--text-main)]">{smartSpreadRec.spreadName.split("（")[0]}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSpreadId(smartSpreadRec.spreadId)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg pill-cinnabar font-bold cursor-pointer hover:opacity-90 shrink-0"
+                >
+                  一鍵切換最適牌陣 →
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Recent Saved Tarot History Pills */}
@@ -1776,6 +1796,48 @@ export function TarotPanel({
                     {activeCard.interpretation}
                   </p>
 
+                  {/* Court Card 4-Tier Gender-Neutral Role Decoder (Page/Knight/Queen/King) */}
+                  {activeCard.courtProfile && (
+                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <strong className="tone-gold">
+                          ♛ 宮廷牌四階角色解碼（性別無關）· {activeCard.courtProfile.rankLabel}
+                        </strong>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
+                          {activeCard.courtProfile.elementCombo}
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        <strong>內在姿態（若指自己）：</strong>
+                        {activeCard.courtProfile.internalState}
+                      </p>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                        <strong>外在人物（若指對象）：</strong>
+                        {activeCard.courtProfile.externalPerson}
+                      </p>
+                      <p className="text-[11px] tone-jade font-semibold">
+                        ▸ 階位策略：{activeCard.courtProfile.stageRole}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Major Arcana Meta-Thinking Bias Breaker (inspired by sidtheone/tarot-skills) */}
+                  {activeCard.metaThinking && (
+                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cyan)] space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <strong className="tone-indigo">
+                          ✦ 元思維視角：{activeCard.metaThinking.biasBroken}
+                        </strong>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                          破除認知慣性
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        {activeCard.metaThinking.sharpPrompt}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Four-Lens Reversal Decoder (when reversed!) */}
                   {activeCard.isReversed && activeCard.reversalDecode && (
                     <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cinnabar)] space-y-1 text-xs">
@@ -1854,6 +1916,50 @@ export function TarotPanel({
               <p className="text-xs sm:text-sm leading-[1.85] text-[var(--text-main)]/95 surface-elevated rounded-xl px-4 py-3 border-l-3 border-[var(--accent-cinnabar)]">
                 {result.synthesisVerdict}
               </p>
+
+              {/* Practical Yes/No Polarity + Classical Suit Timing Velocity Strip */}
+              {(result.yesNoSignal || result.timingEstimate) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {result.yesNoSignal && (
+                    <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--text-muted)]">是非傾向速判（現代實用參考）</span>
+                        <span
+                          className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
+                            result.yesNoSignal.verdict.includes("是")
+                              ? "pill-jade"
+                              : result.yesNoSignal.verdict.includes("否")
+                              ? "pill-cinnabar"
+                              : "pill-gold"
+                          }`}
+                        >
+                          {result.yesNoSignal.verdict}
+                        </span>
+                      </div>
+                      <p className="leading-relaxed text-[var(--text-main)]/92">
+                        {result.yesNoSignal.conditionNote}
+                      </p>
+                    </div>
+                  )}
+
+                  {result.timingEstimate && (
+                    <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--text-muted)]">能量流速與應期參考（Timing）</span>
+                        <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                          {result.timingEstimate.pace}
+                        </span>
+                      </div>
+                      <div className="font-semibold tone-cinnabar">
+                        參考窗口：{result.timingEstimate.windowLabel}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        {result.timingEstimate.plainNote}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Dedicated Classical Golden Dawn Elemental Dignities (STRICTLY ONLY for 3-card / Simple Cross / Two-Choice!) */}
               {result.elementalDignityEligible &&
