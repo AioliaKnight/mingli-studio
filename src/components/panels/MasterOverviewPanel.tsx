@@ -10,12 +10,14 @@ import {
   Copy,
   Fingerprint,
   Layers,
+  MessageSquareText,
   Orbit,
   Printer,
   Scale,
   ShieldAlert,
   Sparkles,
   Swords,
+  UserCheck,
 } from "lucide-react";
 
 function SixDimRadarChart({
@@ -157,10 +159,12 @@ export function MasterOverviewPanel({
   data,
   userName,
   onNavigate,
+  onOpenConsult,
 }: {
   data: UnifiedAnalysisResponse;
   userName: string;
   onNavigate: (tab: TabKey) => void;
+  onOpenConsult: () => void;
 }) {
   const syn = data.masterSynthesis;
   const [selectedAxisKey, setSelectedAxisKey] = useState<RadarAxisItem["key"]>("timing");
@@ -212,14 +216,30 @@ export function MasterOverviewPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 no-print">
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={onOpenConsult}
+              className="text-xs px-3 py-1.5 rounded-lg btn-imperial font-bold flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+              一對一問事
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("personal")}
+              className="text-xs px-3 py-1.5 rounded-lg pill-jade font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              個人剖析・12月流月
+            </button>
             <button
               type="button"
               onClick={handleCopyReport}
               className="text-xs px-3 py-1.5 rounded-lg surface-elevated hover:border-[var(--border-strong)] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 tone-jade" /> : <Copy className="w-3.5 h-3.5 tone-gold" />}
-              {copied ? "已複製總論" : "複製完整總論"}
+              {copied ? "已複製" : "複製總論"}
             </button>
             <button
               type="button"
@@ -227,8 +247,7 @@ export function MasterOverviewPanel({
               className="text-xs px-3 py-1.5 rounded-lg pill-gold font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">列印 / 存 PDF</span>
-              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">PDF</span>
             </button>
           </div>
         </div>

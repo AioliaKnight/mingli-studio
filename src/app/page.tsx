@@ -5,6 +5,7 @@ import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
+import { PersonalDossierPanel } from "@/components/panels/PersonalDossierPanel";
 import { BaziPanel } from "@/components/panels/BaziPanel";
 import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
 import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
@@ -14,6 +15,8 @@ import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
 import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
 import { GlossaryModal } from "@/components/common/GlossaryModal";
 import { PricingModal } from "@/components/common/PricingModal";
+import { MasterConsultantModal } from "@/components/common/MasterConsultantModal";
+import { CommercialInfoModal, type CommercialTab } from "@/components/common/CommercialInfoModal";
 import {
   BirthProfileForm,
   type BirthFormState,
@@ -33,6 +36,7 @@ import {
   Coins,
   Compass,
   Crown,
+  MessageSquareText,
   Moon,
   Scale,
   ScrollText,
@@ -41,6 +45,7 @@ import {
   Sun,
   TrendingUp,
   User,
+  UserCheck,
 } from "lucide-react";
 
 const STORAGE_PROFILES_KEY = "mingli_saved_profiles_v2";
@@ -75,6 +80,8 @@ export default function HomePage() {
   const [tier, setTier] = useState<PlanTier>("free");
   const [showGlossary, setShowGlossary] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  const [showConsult, setShowConsult] = useState(false);
+  const [legalTab, setLegalTab] = useState<CommercialTab | null>(null);
   const [formExpanded, setFormExpanded] = useState(false);
 
   const [form, setForm] = useState<BirthFormState>({
@@ -239,7 +246,7 @@ export default function HomePage() {
   };
 
   const tierLabel = tier === "master" ? "Master" : tier === "pro" ? "Pro" : "免費版";
-  const inOverviewGroup = activeTab === "overview" || activeTab === "cross";
+  const inOverviewGroup = activeTab === "overview" || activeTab === "personal" || activeTab === "cross";
   const inUtilityGroup = activeTab === "kline" || activeTab === "liuyao" || activeTab === "tools";
   const activeTabMeta = DESKTOP_TABS.find((t) => t.key === activeTab);
 
@@ -274,21 +281,31 @@ export default function HomePage() {
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => setShowConsult(true)}
+                className="text-xs px-2.5 sm:px-3 py-1.5 rounded-lg pill-jade font-bold flex items-center gap-1 cursor-pointer"
+                title="一對一命盤問事顧問"
+              >
+                <MessageSquareText className="w-3.5 h-3.5" />
+                <span>天機問事</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setFormExpanded((v) => !v)}
-                className="hidden lg:flex text-xs px-3 py-1.5 rounded-lg surface-card items-center gap-1.5 cursor-pointer hover:border-[var(--border-strong)] font-semibold"
+                className="hidden xl:flex text-xs px-3 py-1.5 rounded-lg surface-card items-center gap-1.5 cursor-pointer hover:border-[var(--border-strong)] font-semibold"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 tone-gold" />
-                <span>{formExpanded ? "收合生辰表單" : "修改命造 / 生辰"}</span>
+                <span>{formExpanded ? "收合生辰表單" : "修改命造"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowGlossary(true)}
                 className="text-xs px-2.5 sm:px-3 py-1.5 rounded-lg surface-card flex items-center gap-1 cursor-pointer hover:border-[var(--border-strong)] font-semibold"
-                title="命理白話小百科"
+                title="九脈典籍百科資料庫"
               >
                 <BookMarked className="w-3.5 h-3.5 tone-gold" />
-                <span>典籍百科</span>
+                <span className="hidden sm:inline">典籍百科</span>
               </button>
 
               <button
@@ -374,14 +391,24 @@ export default function HomePage() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setFormExpanded((v) => !v)}
-                  className="w-full py-1.5 px-3 rounded-lg surface-elevated hover:border-[var(--border-strong)] text-xs font-semibold tone-gold flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  {formExpanded ? "收合生辰表單" : "修改姓名 / 生日"}
-                  {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFormExpanded((v) => !v)}
+                    className="py-1.5 px-2 rounded-lg surface-elevated hover:border-[var(--border-strong)] text-[11px] font-semibold tone-gold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    {formExpanded ? "收合" : "修改生辰"}
+                    {formExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowConsult(true)}
+                    className="py-1.5 px-2 rounded-lg pill-jade text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <MessageSquareText className="w-3 h-3" />
+                    問事顧問
+                  </button>
+                </div>
               </div>
 
               {/* Grouped Classical Scroll Index */}
@@ -504,20 +531,21 @@ export default function HomePage() {
                 })}
               </nav>
 
-              {/* Mobile Sub-Switcher for 總論 / 交叉驗證 */}
+              {/* Mobile Sub-Switcher for 全盤總論 / 個人剖析 / 交叉驗證 */}
               {inOverviewGroup && (
-                <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl surface-card text-xs no-print">
+                <div className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card text-xs no-print">
                   {(
                     [
-                      ["overview", "全盤總論・大師評論", ScrollText],
-                      ["cross", "九脈五維交叉驗證", Scale],
+                      ["overview", "全盤總論", ScrollText],
+                      ["personal", "個人剖析", UserCheck],
+                      ["cross", "交叉驗證", Scale],
                     ] as const
                   ).map(([k, lbl, Icon]) => (
                     <button
                       key={k}
                       type="button"
                       onClick={() => handleNavigate(k)}
-                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
                         activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
                       }`}
                     >
@@ -591,6 +619,16 @@ export default function HomePage() {
                       data={analysis}
                       userName={form.name.trim() || "緣主"}
                       onNavigate={handleNavigate}
+                      onOpenConsult={() => setShowConsult(true)}
+                    />
+                  )}
+                  {activeTab === "personal" && (
+                    <PersonalDossierPanel
+                      data={analysis}
+                      userName={form.name.trim() || "緣主"}
+                      tier={tier}
+                      onUpgradeClick={() => setShowPricing(true)}
+                      onOpenConsult={() => setShowConsult(true)}
                     />
                   )}
                   {activeTab === "cross" && (
@@ -649,7 +687,28 @@ export default function HomePage() {
                     你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤與人類圖皆為機率與自我探索地圖，行動決定現實（不構成醫療、法律或投資建議）。
                   </span>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 no-print">
+                <div className="flex flex-wrap items-center gap-3 shrink-0 no-print">
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab("faq")}
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                  >
+                    常見問題 FAQ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab("privacy")}
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                  >
+                    隱私政策
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab("terms")}
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                  >
+                    服務條款
+                  </button>
                   <button
                     type="button"
                     onClick={() => setShowGlossary(true)}
@@ -660,7 +719,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setShowPricing(true)}
-                    className="hover:text-[var(--accent-gold)] cursor-pointer underline"
+                    className="hover:text-[var(--accent-gold)] cursor-pointer underline font-semibold tone-cinnabar"
                   >
                     商業方案
                   </button>
@@ -680,6 +739,22 @@ export default function HomePage() {
           currentTier={tier}
           onSelectTier={handleSelectTier}
           onClose={() => setShowPricing(false)}
+        />
+        <MasterConsultantModal
+          open={showConsult}
+          onClose={() => setShowConsult(false)}
+          analysis={analysis}
+          userName={form.name.trim() || "緣主"}
+          tier={tier}
+          onUpgradeClick={() => {
+            setShowConsult(false);
+            setShowPricing(true);
+          }}
+        />
+        <CommercialInfoModal
+          open={legalTab !== null}
+          initialTab={legalTab || "faq"}
+          onClose={() => setLegalTab(null)}
         />
       </div>
     </div>

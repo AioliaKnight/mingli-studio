@@ -389,6 +389,54 @@ export interface MasterSynthesisReport {
   plainTextBrief: string;
 }
 
+export interface MonthlyFortuneItem {
+  monthIndex: number; // 1..12 (Feb 寅月 .. Jan 丑月 or Calendar Month 1..12)
+  year: number;
+  month: number;
+  monthLabel: string; // e.g. "2026年 1月"
+  ganZhi: string;
+  tenGod: string;
+  element: ElementName;
+  score: number; // 0-100
+  level: "大吉衝刺" | "順風上揚" | "平穩積累" | "謹慎守成";
+  tag: string;
+  tip: string;
+  isClash: boolean;
+}
+
+export interface PersonalTopicReading {
+  key: "personality" | "career" | "wealth" | "love";
+  title: string;
+  subtitle: string;
+  score: number;
+  archetypeBadge: string;
+  summary: string;
+  deepParagraphs: string[];
+  actionTips: string[];
+  idealMatchOrTrack: string;
+  citations: string[];
+}
+
+export interface GoldenDecadeItem {
+  ganZhi: string;
+  ageRange: string;
+  yearRange: string;
+  rating: "黃金爆發運" | "穩步攀升運" | "打底蓄能運" | "歷練防禦運";
+  score: number;
+  focus: string;
+}
+
+export interface PersonalDeepProfile {
+  personaTagline: string;
+  mbtiStyleMapping: string;
+  coreKeywords: string[];
+  topics: PersonalTopicReading[];
+  monthlyForecast: MonthlyFortuneItem[];
+  goldenDecades: GoldenDecadeItem[];
+  bestMonthsSummary: string;
+  cautionMonthsSummary: string;
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -399,6 +447,7 @@ export interface UnifiedAnalysisResponse {
     integratedSkills: string[];
   };
   masterSynthesis: MasterSynthesisReport;
+  personalProfile: PersonalDeepProfile;
   bazi: BaziResult;
   ziwei: ZiWeiResult;
   natalChart: NatalChartResult;

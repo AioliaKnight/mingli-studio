@@ -1,0 +1,540 @@
+"use client";
+
+import React, { useState } from "react";
+import type { MonthlyFortuneItem, PersonalTopicReading, UnifiedAnalysisResponse } from "@/lib/types";
+import type { PlanTier } from "@/lib/entitlements";
+import { PaywallGate } from "@/components/common/PaywallGate";
+import {
+  Briefcase,
+  CalendarDays,
+  CheckCircle2,
+  Coins,
+  Download,
+  Heart,
+  MessageSquareText,
+  Milestone,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
+
+const TOPIC_ICONS: Record<PersonalTopicReading["key"], React.ComponentType<{ className?: string }>> = {
+  personality: UserCheck,
+  career: Briefcase,
+  wealth: Coins,
+  love: Heart,
+};
+
+function generateAntiqueShareCardPng(data: UnifiedAnalysisResponse, userName: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const syn = data.masterSynthesis;
+  const prof = data.personalProfile;
+
+  // 1. Xuan-Paper warm parchment background
+  const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+  grad.addColorStop(0, "#f7f0e0");
+  grad.addColorStop(1, "#ede1c9");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // Double antique border
+  ctx.strokeStyle = "#b99c72";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, 996, 1266);
+  ctx.strokeStyle = "rgba(185, 156, 114, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(56, 56, 968, 1238);
+
+  // Cinnabar Seal Stamp top-left
+  ctx.fillStyle = "#a62c22";
+  ctx.fillRect(92, 96, 86, 86);
+  ctx.strokeStyle = "#f9f1e1";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(98, 102, 74, 74);
+  ctx.fillStyle = "#fcf8ef";
+  ctx.font = "bold 30px serif";
+  ctx.textAlign = "center";
+  ctx.fillText("玄樞", 135, 150);
+
+  // Brand Header
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#241b13";
+  ctx.font = "bold 46px serif";
+  ctx.fillText("天機玄樞 · 九脈合參命格印卡", 204, 140);
+  ctx.fillStyle = "#6e5c49";
+  ctx.font = "24px sans-serif";
+  ctx.fillText(`命造：${userName} ｜ ${data.meta.targetYear} 流年卷 ｜ ${syn.overallGrade}`, 204, 178);
+
+  // Divider
+  ctx.strokeStyle = "rgba(140, 90, 20, 0.3)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(92, 222);
+  ctx.lineTo(988, 222);
+  ctx.stroke();
+
+  // Overall Score Pill & Archetype Title
+  ctx.fillStyle = "#a62c22";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText(`全盤綜合氣場 ${syn.overallScore} / 100 · ${syn.currentPhaseTag}`, 92, 278);
+
+  ctx.fillStyle = "#241b13";
+  ctx.font = "bold 56px serif";
+  ctx.fillText(syn.archetypeTitle, 92, 355);
+
+  // Classical Poetic Couplet Box
+  ctx.fillStyle = "#fcf8ef";
+  ctx.fillRect(92, 392, 896, 134);
+  ctx.fillStyle = "#a62c22";
+  ctx.fillRect(92, 392, 10, 134);
+  ctx.fillStyle = "#8c5a14";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("典籍判詞 · 命格詩批", 126, 434);
+  ctx.fillStyle = "#241b13";
+  ctx.font = "bold 36px serif";
+  ctx.fillText(`${syn.poeticCouplet[0]}，${syn.poeticCouplet[1]}。`, 126, 492);
+
+  // 4-System Identity Cards (2x2)
+  const badges = [
+    { k: "子平八字", v: `${data.bazi.pillars[2].ganZhi}日柱 · ${data.bazi.dayMaster.patternName}`, sub: `${data.bazi.dayMaster.strengthLabel} · 喜用${data.bazi.dayMaster.xiYong.join("、")}`, col: "#8c5a14" },
+    { k: "紫微斗數", v: data.ziwei.patternBadges[0], sub: `${data.ziwei.fiveElementsClass} · 流年壓力 ${data.ziwei.targetYearInfo.pressureScore}/100`, col: "#a62c22" },
+    { k: "西洋星盤", v: `☉${data.natalChart.sunSign} · ☽${data.natalChart.moonSign}`, sub: `上升${data.natalChart.ascendantSign} · 天頂${data.natalChart.midheavenSign}`, col: "#254f7a" },
+    { k: "人類圖設計", v: `${data.humanDesign.type} ${data.humanDesign.profile}`, sub: `${data.humanDesign.authority.split("（")[0]} · ${data.humanDesign.channels.length}條通道`, col: "#1b664f" },
+  ];
+
+  badges.forEach((b, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = 92 + col * 462;
+    const y = 562 + row * 158;
+    ctx.fillStyle = "#fcf8ef";
+    ctx.fillRect(x, y, 434, 136);
+    ctx.strokeStyle = "rgba(185, 156, 114, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, 434, 136);
+
+    ctx.fillStyle = "#6e5c49";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(b.k, x + 24, y + 38);
+    ctx.fillStyle = b.col;
+    ctx.font = "bold 30px serif";
+    ctx.fillText(b.v.slice(0, 14), x + 24, y + 82);
+    ctx.fillStyle = "#5a4938";
+    ctx.font = "20px sans-serif";
+    ctx.fillText(b.sub.slice(0, 22), x + 24, y + 116);
+  });
+
+  // 6-Dimension Bar Summary
+  ctx.fillStyle = "#241b13";
+  ctx.font = "bold 28px serif";
+  ctx.fillText("六維盤勢能量指數", 92, 922);
+
+  syn.radarAxes.forEach((ax, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = 92 + col * 462;
+    const y = 955 + row * 68;
+    ctx.fillStyle = "#241b13";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(`${ax.label}`, x, y + 22);
+    ctx.fillStyle = "#a62c22";
+    ctx.textAlign = "right";
+    ctx.fillText(`${ax.score} 分`, x + 434, y + 22);
+    ctx.textAlign = "left";
+
+    ctx.fillStyle = "#e0d2b8";
+    ctx.fillRect(x, y + 34, 434, 12);
+    ctx.fillStyle = ax.score >= 80 ? "#1b664f" : ax.score >= 65 ? "#8c5a14" : "#a62c22";
+    ctx.fillRect(x, y + 34, (434 * ax.score) / 100, 12);
+  });
+
+  // Best Months & Lucky Guide Footer
+  ctx.fillStyle = "#fcf8ef";
+  ctx.fillRect(92, 1168, 896, 86);
+  ctx.fillStyle = "#1b664f";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(`★ ${prof.bestMonthsSummary}`, 118, 1204);
+  ctx.fillStyle = "#8c5a14";
+  ctx.font = "20px sans-serif";
+  ctx.fillText(`開運喜用：${syn.luckyElementsGuide.xiYong.join("、")} ｜ 奇門利方：${data.qimen.auspiciousDirection}`, 118, 1238);
+
+  // Watermark
+  ctx.fillStyle = "#6e5c49";
+  ctx.font = "19px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("天機玄樞 · MingLi Studio ｜ 東西九脈命理精算平台（僅供自我探索參考）", 540, 1292);
+
+  const link = document.createElement("a");
+  link.download = `mingli-card-${userName}-${data.meta.targetYear}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+export function PersonalDossierPanel({
+  data,
+  userName,
+  tier,
+  onUpgradeClick,
+  onOpenConsult,
+}: {
+  data: UnifiedAnalysisResponse;
+  userName: string;
+  tier: PlanTier;
+  onUpgradeClick: () => void;
+  onOpenConsult: () => void;
+}) {
+  const prof = data.personalProfile;
+  const [activeTopicKey, setActiveTopicKey] = useState<PersonalTopicReading["key"]>("personality");
+  const currentCalMonth = new Date().getMonth() + 1;
+  const [selectedMonth, setSelectedMonth] = useState<MonthlyFortuneItem>(
+    () => prof.monthlyForecast.find((m) => m.month === currentCalMonth) || prof.monthlyForecast[0]
+  );
+
+  const activeTopic = prof.topics.find((t) => t.key === activeTopicKey) || prof.topics[0];
+  const isProTopic = activeTopic.key === "wealth" || activeTopic.key === "love";
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Personal Identity Header + One-Click Shareable Fortune Card */}
+      <section className="antique-frame rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="w-7 h-7 rounded-md seal-stamp inline-flex items-center justify-center font-serif-editorial text-xs font-bold">
+                私密
+              </span>
+              <span className="text-xs font-bold tracking-wider tone-gold">
+                {userName} 的專屬個人命運深度卷宗
+              </span>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-semibold">
+                {prof.mbtiStyleMapping}
+              </span>
+            </div>
+            <h2 className="font-serif-editorial text-xl sm:text-2xl font-bold text-[var(--text-main)]">
+              {prof.personaTagline}
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {prof.coreKeywords.map((kw) => (
+                <span key={kw} className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-medium">
+                  #{kw}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={onOpenConsult}
+              className="text-xs px-3.5 py-2 rounded-xl btn-imperial font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+              一對一命盤問事
+            </button>
+            <button
+              type="button"
+              onClick={() => generateAntiqueShareCardPng(data, userName)}
+              className="text-xs px-3.5 py-2 rounded-xl pill-gold font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              下載古風命格印卡 (PNG)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Four Deep Personal Life Topics (Personality / Career / Wealth / Love) */}
+      <section className="space-y-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {prof.topics.map((topic) => {
+            const Icon = TOPIC_ICONS[topic.key];
+            const active = topic.key === activeTopicKey;
+            const lockedHint = (topic.key === "wealth" || topic.key === "love") && tier === "free";
+            return (
+              <button
+                key={topic.key}
+                type="button"
+                onClick={() => setActiveTopicKey(topic.key)}
+                className={`rounded-2xl p-3.5 text-left transition-all cursor-pointer border ${
+                  active
+                    ? "btn-imperial border-transparent shadow-md"
+                    : "surface-card border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <Icon className={`w-4 h-4 ${active ? "text-[var(--btn-primary-text)]" : "tone-cinnabar"}`} />
+                  <span
+                    className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                      active ? "bg-black/20 text-[var(--btn-primary-text)]" : "pill-gold"
+                    }`}
+                  >
+                    {lockedHint ? "Pro" : `${topic.score}分`}
+                  </span>
+                </div>
+                <div className="font-serif-editorial font-bold text-sm mt-2 truncate">
+                  {topic.title.replace("剖析", "").replace("藍圖", "")}
+                </div>
+                <div className={`text-[10.5px] truncate mt-0.5 ${active ? "opacity-85" : "text-[var(--text-muted)]"}`}>
+                  {topic.subtitle.split("・")[0]}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Topic Deep Reading Body */}
+        {isProTopic ? (
+          <PaywallGate
+            tier={tier}
+            feature="personal_deep_dossier"
+            title={`解鎖「${activeTopic.title}」完整深度專論`}
+            description="免費版已完整開放性格原廠剖析與事業變現藍圖；升級 Pro 即可解鎖財富守財風控、親密關係伴侶畫像與未來 12 個月逐月詳解。"
+            bullets={[
+              "紫微三財宮（財帛／兄弟／田宅）× 八字財星投資風控深度解析",
+              "理想伴侶／商業合夥人五行互補畫像與情感盲區排雷",
+              "解鎖無限次「天機問事顧問」一對一命盤問答",
+            ]}
+            onUpgradeClick={onUpgradeClick}
+          >
+            <TopicReadingCard topic={activeTopic} onOpenConsult={onOpenConsult} />
+          </PaywallGate>
+        ) : (
+          <TopicReadingCard topic={activeTopic} onOpenConsult={onOpenConsult} />
+        )}
+      </section>
+
+      {/* 3. 12-Month Calendar Fortune Forecast (逐月流月運勢晴雨表) */}
+      <section className="surface-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 tone-cinnabar" />
+              {data.meta.targetYear} 年・12 個月流月運勢晴雨表（節氣真干支）
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              點選任一月份即可檢視該月十神節奏、五行喜忌與具體行動建議。
+            </p>
+          </div>
+          <div className="flex flex-col sm:items-end gap-1 text-[11px]">
+            <span className="px-2.5 py-0.5 rounded-full pill-jade font-semibold">
+              {prof.bestMonthsSummary}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-semibold">
+              {prof.cautionMonthsSummary}
+            </span>
+          </div>
+        </div>
+
+        {/* 12-Month Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5">
+          {prof.monthlyForecast.map((m) => {
+            const active = selectedMonth.month === m.month;
+            const badgeClass =
+              m.level === "大吉衝刺"
+                ? "pill-jade"
+                : m.level === "順風上揚"
+                ? "pill-gold"
+                : m.level === "平穩積累"
+                ? "pill-indigo"
+                : "pill-cinnabar";
+            return (
+              <button
+                key={m.month}
+                type="button"
+                onClick={() => setSelectedMonth(m)}
+                className={`rounded-xl p-3 text-left transition-all cursor-pointer border ${
+                  active
+                    ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/40"
+                    : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-serif-editorial font-bold text-sm">{m.monthLabel}</span>
+                  <span className="text-xs font-mono font-extrabold tone-cinnabar">{m.score}</span>
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                  {m.ganZhi}月 · {m.tenGod}
+                </div>
+                <div className="mt-2">
+                  <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeClass}`}>
+                    {m.level}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Month Detail Banner */}
+        <div className="surface-elevated rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-[var(--accent-gold)]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-serif-editorial font-bold text-base">
+                {selectedMonth.year} 年 {selectedMonth.monthLabel}（{selectedMonth.ganZhi}月 · {selectedMonth.tenGod}）
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded-full pill-gold font-bold">
+                {selectedMonth.tag}
+              </span>
+              {selectedMonth.isClash && (
+                <span className="text-xs px-2 py-0.5 rounded-full pill-cinnabar font-bold">
+                  ⚡ 逢日支六沖
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-main)]/92">
+              {selectedMonth.tip}
+            </p>
+          </div>
+          <div className="text-center shrink-0 surface-card rounded-xl px-4 py-2">
+            <div className="text-[10px] text-[var(--text-muted)]">月度氣場</div>
+            <div className="text-2xl font-mono font-extrabold tone-cinnabar">{selectedMonth.score}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜) */}
+      <section className="surface-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
+              <Milestone className="w-4 h-4 tone-gold" />
+              人生黃金十年路線圖（八步大運全景評級）
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              一目了然看出哪幾個十年屬於「黃金爆發運」，提前為人生關鍵上升週期做好籌碼準備。
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          {prof.goldenDecades.map((gd) => {
+            const [sy, ey] = gd.yearRange.split("–").map(Number);
+            const isCurrent = data.meta.targetYear >= sy && data.meta.targetYear <= ey;
+            const ratingPill =
+              gd.rating === "黃金爆發運"
+                ? "pill-jade"
+                : gd.rating === "穩步攀升運"
+                ? "pill-gold"
+                : gd.rating === "打底蓄能運"
+                ? "pill-indigo"
+                : "pill-cinnabar";
+            return (
+              <div
+                key={gd.ganZhi + gd.ageRange}
+                className={`rounded-xl p-3.5 space-y-2 border ${
+                  isCurrent
+                    ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/30"
+                    : "surface-elevated border-transparent"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-serif-editorial text-lg font-bold tone-gold">{gd.ganZhi}</span>
+                    {isCurrent && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
+                    )}
+                  </div>
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${ratingPill}`}>
+                    {gd.rating}
+                  </span>
+                </div>
+                <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                  {gd.ageRange}（{gd.yearRange}）
+                </div>
+                <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${gd.score}%`,
+                      backgroundColor:
+                        gd.score >= 82 ? "#1b664f" : gd.score >= 68 ? "#8c5a14" : "#a62c22",
+                    }}
+                  />
+                </div>
+                <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">{gd.focus}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function TopicReadingCard({
+  topic,
+  onOpenConsult,
+}: {
+  topic: PersonalTopicReading;
+  onOpenConsult: () => void;
+}) {
+  return (
+    <article className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="font-serif-editorial text-lg sm:text-xl font-bold">{topic.title}</h3>
+            <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+              {topic.archetypeBadge}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">{topic.subtitle}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-mono font-extrabold px-3 py-1 rounded-xl pill-gold">
+            維度指數 {topic.score}/100
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-xl px-4 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] text-sm font-semibold leading-relaxed">
+        {topic.summary}
+      </div>
+
+      <div className="space-y-3 text-sm leading-[1.85] text-[var(--text-main)]/93">
+        {topic.deepParagraphs.map((p, idx) => (
+          <p key={idx}>{p}</p>
+        ))}
+      </div>
+
+      <div className="rounded-xl p-3.5 pill-jade text-xs sm:text-sm font-bold flex items-center gap-2">
+        <Sparkles className="w-4 h-4 shrink-0" />
+        <span>{topic.idealMatchOrTrack}</span>
+      </div>
+
+      <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="text-xs font-bold tone-gold">專屬實戰行動清單</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {topic.actionTips.map((tip, i) => (
+            <div key={i} className="surface-elevated rounded-xl p-3 text-xs leading-relaxed flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
+              <span>{tip}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-wrap gap-1.5">
+          {topic.citations.map((c) => (
+            <span key={c} className="text-[10.5px] px-2 py-0.5 rounded-md pill-gold">
+              {c}
+            </span>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onOpenConsult}
+          className="text-xs font-bold tone-cinnabar hover:underline flex items-center gap-1 cursor-pointer no-print"
+        >
+          <MessageSquareText className="w-3.5 h-3.5" />
+          針對此主題向天機顧問深入提問 →
+        </button>
+      </div>
+    </article>
+  );
+}

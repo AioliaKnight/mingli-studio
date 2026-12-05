@@ -11,10 +11,12 @@ import {
   Scale,
   ScrollText,
   TrendingUp,
+  UserCheck,
 } from "lucide-react";
 
 export type TabKey =
   | "overview"
+  | "personal"
   | "cross"
   | "bazi"
   | "ziwei"
@@ -36,15 +38,16 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     group: "卷首總論",
     items: [
       { key: "overview", label: "全盤總論", desc: "整體盤勢・六維雷達・大師總評", icon: ScrollText },
+      { key: "personal", label: "個人剖析", desc: "四大人生專論・12月流月・印卡", icon: UserCheck },
       { key: "cross", label: "交叉驗證", desc: "東西九脈五維共振・反證檢核", icon: Scale },
     ],
   },
   {
     group: "原局命盤",
     items: [
-      { key: "bazi", label: "八字姓名", desc: "九典四柱・十神大運・五格補益", icon: BookOpen },
+      { key: "bazi", label: "八字姓名", desc: "九典四柱・六十日柱・康熙五格", icon: BookOpen },
       { key: "ziwei", label: "紫微斗數", desc: "十二宮三方四正・化忌疊沖", icon: Layers },
-      { key: "natal", label: "西洋星盤", desc: "NASA天文星曆・黃道十二宮輪盤", icon: Orbit },
+      { key: "natal", label: "西洋星盤", desc: "NASA真黃道星曆・逆行與宮位", icon: Orbit },
       { key: "humandesign", label: "人類圖", desc: "64閘門・九大能量中心與權威", icon: Fingerprint },
     ],
   },
@@ -52,7 +55,7 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     group: "流運占決",
     items: [
       { key: "kline", label: "運勢 K 線", desc: "45年人生大運流年 OHLC 走勢", icon: TrendingUp },
-      { key: "liuyao", label: "京房六爻", desc: "傳統納甲筮法・即時銅錢占卦", icon: Coins },
+      { key: "liuyao", label: "京房六爻", desc: "納甲筮法・周易原典・月破伏神", icon: Coins },
       { key: "tools", label: "合盤擇吉", desc: "雙人八字合盤・未來7日擇吉", icon: Compass },
     ],
   },
@@ -66,7 +69,7 @@ const MOBILE_PRIMARY_TABS: {
   matchKeys: TabKey[];
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { key: "overview", shortLabel: "總論", matchKeys: ["overview", "cross"], icon: ScrollText },
+  { key: "overview", shortLabel: "總論", matchKeys: ["overview", "personal", "cross"], icon: ScrollText },
   { key: "bazi", shortLabel: "八字", matchKeys: ["bazi"], icon: BookOpen },
   { key: "ziwei", shortLabel: "紫微", matchKeys: ["ziwei"], icon: Layers },
   { key: "natal", shortLabel: "星盤", matchKeys: ["natal"], icon: Orbit },

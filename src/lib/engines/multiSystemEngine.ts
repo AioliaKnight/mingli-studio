@@ -15,6 +15,7 @@ import { calculateHumanDesign } from "./humanDesignEngine";
 import { analyzeNameology, calculateDailyXiaoLiuRen } from "./nameologyEngine";
 import { calculateNatalChart } from "./natalChartEngine";
 import { buildMasterSynthesis } from "./overallSynthesisEngine";
+import { buildPersonalDeepProfile } from "./personalProfileEngine";
 import { calculateZiWei } from "./ziweiEngine";
 
 /**
@@ -339,12 +340,21 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     crossDimensions: crossVerification.dimensions,
     overallResonanceScore: crossVerification.overallResonanceScore,
   });
+  const personalProfile = buildPersonalDeepProfile({
+    userName: input.name?.trim() || "緣主",
+    targetYear,
+    bazi,
+    ziwei,
+    natalChart,
+    humanDesign,
+    nameology,
+  });
 
   return {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v4.0 (Precision Classics)",
+      engineVersion: "MingLi-Studio v5.0 (Commercial Flagship)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
         ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"
@@ -362,6 +372,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
       ],
     },
     masterSynthesis,
+    personalProfile,
     bazi,
     ziwei,
     natalChart,
