@@ -102,3 +102,81 @@ export const HD_GATES_DB: Record<number, HDGateClassic> = {
   63: { gate: 63, center: "head", iching: "水火既濟", theme: "科學懷疑與邏輯驗證", gift: "透過嚴謹提問揪出假象、提升系統勝率", shadow: "把懷疑轉向自我否定而裹足不前" },
   64: { gate: 64, center: "head", iching: "火水未濟", theme: "抽象靈感與歷史拼圖", gift: "擅長從海量記憶與畫面中提煉創意故事", shadow: "在思緒混亂未沉澱前就焦慮逼自己結論" },
 };
+
+export interface AstroSignClassic {
+  sign: string;
+  symbol: string;
+  element: "火" | "土" | "風" | "水";
+  modality: "開創" | "固定" | "變動";
+  ruler: string;
+  strength: string;
+  blindSpot: string;
+}
+
+/**
+ * 西洋占星十二星座古典守護星、元素、模式與優盲點完整資料庫
+ */
+export const ASTRO_SIGNS_DB: Record<string, AstroSignClassic> = {
+  牡羊座: { sign: "牡羊座", symbol: "♈", element: "火", modality: "開創", ruler: "火星", strength: "果敢啟動、直率開荒與無畏破局力", blindSpot: "三分鐘熱度與情緒衝動欠缺收尾" },
+  金牛座: { sign: "金牛座", symbol: "♉", element: "土", modality: "固定", ruler: "金星", strength: "穩健累積、極致感官品味與長期財富耐力", blindSpot: "過度固守舒適圈導致錯失變革浪潮" },
+  雙子座: { sign: "雙子座", symbol: "♊", element: "風", modality: "變動", ruler: "水星", strength: "資訊整合、敏捷溝通與跨界學習天賦", blindSpot: "注意力過度分散而難以深度沉澱" },
+  巨蟹座: { sign: "巨蟹座", symbol: "♋", element: "水", modality: "開創", ruler: "月亮", strength: "深層共情、保護圈層與建構安全根基力", blindSpot: "防禦心過重與情緒化記憶反芻" },
+  獅子座: { sign: "獅子座", symbol: "♌", element: "火", modality: "固定", ruler: "太陽", strength: "舞台魅力、慷慨領導與強大個人品牌氣場", blindSpot: "過度在意面子掌聲而抗拒逆耳忠言" },
+  處女座: { sign: "處女座", symbol: "♍", element: "土", modality: "變動", ruler: "水星", strength: "精密優化、系統分析與追求極致交付品質", blindSpot: "完美主義焦慮與過度苛責細節" },
+  天秤座: { sign: "天秤座", symbol: "♎", element: "風", modality: "開創", ruler: "金星", strength: "美學品味、高階協調與雙贏合夥談判力", blindSpot: "過度顧慮他人感受導致決策猶豫不決" },
+  天蠍座: { sign: "天蠍座", symbol: "♏", element: "水", modality: "固定", ruler: "冥王星／火星", strength: "直指本質的洞察、危機轉化與深度資源掌控", blindSpot: "猜忌控制欲過強或暗自緊抓舊怨" },
+  射手座: { sign: "射手座", symbol: "♐", element: "火", modality: "變動", ruler: "木星", strength: "宏觀視野、樂觀遠行與跨文化傳播格局", blindSpot: "承諾過大卻忽略落地執行的繁瑣細節" },
+  摩羯座: { sign: "摩羯座", symbol: "♑", element: "土", modality: "開創", ruler: "土星", strength: "長線戰略、結構紀律與登頂社會成就的韌性", blindSpot: "工作過度緊繃、壓抑情感與忘記享受成果" },
+  水瓶座: { sign: "水瓶座", symbol: "♒", element: "風", modality: "固定", ruler: "天王星／土星", strength: "前衛革新、反共識洞察與社群系統思維", blindSpot: "過度理性抽離而顯得疏離叛逆" },
+  雙魚座: { sign: "雙魚座", symbol: "♓", element: "水", modality: "變動", ruler: "海王星／木星", strength: "藝術靈性、無界同理與直覺顯化感染力", blindSpot: "人際邊界模糊與逃避現實繁務" },
+};
+
+export interface HDChannelClassic {
+  id: string;
+  name: string;
+  circuit: "個體迴路" | "社會邏輯" | "社會抽象" | "家族部落" | "整合通道";
+  centers: string;
+  theme: string;
+}
+
+/**
+ * 人類圖 36 條完整通道速查資料庫
+ */
+export const HD_CHANNELS_DB: HDChannelClassic[] = [
+  { id: "1-8", name: "靈感通道", circuit: "個體迴路", centers: "G 中心 ↔ 喉嚨", theme: "以獨一無二的創意風格成為人群典範。" },
+  { id: "2-14", name: "脈動通道", circuit: "個體迴路", centers: "G 中心 ↔ 薦骨", theme: "擁有充沛財富燃料與天生資源導航力。" },
+  { id: "3-60", name: "突變通道", circuit: "個體迴路", centers: "薦骨 ↔ 根部", theme: "在限制中醞釀出顛覆規則的突破創新。" },
+  { id: "4-63", name: "邏輯通道", circuit: "社會邏輯", centers: "頭腦 ↔ 邏輯", theme: "透過科學懷疑與邏輯模型驗證未來趨勢。" },
+  { id: "5-15", name: "韻律通道", circuit: "社會邏輯", centers: "薦骨 ↔ G 中心", theme: "與自然流動同頻，穩定節奏能帶動群體氣場。" },
+  { id: "6-59", name: "親密通道", circuit: "家族部落", centers: "情緒 ↔ 薦骨", theme: "天然破冰磁場，催生深度關係與共創產出。" },
+  { id: "7-31", name: "領袖通道", circuit: "社會邏輯", centers: "G 中心 ↔ 喉嚨", theme: "憑前瞻願景與公信力獲推舉的民主領袖。" },
+  { id: "9-52", name: "專注通道", circuit: "社會邏輯", centers: "薦骨 ↔ 根部", theme: "高度定力與細節深耕，能把單點磨到極致。" },
+  { id: "10-20", name: "覺醒通道", circuit: "整合通道", centers: "G 中心 ↔ 喉嚨", theme: "活在當下、真實活出自我的強大感染力。" },
+  { id: "10-34", name: "探索通道", circuit: "整合通道", centers: "G 中心 ↔ 薦骨", theme: "全心投入熱愛之事便自帶無敵生命動能。" },
+  { id: "10-57", name: "完美形式通道", circuit: "整合通道", centers: "G 中心 ↔ 直覺", theme: "憑當下生存美學直覺走出安全又優雅的路。" },
+  { id: "11-56", name: "好奇通道", circuit: "社會抽象", centers: "邏輯 ↔ 喉嚨", theme: "頂級說書人與視覺敘事者，擅長啟發大眾。" },
+  { id: "12-22", name: "開放通道", circuit: "個體迴路", centers: "喉嚨 ↔ 情緒", theme: "情緒清明時散發無人可擋的優雅公眾魅力。" },
+  { id: "13-33", name: "浪子通道", circuit: "社會抽象", centers: "G 中心 ↔ 喉嚨", theme: "傾聽歷史經驗、覆盤沉澱出珍貴人生智慧。" },
+  { id: "16-48", name: "才華通道", circuit: "社會邏輯", centers: "喉嚨 ↔ 直覺", theme: "透過反覆精練把天賦打磨成頂尖專家實力。" },
+  { id: "17-62", name: "組織通道", circuit: "社會邏輯", centers: "邏輯 ↔ 喉嚨", theme: "把抽象藍圖落實為嚴密細節與 SOP 文件。" },
+  { id: "18-58", name: "批判優化通道", circuit: "社會邏輯", centers: "直覺 ↔ 根部", theme: "天生產品與制度除錯師，推動系統越改越好。" },
+  { id: "19-49", name: "整合敏感通道", circuit: "家族部落", centers: "根部 ↔ 情緒", theme: "敏銳察覺群體需求並守護公平合作原則。" },
+  { id: "20-34", name: "魅力忙碌通道", circuit: "整合通道", centers: "喉嚨 ↔ 薦骨", theme: "最純粹的顯示生產者引擎，說幹就幹高速顯化。" },
+  { id: "20-57", name: "腦波直覺通道", circuit: "整合通道", centers: "喉嚨 ↔ 直覺", theme: "瞬間直覺直通口語，一眼道破當下關鍵真相。" },
+  { id: "21-45", name: "金錢主權通道", circuit: "家族部落", centers: "意志力 ↔ 喉嚨", theme: "天生的資源主理人與商業帝國統籌格局。" },
+  { id: "23-43", name: "架構天才通道", circuit: "個體迴路", centers: "喉嚨 ↔ 邏輯", theme: "化繁為簡的反共識思想家，靜待時機一鳴驚人。" },
+  { id: "24-61", name: "察覺真理通道", circuit: "個體迴路", centers: "頭腦 ↔ 邏輯", theme: "深度沉思宇宙與底層規律的原創哲思者。" },
+  { id: "25-51", name: "發起震盪通道", circuit: "個體迴路", centers: "G 中心 ↔ 意志力", theme: "敢當先行者的競爭膽識與喚醒他人的勇氣。" },
+  { id: "26-44", name: "投降行銷通道", circuit: "家族部落", centers: "意志力 ↔ 直覺", theme: "頂級商業說服與識人天賦，極擅長高槓桿成交。" },
+  { id: "27-50", name: "保存守護通道", circuit: "家族部落", centers: "薦骨 ↔ 直覺", theme: "守護團隊價值與滋養核心圈的溫暖基石。" },
+  { id: "28-38", name: "掙扎戰士通道", circuit: "個體迴路", centers: "直覺 ↔ 根部", theme: "為真正值得的使命迎難而上、絕不屈服。" },
+  { id: "29-46", name: "發現投入通道", circuit: "社會抽象", centers: "薦骨 ↔ G 中心", theme: "全情投入對的體驗，常在對的時機收穫奇蹟好運。" },
+  { id: "30-41", name: "夢想顯化通道", circuit: "社會抽象", centers: "情緒 ↔ 根部", theme: "點燃群體渴望的夢想建築師與情感編劇。" },
+  { id: "32-54", name: "蛻變野心通道", circuit: "家族部落", centers: "直覺 ↔ 根部", theme: "敏銳商業嗅覺結合向上攀升野心的實力派。" },
+  { id: "34-57", name: "力量直覺通道", circuit: "整合通道", centers: "薦骨 ↔ 直覺", theme: "結合爆發力與瞬間避險直覺的強大行動者。" },
+  { id: "35-36", name: "無常體驗通道", circuit: "社會抽象", centers: "喉嚨 ↔ 情緒", theme: "見多識廣的多元探索家，在風暴中淬鍊閱歷。" },
+  { id: "37-40", name: "社群契約通道", circuit: "家族部落", centers: "情緒 ↔ 意志力", theme: "重視承諾與公平互惠的頂級核心社群凝聚者。" },
+  { id: "39-55", name: "情緒豐盛通道", circuit: "個體迴路", centers: "根部 ↔ 情緒", theme: "在高低起伏的情緒波峰中誕生最具靈魂的創作。" },
+  { id: "42-53", name: "成熟週期通道", circuit: "社會抽象", centers: "薦骨 ↔ 根部", theme: "啟動並完整走完人生與專案週期以收割複利。" },
+  { id: "47-64", name: "抽象頓悟通道", circuit: "社會抽象", centers: "頭腦 ↔ 邏輯", theme: "從混亂記憶與符號中等待靈光乍現的深度洞見。" },
+];

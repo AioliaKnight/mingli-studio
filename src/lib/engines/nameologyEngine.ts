@@ -7,6 +7,7 @@ import type {
   NameologyResult,
 } from "../types";
 import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from "./baziEngine";
+import { EXTRA_KANGXI_STROKES, NUMEROLOGY_81_DB } from "../data/kangxiAnd81DB";
 
 // Five-element mapping by tail digit of Wuge numerology (1,2木 3,4火 5,6土 7,8金 9,0水)
 function numToElement(n: number): ElementName {
@@ -27,11 +28,14 @@ const HALF_LUCK_NUMS = new Set([
   27, 30, 38, 40, 42, 43, 50, 51, 53, 55, 58, 71, 72, 73, 75, 77, 78,
 ]);
 
+function get81Info(n: number) {
+  const k = ((Math.max(1, n) - 1) % 81) + 1;
+  return NUMEROLOGY_81_DB[k] || { num: k, title: "中和之數", luck: "半吉" as const, meaning: "剛柔相濟、穩健前行。" };
+}
+
 function get81Luck(n: number): string {
-  const k = ((n - 1) % 81) + 1;
-  if (GREAT_LUCK_NUMS.has(k)) return "大吉數（順勢進取）";
-  if (HALF_LUCK_NUMS.has(k)) return "半吉數（先磨後成）";
-  return "平慎數（宜修心借力）";
+  const info = get81Info(n);
+  return `${info.luck}·${info.title}（${info.meaning.split("，")[0]}）`;
 }
 
 // Common Chinese Compound Surnames (複姓) for exact Wuge TianGe/RenGe/DiGe calculation
@@ -95,8 +99,9 @@ const KANGXI_STROKES: Record<string, [number, ElementName]> = {
 };
 
 function lookupCharProfile(ch: string): { strokes: number; element: ElementName; note: string; verified: boolean } {
-  if (KANGXI_STROKES[ch]) {
-    const [st, el] = KANGXI_STROKES[ch];
+  const found = KANGXI_STROKES[ch] || EXTRA_KANGXI_STROKES[ch];
+  if (found) {
+    const [st, el] = found;
     return { strokes: st, element: el, note: `康熙字典實查 ${st} 畫 · 字義五行屬${el}`, verified: true };
   }
   const code = ch.charCodeAt(0);
@@ -240,6 +245,12 @@ export function analyzeNameology(
   const fitTag = (el: ElementName): NameGridDetail["baziFit"] =>
     xiYong.includes(el) ? "喜用加分" : jiShen.includes(el) ? "偏忌宜調" : "中性平穩";
 
+  const t81 = get81Info(tian);
+  const r81 = get81Info(ren);
+  const d81 = get81Info(di);
+  const w81 = get81Info(wai);
+  const z81 = get81Info(zong);
+
   const fiveGridsDetailed: NameGridDetail[] = [
     {
       label: "天格",
@@ -248,7 +259,7 @@ export function analyzeNameology(
       element: tianEl,
       luck: get81Luck(tian),
       baziFit: fitTag(tianEl),
-      commentary: `天格為姓氏定數（${tian}數屬${tianEl}），主先天家學與外界對你家族背景的直覺感受，重點看它是否生助人格。`,
+      commentary: `天格為姓氏定數（${tian}數【${t81.title}·${t81.luck}】，五行屬${tianEl}）：${t81.meaning} 重點看天格五行是否生助人格。`,
     },
     {
       label: "人格",
@@ -257,7 +268,7 @@ export function analyzeNameology(
       element: renEl,
       luck: get81Luck(ren),
       baziFit: fitTag(renEl),
-      commentary: `人格是整組姓名最關鍵的主運核心（${ren}數屬${renEl}，${get81Luck(ren).split("（")[0]}）${xiYong.includes(renEl) ? "，正好補益你的八字喜用神，對個人決斷力與事業爆發極為加分" : "，主導你中壯年處事風格，宜搭配日常喜用色系與專業定位放大優勢"}。`,
+      commentary: `人格為姓名主運核心（${ren}數【${r81.title}·${r81.luck}】，五行屬${renEl}）：${r81.meaning} ${xiYong.includes(renEl) ? "且正好補益你的八字喜用神，對決斷力與事業爆發極為加分。" : "主導中壯年處事風格，宜搭配日常喜用色系與專業定位放大優勢。"}`,
     },
     {
       label: "地格",
@@ -266,7 +277,7 @@ export function analyzeNameology(
       element: diEl,
       luck: get81Luck(di),
       baziFit: fitTag(diEl),
-      commentary: `地格主 36 歲前根基與親密關係互動（${di}數屬${diEl}，${get81Luck(di).split("（")[0]}）${ELEMENT_PRODUCES[renEl] === diEl || ELEMENT_PRODUCES[diEl] === renEl ? "，與人格五行相生，代表內外協調、感情與基礎穩健" : "，代表早年多靠實戰磨練自立成材"}。`,
+      commentary: `地格主 36 歲前根基與親密關係互動（${di}數【${d81.title}·${d81.luck}】，五行屬${diEl}）：${d81.meaning} ${ELEMENT_PRODUCES[renEl] === diEl || ELEMENT_PRODUCES[diEl] === renEl ? "與人格五行相生，內外協調穩健。" : "早年多靠實戰磨練自立成材。"}`,
     },
     {
       label: "外格",
@@ -275,7 +286,7 @@ export function analyzeNameology(
       element: waiEl,
       luck: get81Luck(wai),
       baziFit: fitTag(waiEl),
-      commentary: `外格反映你對外連結資源、社群口碑與跨界貴人運（${wai}數屬${waiEl}，${get81Luck(wai).split("（")[0]}），適合評估對外稱呼與個人品牌名稱。`,
+      commentary: `外格反映對外連結資源、社群口碑與跨界貴人運（${wai}數【${w81.title}·${w81.luck}】，五行屬${waiEl}）：${w81.meaning}`,
     },
     {
       label: "總格",
@@ -284,7 +295,7 @@ export function analyzeNameology(
       element: zongEl,
       luck: get81Luck(zong),
       baziFit: fitTag(zongEl),
-      commentary: `總格為全名總畫數（${zong}數屬${zongEl}，${get81Luck(zong).split("（")[0]}），主 45 歲後最終財庫與名聲收成${xiYong.includes(zongEl) ? "，與八字喜用同頻，屬越走越旺的長青名局" : "，重在長期信用複利與資產風控"}。`,
+      commentary: `總格為全名總畫數（${zong}數【${z81.title}·${z81.luck}】，五行屬${zongEl}）：${z81.meaning} ${xiYong.includes(zongEl) ? "與八字喜用同頻，屬越走越旺的長青名局。" : "主 45 歲後最終財庫與名聲收成，重在信用複利。"}`,
     },
   ];
 

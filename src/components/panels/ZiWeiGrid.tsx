@@ -550,6 +550,52 @@ export function ZiWeiGrid({
           })}
         </div>
       )}
+      {/* Minor & Malefic Stars Classical Notes (六吉・六煞・祿馬・桃花) */}
+      {(() => {
+        const notedSubStars = [
+          ...activePalace.minorStars.map((s) => s.name),
+          ...activePalace.adjectiveStars,
+        ]
+          .filter((name, idx, arr) => arr.indexOf(name) === idx && Boolean(ZIWEI_STARS_DB[name]))
+          .slice(0, 6);
+        if (notedSubStars.length === 0) return null;
+        return (
+          <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]/70">
+            <div className="text-[11px] font-bold tone-gold">本宮輔煞星典籍精解（六吉・六煞・祿馬・雜曜）</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {notedSubStars.map((name) => {
+                const info = ZIWEI_STARS_DB[name];
+                if (!info) return null;
+                const badgeClass =
+                  info.tier === "六煞"
+                    ? "pill-cinnabar"
+                    : info.tier === "六吉" || info.tier === "祿馬"
+                    ? "pill-jade"
+                    : "pill-gold";
+                return (
+                  <div
+                    key={name}
+                    className="text-[11px] surface-elevated rounded-lg px-2.5 py-2 leading-relaxed space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <strong className="text-[var(--text-main)]">
+                        {info.name}
+                        <span className="text-[10px] font-normal text-[var(--text-muted)] ml-1">
+                          {info.huaQi}
+                        </span>
+                      </strong>
+                      <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-bold shrink-0 ${badgeClass}`}>
+                        {info.tier}
+                      </span>
+                    </div>
+                    <p className="text-[var(--text-muted)]">{info.mingTrait}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 

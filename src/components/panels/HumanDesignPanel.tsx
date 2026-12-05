@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { HDCenterKey, HumanDesignResult } from "@/lib/types";
+import { HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { Activity, Compass, Fingerprint, Sparkles } from "lucide-react";
 
@@ -146,6 +147,7 @@ const BASE_LINKS: [HDCenterKey, HDCenterKey][] = [
 
 export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
   const [selectedCenter, setSelectedCenter] = useState<HDCenterKey>("sacral");
+  const [selectedGate, setSelectedGate] = useState<number>(hd.personality[0]?.gate || 1);
   const definedSet = new Set(hd.definedCenters);
   const activePairs = new Set(
     hd.channels.map((ch) => [...ch.centers].sort().join("-"))
@@ -439,42 +441,93 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
         </div>
       </div>
 
-      {/* Design (Red) vs Personality (Black) 13-Planet Gate.Line Columns */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
-        <h4 className="font-bold text-sm flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
-          雙側行星閘門明細（紅星＝潛意識設計 ｜ 黑星＝意識個性）
-        </h4>
+      {/* Design (Red) vs Personality (Black) 13-Planet Gate.Line Columns + Live Gate Inspector */}
+      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-sm flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
+            雙側行星閘門明細（紅星＝潛意識設計 ｜ 黑星＝意識個性）
+          </h4>
+          <span className="text-[11px] text-[var(--text-muted)]">點擊任一閘門查看對應易經卦與高低頻解說</span>
+        </div>
+
+        {HD_GATES_DB[selectedGate] && (
+          <div className="surface-elevated rounded-xl p-3.5 border border-[var(--accent-gold)]/45 space-y-1.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="font-serif-editorial text-sm tone-cinnabar">
+                第 {selectedGate} 號閘門 · {HD_GATES_DB[selectedGate].theme}
+              </strong>
+              <span className="text-[11px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                對應周易：《{HD_GATES_DB[selectedGate].iching}》
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <div className="rounded-lg px-2.5 py-1.5 pill-jade">
+                <strong>✦ 高頻天賦：</strong>
+                {HD_GATES_DB[selectedGate].gift}
+              </div>
+              <div className="rounded-lg px-2.5 py-1.5 pill-cinnabar">
+                <strong>▸ 低頻提醒：</strong>
+                {HD_GATES_DB[selectedGate].shadow}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <div className="text-xs font-bold tone-cinnabar">設計 Design（紅 · 出生前 88°）</div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
-              {hd.design.map((a) => (
-                <div key={`d-${a.planet}`} className="surface-elevated rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-[var(--text-muted)]">
-                    {a.symbol} {a.planet}
-                  </span>
-                  <span className="font-mono font-bold tone-cinnabar">
-                    {a.gate}.{a.line}
-                  </span>
-                </div>
-              ))}
+              {hd.design.map((a) => {
+                const isSel = selectedGate === a.gate;
+                return (
+                  <button
+                    key={`d-${a.planet}`}
+                    type="button"
+                    onClick={() => setSelectedGate(a.gate)}
+                    className={`rounded-lg px-2.5 py-1.5 flex items-center justify-between cursor-pointer border transition-all active:scale-95 ${
+                      isSel
+                        ? "bg-[var(--accent-cinnabar-bg)] border-[var(--accent-cinnabar)]"
+                        : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <span className="text-[var(--text-muted)]">
+                      {a.symbol} {a.planet}
+                    </span>
+                    <span className="font-mono font-bold tone-cinnabar">
+                      {a.gate}.{a.line}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="space-y-1.5">
             <div className="text-xs font-bold text-[var(--accent-gold)]">個性 Personality（黑 · 出生當下）</div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
-              {hd.personality.map((a) => (
-                <div key={`p-${a.planet}`} className="surface-elevated rounded-lg px-2.5 py-1.5 flex items-center justify-between">
-                  <span className="text-[var(--text-muted)]">
-                    {a.symbol} {a.planet}
-                  </span>
-                  <span className="font-mono font-bold text-[var(--accent-gold)]">
-                    {a.gate}.{a.line}
-                  </span>
-                </div>
-              ))}
+              {hd.personality.map((a) => {
+                const isSel = selectedGate === a.gate;
+                return (
+                  <button
+                    key={`p-${a.planet}`}
+                    type="button"
+                    onClick={() => setSelectedGate(a.gate)}
+                    className={`rounded-lg px-2.5 py-1.5 flex items-center justify-between cursor-pointer border transition-all active:scale-95 ${
+                      isSel
+                        ? "bg-[var(--accent-gold-bg)] border-[var(--accent-gold)]"
+                        : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <span className="text-[var(--text-muted)]">
+                      {a.symbol} {a.planet}
+                    </span>
+                    <span className="font-mono font-bold text-[var(--accent-gold)]">
+                      {a.gate}.{a.line}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { NatalChartResult, NatalPlanetPosition } from "@/lib/types";
+import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { Orbit, Sparkles, Star } from "lucide-react";
 
@@ -266,8 +267,25 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
             </p>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               <strong>宮位場景：</strong>
-              {HOUSE_MEANINGS[selectedPlanet.house]}
+              {ASTRO_HOUSES_DB[selectedPlanet.house]?.domain || HOUSE_MEANINGS[selectedPlanet.house]}
+              {ASTRO_HOUSES_DB[selectedPlanet.house]?.practicalNote && (
+                <span className="block mt-1 opacity-90">
+                  ▸ {ASTRO_HOUSES_DB[selectedPlanet.house].practicalNote}
+                </span>
+              )}
             </p>
+            {ASTRO_SIGNS_DB[selectedPlanet.sign] && (
+              <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="surface-elevated rounded-lg px-2.5 py-1.5">
+                  <strong className="tone-jade">✦ {selectedPlanet.sign}優勢（{ASTRO_SIGNS_DB[selectedPlanet.sign].modality}・守護星{ASTRO_SIGNS_DB[selectedPlanet.sign].ruler}）：</strong>
+                  {ASTRO_SIGNS_DB[selectedPlanet.sign].strength}
+                </div>
+                <div className="surface-elevated rounded-lg px-2.5 py-1.5">
+                  <strong className="tone-cinnabar">▸ 盲點提醒：</strong>
+                  {ASTRO_SIGNS_DB[selectedPlanet.sign].blindSpot}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* All 11 Planetary Chips */}
