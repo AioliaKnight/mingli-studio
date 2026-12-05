@@ -736,7 +736,7 @@ export default function HomePage() {
                       }`}
                     >
                       <Wand2 className="w-4 h-4 shrink-0" />
-                      偉特塔羅（78 張全牌組・九大牌陣）
+                      偉特塔羅（78 張全牌組・十大牌陣）
                     </button>
                     <button
                       type="button"

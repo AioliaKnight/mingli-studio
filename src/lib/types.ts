@@ -584,6 +584,7 @@ export interface DrawnTarotCard {
 export type TarotSpreadId =
   | "single"
   | "three_time"
+  | "simple_cross"
   | "moon_cycle"
   | "shadow_work"
   | "choice_two"
@@ -651,6 +652,33 @@ export interface TarotChoiceComparison {
   tieBreakAdvice: string;
 }
 
+export interface TarotDignityPath {
+  pathName: string; // e.g. "橫軸路徑（外在阻力 ↔ 現狀核心 ↔ 外在助力）"
+  leftLabel: string;
+  principalLabel: string;
+  rightLabel: string;
+  leftRelation: string;
+  rightRelation: string;
+  dignityLevel: "極強尊貴（雙側友善）" | "尊貴助力（單側護持）" | "張力平衡（友善與敵對並存）" | "弱勢受制（雙側敵對削弱）" | "中性專注（同象或中性）";
+  plainInsight: string;
+}
+
+export interface TarotMissingElementDetail {
+  element: "火" | "水" | "風" | "土";
+  suitLabel: string;
+  blindSpot: string;
+  dailyPattern: string;
+  rebalanceAction: string;
+}
+
+export interface TarotMissingElementsReport {
+  sourceLineage: string;
+  statisticalNote: string;
+  isSignificant: boolean;
+  missingItems: TarotMissingElementDetail[];
+  allBalancedNote?: string;
+}
+
 export interface TarotSpreadResult {
   spreadId: TarotSpreadId;
   spreadName: string;
@@ -663,6 +691,10 @@ export interface TarotSpreadResult {
   cards: DrawnTarotCard[];
   elementDistribution: Record<"火" | "水" | "風" | "土", number>;
   missingElements?: ("火" | "水" | "風" | "土")[];
+  missingElementsReport?: TarotMissingElementsReport;
+  elementalDignityEligible?: boolean;
+  elementalDignityNote?: string;
+  elementalDignityPaths?: TarotDignityPath[];
   majorCount: number;
   reversedCount: number;
   courtCount?: number;
@@ -672,6 +704,7 @@ export interface TarotSpreadResult {
   numerologyPatterns?: string[];
   quintessenceCard?: TarotQuintessenceCard;
   shadowCard?: DrawnTarotCard;
+  auxiliaryRoleNote?: string;
   clarifierPool?: TarotClarifierCard[];
   clarifierRecommendation?: TarotClarifierRecommendation;
   choiceComparison?: TarotChoiceComparison;

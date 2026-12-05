@@ -9,11 +9,28 @@ import type {
   TarotChoiceComparison,
   TarotClarifierCard,
   TarotClarifierRecommendation,
+  TarotDignityPath,
+  TarotMissingElementDetail,
+  TarotMissingElementsReport,
   TarotNarrativeArc,
   TarotQuintessenceCard,
   TarotSpreadId,
   TarotSpreadResult,
 } from "../types";
+
+/**
+ * 嚴格遵守黃金黎明古典規範：
+ * 元素尊貴（Elemental Dignities）僅適用於具備清晰「左右護衛夾擊主牌」幾何結構的三類牌陣：
+ * 1. three_time（三張聖三角時間流 — 單路徑三元組）
+ * 2. simple_cross（五張小十字陣 — 橫軸＋縱軸雙路徑）
+ * 3. choice_two（五張二選一抉擇陣 — 選項 A＋選項 B 雙路徑）
+ * 其餘牌陣（單張、四張月相/陰影、五張事業/感情、七張馬蹄鐵、十張凱爾特）一律不混用黃金黎明元素尊貴！
+ */
+export const ELEMENTAL_DIGNITY_SPREADS = new Set<TarotSpreadId>([
+  "three_time",
+  "simple_cross",
+  "choice_two",
+]);
 
 export interface SpreadPositionDef {
   label: string;
@@ -41,13 +58,26 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
   },
   {
     id: "three_time",
-    name: "聖三角時間流（3張）",
-    subtitle: "看清事情的前因、現況與近期發展走向",
+    name: "聖三角時間流（3張・元素尊貴）",
+    subtitle: "經典三元組（左過去・中現在・右未來），正統適用黃金黎明元素尊貴",
     cardCount: 3,
     positions: [
-      { label: "過去因由", role: "造成現狀的根源與前期累積", lens: "錨・根基" },
-      { label: "現在核心", role: "此刻正在發生的關鍵能量與焦點", lens: "鏡子・現況", keyPosition: true },
-      { label: "未來趨勢", role: "沿目前軌跡推進最可能迎來的結果", lens: "門・行動", uprightBias: true },
+      { label: "過去因由", role: "造成現狀的根源與前期累積（左護衛牌）", lens: "錨・根基" },
+      { label: "現在核心", role: "此刻正在發生的關鍵能量與焦點（主牌）", lens: "鏡子・現況", keyPosition: true },
+      { label: "未來趨勢", role: "沿目前軌跡推進最可能迎來的結果（右護衛牌）", lens: "門・行動", uprightBias: true },
+    ],
+  },
+  {
+    id: "simple_cross",
+    name: "五張小十字陣（5張・雙路徑元素尊貴）",
+    subtitle: "黃金黎明正統雙路徑十字：橫軸（左阻↔核心↔右助）× 縱軸（下根↔核心↔上勢）",
+    cardCount: 5,
+    positions: [
+      { label: "現狀核心", role: "橫縱兩軸交會的主牌，代表事件核心本質", lens: "鏡子・現況", keyPosition: true },
+      { label: "橫軸左翼・阻力", role: "外在阻力、過去牽絆或拉扯力量（橫軸左護衛）", lens: "窗戶・盲點" },
+      { label: "橫軸右翼・助力", role: "外在支援、貴人或可借勢的資源（橫軸右護衛）", lens: "門・行動" },
+      { label: "縱軸下根・潛因", role: "底層根基、長期條件與真實動機（縱軸下護衛）", lens: "錨・根基" },
+      { label: "縱軸上頂・趨勢", role: "順勢演變的顯化方向與階段落點（縱軸上護衛）", lens: "門・行動", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -76,15 +106,15 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
   },
   {
     id: "choice_two",
-    name: "二選一抉擇陣（5張＋補牌位）",
-    subtitle: "比較方案 A 與方案 B 走向、A/B 能量勝率對照與專屬破局補牌建議位",
+    name: "二選一抉擇陣（5張・雙路徑元素尊貴）",
+    subtitle: "選項 A / B 兩條黃金黎明路徑量化對照，最多可補 1 張破局建議牌",
     cardCount: 5,
     positions: [
-      { label: "核心現況", role: "你目前的立場、籌碼與心態底色", lens: "鏡子・現況", keyPosition: true },
-      { label: "選項 A 走向", role: "選擇方案 A 的發展過程與機會", lens: "門・行動" },
-      { label: "選項 B 走向", role: "選擇方案 B 的發展過程與機會", lens: "門・行動" },
+      { label: "核心現況", role: "你目前的立場、籌碼與心態底色（雙路徑起點）", lens: "鏡子・現況", keyPosition: true },
+      { label: "選項 A 走向", role: "選擇方案 A 的發展過程與機會（A 路徑主牌）", lens: "門・行動" },
+      { label: "選項 B 走向", role: "選擇方案 B 的發展過程與機會（B 路徑主牌）", lens: "門・行動" },
       { label: "隱藏變數", role: "你尚未注意到的盲點或外部干擾", lens: "窗戶・盲點" },
-      { label: "最終建議", role: "綜合權衡後最有利於你的決策心法（可再抽補牌細探）", lens: "錨・根基", keyPosition: true, uprightBias: true },
+      { label: "最終建議", role: "綜合權衡後的決策錨點（雙路徑終點・最多限補 1 張）", lens: "錨・根基", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -349,6 +379,188 @@ export function evaluateElementalDignity(
   };
 }
 
+function evaluateGoldenDawnTriad(
+  pathName: string,
+  left: DrawnTarotCard,
+  principal: DrawnTarotCard,
+  right: DrawnTarotCard
+): TarotDignityPath {
+  const leftDig = evaluateElementalDignity(left.element, principal.element);
+  const rightDig = evaluateElementalDignity(principal.element, right.element);
+
+  const isFriendly = (d: TarotCardRelation["dignity"]) => d === "相生助力" || d === "同象強化";
+  const isHostile = (d: TarotCardRelation["dignity"]) => d === "相克張力";
+
+  let dignityLevel: TarotDignityPath["dignityLevel"] = "中性專注（同象或中性）";
+  let plainInsight = "";
+
+  if (isFriendly(leftDig.dignity) && isFriendly(rightDig.dignity)) {
+    dignityLevel = "極強尊貴（雙側友善）";
+    plainInsight = `古典黃金黎明判定【主牌 ${principal.name}（${principal.element}）】獲左右兩側【${left.name}（${left.element}）】與【${right.name}（${right.element}）】雙重友善護持（Well-Dignified），能量極度流暢且顯化力道放大！`;
+  } else if (isHostile(leftDig.dignity) && isHostile(rightDig.dignity)) {
+    dignityLevel = "弱勢受制（雙側敵對削弱）";
+    plainInsight = `古典黃金黎明判定【主牌 ${principal.name}（${principal.element}）】受兩側【${left.name}（${left.element}）】與【${right.name}（${right.element}）】雙重敵對削弱（Ill-Dignified），即使主牌本身是正位也會感到推不動或內耗加倍，須先拆解兩側阻力。`;
+  } else if (
+    (isFriendly(leftDig.dignity) && isHostile(rightDig.dignity)) ||
+    (isHostile(leftDig.dignity) && isFriendly(rightDig.dignity))
+  ) {
+    dignityLevel = "張力平衡（友善與敵對並存）";
+    const supporter = isFriendly(leftDig.dignity) ? left : right;
+    const blocker = isHostile(leftDig.dignity) ? left : right;
+    plainInsight = `主牌【${principal.name}（${principal.element}）】一側獲【${supporter.name}（${supporter.element}）】相助、另一側遇【${blocker.name}（${blocker.element}）】相克，形成拉鋸平衡——善用「${supporter.keywords[0]}」去緩衝「${blocker.keywords[0]}」的摩擦。`;
+  } else if (isFriendly(leftDig.dignity) || isFriendly(rightDig.dignity)) {
+    dignityLevel = "尊貴助力（單側護持）";
+    const supporter = isFriendly(leftDig.dignity) ? left : right;
+    plainInsight = `主牌【${principal.name}（${principal.element}）】獲得【${supporter.name}（${supporter.element}）】友善強化，另一側呈中性不干擾，整體氣流順暢有利穩步推進。`;
+  } else {
+    dignityLevel = "中性專注（同象或中性）";
+    plainInsight = `主牌【${principal.name}（${principal.element}）】與兩側呈中性對話（${leftDig.label.split("（")[0]} / ${rightDig.label.split("（")[0]}），能量不受強烈外力扭曲，依主牌本身牌義獨立判讀即可。`;
+  }
+
+  return {
+    pathName,
+    leftLabel: `${left.positionLabel}：${left.name}(${left.element})`,
+    principalLabel: `${principal.positionLabel}：${principal.name}(${principal.element})`,
+    rightLabel: `${right.positionLabel}：${right.name}(${right.element})`,
+    leftRelation: leftDig.label,
+    rightRelation: rightDig.label,
+    dignityLevel,
+    plainInsight,
+  };
+}
+
+function buildGoldenDawnDignityPaths(
+  spreadId: TarotSpreadId,
+  cards: DrawnTarotCard[]
+): { eligible: boolean; note: string; paths: TarotDignityPath[] } {
+  if (!ELEMENTAL_DIGNITY_SPREADS.has(spreadId)) {
+    return {
+      eligible: false,
+      note: "依黃金黎明正統規則，元素尊貴（Elemental Dignities）僅適用於三張三元陣、二選一雙路徑與五張十字雙路徑；本牌陣不強行套用元素尊貴，維持各牌位獨立精確解讀。",
+      paths: [],
+    };
+  }
+
+  if (spreadId === "three_time" && cards.length >= 3) {
+    return {
+      eligible: true,
+      note: "古典黃金黎明三元法（Golden Dawn Triad）：以「過去因由（左）」與「未來趨勢（右）」夾擊檢驗「現在核心（主牌）」的尊貴強弱。",
+      paths: [
+        evaluateGoldenDawnTriad(
+          "時間軸三元路徑（過去 ↔ 現在核心 ↔ 未來）",
+          cards[0],
+          cards[1],
+          cards[2]
+        ),
+      ],
+    };
+  }
+
+  if (spreadId === "simple_cross" && cards.length >= 5) {
+    return {
+      eligible: true,
+      note: "古典黃金黎明五張小十字雙路徑法：分「橫軸（外緣阻助）」與「縱軸（根基趨勢）」兩條獨立三元路徑檢驗中央核心主牌尊貴度。",
+      paths: [
+        evaluateGoldenDawnTriad(
+          "路徑一・橫軸外緣（左翼阻力 ↔ 現狀核心 ↔ 右翼助力）",
+          cards[1],
+          cards[0],
+          cards[2]
+        ),
+        evaluateGoldenDawnTriad(
+          "路徑二・縱軸時間（下根潛因 ↔ 現狀核心 ↔ 上頂趨勢）",
+          cards[3],
+          cards[0],
+          cards[4]
+        ),
+      ],
+    };
+  }
+
+  if (spreadId === "choice_two" && cards.length >= 5) {
+    return {
+      eligible: true,
+      note: "古典黃金黎明二選一雙路徑法：將選項 A 與選項 B 拆為兩條獨立路徑，各自檢驗「核心現況」與「最終建議」對該選項主牌的友善／敵對夾擊。",
+      paths: [
+        evaluateGoldenDawnTriad(
+          "路徑 A（核心現況 ↔ 選項 A 走向 ↔ 最終建議）",
+          cards[0],
+          cards[1],
+          cards[4]
+        ),
+        evaluateGoldenDawnTriad(
+          "路徑 B（核心現況 ↔ 選項 B 走向 ↔ 最終建議）",
+          cards[0],
+          cards[2],
+          cards[4]
+        ),
+      ],
+    };
+  }
+
+  return { eligible: false, note: "", paths: [] };
+}
+
+const MISSING_ELEMENT_GUIDE: Record<TarotElement, TarotMissingElementDetail> = {
+  火: {
+    element: "火",
+    suitLabel: "權杖・火象（行動力與點火意願）",
+    blindSpot: "缺乏主動點火、果決拍板與推進熱情",
+    dailyPattern: "容易停在分析、觀望或等待外在推一把，導致想法很好卻遲遲沒有跨出第一步。",
+    rebalanceAction: "刻意設定一個 48 小時倒數小目標，不等 100% 完美就先發出第一版原型或主動敲門。",
+  },
+  水: {
+    element: "水",
+    suitLabel: "聖杯・水象（情感連結與內在直覺）",
+    blindSpot: "容易忽略內心真實感受、同理溫度與人際情緒訊號",
+    dailyPattern: "過度用效率、邏輯或利弊計算來衡量事情，雖然理性卻可能讓自己感到空虛或讓對方覺得疏離。",
+    rebalanceAction: "做決定前多問一句「這件事讓我真心覺得舒服且有熱情嗎？」，並主動給關鍵夥伴一句真誠的回饋。",
+  },
+  風: {
+    element: "風",
+    suitLabel: "寶劍・風象（理性思辨與清晰溝通）",
+    blindSpot: "容易憑直覺、慣性或情緒做決定，缺少客觀拆解與明文溝通",
+    dailyPattern: "對潛在風險或合約條款抱持「應該沒問題吧」的模糊假設，或話沒說清楚留下誤解空間。",
+    rebalanceAction: "把核心利弊、底線條件與最壞情況寫在紙上，並與相關人把權責白紙黑字確認清楚。",
+  },
+  土: {
+    element: "土",
+    suitLabel: "星幣・土象（務實落地與資源現金流）",
+    blindSpot: "靈感、想法或情緒很飽滿，但缺乏具體排程、預算與可驗證產出",
+    dailyPattern: "計畫宏大卻沒算清時間成本、資金安全邊際或日常執行節奏，容易虎頭蛇尾。",
+    rebalanceAction: "立刻補上一份極簡落地清單（預算上限、本週 3 個具體產出、明確截止日）把能量錨定到現實。",
+  },
+};
+
+function buildMissingElementsReport(
+  cards: DrawnTarotCard[],
+  elementDistribution: Record<TarotElement, number>
+): TarotMissingElementsReport {
+  const missingEls = (["火", "水", "風", "土"] as TarotElement[]).filter(
+    (el) => elementDistribution[el] === 0
+  );
+  const isSignificant = cards.length >= 4;
+
+  const sourceLineage =
+    "流派來源與參考資訊：現代心理塔羅與網路主流派「全陣元素統計法」（參考 Rachel Pollack《78 Degrees of Wisdom》、Mary K. Greer《Tarot for Your Self》、Benebell Wen《Holistic Tarot》）。此法為現代整體心理平衡視角，與古典黃金黎明「鄰牌元素尊貴」屬不同體系。";
+
+  const statisticalNote =
+    cards.length <= 3
+      ? `統計校準提醒：本牌陣僅 ${cards.length} 張牌，數學上必然缺少至少 ${Math.max(1, 4 - cards.length)} 種元素，因此下列缺席元素僅作「溫和情境參考」，切勿過度放大為命理缺陷。`
+      : `統計權重說明：本牌陣共 ${cards.length} 張牌，四元素原本皆有機會出現；若某元素完全缺席，具明確的盲點與失衡提醒價值。`;
+
+  return {
+    sourceLineage,
+    statisticalNote,
+    isSignificant,
+    missingItems: missingEls.map((el) => MISSING_ELEMENT_GUIDE[el]),
+    allBalancedNote:
+      missingEls.length === 0
+        ? "本牌陣「火、水、風、土」四元素俱全！代表行動、情感、思辨與務實落地四條維度皆已啟動，無明顯單一元素盲區。"
+        : undefined,
+  };
+}
+
 function getCardNumericValue(def: TarotCardDef): number {
   if (def.suit === "major") return def.number; // 0..21
   if (def.number <= 10) return def.number; // Ace=1..10
@@ -365,7 +577,7 @@ function analyzeCardRelations(
 } {
   const relations: TarotCardRelation[] = [];
 
-  // 1. Check Classic Named Combinations across entire spread (highest priority!)
+  // 1. Check Classic Named Combinations across entire spread (universal RWS tradition)
   const idSet = new Map<string, DrawnTarotCard>();
   for (const { card } of drawnDefs) idSet.set(card.cardId, card);
 
@@ -377,7 +589,7 @@ function analyzeCardRelations(
         pairLabel: `${cA.positionLabel} × ${cB.positionLabel}`,
         cardsLabel: `${cA.name} × ${cB.name}`,
         relationType: combo.type,
-        basis: "經典名組合",
+        basis: "經典名組合（現代／偉特通用）",
         dignity: "結構轉化",
         insight: combo.meaning,
       });
@@ -394,7 +606,7 @@ function analyzeCardRelations(
           pairLabel: `${a.card.positionLabel} ↔ ${b.card.positionLabel}`,
           cardsLabel: `${a.card.name}(${a.def.number}) ↔ ${b.card.name}(${b.def.number})`,
           relationType: "鏡像",
-          basis: "對位鏡像牌（編號和 = 21）",
+          basis: "大牌對位鏡像（編號和 = 21）",
           dignity: "結構轉化",
           insight: `兩張大主牌編號總和恰好為 21，形成深層對位鏡像張力：外在看到的「${b.card.name}」其實正映照你內在「${a.card.name}」的核心功課。`,
         });
@@ -402,50 +614,44 @@ function analyzeCardRelations(
     }
   }
 
-  // 3. Adjacent Pair Relations (Fool's Journey + Suit Number Journey + Golden Dawn Elemental Dignities)
+  // 3. Adjacent Pair Relations:
+  //    - Fool's Journey (Major -> Major) & Same Suit Number Journey apply across multi-card spreads
+  //    - Golden Dawn Elemental Dignities ONLY emit for ELEMENTAL_DIGNITY_SPREADS (three_time / simple_cross / choice_two)!
   const maxAdj = Math.min(drawnDefs.length - 1, 5);
   for (let i = 0; i < maxAdj; i++) {
     const cur = drawnDefs[i];
     const nxt = drawnDefs[i + 1];
-    const dig = evaluateElementalDignity(cur.def.element, nxt.def.element);
 
-    let basis = `黃金黎明牌性（${dig.label}）`;
-    let relationType = dig.relationType;
-    let insight = dig.note;
-
-    // A1: Fool's Journey (Adjacent Major Arcana)
     if (cur.def.suit === "major" && nxt.def.suit === "major") {
       const diff = nxt.def.number - cur.def.number;
-      basis = `愚人之旅（${cur.def.number}→${nxt.def.number}）× ${dig.label}`;
-      if (diff > 0) {
-        relationType = "遞進";
-        insight = `大牌順行推進（${cur.card.name} → ${nxt.card.name}），象徵局勢正往更高階的成長階段演進；${dig.note}`;
-      } else {
-        relationType = "轉折";
-        insight = `大牌逆序回溯（${cur.card.name} → ${nxt.card.name}），提醒先回頭補齊前期尚未解決的底層功課再衝刺；${dig.note}`;
-      }
+      relations.push({
+        pairLabel: `${cur.card.positionLabel} → ${nxt.card.positionLabel}`,
+        cardsLabel: `${cur.card.name} → ${nxt.card.name}`,
+        relationType: diff > 0 ? "遞進" : "轉折",
+        basis: `愚人之旅（大牌 ${cur.def.number}→${nxt.def.number}）`,
+        dignity: diff > 0 ? "相生助力" : "結構轉化",
+        insight:
+          diff > 0
+            ? `大牌順行推進（${cur.card.name} → ${nxt.card.name}），象徵局勢正往更高階的成長階段演進。`
+            : `大牌逆序回溯（${cur.card.name} → ${nxt.card.name}），提醒先回頭補齊前期尚未解決的底層功課再衝刺。`,
+      });
     } else if (cur.def.suit === nxt.def.suit && cur.def.suit !== "major") {
-      // A2: Same Suit Number Journey
-      basis = `同花色數字旅程（${cur.def.suitLabel} ${cur.def.number}→${nxt.def.number}）`;
-      if (nxt.def.number > cur.def.number) {
-        relationType = "遞進";
-        insight = `同一花色能量由 ${cur.def.number} 推進至 ${nxt.def.number}，脈絡連貫順行；${
-          cur.def.number === 5 || nxt.def.number === 5 ? "其中「5 號牌」為必經的壓力測試關卡，跨過即大幅升級。" : "穩定推進即可收割階段成果。"
-        }`;
-      } else {
-        relationType = "轉折";
-        insight = `同花色數值由 ${cur.def.number} 回撤至 ${nxt.def.number}，象徵需要先收斂簡化、回到初心打好基本功。`;
-      }
+      relations.push({
+        pairLabel: `${cur.card.positionLabel} → ${nxt.card.positionLabel}`,
+        cardsLabel: `${cur.card.name} → ${nxt.card.name}`,
+        relationType: nxt.def.number > cur.def.number ? "遞進" : "轉折",
+        basis: `同花色數字演進（${cur.def.suitLabel} ${cur.def.number}→${nxt.def.number}）`,
+        dignity: nxt.def.number > cur.def.number ? "同象強化" : "結構轉化",
+        insight:
+          nxt.def.number > cur.def.number
+            ? `同一花色能量由 ${cur.def.number} 推進至 ${nxt.def.number}，脈絡連貫順行；${
+                cur.def.number === 5 || nxt.def.number === 5
+                  ? "其中「5 號牌」為必經的壓力測試關卡，跨過即大幅升級。"
+                  : "穩定推進即可收割階段成果。"
+              }`
+            : `同花色數值由 ${cur.def.number} 回撤至 ${nxt.def.number}，象徵需要先收斂簡化、回到初心打好基本功。`,
+      });
     }
-
-    relations.push({
-      pairLabel: `${cur.card.positionLabel} → ${nxt.card.positionLabel}`,
-      cardsLabel: `${cur.card.name} → ${nxt.card.name}`,
-      relationType,
-      basis,
-      dignity: dig.dignity,
-      insight,
-    });
   }
 
   // 4. Numerology Resonance Clusters & Court Card Density
@@ -543,7 +749,8 @@ function matchesUserXiYong(tarotEl: TarotElement, xiYong?: ElementName[]): boole
 export function buildClarifierInsight(
   clarifier: DrawnTarotCard,
   targetCard?: DrawnTarotCard,
-  customTargetLabel?: string
+  customTargetLabel?: string,
+  spreadId?: TarotSpreadId
 ): { targetLabel: string; dignityWithTarget: string; clarifierInsight: string } {
   const targetLabel =
     customTargetLabel ||
@@ -552,25 +759,34 @@ export function buildClarifierInsight(
   if (!targetCard) {
     return {
       targetLabel,
-      dignityWithTarget: `${clarifier.element}象破局補強`,
-      clarifierInsight: `補牌抽出【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：為整局補上一把具體鑰匙——聚焦「${clarifier.keywords.slice(0, 2).join("、")}」，${clarifier.isReversed && clarifier.remediationKey ? clarifier.remediationKey : clarifier.interpretation}`,
+      dignityWithTarget: `${clarifier.element}象單張補強`,
+      clarifierInsight: `單張補牌抽出【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：為整局補上一把具體鑰匙——聚焦「${clarifier.keywords.slice(0, 2).join("、")}」，${clarifier.isReversed && clarifier.remediationKey ? clarifier.remediationKey : clarifier.interpretation}`,
+    };
+  }
+
+  const useGoldenDawn = !spreadId || ELEMENTAL_DIGNITY_SPREADS.has(spreadId);
+  if (!useGoldenDawn) {
+    return {
+      targetLabel,
+      dignityWithTarget: `${clarifier.element}象細探補充`,
+      clarifierInsight: `針對 ${targetLabel}（${targetCard.name}）限量補抽 1 張【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：此牌補充了該牌位背後的具體細節——聚焦「${clarifier.keywords.slice(0, 2).join("、")}」，${clarifier.isReversed && clarifier.remediationKey ? clarifier.remediationKey : clarifier.interpretation}`,
     };
   }
 
   const dig = evaluateElementalDignity(targetCard.element, clarifier.element);
   const relationAction =
     dig.dignity === "相生助力"
-      ? `與原牌【${targetCard.name}】形成「${dig.label}」，代表此方向獲得額外順風助力，可放心聚焦「${clarifier.keywords[0]}」推進。`
+      ? `與原牌【${targetCard.name}】形成黃金黎明「${dig.label}」，代表此方向獲得額外順風助力，可放心聚焦「${clarifier.keywords[0]}」推進。`
       : dig.dignity === "相克張力"
-      ? `與原牌【${targetCard.name}】形成「${dig.label}」，提醒這條路存在隱藏拉扯或代價，必須先處理「${clarifier.keywords[0]}」再加碼投入。`
+      ? `與原牌【${targetCard.name}】形成黃金黎明「${dig.label}」，提醒這條路存在隱藏拉扯或代價，必須先處理「${clarifier.keywords[0]}」再加碼投入。`
       : dig.dignity === "同象強化"
-      ? `與原牌【${targetCard.name}】形成「${dig.label}」，訊號雙倍放大——核心關鍵高度鎖定在「${clarifier.keywords.slice(0, 2).join("、")}」。`
-      : `與原牌【${targetCard.name}】形成「${dig.label}」，建議用「${clarifier.keywords[0]}」作為橋樑，把原本卡住的局面轉化落地。`;
+      ? `與原牌【${targetCard.name}】形成黃金黎明「${dig.label}」，訊號雙倍放大——核心關鍵高度鎖定在「${clarifier.keywords.slice(0, 2).join("、")}」。`
+      : `與原牌【${targetCard.name}】形成黃金黎明「${dig.label}」，建議用「${clarifier.keywords[0]}」作為橋樑，把原本卡住的局面轉化落地。`;
 
   return {
     targetLabel,
-    dignityWithTarget: dig.label,
-    clarifierInsight: `針對 ${targetLabel} 補抽【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：${relationAction}`,
+    dignityWithTarget: `黃金黎明・${dig.label}`,
+    clarifierInsight: `針對 ${targetLabel} 限量補抽 1 張【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：${relationAction}`,
   };
 }
 
@@ -643,10 +859,9 @@ export function evaluateChoiceComparison(
     if (advDig.dignity === "相生助力") score += 6;
     else if (advDig.dignity === "相克張力") score -= 5;
 
-    if (matchesUserXiYong(opt.element, userXiYong) && (!opt.isReversed || isReliefRev)) {
-      score += 7;
-      tags.push("八字喜用同頻");
-    }
+    // 註：二選一勝率評分嚴格採「純粹偉特塔羅＋黃金黎明元素尊貴」計算，
+    // 不將東方八字五行混入古典塔羅評分；東西方對照另於下方「現代流行跨系統延伸參考」獨立呈現！
+    void userXiYong;
 
     // Apply any Clarifier cards drawn specifically for this Option!
     const optClarifiers = clarifiers.filter((cl) => cl.targetPositionIndex === targetIdx);
@@ -684,15 +899,15 @@ export function evaluateChoiceComparison(
 
   let verdict: TarotChoiceComparison["verdict"] = "勢均力敵・建議補牌定調";
   let tieBreakAdvice =
-    "選項 A 與選項 B 能量勢均力敵（分差小於 8 分），兩者各有利弊——強烈建議點擊下方「＋ 補牌建議位」，針對你心裡最猶豫的選項或最終破局位再補抽 1 張牌，找出決定性砝碼。";
+    "選項 A 與選項 B 能量勢均力敵（分差小於 8 分），兩者各有利弊——依嚴格算牌規則，最多可從剩餘牌堆補抽 1 張「破局補牌」（選定最終建議或猶豫選項），找出決定性砝碼。";
 
   if (margin >= 8) {
     if (aRes.score > bRes.score) {
       verdict = "偏向選項 A";
-      tieBreakAdvice = `目前「選項 A（${optA.name}）」領先 ${margin} 分，整體阻力較低且較貼合你的現況與終局建議；若仍想確認潛在執行細節，可針對「選項 A」或「最終建議」再抽 1 張補牌驗證。`;
+      tieBreakAdvice = `目前「選項 A（${optA.name}）」領先 ${margin} 分，整體阻力較低且黃金黎明路徑較貼合現況與終局建議；若仍需確認執行細節，依規則最多可補抽 1 張牌驗證。`;
     } else {
       verdict = "偏向選項 B";
-      tieBreakAdvice = `目前「選項 B（${optB.name}）」領先 ${margin} 分，長期顯化動能與牌性相容度更佔優勢；拍板前可留意第 4 位隱藏變數【${cards[3].name}】，必要時抽 1 張破局補牌確認第一步。`;
+      tieBreakAdvice = `目前「選項 B（${optB.name}）」領先 ${margin} 分，長期顯化動能與黃金黎明路徑尊貴度更佔優勢；拍板前可留意第 4 位隱藏變數【${cards[3].name}】，必要時最多補抽 1 張確認第一步。`;
     }
   }
 
@@ -740,14 +955,16 @@ function buildClarifierRecommendation(
     };
   }
 
-  const clashRel = relations.find((r) => r.dignity === "相克張力");
+  const clashRel = ELEMENTAL_DIGNITY_SPREADS.has(spreadId)
+    ? relations.find((r) => r.dignity === "相克張力")
+    : undefined;
   if (clashRel) {
     return {
       recommended: true,
       urgency: "建議補牌細探",
       suggestedTargetIndex: 0,
       suggestedTargetLabel: "最終破局建議位",
-      reason: `盤面出現黃金黎明高張力相位【${clashRel.cardsLabel}（${clashRel.basis}）】，抽 1 張調和補牌能幫你找到折衷落地路徑。`,
+      reason: `盤面出現黃金黎明高張力相位【${clashRel.cardsLabel}（${clashRel.basis}）】，依規則最多可補抽 1 張調和補牌尋找落地橋樑。`,
     };
   }
 
@@ -757,7 +974,7 @@ function buildClarifierRecommendation(
       urgency: "建議補牌細探",
       suggestedTargetIndex: finalCard.positionIndex,
       suggestedTargetLabel: `第 ${finalCard.positionIndex} 位【${finalCard.positionLabel}】`,
-      reason: "主牌（大阿爾克那）比例超過 60%，代表格局偏宏觀課題——可抽 1 張補牌將高層啟示落地為本週具體行動。",
+      reason: "主牌（大阿爾克那）比例超過 60%，代表格局偏宏觀課題——最多可補抽 1 張將高層啟示落地為具體行動。",
     };
   }
 
@@ -766,7 +983,7 @@ function buildClarifierRecommendation(
     urgency: "能量已明朗・可選補牌",
     suggestedTargetIndex: 0,
     suggestedTargetLabel: "最終破局建議位",
-    reason: "目前主牌陣訊號已相當清晰，不需過度補牌；若你對其中某一個牌位仍有特定細節想追問，可限量補抽 1–2 張。",
+    reason: "目前主牌陣訊號已相當清晰，不需強行補牌；若對單一牌位仍有疑問，依嚴格算牌規則最多僅限補抽 1 張。",
   };
 }
 
@@ -895,9 +1112,9 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     };
   }
 
-  // Pre-commit 3 strictly non-repeating Clarifier Cards from the exact remaining shuffled deck (seed-reproducible!)
+  // Pre-commit STRICTLY MAX 1 non-repeating Clarifier Card from the exact remaining shuffled deck (seed-reproducible!)
   const clarifierPool: TarotClarifierCard[] = [];
-  const maxClarifiers = Math.min(3, pool.length);
+  const maxClarifiers = Math.min(1, pool.length);
   for (let cIdx = 0; cIdx < maxClarifiers; cIdx++) {
     const pickIdx = Math.floor(rng() * pool.length);
     const cDef = pool.splice(pickIdx, 1)[0];
@@ -935,8 +1152,11 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
     (el) => elementDistribution[el] === 0
   );
+  const missingElementsReport = buildMissingElementsReport(cards, elementDistribution);
+  const goldenDawnDignity = buildGoldenDawnDignityPaths(spread.id, cards);
 
-  // Run Upgraded Card Relations, Elemental Dignities, Numerology & Quintessence Engine
+  // Run Universal RWS Card Relations (Classic Combinations, Mirror Pairs, Fool's Journey, Same-Suit)
+  // Note: Golden Dawn Elemental Dignities are evaluated STRICTLY along geometric triad paths in buildGoldenDawnDignityPaths!
   const { relations, numerologyPatterns, courtCount, quintessenceCard } =
     analyzeCardRelations(drawnPairs);
 
@@ -992,42 +1212,38 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       : reversedCount > 0
       ? `盤面出現 ${reversedCount} 張逆位牌（${cards.filter((c) => c.isReversed).map((c) => c.name).join("、")}），代表能量仍有內耗、延遲或未說出口的盲點需先鬆開。`
       : `盤面能量流動順暢無劇烈內耗，最大風險反而是「想太多而錯失最佳出手窗口」。`,
-    turning: `中段焦點【${midCard.positionLabel}：${midCard.name}】與牌陣精髓指引牌【${quintessenceCard.roman}. ${quintessenceCard.name}】共同點出：能否突破取決於你是否願意主動調整節奏。`,
-    exit: `本週具體出口：圍繞「${finalCard.name}」的關鍵字（${finalCard.keywords.slice(0, 2).join("、")}），在 48 小時內完成一個可驗證的小步實測動作，不要停留在空想。`,
-    echo: `牌陣終局指向【${finalCard.positionLabel}：${finalCard.name}${finalCard.isReversed ? "逆" : "正"}】——記住，塔羅是映照當下能量的鏡子而非宿命鐵律，你的每一次具體選擇都能改寫走向。`,
+    turning: `中段焦點落在【${midCard.positionLabel}：${midCard.name}（${midCard.isReversed ? "逆位" : "正位"}）】，關鍵突破點在於能否圍繞「${midCard.keywords.slice(0, 2).join("、")}」主動調整節奏。`,
+    exit: `本週具體出口：圍繞終局主牌「${finalCard.name}」的核心關鍵（${finalCard.keywords.slice(0, 2).join("、")}），在 48 小時內完成一個可驗證的小步實測動作，不要停留在空想。`,
+    echo: `主牌陣終局指向【${finalCard.positionLabel}：${finalCard.name}${finalCard.isReversed ? "逆" : "正"}】——記住，塔羅是映照當下能量的鏡子而非宿命鐵律，你的每一次具體選擇都能改寫走向。`,
   };
 
-  const missingNote =
-    missingElements.length > 0 && cards.length >= 3
-      ? `（盤面缺席【${missingElements.join("、")}】象能量，提醒別忽略對應的${missingElements
-          .map((e) => (e === "火" ? "行動力" : e === "水" ? "情感連結" : e === "風" ? "理性溝通" : "務實落地"))
-          .join("與")}）`
-      : "";
-
   const synthesisVerdict =
-    `本次【${spread.name}】共抽出 ${majorCount} 張大阿爾克那（${
+    `本次【${spread.name}】以主牌陣為核心判準（佔 85%+ 主要權重），共抽出 ${majorCount} 張大阿爾克那（${
       majorRatio >= 0.5
         ? "超過半數，屬長期關鍵轉折議題"
         : majorRatio >= 0.3
         ? "大勢與自主選擇並存"
         : "以日常可控事件為主，主動權高度掌握在你手中"
-    }）與 ${reversedCount} 張逆位牌，牌陣精髓匯聚為【${quintessenceCard.roman}. ${quintessenceCard.name}】。` +
+    }）與 ${reversedCount} 張逆位牌。` +
     `最終核心指向「${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}）」：${finalCard.interpretation}`;
 
+  // Clearly distinguish Modern Cross-System Reference from Classical Golden Dawn!
   const eastWestLinkNote = input.userXiYong?.length
-    ? `【東西方元素合參】牌面主導能量為${elTheme[dominantEl]}${missingNote} 搭配你的八字喜用【${input.userXiYong.join("、")}】，建議以此陣精髓牌「${quintessenceCard.name}」為心法，並在拍板前同步核對人類圖內在權威。`
-    : `【牌陣元素診斷】${elTheme[dominantEl]}${missingNote}`;
+    ? `【現代流行跨系統延伸參考｜非古典黃金黎明原法】本陣主導元素為${elTheme[dominantEl]} 若以現代東西合參視角對照你的八字喜用【${input.userXiYong.join("、")}】（${matchesUserXiYong(dominantEl, input.userXiYong) ? "目前主導元素與八字喜用方向同頻相助" : "目前主導元素與八字喜用屬性不同，可藉日常作息補氣平衡"}），僅供跨體系補充靈感，不改變古典塔羅主牌陣判讀。`
+    : `【現代牌陣元素總覽｜非古典黃金黎明鄰牌尊貴法】${elTheme[dominantEl]}`;
+
+  const auxiliaryRoleNote =
+    "權重與白話說明：下方「牌底隱藏暗牌」與「靈數精髓牌」屬於現代直覺／心理塔羅的【低權重輔助參考（≤15%）】——就像藏在桌子底下的背景音樂或潛意識旁白，用來補充情境風味，絕不推翻上方主牌陣本身的好壞與勝負結論。";
 
   const actionChecklist = [
     `48 小時內落實「${finalCard.positionLabel}（${finalCard.name}${finalCard.isReversed ? "逆" : "正"}）」關鍵行動：聚焦「${finalCard.keywords.slice(0, 2).join("、")}」。`,
     reversedCount > 0
-      ? `先拆除逆位阻力（${cards.filter((c) => c.isReversed).map((c) => c.name).join("、")}）——列出 1 個最耗神的盲點並設好止損邊界。`
-      : "全盤正位動能順暢，趁勢直接發出一則關鍵訊息、提案或啟動實作第一步。",
-    `以精髓牌【${quintessenceCard.roman}. ${quintessenceCard.name}】校準長期心法：${quintessenceCard.meaning.split("——")[0]}。`,
+      ? `先拆除主牌陣逆位阻力（${cards.filter((c) => c.isReversed).map((c) => c.name).join("、")}）——列出 1 個最耗神的盲點並設好止損邊界。`
+      : "主牌陣全盤正位動能順暢，趁勢直接發出一則關鍵訊息、提案或啟動實作第一步。",
     input.spreadId === "love_bond" ? finalCard.loveAdvice : finalCard.careerWealthAdvice,
   ];
 
-  const reflectionPrompt = `如果這組牌只是你內心早已知道的答案的一面鏡子，面對「${finalCard.name}」與精髓牌「${quintessenceCard.name}」，你本週最願意跨出哪一個最小卻最真實的改變？`;
+  const reflectionPrompt = `如果這組主牌陣只是你內心早已知道的答案的一面鏡子，面對終局核心「${finalCard.name}」，你本週最願意跨出哪一個最小卻最真實的改變？`;
 
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -1045,6 +1261,10 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     cards,
     elementDistribution,
     missingElements,
+    missingElementsReport,
+    elementalDignityEligible: goldenDawnDignity.eligible,
+    elementalDignityNote: goldenDawnDignity.note,
+    elementalDignityPaths: goldenDawnDignity.paths,
     majorCount,
     reversedCount,
     courtCount,
@@ -1054,6 +1274,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     numerologyPatterns,
     quintessenceCard,
     shadowCard,
+    auxiliaryRoleNote,
     clarifierPool,
     clarifierRecommendation,
     choiceComparison,
