@@ -709,31 +709,14 @@ export const MINOR_ARCANA: TarotCardDef[] = (
 export const TAROT_78_DECK: TarotCardDef[] = [...MAJOR_ARCANA, ...MINOR_ARCANA];
 
 /**
- * Maps every one of the 78 Tarot cards to its cohesive classical gold-foil artwork plate.
+ * Maps every one of the 78 Tarot cards 1-to-1 to its dedicated Rider-Waite-Smith artwork plate
+ * (preserving authentic RWS colors, left/right character poses, and symbolic objects).
  */
 export const TAROT_CARD_BACK_IMG = "/tarot/card-back.jpg";
 
 export function getTarotArtworkPath(cardId: string): string {
-  if (cardId.startsWith("wands-")) return "/tarot/suit-wands.jpg";
-  if (cardId.startsWith("cups-")) return "/tarot/suit-cups.jpg";
-  if (cardId.startsWith("swords-")) return "/tarot/suit-swords.jpg";
-  if (cardId.startsWith("pentacles-")) return "/tarot/suit-pentacles.jpg";
-
-  const num = Number(cardId.replace("major-", ""));
-  // Exact 1-to-1 dedicated Major Arcana masterworks
-  const exactMap: Record<number, string> = {
-    4: "/tarot/major-4.jpg",   // IV 皇帝 (The Emperor)
-    8: "/tarot/major-8.jpg",   // VIII 力量 (Strength)
-    9: "/tarot/major-9.jpg",   // IX 隱者 (The Hermit)
-    11: "/tarot/major-sovereign.jpg", // XI 正義 (Golden Scales & Jade Scepter)
-    12: "/tarot/major-12.jpg", // XII 倒吊人 (The Hanged Man)
-    19: "/tarot/major-19.jpg", // XIX 太陽 (The Sun)
-  };
-  if (exactMap[num]) return exactMap[num];
-
-  // Thematic bespoke plates for remaining arcana until next quota wave
-  if ([0, 1, 17, 21].includes(num)) return "/tarot/major-celestial.jpg";
-  if ([2, 18].includes(num)) return "/tarot/major-lunar.jpg";
-  if ([3, 5].includes(num)) return "/tarot/major-sovereign.jpg";
-  return "/tarot/major-destiny.jpg";
+  if (/^(major-(?:[0-9]|1[0-9]|2[0-1])|(?:wands|cups|swords|pentacles)-(?:[1-9]|1[0-4]))$/.test(cardId)) {
+    return `/tarot/${cardId}.jpg`;
+  }
+  return "/tarot/major-0.jpg";
 }
