@@ -200,9 +200,12 @@ const MATRIX_SYSTEMS: { key: CrossSystemKey; short: string; camp: "東" | "西" 
   { key: "ziwei", short: "紫微", camp: "東" },
   { key: "nameology", short: "姓名", camp: "東" },
   { key: "qimen", short: "奇門", camp: "東" },
+  { key: "fengShui", short: "風水", camp: "東" },
   { key: "natalChart", short: "星盤", camp: "西" },
   { key: "humanDesign", short: "人類圖", camp: "西" },
   { key: "natalTarot", short: "塔羅", camp: "西" },
+  { key: "vedicNakshatra", short: "月宿", camp: "西" },
+  { key: "numerologyRunes", short: "靈數盧恩", camp: "西" },
 ];
 
 export function CrossVerificationPanel({
@@ -251,8 +254,8 @@ export function CrossVerificationPanel({
   return (
     <div className="space-y-5">
       <InfoExplainer
-        title="七脈加權交叉驗證演算法（v6.0）如何計算？"
-        summary="單一命理斷語只是假設；本引擎讓【東方四脈（八字・紫微・姓名・奇門）× 西方三脈（星盤・人類圖・塔羅）】在六大人生維度獨立評分投票，再計算加權均分、方差一致率與東西同步率。"
+        title="東西十脈加權交叉驗證與智能仲裁演算法（v8.0）如何計算？"
+        summary="單一命理斷語只是假設；v8.0 引擎讓【東方五脈（八字・紫微・姓名・奇門・玄空風水）× 西方全球五脈（星盤希臘歲運・人類圖・塔羅・印度27月宿・靈數北歐盧恩）】在六大人生維度獨立投票，並依出生時辰精準度動態配權與分歧仲裁。"
         details={[
           "若勾選「不確定出生時辰」，演算法會自動調降對時辰敏感的紫微／奇門權重，並拉高八字三柱、星盤日月、人類圖與靈魂牌比重，同步標示排盤精準係數。",
           "「強共識信號（松石綠）」代表超過 60% 加權票數方向一致且分歧度低；「矛盾信號（硃砂紅）」則代表不同體系同時存在 >= 25% 利好與 >= 25% 警示，誠實揭露機會與風險並存。",
@@ -308,7 +311,7 @@ export function CrossVerificationPanel({
               <div className="space-y-1 max-w-2xl">
                 <div className="text-xs font-bold tone-gold flex items-center gap-1.5">
                   <Scale className="w-4 h-4" />
-                  東西七脈加權交叉驗證總覽（{data.meta.targetYear} 流年・六維全景）
+                  東西十脈加權交叉驗證總覽（{data.meta.targetYear} 流年・六維全景）
                 </div>
                 <p className="text-sm leading-relaxed">{cv.executiveSummary}</p>
               </div>
@@ -325,8 +328,8 @@ export function CrossVerificationPanel({
             {/* East vs West Comparison Bar */}
             <div className="surface-elevated rounded-xl p-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold flex-wrap gap-1">
-                <span className="tone-cinnabar">東方四脈均分（八字・紫微・姓名・奇門）：{eastAvg}</span>
-                <span className="tone-indigo">西方三脈均分（星盤・人類圖・塔羅）：{westAvg}</span>
+                <span className="tone-cinnabar">東方五脈均分（八字・紫微・姓名・奇門・風水）：{eastAvg}</span>
+                <span className="tone-indigo">西方全球五脈均分（星盤・人類圖・塔羅・月宿・靈數盧恩）：{westAvg}</span>
               </div>
               <div className="h-2.5 rounded-full overflow-hidden flex bar-track">
                 <div
@@ -367,7 +370,7 @@ export function CrossVerificationPanel({
         {cv.systemSummaries && cv.systemSummaries.length > 0 && (
           <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
             <div className="text-[11px] font-bold text-[var(--text-muted)]">
-              七大獨立演算法權重與綜合評分一覽
+              十大獨立演算法動態權重與綜合評分一覽（東方五脈 × 西方及跨文化五脈）
             </div>
             <div className="flex flex-nowrap overflow-x-auto gap-2 pb-1 no-scrollbar">
               {cv.systemSummaries.map((sys) => (
@@ -400,13 +403,60 @@ export function CrossVerificationPanel({
         )}
       </div>
 
-      {/* Interactive 6 x 7 Cross-System Voting Heatmap Matrix */}
+      {/* v8.0 Smart Arbitration Executive Dashboard */}
+      {cv.smartArbitration && (
+        <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-serif-editorial font-extrabold text-sm sm:text-base flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 tone-cinnabar" />
+              v8.0 十脈智能分歧仲裁與年度行動姿態
+            </div>
+            <span
+              className={`text-xs px-3 py-1 rounded-full font-extrabold ${
+                cv.smartArbitration.overallActionPosture === "積極擴張進攻"
+                  ? "pill-jade"
+                  : cv.smartArbitration.overallActionPosture === "防禦控險蓄勢"
+                  ? "pill-cinnabar"
+                  : "pill-gold"
+              }`}
+            >
+              建議姿態：{cv.smartArbitration.overallActionPosture}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl px-3.5 py-2.5 text-[var(--text-main)]/95">
+            {cv.smartArbitration.postureReason}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="surface-elevated rounded-xl p-3 border-l-3 border-[var(--accent-jade)] space-y-1">
+              <div className="font-bold tone-jade">
+                ✦ 全盤最強共識主戰場：{cv.smartArbitration.topSynergyDimension}
+              </div>
+              <p className="leading-relaxed text-[var(--text-main)]/90">
+                {cv.smartArbitration.topSynergySummary}
+              </p>
+            </div>
+            <div className="surface-elevated rounded-xl p-3 border-l-3 border-[var(--accent-cinnabar)] space-y-1">
+              <div className="font-bold tone-cinnabar">
+                ⚠ 全盤最須防範盲點維度：{cv.smartArbitration.topBlindSpotDimension}
+              </div>
+              <p className="leading-relaxed text-[var(--text-main)]/90">
+                {cv.smartArbitration.topBlindSpotSummary}
+              </p>
+            </div>
+          </div>
+          <div className="text-[11px] text-[var(--text-muted)]">
+            動態權重狀態：{cv.smartArbitration.adaptiveWeightSummary}
+          </div>
+        </section>
+      )}
+
+      {/* Interactive 6 x 10 Cross-System Voting Heatmap Matrix */}
       <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 tone-gold" />
-              六維 × 七脈投票共振熱力矩陣（點擊任一格查溯源）
+              六維 × 十脈投票共振熱力矩陣（點擊任一格查溯源）
             </h4>
             <p className="text-[11px] text-[var(--text-muted)]">
               綠格＝利好（≥68）／金格＝中性（53–67）／紅格＝警示（≤52）／橫槓＝此維度不重複採計

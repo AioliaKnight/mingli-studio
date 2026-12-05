@@ -379,7 +379,21 @@ export type CrossSystemKey =
   | "humanDesign"
   | "nameology"
   | "natalTarot"
-  | "qimen";
+  | "qimen"
+  | "fengShui"
+  | "vedicNakshatra"
+  | "numerologyRunes";
+
+export interface SmartArbitrationSummary {
+  activeSystemsCount: number;
+  overallActionPosture: "積極擴張進攻" | "聚焦單點突破" | "穩健複利築基" | "防禦控險蓄勢";
+  postureReason: string;
+  topSynergyDimension: string;
+  topSynergySummary: string;
+  topBlindSpotDimension: string;
+  topBlindSpotSummary: string;
+  adaptiveWeightSummary: string;
+}
 
 export interface CrossSystemVote {
   systemKey: CrossSystemKey;
@@ -956,6 +970,7 @@ export interface UnifiedAnalysisResponse {
     precisionIndex?: number;
     precisionNote?: string;
     systemSummaries?: CrossSystemSummary[];
+    smartArbitration?: SmartArbitrationSummary;
     executiveSummary: string;
     dimensions: CrossVerificationItem[];
   };

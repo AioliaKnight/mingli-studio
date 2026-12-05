@@ -1,15 +1,44 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { GLOSSARY_LIST, type GlossaryEntry } from "@/lib/glossary";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB, type ZiWeiStarClassic } from "@/lib/data/ziweiStarsDB";
 import { ICHING_64_DB } from "@/lib/data/iching64Hexagrams";
 import { SIXTY_JIAZI_DB } from "@/lib/data/baziSixtyJiazi";
 import { ASTRO_SIGNS_DB, HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { NUMEROLOGY_81_DB } from "@/lib/data/kangxiAnd81DB";
-import { BookMarked, Compass, Layers, ScrollText, Search, Sparkles, X } from "lucide-react";
+import { TAROT_78_DECK } from "@/lib/data/tarot78DB";
+import { ELDER_FUTHARK_24 } from "@/lib/engines/runesEngine";
+import {
+  getKnowledgeBaseStats,
+  INTEGRATED_SKILLS_REGISTRY,
+  searchUnifiedKnowledge,
+} from "@/lib/data/unifiedKnowledgeRegistry";
+import {
+  clearAllMingliMemory,
+  exportMingliVault,
+  getVaultStats,
+  importMingliVault,
+  type MingliVaultStats,
+} from "@/lib/storage";
+import {
+  BookMarked,
+  CheckCircle2,
+  Compass,
+  Database,
+  Download,
+  Layers,
+  ScrollText,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+  X,
+} from "lucide-react";
 
-type EncyclopediaTab = "glossary" | "ziwei" | "iching" | "jiazi" | "numhd";
+type EncyclopediaTab = "glossary" | "ziwei" | "iching" | "jiazi" | "numhd" | "tarot78" | "runes24" | "vault";
 
 const CATEGORIES: ("全部" | GlossaryEntry["category"])[] = [
   "全部",
@@ -40,21 +69,80 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
   const [ziweiTier, setZiweiTier] = useState<"全部" | ZiWeiStarClassic["tier"] | "經典格局">("全部");
   const [numHdSub, setNumHdSub] = useState<"81num" | "hd36" | "astro12">("81num");
   const [query, setQuery] = useState("");
+  const [mounted, setMounted] = useState(false);
+  const [vaultStats, setVaultStats] = useState<MingliVaultStats | null>(null);
+  const [vaultFeedback, setVaultFeedback] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      setVaultStats(getVaultStats());
+      setVaultFeedback(null);
+    }
+  }, [open, libTab]);
 
   const q = query.trim().toLowerCase();
+  const kbStats = useMemo(() => getKnowledgeBaseStats(), []);
+  const totalRecordCount = kbStats.totalRecords;
+  const globalHits = useMemo(() => (q.length >= 2 ? searchUnifiedKnowledge(q, 12) : []), [q]);
 
-  const totalRecordCount = useMemo(() => {
-    return (
-      GLOSSARY_LIST.length +
-      Object.keys(ZIWEI_STARS_DB).length +
-      ZIWEI_PATTERNS_DB.length +
-      Object.keys(ICHING_64_DB).length +
-      Object.keys(SIXTY_JIAZI_DB).length +
-      Object.keys(NUMEROLOGY_81_DB).length +
-      HD_CHANNELS_DB.length +
-      Object.keys(ASTRO_SIGNS_DB).length
-    );
-  }, []);
+  const filteredTarot = useMemo(() => {
+    return TAROT_78_DECK.filter((t) => {
+      return (
+        !q ||
+        t.name.toLowerCase().includes(q) ||
+        t.nameEn.toLowerCase().includes(q) ||
+        t.astro.toLowerCase().includes(q) ||
+        t.suitLabel.toLowerCase().includes(q) ||
+        t.uprightKeywords.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [q]);
+
+  const filteredRunes = useMemo(() => {
+    return ELDER_FUTHARK_24.filter((r) => {
+      return (
+        !q ||
+        r.nameZh.toLowerCase().includes(q) ||
+        r.nameEn.toLowerCase().includes(q) ||
+        r.glyph.includes(q) ||
+        r.aett.includes(q) ||
+        r.oldNorseMeaning.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
+  const handleExportVault = () => {
+    const snap = exportMingliVault();
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mingli-studio-vault-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setVaultFeedback("已匯出完整本機命盤與占卜記憶備份檔（JSON），可於任何裝置還原。");
+  };
+
+  const handleImportVaultFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = importMingliVault(text);
+    setVaultFeedback(res.message);
+    setVaultStats(getVaultStats());
+    e.target.value = "";
+  };
+
+  const handleClearVault = () => {
+    clearAllMingliMemory();
+    setVaultStats(getVaultStats());
+    setVaultFeedback("已清空所有本機暫存記憶與占卜歷史。");
+  };
 
   const filteredGlossary = useMemo(() => {
     return GLOSSARY_LIST.filter((item) => {
@@ -162,15 +250,15 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
     });
   }, [q]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="surface-card w-full sm:max-w-3xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up"
+        className="surface-card w-full sm:max-w-4xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -178,13 +266,13 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           <div>
             <h3 className="font-serif-editorial font-extrabold text-base sm:text-lg flex items-center gap-2 flex-wrap">
               <BookMarked className="w-4 h-4 tone-cinnabar" />
-              十脈典籍百科與速查資料庫
+              十脈典籍百科與資料庫管理中心
               <span className="text-[11px] font-sans px-2 py-0.5 rounded-full pill-gold font-bold">
-                收錄 {totalRecordCount}+ 筆典籍條目
+                收錄 {totalRecordCount}+ 筆條目 · {kbStats.skillCount} 套 Skills
               </span>
             </h3>
             <p className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">
-              完整整合術語百科、紫微 32 星曜 12 格局、周易 64 卦／閘門、六十甲子納音與熊崎 81 數理
+              跨庫全域檢索：八字六十甲子、紫微星格、周易 64 卦、偉特塔羅 78 牌、古弗薩克 24 盧恩與本機資料庫備份還原
             </p>
           </div>
           <button
@@ -197,16 +285,19 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           </button>
         </div>
 
-        {/* Top 5 Library Module Tabs */}
+        {/* Top 8 Unified Library & Vault Tabs */}
         <div className="px-4 sm:px-5 pt-2.5 pb-2 border-b border-[var(--border-subtle)] space-y-2.5 bg-[var(--bg-card)]">
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {(
               [
                 ["glossary", `術語百科 (${GLOSSARY_LIST.length})`, ScrollText],
+                ["tarot78", "偉特塔羅 (78)", Wand2],
+                ["runes24", "古弗薩克盧恩 (24)", Compass],
                 ["ziwei", "紫微星格 (44)", Layers],
                 ["iching", "64卦與閘門", Sparkles],
                 ["jiazi", "六十甲子 (60)", Compass],
                 ["numhd", "81數理・通道・星座", BookMarked],
+                ["vault", "資料庫管理・20 Skills", Database],
               ] as const
             ).map(([k, lbl, Icon]) => (
               <button
@@ -225,22 +316,12 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             ))}
           </div>
 
-          {/* Unified Instant Search */}
+          {/* Unified Cross-Database Instant Search */}
           <div className="relative">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder={
-                libTab === "glossary"
-                  ? "搜尋術語：十神、食神、通關、三才、化忌、羊刃、六神..."
-                  : libTab === "ziwei"
-                  ? "搜尋星曜或格局：紫微、貪狼、擎羊、地空、火貪格、殺破狼..."
-                  : libTab === "iching"
-                  ? "搜尋卦名或閘門號：乾為天、水火既濟、14、34..."
-                  : libTab === "jiazi"
-                  ? "搜尋日柱或納音：丙寅、庚辰、爐中火、魁罡..."
-                  : "搜尋 81 數理（如 15、24）、通道（20-34）或星座..."
-              }
+              placeholder="跨庫全域搜尋：喜用神、高塔、菲胡、紫微、地天泰、九宮飛星、丙寅、20-34..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
@@ -256,6 +337,29 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               </button>
             )}
           </div>
+
+          {/* Cross-Database Quick Hits Strip when typing >= 2 chars */}
+          {globalHits.length > 0 && libTab !== "vault" && (
+            <div className="rounded-xl p-2.5 surface-elevated border border-[var(--accent-gold)]/45 space-y-1.5">
+              <div className="text-[10.5px] font-bold tone-gold">
+                ✦ 跨 10 座資料庫即時檢索命中（{globalHits.length} 筆精選）
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+                {globalHits.slice(0, 6).map((hit) => (
+                  <div
+                    key={hit.id}
+                    className="w-[220px] shrink-0 surface-card rounded-lg p-2 text-[11px] space-y-0.5 border border-[var(--border-subtle)]"
+                  >
+                    <div className="text-[9.5px] font-bold tone-indigo truncate">{hit.source}</div>
+                    <div className="font-bold truncate">{hit.title}</div>
+                    <p className="text-[10.5px] text-[var(--text-muted)] line-clamp-2 leading-snug">
+                      {hit.snippet}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Contextual Sub-Filters */}
           {libTab === "glossary" && (
@@ -569,8 +673,170 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               ))}
             </div>
           )}
+
+          {/* NEW TAB: 78 Rider-Waite-Smith Tarot Cards */}
+          {libTab === "tarot78" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filteredTarot.map((t) => (
+                <div key={t.id} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      {t.roman}. {t.name} ({t.nameEn})
+                    </strong>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                      {t.element}象 · {t.astro}
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] tone-jade font-semibold">
+                    正位：{t.uprightKeywords.join("、")}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{t.uprightMeaning}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* NEW TAB: 24 Elder Futhark Runes */}
+          {libTab === "runes24" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filteredRunes.map((r) => (
+                <div key={r.id} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      #{r.index} {r.glyph} {r.nameEn} · {r.nameZh}
+                    </strong>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${r.reversible ? "pill-gold" : "pill-jade"}`}>
+                      {r.reversible ? "可逆 15 符" : "對稱不可逆 9 符"}
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] tone-indigo font-semibold">
+                    {r.aett} · {r.element}象 · 本命半月 {r.solarRange}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{r.uprightPlain}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* NEW TAB: Local Vault Manager & 20-Skill Registry */}
+          {libTab === "vault" && (
+            <div className="space-y-4 text-xs">
+              <div className="antique-frame rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-serif-editorial font-bold text-sm flex items-center gap-1.5 tone-cinnabar">
+                      <Database className="w-4 h-4" />
+                      本機隱私資料庫管理中心（Vault v2.0 · 100% 離線儲存於您的裝置）
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      支援跨裝置匯出／還原您保存的所有命造檔案、塔羅、盧恩、六爻與一對一問事紀錄。
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                    佔用 {vaultStats?.totalKB || "0.0"} KB
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                  {[
+                    ["已存命造", vaultStats?.savedProfiles ?? 0],
+                    ["塔羅紀錄", vaultStats?.tarotRecords ?? 0],
+                    ["盧恩紀錄", vaultStats?.runesRecords ?? 0],
+                    ["六爻紀錄", vaultStats?.liuyaoRecords ?? 0],
+                    ["問事紀錄", vaultStats?.consultRecords ?? 0],
+                  ].map(([lbl, cnt]) => (
+                    <div key={lbl as string} className="surface-elevated rounded-xl p-2.5">
+                      <div className="text-[10px] text-[var(--text-muted)]">{lbl}</div>
+                      <div className="font-mono text-base font-extrabold tone-gold mt-0.5">{cnt}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleExportVault}
+                    className="px-3 py-1.5 rounded-xl btn-imperial font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    匯出完整 JSON 備份
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-xl pill-jade font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    匯入還原備份檔
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportVaultFile}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleClearVault}
+                    className="px-3 py-1.5 rounded-xl pill-cinnabar font-bold flex items-center gap-1.5 cursor-pointer ml-auto"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    清空本機記憶
+                  </button>
+                </div>
+
+                {vaultFeedback && (
+                  <div className="rounded-xl px-3 py-2 pill-jade font-semibold">{vaultFeedback}</div>
+                )}
+              </div>
+
+              {/* Curated Knowledge Tables Summary */}
+              <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
+                <div className="font-serif-editorial font-bold text-sm tone-gold">
+                  內建結構化典籍資料庫總覽（共 {kbStats.totalRecords} 筆精選條目）
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {kbStats.tables.map((tb) => (
+                    <div key={tb.key} className="surface-card rounded-xl p-2.5 space-y-0.5">
+                      <div className="text-[10px] text-[var(--text-muted)]">{tb.domain}</div>
+                      <div className="font-bold truncate">{tb.label}</div>
+                      <div className="font-mono text-xs font-extrabold tone-cinnabar">{tb.count} 筆</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 20 Integrated Skills Registry */}
+              <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
+                <div className="font-serif-editorial font-bold text-sm tone-indigo">
+                  已整合 20 套開源命理 Skills 與演算法註冊表（v8.0）
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {INTEGRATED_SKILLS_REGISTRY.map((sk) => (
+                    <div key={sk.id} className="surface-card rounded-xl p-2.5 space-y-0.5 border border-[var(--border-subtle)]">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-bold flex items-center gap-1 truncate">
+                          <CheckCircle2 className="w-3 h-3 tone-jade shrink-0" />
+                          {sk.domain} · {sk.version}
+                        </span>
+                        <span className="text-[9.5px] px-1.5 py-0.5 rounded surface-elevated text-[var(--text-muted)] shrink-0">
+                          {sk.camp}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-main)]/92 leading-snug">{sk.label}</div>
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                        來源：{sk.sourceRepo} ({sk.engineFile})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

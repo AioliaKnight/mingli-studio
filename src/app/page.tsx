@@ -337,7 +337,7 @@ export default function HomePage() {
                 <h1 className="font-serif-editorial text-base sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.14em] truncate flex items-center gap-2">
                   <span>天機玄樞</span>
                   <span className="hidden sm:inline text-[11px] font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
-                    東西七脈交叉驗證
+                    東西十脈交叉驗證
                   </span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
@@ -467,9 +467,9 @@ export default function HomePage() {
                       type="button"
                       onClick={() => handleNavigate("cross")}
                       className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
-                      title="跳轉七脈交叉驗證矩陣"
+                      title="跳轉十脈交叉驗證矩陣"
                     >
-                      <div className="text-[9.5px] text-[var(--text-muted)]">七脈共振</div>
+                      <div className="text-[9.5px] text-[var(--text-muted)]">十脈共振</div>
                       <div className="text-xs font-mono font-extrabold tone-jade">
                         {analysis.crossVerification.overallResonanceScore}%
                       </div>

@@ -3,20 +3,27 @@ import type {
   AuspiciousDayItem,
   BaziResult,
   BirthInput,
+  BirthRuneProfile,
   CompatibilityResult,
   CrossSystemKey,
   CrossSystemSummary,
   CrossSystemVote,
   CrossVerificationItem,
+  FengShuiProfile,
+  HellenisticProfection,
   HumanDesignResult,
   NameologyResult,
   NatalChartResult,
   NatalTarotSummary,
+  NumerologyProfile,
   QimenSnapshot,
+  SmartArbitrationSummary,
   UnifiedAnalysisResponse,
+  VedicNakshatraInfo,
   WesternAstroSnapshot,
   ZiWeiResult,
 } from "../types";
+import { INTEGRATED_SKILL_LABELS } from "../data/unifiedKnowledgeRegistry";
 import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
 import {
   calculateAnnualProfection,
@@ -215,7 +222,7 @@ function tarotElMatchesXiYong(el: "火" | "水" | "風" | "土", xiYong: BaziRes
   return map[el].some((x) => xiYong.includes(x));
 }
 
-// Upgraded 7-System East-West Weighted Consensus & Divergence Cross-Verification Engine (v6.0)
+// Upgraded 10-System East-West & Global Weighted Consensus + Intelligent Arbitration Engine (v8.0)
 export function buildCrossVerification(
   bazi: BaziResult,
   ziwei: ZiWeiResult,
@@ -226,32 +233,66 @@ export function buildCrossVerification(
   humanDesign?: HumanDesignResult,
   nameology?: NameologyResult,
   natalTarot?: NatalTarotSummary,
-  unknownTime = false
+  unknownTime = false,
+  extras?: {
+    fengShui?: FengShuiProfile;
+    numerology?: NumerologyProfile;
+    annualProfection?: HellenisticProfection;
+    vedicNakshatra?: VedicNakshatraInfo;
+    birthRune?: BirthRuneProfile;
+  }
 ): UnifiedAnalysisResponse["crossVerification"] {
-  // 1. Dynamic Time-Precision Base Weights (rebalanced automatically when birth hour is unknown!)
+  const fengShui = extras?.fengShui;
+  const numerology = extras?.numerology;
+  const annualProfection = extras?.annualProfection;
+  const vedicNakshatra = extras?.vedicNakshatra;
+  const birthRune = extras?.birthRune;
+
+  // 1. Dynamic Time-Precision Base Weights across 10 Independent Systems (sum = 100)
+  //    When birth hour is unknown, automatically shifts weight to hour-invariant systems
+  //    (BaZi 3-pillar, BaZhai FengShui, Natal Tarot, Vedic Nakshatra, Numerology & Birth Rune)!
   const baseWeights: Record<CrossSystemKey, number> = unknownTime
     ? {
-        bazi: 30,
-        ziwei: 12,
-        natalChart: 20,
-        humanDesign: 14,
-        nameology: 12,
-        natalTarot: 9,
-        qimen: 3,
+        bazi: 24,
+        ziwei: 8,
+        nameology: 8,
+        qimen: 2,
+        fengShui: 6,
+        natalChart: 14,
+        humanDesign: 10,
+        natalTarot: 8,
+        vedicNakshatra: 10,
+        numerologyRunes: 10,
       }
     : {
-        bazi: 26,
-        ziwei: 24,
-        natalChart: 16,
-        humanDesign: 12,
-        nameology: 8,
-        natalTarot: 7,
-        qimen: 7,
+        bazi: 21,
+        ziwei: 19,
+        nameology: 5,
+        qimen: 5,
+        fengShui: 5,
+        natalChart: 13,
+        humanDesign: 10,
+        natalTarot: 6,
+        vedicNakshatra: 8,
+        numerologyRunes: 8,
       };
-  const precisionIndex = unknownTime ? 78 : 100;
+  const precisionIndex = unknownTime ? 82 : 100;
   const precisionNote = unknownTime
-    ? "因出生時辰待定，演算法已自動調降時辰敏感度高的【紫微斗數／奇門遁甲】權重，並強化【八字三柱／太陽月亮星盤／人類圖／姓名學／靈魂牌】比重。"
-    : "已依真太陽時精確排盤，七大東西方命理體系按標準專業權重（東方 65% × 西方 35%）全量參與交叉驗證。";
+    ? "因出生時辰待定，v8.0 智能演算法已自動調降時辰敏感的【紫微／奇門】權重，並強化不受時辰影響的【八字三柱／八宅風水／本命塔羅／印度月宿／生命靈數與北歐盧恩】比重，使整體可信精度仍維持 82%。"
+    : "已依真太陽時精確排盤，東西十脈（東方五脈 55% × 西方及跨文化五脈 45%）按標準動態權重全量參與六維交叉驗證與智能分歧仲裁。";
+
+  const doubleGoodPalaces = fengShui
+    ? fengShui.palaces.filter((p) => p.personalMatch === "雙吉疊旺（年度首選）").length
+    : 1;
+  const fiveYellowHitsGood = fengShui
+    ? fengShui.palaces.some((p) => p.starNumber === 5 && p.personalMatch === "個人吉方・流年須化煞")
+    : false;
+  const pyNum = numerology?.personalYearNumber ?? 5;
+  const lpNum = numerology?.lifePathNumber ?? 1;
+  const pyExpansion = [1, 3, 5, 8].includes(pyNum);
+  const profHouse = annualProfection?.activatedHouse ?? 1;
+  const nakshatraStrong = vedicNakshatra ? [1, 4, 7, 8, 10, 13, 14, 16, 21, 22, 26, 27].includes(vedicNakshatra.index) : false;
+  const runePositiveAett = birthRune?.rune.aett === "弗雷亞之組" || birthRune?.rune.aett === "提爾之組";
 
   const kPoint =
     bazi.fortuneKLine.find((k) => k.year === targetYear) ||
@@ -490,6 +531,30 @@ export function buildCrossVerification(
         finding: `值使${qimen.zhiShiDoor.split("（")[0]}落${qimen.auspiciousDirection}`,
         basis: `${qimen.dunType}${qimen.juNumber}局`,
       },
+      ...(fengShui
+        ? [
+            {
+              systemKey: "fengShui" as const,
+              system: "玄空風水·八宅",
+              camp: "東方" as const,
+              score: clampScore(64 + doubleGoodPalaces * 7 - (fiveYellowHitsGood ? 6 : 0)),
+              finding: `本命${fengShui.kuaName}(${fengShui.lifeGroup})｜${targetYear} 九紫大旺在${fengShui.annualHighlights.topProsperityDir.split("（")[0]}（雙吉疊旺 ${doubleGoodPalaces} 宮）`,
+              basis: `${fengShui.centerStarName}入中`,
+            },
+          ]
+        : []),
+      ...(numerology || birthRune
+        ? [
+            {
+              systemKey: "numerologyRunes" as const,
+              system: "靈數×北歐盧恩",
+              camp: "西方" as const,
+              score: clampScore(64 + ([1, 8, 11, 22].includes(lpNum) ? 12 : 4) + (runePositiveAett ? 6 : -2)),
+              finding: `${numerology ? `生命靈數 ${lpNum} 號（${numerology.lifePathTitle.split("（")[0]}）` : ""}${birthRune ? ` × 本命盧恩 ${birthRune.rune.glyph}${birthRune.rune.nameZh.split("（")[0]}` : ""}`,
+              basis: birthRune ? birthRune.rune.aett : "畢達哥拉斯靈數",
+            },
+          ]
+        : []),
     ],
     ({ signalType, weightedScore, eastWestStatus }) => ({
       consensusVerdict:
@@ -571,6 +636,30 @@ export function buildCrossVerification(
         finding: `${qimen.zhiShiDoor.split("（")[0]}主事，利往${qimen.auspiciousDirection}尋資源合作`,
         basis: `${qimen.zhiFuStar}值符`,
       },
+      ...(fengShui
+        ? [
+            {
+              systemKey: "fengShui" as const,
+              system: "玄空正財財庫方",
+              camp: "東方" as const,
+              score: clampScore(66 + doubleGoodPalaces * 6),
+              finding: `年度八白正財位在【${fengShui.annualHighlights.topWealthDir.split("（")[0]}】、九紫旺方在【${fengShui.annualHighlights.topProsperityDir.split("（")[0]}】`,
+              basis: `本命${fengShui.kuaName}八宅`,
+            },
+          ]
+        : []),
+      ...(numerology
+        ? [
+            {
+              systemKey: "numerologyRunes" as const,
+              system: "靈數財運週期",
+              camp: "西方" as const,
+              score: clampScore(60 + ([4, 8, 22].includes(lpNum) ? 14 : 4) + (pyNum === 8 ? 14 : pyExpansion ? 6 : -4)),
+              finding: `靈數 ${lpNum} 號逢流年數 ${pyNum}（${numerology.personalYearTheme}）${birthRune?.rune.id === "fehu" ? "・疊加本命菲胡財富符！" : ""}`,
+              basis: "九年流年週期",
+            },
+          ]
+        : []),
     ],
     ({ signalType, weightedScore, eastWestStatus }) => ({
       consensusVerdict:
@@ -637,6 +726,18 @@ export function buildCrossVerification(
             },
           ]
         : []),
+      ...(vedicNakshatra
+        ? [
+            {
+              systemKey: "vedicNakshatra" as const,
+              system: "印度27月宿·情感",
+              camp: "西方" as const,
+              score: clampScore(64 + (nakshatraStrong ? 12 : 2)),
+              finding: `恆星月亮落【第 ${vedicNakshatra.index} 宿 ${vedicNakshatra.nameZh}（${vedicNakshatra.nameEn}）】：${vedicNakshatra.gift.slice(0, 28)}`,
+              basis: `主宰星 ${vedicNakshatra.ruler.split(" ")[0]}`,
+            },
+          ]
+        : []),
     ],
     ({ signalType, weightedScore, eastWestStatus }) => ({
       consensusVerdict:
@@ -699,6 +800,30 @@ export function buildCrossVerification(
             },
           ]
         : []),
+      ...(fengShui
+        ? [
+            {
+              systemKey: "fengShui" as const,
+              system: "玄空煞方檢視",
+              camp: "東方" as const,
+              score: fiveYellowHitsGood ? 50 : 72,
+              finding: `年度五黃煞方在【${fengShui.annualHighlights.avoidFiveYellowDir.split("（")[0]}】${fiveYellowHitsGood ? "（恰逢本命吉方，今年務必靜守化煞）" : "（避開此方動土即平順）"}`,
+              basis: "流年五黃二黑",
+            },
+          ]
+        : []),
+      ...(vedicNakshatra
+        ? [
+            {
+              systemKey: "vedicNakshatra" as const,
+              system: "印度月宿·情緒安頓",
+              camp: "西方" as const,
+              score: clampScore(66 + (nakshatraStrong ? 10 : 0)),
+              finding: `第 ${vedicNakshatra.index} 宿【${vedicNakshatra.nameZh}】主星 ${vedicNakshatra.ruler.split(" ")[0]}，情緒與神經修復力${nakshatraStrong ? "穩定" : "重規律節奏"}`,
+              basis: `恆星月亮 ${vedicNakshatra.siderealMoonDeg}°`,
+            },
+          ]
+        : []),
     ],
     ({ weightedScore, eastWestStatus }) => ({
       consensusVerdict: highYearPressure
@@ -730,11 +855,17 @@ export function buildCrossVerification(
       },
       {
         systemKey: "natalChart",
-        system: "西洋星盤·流年順逆",
+        system: annualProfection ? "西洋星盤×希臘歲運" : "西洋星盤·流年順逆",
         camp: "西方",
-        score: clampScore(64 + aspectBalance * 4),
-        finding: western.transitNote.slice(0, 56),
-        basis: `太陽${natalChart?.sunSign || western.sunSign}`,
+        score: clampScore(
+          62 +
+            aspectBalance * 3 +
+            ([1, 2, 5, 9, 10, 11].includes(profHouse) ? 10 : [6, 8, 12].includes(profHouse) ? -8 : 2)
+        ),
+        finding: annualProfection
+          ? `古典希臘歲運啟動第 ${annualProfection.activatedHouse} 宮（${annualProfection.profectedSign} · 主星${annualProfection.timeLord.split("（")[0]}）：${annualProfection.theme}`
+          : western.transitNote.slice(0, 56),
+        basis: annualProfection ? `實歲 ${annualProfection.age} 歲歲運` : `太陽${natalChart?.sunSign || western.sunSign}`,
       },
       ...(natalTarot
         ? [
@@ -756,6 +887,30 @@ export function buildCrossVerification(
         finding: `${qimen.dunType}${qimen.juNumber}局，值使${qimen.zhiShiDoor.split("（")[0]}`,
         basis: qimen.auspiciousDirection,
       },
+      ...(numerology
+        ? [
+            {
+              systemKey: "numerologyRunes" as const,
+              system: "畢達哥拉斯流年數",
+              camp: "西方" as const,
+              score: pyNum === 1 || pyNum === 8 ? 82 : pyNum === 3 || pyNum === 5 ? 74 : pyNum === 4 || pyNum === 7 || pyNum === 9 ? 54 : 66,
+              finding: `${targetYear} 個人流年數【${pyNum}・${numerology.personalYearTheme}】：${numerology.personalYearGuide.slice(0, 32)}`,
+              basis: `生命靈數 ${lpNum} 號`,
+            },
+          ]
+        : []),
+      ...(fengShui
+        ? [
+            {
+              systemKey: "fengShui" as const,
+              system: "玄空流年中宮氣數",
+              camp: "東方" as const,
+              score: clampScore(66 + doubleGoodPalaces * 5),
+              finding: `${targetYear} 【${fengShui.centerStarName}】入中宮，大旺方【${fengShui.annualHighlights.topProsperityDir.split("（")[0]}】`,
+              basis: "九運流年飛星",
+            },
+          ]
+        : []),
     ],
     ({ signalType, weightedScore, eastWestStatus }) => ({
       consensusVerdict:
@@ -841,9 +996,33 @@ export function buildCrossVerification(
             },
           ]
         : []),
+      ...(vedicNakshatra
+        ? [
+            {
+              systemKey: "vedicNakshatra" as const,
+              system: "印度27月宿天賦",
+              camp: "西方" as const,
+              score: clampScore(68 + (nakshatraStrong ? 12 : 4)),
+              finding: `第 ${vedicNakshatra.index} 宿【${vedicNakshatra.nameZh} (${vedicNakshatra.nameEn})】：${vedicNakshatra.gift}`,
+              basis: `Lahiri 第 ${vedicNakshatra.pada} 區`,
+            },
+          ]
+        : []),
+      ...(birthRune || numerology
+        ? [
+            {
+              systemKey: "numerologyRunes" as const,
+              system: "北歐本命盧恩×靈數",
+              camp: "西方" as const,
+              score: clampScore(68 + ([11, 22, 33].includes(lpNum) ? 14 : 6) + (runePositiveAett ? 6 : 2)),
+              finding: `${birthRune ? `本命盧恩【${birthRune.rune.glyph} ${birthRune.rune.nameZh.split("（")[0]}】(${birthRune.rune.aett})` : ""}${numerology ? ` × 生命靈數 ${lpNum} 號` : ""}`,
+              basis: birthRune ? `半月 ${birthRune.solarWindow}` : "生命靈數",
+            },
+          ]
+        : []),
     ],
     ({ weightedScore, eastWestStatus }) => ({
-      consensusVerdict: `東西七脈匯聚你的天賦決策底盤（加權 ${weightedScore} 分・${eastWestStatus}）：以八字【${bazi.dayMaster.patternName}】立骨架、人類圖【${humanDesign?.authority.split("（")[0] || "內在直覺"}】把關拍板、本命靈魂牌【${natalTarot?.soulCard.name || "核心原型"}】定長期心法。`,
+      consensusVerdict: `東西十脈匯聚你的天賦決策底盤（加權 ${weightedScore} 分・${eastWestStatus}）：以八字【${bazi.dayMaster.patternName}】立骨架、人類圖【${humanDesign?.authority.split("（")[0] || "內在直覺"}】把關拍板，並結合${vedicNakshatra ? `印度月宿【${vedicNakshatra.nameZh}】與` : ""}${birthRune ? `北歐本命盧恩【${birthRune.rune.glyph} ${birthRune.rune.nameZh.split("（")[0]}】` : "靈魂牌原型"}放大長期複利。`,
       counterEvidence: "反證檢核：天賦原型是「出廠預設槓桿」，真正決定成就高度的是刻意練習與環境選擇；切忌陷入標籤自我設限。",
     })
   );
@@ -857,15 +1036,18 @@ export function buildCrossVerification(
     dimTalent,
   ];
 
-  // 2. Per-System Aggregate Summary across all 6 dimensions
+  // 2. Per-System Aggregate Summary across all 10 Independent Systems
   const sysMeta: Record<CrossSystemKey, { name: string; shortName: string; camp: "東方" | "西方" }> = {
     bazi: { name: "八字九典", shortName: "八字", camp: "東方" },
     ziwei: { name: "紫微斗數", shortName: "紫微", camp: "東方" },
-    natalChart: { name: "西洋星盤", shortName: "星盤", camp: "西方" },
-    humanDesign: { name: "人類圖", shortName: "人類圖", camp: "西方" },
     nameology: { name: "康熙姓名學", shortName: "姓名", camp: "東方" },
-    natalTarot: { name: "本命塔羅", shortName: "塔羅", camp: "西方" },
     qimen: { name: "奇門遁甲", shortName: "奇門", camp: "東方" },
+    fengShui: { name: "玄空風水八宅", shortName: "風水", camp: "東方" },
+    natalChart: { name: "星盤×希臘歲運", shortName: "星盤", camp: "西方" },
+    humanDesign: { name: "人類圖", shortName: "人類圖", camp: "西方" },
+    natalTarot: { name: "本命塔羅", shortName: "塔羅", camp: "西方" },
+    vedicNakshatra: { name: "印度27月宿", shortName: "月宿", camp: "西方" },
+    numerologyRunes: { name: "靈數×北歐盧恩", shortName: "靈數盧恩", camp: "西方" },
   };
 
   const systemSummaries: CrossSystemSummary[] = (Object.keys(sysMeta) as CrossSystemKey[]).map((key) => {
@@ -883,7 +1065,7 @@ export function buildCrossVerification(
       avgScore,
       weightPct: baseWeights[key],
       tone,
-      headline: sysVotes[0]?.finding || "已參與跨體系校驗",
+      headline: sysVotes[0]?.finding || "已參與十脈跨體系校驗",
     };
   });
 
@@ -908,6 +1090,52 @@ export function buildCrossVerification(
     97
   );
 
+  // 3. v8.0 Smart Arbitration Engine (Adaptive Action Posture + Top Synergy + Top Blind Spot)
+  const sortedByStrength = [...dimensions].sort(
+    (a, b) =>
+      (b.weightedScore ?? 60) * ((b.agreementRate ?? 70) / 100) -
+      (a.weightedScore ?? 60) * ((a.agreementRate ?? 70) / 100)
+  );
+  const topSynergy = sortedByStrength[0];
+  const sortedByRisk = [...dimensions].sort((a, b) => {
+    const aRisk = (a.signalType === "矛盾信號" ? -25 : 0) + (a.weightedScore ?? 60);
+    const bRisk = (b.signalType === "矛盾信號" ? -25 : 0) + (b.weightedScore ?? 60);
+    return aRisk - bRisk;
+  });
+  const topBlindSpot = sortedByRisk[0];
+
+  const avgWeightedAll = Math.round(
+    dimensions.reduce((s, d) => s + (d.weightedScore ?? 60), 0) / dimensions.length
+  );
+  let overallActionPosture: SmartArbitrationSummary["overallActionPosture"] = "穩健複利築基";
+  let postureReason = "";
+  if (avgWeightedAll >= 70 && divergentSignalsCount <= 1 && !highYearPressure) {
+    overallActionPosture = "積極擴張進攻";
+    postureReason = `東西十脈平均加權達 ${avgWeightedAll} 分且分歧極低（同步率 ${eastWestSyncScore}%），順風籌碼充足，適合主動放大核心賽道規模。`;
+  } else if (avgWeightedAll >= 63 && strongSignalsCount >= 2) {
+    overallActionPosture = "聚焦單點突破";
+    postureReason = `十脈呈現結構性利好（${strongSignalsCount} 項強共識），建議將 80% 資源單點押注在最強維度【${topSynergy.dimension}】，避免分散戰線。`;
+  } else if (divergentSignalsCount >= 2 || highYearPressure || avgWeightedAll < 56) {
+    overallActionPosture = "防禦控險蓄勢";
+    postureReason = `系統偵測 ${divergentSignalsCount} 項跨體系矛盾或流年壓力偏高，今年最高勝率策略是「先守現金流與睡眠底盤，用 20% 小步試錯」。`;
+  } else {
+    overallActionPosture = "穩健複利築基";
+    postureReason = `整體能量平穩均衡（均分 ${avgWeightedAll}），最適合按部就班打磨代表作、穩固現金流與累積長期信用複利。`;
+  }
+
+  const smartArbitration: SmartArbitrationSummary = {
+    activeSystemsCount: systemSummaries.length,
+    overallActionPosture,
+    postureReason,
+    topSynergyDimension: topSynergy.dimension,
+    topSynergySummary: `【${topSynergy.dimension}】加權 ${topSynergy.weightedScore} 分・共識度 ${topSynergy.agreementRate}%（${topSynergy.eastWestStatus}）——為你今年最值得重押發力的勝率主戰場。`,
+    topBlindSpotDimension: topBlindSpot.dimension,
+    topBlindSpotSummary: `【${topBlindSpot.dimension}】屬全盤最須留意的張力點（${topBlindSpot.signalType}・加權 ${topBlindSpot.weightedScore} 分），執行重大決定前請先用反證條件與小步實測把關。`,
+    adaptiveWeightSummary: unknownTime
+      ? "時辰待定自適應模式：已強化八字三柱、八宅風水、靈數盧恩與印度月宿權重（精度 82%）"
+      : "真太陽時全精準模式：東方五脈 55% × 西方／全球五脈 45% 全量動態加權（精度 100%）",
+  };
+
   return {
     overallResonanceScore,
     strongSignalsCount,
@@ -918,7 +1146,8 @@ export function buildCrossVerification(
     precisionIndex,
     precisionNote,
     systemSummaries,
-    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋星盤 × 人類圖 × 康熙姓名學 × 本命塔羅 × 奇門遁甲】完成七脈加權六維交叉驗證：東方四脈均分 ${eastAvgScore}、西方三脈均分 ${westAvgScore}（東西同步率 ${eastWestSyncScore}%），共識別 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。`,
+    smartArbitration,
+    executiveSummary: `跨【東方五脈（八字・紫微・姓名・奇門・玄空風水）× 西方／全球五脈（星盤希臘歲運・人類圖・塔羅・印度27月宿・靈數北歐盧恩）】完成十脈加權六維交叉驗證：東方均分 ${eastAvgScore}、西方全球均分 ${westAvgScore}（同步率 ${eastWestSyncScore}%），智能定調年度行動姿態為「${overallActionPosture}」，整體共振度 ${overallResonanceScore}/100。`,
     dimensions,
   };
 }
@@ -962,7 +1191,14 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     humanDesign,
     nameology,
     natalTarot,
-    Boolean(resolved.unknownTime)
+    Boolean(resolved.unknownTime),
+    {
+      fengShui,
+      numerology,
+      annualProfection,
+      vedicNakshatra,
+      birthRune,
+    }
   );
   const masterSynthesis = buildMasterSynthesis({
     userName: input.name?.trim() || "緣主",
@@ -991,33 +1227,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v7.5 (20-Skill East-West & Elder Futhark Flagship)",
+      engineVersion: "MingLi-Studio v8.0 (10-System Consensus × 20-Skill Unified Intelligence Engine)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
-        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"
+        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；v8.0 演算法已自動強化不受時辰影響的八字三柱、八宅風水、生命靈數、本命盧恩與印度月宿權重。"
         : undefined,
-      integratedSkills: [
-        "jinchenma94/bazi-skill (九典八字原典)",
-        "weizeW/mingli-skills (七脈加權交叉驗證)",
-        "dzcmemory-web/bazi-ziwei-skills (八字×紫微雙軌對帳與神煞)",
-        "Linden-TR/ziwei-doushu-skill (中州・三合・飛星紫微四化)",
-        "Coaixy/xuanxue-skill (古籍原義白話對照庫)",
-        "xuemian168/bazi-skill (真太陽時/45年K線/合盤/擇日)",
-        "baiyanwu/liuyao-skill & zhouyi-divination (京房八宮納甲六爻)",
-        "muyen/meihua-yishu & lihongjie0209/meihua-app (邵康節梅花易數體用速占)",
-        "Wolke/yijing-fengshui (玄空流年九宮飛星 × 個人本命八宅命卦)",
-        "Leon-Drq/qimen-dunjia-skill (奇門遁甲拆補定局)",
-        "qianye-wuyu/yueyuan-bazi (假設-證據-反證檢核)",
-        "hhszzzz/taibu & Brhiza/mingyu (小六壬每日速占)",
-        "astronomy-engine & Horace-Maxwell/horosa-skill (NASA真黃道星盤)",
-        "prisriorg/jyotish (印度占星 Lahiri 歲差 27 月宿 Nakshatra)",
-        "Hellenistic Annual Profections & Pythagorean Numerology (希臘歲運法×生命靈數)",
-        "Rave I-Ching 64閘門 (人類圖 BodyGraph)",
-        "Tarot Master v4.5 (10大牌陣・智能配陣・是非應期・宮廷四階・大牌元思維・嚴格單張補牌與流派分層)",
-        "dajiaohuang/divination-skills (read-runes-elder-futhark 24古弗薩克盧恩規範)",
-        "sapuyou45-bit/oraclebone (CSPRNG 可稽核抽符引擎)",
-        "evoluteur/rune-reading & stscoundrel/elder-futhark (北歐三組與本命盧恩)",
-      ],
+      integratedSkills: INTEGRATED_SKILL_LABELS,
     },
     masterSynthesis,
     personalProfile,

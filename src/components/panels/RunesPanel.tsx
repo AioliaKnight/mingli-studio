@@ -15,6 +15,7 @@ import {
   ELDER_FUTHARK_24,
   RUNE_SPREAD_META,
 } from "@/lib/engines/runesEngine";
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import {
   BookOpen,
@@ -29,8 +30,6 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-
-const RUNES_HISTORY_KEY = "mingli_runes_history_v1";
 
 const SAMPLE_RUNE_QUESTIONS = [
   "這個合作案或專案，接下來三個月該如何破局？",
@@ -155,16 +154,9 @@ export function RunesPanel({
   );
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(RUNES_HISTORY_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as RuneSpreadResult[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setHistory(parsed);
-        }
-      }
-    } catch {
-      // ignore storage errors
+    const saved = readStorage<RuneSpreadResult[]>(STORAGE_KEYS.RUNES_HISTORY, []);
+    if (Array.isArray(saved) && saved.length > 0) {
+      setHistory(saved);
     }
   }, []);
 
@@ -182,11 +174,7 @@ export function RunesPanel({
     setSelectedIdx(0);
     setHistory((prev) => {
       const updated = [next, ...prev].slice(0, 6);
-      try {
-        localStorage.setItem(RUNES_HISTORY_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore quota errors
-      }
+      writeStorage(STORAGE_KEYS.RUNES_HISTORY, updated);
       return updated;
     });
   };
