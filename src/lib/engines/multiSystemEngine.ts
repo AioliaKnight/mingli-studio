@@ -18,6 +18,12 @@ import type {
   ZiWeiResult,
 } from "../types";
 import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
+import {
+  calculateAnnualProfection,
+  calculateFengShui,
+  calculateNumerology,
+  calculateVedicNakshatra,
+} from "./fengShuiAndCyclesEngine";
 import { calculateHumanDesign } from "./humanDesignEngine";
 import { analyzeNameology, calculateDailyXiaoLiuRen } from "./nameologyEngine";
 import { calculateNatalChart } from "./natalChartEngine";
@@ -939,6 +945,11 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
   const dailyFortune = calculateDailyXiaoLiuRen();
   const western = calculateWesternAstro(normalizedInput, natalChart);
   const qimen = calculateQimen(bazi);
+  const [birthY, birthM, birthD] = normalizedInput.date.split("-").map(Number);
+  const fengShui = calculateFengShui(birthY, birthM, birthD, normalizedInput.gender, targetYear);
+  const numerology = calculateNumerology(normalizedInput.date, targetYear);
+  const annualProfection = calculateAnnualProfection(birthY, targetYear, natalChart.ascendantSign);
+  const vedicNakshatra = calculateVedicNakshatra(natalChart, birthY);
   const crossVerification = buildCrossVerification(
     bazi,
     ziwei,
@@ -978,7 +989,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v6.5 (7-System Consensus × 14-Skill Classical-to-Vernacular Engine)",
+      engineVersion: "MingLi-Studio v7.0 (17-Skill East-West Metaphysics Flagship)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
         ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"
@@ -991,10 +1002,14 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
         "Coaixy/xuanxue-skill (古籍原義白話對照庫)",
         "xuemian168/bazi-skill (真太陽時/45年K線/合盤/擇日)",
         "baiyanwu/liuyao-skill & zhouyi-divination (京房八宮納甲六爻)",
+        "muyen/meihua-yishu & lihongjie0209/meihua-app (邵康節梅花易數體用速占)",
+        "Wolke/yijing-fengshui (玄空流年九宮飛星 × 個人本命八宅命卦)",
         "Leon-Drq/qimen-dunjia-skill (奇門遁甲拆補定局)",
         "qianye-wuyu/yueyuan-bazi (假設-證據-反證檢核)",
         "hhszzzz/taibu & Brhiza/mingyu (小六壬每日速占)",
-        "astronomy-engine (NASA真黃道星曆西洋星盤)",
+        "astronomy-engine & Horace-Maxwell/horosa-skill (NASA真黃道星盤)",
+        "prisriorg/jyotish (印度占星 Lahiri 歲差 27 月宿 Nakshatra)",
+        "Hellenistic Annual Profections & Pythagorean Numerology (希臘歲運法×生命靈數)",
         "Rave I-Ching 64閘門 (人類圖 BodyGraph)",
         "Tarot Master v3.0 (78張偉特塔羅 × 二選一對照 × 補牌協議)",
       ],
@@ -1010,6 +1025,10 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     dailyFortune,
     western,
     qimen,
+    fengShui,
+    numerology,
+    annualProfection,
+    vedicNakshatra,
     crossVerification,
   };
 }

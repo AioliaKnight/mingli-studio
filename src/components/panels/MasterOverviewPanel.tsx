@@ -880,6 +880,51 @@ export function MasterOverviewPanel({
             <strong className="tone-gold">決策節奏：</strong>
             {syn.luckyElementsGuide.rhythmTip}
           </div>
+          {(data.numerology || data.fengShui || data.vedicNakshatra) && (
+            <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {data.numerology && (
+                <div className="surface-elevated rounded-xl p-2.5 space-y-0.5">
+                  <div className="text-[10px] text-[var(--text-muted)]">畢達哥拉斯生命靈數</div>
+                  <div className="font-bold tone-gold">
+                    {data.numerology.lifePathNumber} 號 · {data.numerology.lifePathTitle}
+                  </div>
+                  <div className="text-[10.5px] text-[var(--text-muted)]">
+                    流年數 {data.numerology.personalYearNumber}（{data.numerology.personalYearTheme}）
+                  </div>
+                </div>
+              )}
+              {data.fengShui && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate("tools")}
+                  className="text-left surface-elevated rounded-xl p-2.5 space-y-0.5 hover:border-[var(--border-strong)] border border-transparent cursor-pointer transition-colors"
+                >
+                  <div className="text-[10px] text-[var(--text-muted)]">八宅命卦 × 九宮飛星</div>
+                  <div className="font-bold tone-cinnabar">
+                    {data.fengShui.kuaName}（{data.fengShui.lifeGroup}）
+                  </div>
+                  <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                    旺方：{data.fengShui.annualHighlights.topProsperityDir.split("（")[0]} → 查看羅盤
+                  </div>
+                </button>
+              )}
+              {data.vedicNakshatra && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate("natal")}
+                  className="text-left surface-elevated rounded-xl p-2.5 space-y-0.5 hover:border-[var(--border-strong)] border border-transparent cursor-pointer transition-colors"
+                >
+                  <div className="text-[10px] text-[var(--text-muted)]">印度占星 27 月宿</div>
+                  <div className="font-bold tone-indigo">
+                    {data.vedicNakshatra.nameZh} ({data.vedicNakshatra.nameEn})
+                  </div>
+                  <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                    主星 {data.vedicNakshatra.ruler} → 查看星盤
+                  </div>
+                </button>
+              )}
+            </div>
+          )}
           {data.natalTarot && (
             <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
               <span>

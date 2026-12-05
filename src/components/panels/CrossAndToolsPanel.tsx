@@ -8,6 +8,7 @@ import type {
   CrossSystemKey,
   CrossSystemVote,
   CrossVerificationItem,
+  FengShuiAnnualPalace,
   UnifiedAnalysisResponse,
 } from "@/lib/types";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
@@ -561,7 +562,7 @@ export function CrossVerificationPanel({
 
       {/* Integrated Skills Attribution */}
       <div className="surface-card rounded-2xl p-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-[var(--text-muted)] font-semibold">東西七脈與十套開源命理引擎已同步校驗：</span>
+        <span className="text-[var(--text-muted)] font-semibold">東西多脈與十七套開源命理引擎已同步校驗：</span>
         {data.meta.integratedSkills.map((sk) => (
           <span key={sk} className="px-2.5 py-1 rounded-lg surface-elevated flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 tone-jade shrink-0" />
@@ -593,6 +594,13 @@ export function CompatAndTimingPanel({
   const [timingDays, setTimingDays] = useState<AuspiciousDayItem[] | null>(null);
   const [loadingCompat, setLoadingCompat] = useState(false);
   const [loadingTiming, setLoadingTiming] = useState(false);
+  const [selectedPalaceDir, setSelectedPalaceDir] = useState<FengShuiAnnualPalace["direction"]>("正南");
+  const fengShui = data.fengShui;
+  const activePalace =
+    fengShui?.palaces.find((p) => p.direction === selectedPalaceDir) ||
+    fengShui?.palaces.find((p) => p.starNumber === 9) ||
+    fengShui?.palaces[0] ||
+    null;
 
   useEffect(() => {
     const saved = readStorage<{ date: string; time: string; gender: "male" | "female" } | null>(
@@ -666,13 +674,156 @@ export function CompatAndTimingPanel({
   return (
     <div className="space-y-5">
       <InfoExplainer
-        title="合盤配對、個人擇吉與奇門西占怎麼搭配使用？"
-        summary="除了看自己，更可以把八字喜用神用來評估伴侶／商業合夥人的五行互補度，並挑出未來 7 天最適合簽約與推進的專屬吉日吉時。"
+        title="玄空流年九宮飛星、個人八宅命卦、合盤與擇吉指南"
+        summary="結合《沈氏玄空學》年度九宮飛星與《八宅明鏡》個人本命卦，並整合雙人八字合盤與未來 7 日專屬喜用擇吉。"
         details={[
+          "玄空飛星盤依傳統羅盤「上南下北、左東右西」排布，點擊任一宮格即可檢視該方位的年度流年星與你個人八宅命卦是否「雙吉疊旺」，以及具體空間擺設化解法。",
           "雙人合盤不只看感情，也非常適合檢視創業合夥人：若對方最旺五行正好補益你的喜用神，合作往往事半功倍。",
-          "個人化擇日擇時不同於一般萬年曆：系統會把你的八字喜用神權重疊加在建除十二神與黃曆宜忌上，算出專屬於你的每日吉凶分與吉時。",
+          "個人化擇日擇時會把你的八字喜用神權重疊加在建除十二神與黃曆宜忌上，算出專屬於你的每日吉凶分與吉時。",
         ]}
       />
+
+      {/* Free: Xuan Kong Annual Flying Stars x Personal BaZhai 3x3 Compass */}
+      {fengShui && (
+        <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+            <div>
+              <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+                <Compass className="w-4 h-4 tone-cinnabar" />
+                {fengShui.targetYear} 玄空流年九宮飛星 × 本命八宅風水羅盤
+              </h4>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                本命 <strong className="tone-cinnabar">{fengShui.kuaName}（{fengShui.lifeGroup}・{fengShui.kuaElement}行）</strong>｜
+                流年 <strong className="tone-gold">{fengShui.centerStarName}</strong> 入中宮｜點擊任一宮位查看個人吉凶與空間化解
+              </p>
+            </div>
+            <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-bold">
+              上南下北 · 傳統洛書九宮
+            </span>
+          </div>
+
+          {/* 4 Annual Key Direction Highlight Pills */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+            <div className="surface-elevated rounded-xl p-2.5 border-l-3 border-[var(--accent-jade)]">
+              <div className="text-[10px] text-[var(--text-muted)]">九運當令大旺方</div>
+              <div className="font-bold tone-jade mt-0.5">{fengShui.annualHighlights.topProsperityDir}</div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border-l-3 border-[var(--accent-gold)]">
+              <div className="text-[10px] text-[var(--text-muted)]">八白正財財庫方</div>
+              <div className="font-bold tone-gold mt-0.5">{fengShui.annualHighlights.topWealthDir}</div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border-l-3 border-[var(--accent-cyan)]">
+              <div className="text-[10px] text-[var(--text-muted)]">四綠文昌智慧方</div>
+              <div className="font-bold tone-indigo mt-0.5">{fengShui.annualHighlights.topStudyDir}</div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border-l-3 border-[var(--accent-cinnabar)]">
+              <div className="text-[10px] text-[var(--text-muted)]">年度五黃避煞方</div>
+              <div className="font-bold tone-cinnabar mt-0.5">{fengShui.annualHighlights.avoidFiveYellowDir}</div>
+            </div>
+          </div>
+
+          {/* Interactive 3x3 Lo Shu Grid + Selected Palace Inspector */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-7 grid grid-cols-3 gap-2">
+              {fengShui.palaces.map((p) => {
+                const isSelected = activePalace?.direction === p.direction;
+                const naturePill =
+                  p.nature === "大吉旺星"
+                    ? "pill-jade"
+                    : p.nature === "吉星"
+                    ? "pill-gold"
+                    : p.nature === "凶煞須化"
+                    ? "pill-cinnabar"
+                    : "pill-indigo";
+                return (
+                  <button
+                    key={p.direction}
+                    type="button"
+                    onClick={() => setSelectedPalaceDir(p.direction)}
+                    className={`text-left rounded-xl p-2.5 sm:p-3 transition-all cursor-pointer border active:scale-[0.98] space-y-1.5 ${
+                      isSelected
+                        ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/25 shadow-sm"
+                        : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-serif-editorial font-extrabold text-xs sm:text-sm">
+                        {p.direction}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] hidden sm:inline">
+                        {p.palaceName}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 flex-wrap">
+                      <span className="text-xs font-bold tone-gold truncate">{p.starName.slice(0, 4)}</span>
+                      <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ${naturePill}`}>
+                        {p.starNumber}星
+                      </span>
+                    </div>
+                    <div className="text-[10px] leading-snug text-[var(--text-muted)] truncate">
+                      {p.personalMatch === "雙吉疊旺（年度首選）"
+                        ? "✦ 雙吉疊旺"
+                        : p.personalMatch === "個人吉方・流年須化煞"
+                        ? "吉方須化煞"
+                        : p.personalMatch === "雙重留意（宜靜守化煞）"
+                        ? "宜靜守化煞"
+                        : p.personalMatch === "中宮總樞"
+                        ? "住宅中樞"
+                        : "可借勢活用"}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activePalace && (
+              <div className="lg:col-span-5 surface-card rounded-2xl p-4 space-y-3 border border-[var(--border-strong)]/60">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {activePalace.direction} · {activePalace.palaceName}
+                    </div>
+                    <div className="font-serif-editorial font-bold text-base tone-cinnabar">
+                      {activePalace.starName}（{activePalace.starElement}行）
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10.5px] px-2.5 py-1 rounded-full font-bold ${
+                      activePalace.personalMatch === "雙吉疊旺（年度首選）"
+                        ? "pill-jade"
+                        : activePalace.nature === "凶煞須化"
+                        ? "pill-cinnabar"
+                        : "pill-gold"
+                    }`}
+                  >
+                    {activePalace.personalMatch}
+                  </span>
+                </div>
+
+                <div className="text-xs space-y-2">
+                  <div className="surface-elevated rounded-xl p-2.5">
+                    <div className="font-bold tone-gold mb-0.5">流年飛星主象</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">{activePalace.theme}</p>
+                  </div>
+                  <div className="surface-elevated rounded-xl p-2.5">
+                    <div className="font-bold tone-indigo mb-0.5">與你個人八宅命卦對照</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">{activePalace.personalNote}</p>
+                  </div>
+                  <div className="rounded-xl p-2.5 border border-[var(--accent-jade)]/40 bg-[var(--accent-jade-bg)]">
+                    <div className="font-bold tone-jade mb-0.5">實戰空間佈局與化解建議</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/95">{activePalace.remedy}</p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] leading-relaxed">
+                  <strong className="text-[var(--text-main)]">本命{fengShui.kuaName}特質：</strong>
+                  {fengShui.kuaTrait}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Free: Western Astro & Qimen Snapshot */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

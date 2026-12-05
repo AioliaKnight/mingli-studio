@@ -682,6 +682,108 @@ export interface TarotSpreadResult {
   actionChecklist: string[];
 }
 
+export interface FengShuiAnnualPalace {
+  direction: "東南" | "正南" | "西南" | "正東" | "中宮" | "正西" | "東北" | "正北" | "西北";
+  palaceName: string;
+  starNumber: number;
+  starName: string;
+  starElement: ElementName;
+  nature: "大吉旺星" | "吉星" | "中性偏留意" | "凶煞須化";
+  theme: string;
+  remedy: string;
+  personalMatch:
+    | "雙吉疊旺（年度首選）"
+    | "個人吉方・流年須化煞"
+    | "流年吉星・可借勢活用"
+    | "雙重留意（宜靜守化煞）"
+    | "中宮總樞";
+  personalNote: string;
+}
+
+export interface FengShuiProfile {
+  targetYear: number;
+  kuaNumber: number;
+  kuaName: string;
+  kuaElement: ElementName;
+  lifeGroup: "東四命" | "西四命";
+  kuaTrait: string;
+  centerStar: number;
+  centerStarName: string;
+  bestDirections: { direction: string; label: string; desc: string }[];
+  annualHighlights: {
+    topProsperityDir: string;
+    topWealthDir: string;
+    topStudyDir: string;
+    avoidFiveYellowDir: string;
+  };
+  palaces: FengShuiAnnualPalace[];
+}
+
+export interface NumerologyProfile {
+  lifePathNumber: number;
+  lifePathTitle: string;
+  lifePathTrait: string;
+  lifePathAdvice: string;
+  personalYearNumber: number;
+  personalYearTheme: string;
+  personalYearGuide: string;
+}
+
+export interface HellenisticProfection {
+  age: number;
+  activatedHouse: number;
+  profectedSign: string;
+  timeLord: string;
+  theme: string;
+  plainGuide: string;
+}
+
+export interface VedicNakshatraInfo {
+  index: number;
+  nameZh: string;
+  nameEn: string;
+  pada: number;
+  siderealMoonDeg: number;
+  ruler: string;
+  gift: string;
+}
+
+export interface MeihuaHexInfo {
+  name: string;
+  fullTitle: string;
+  binary: string;
+  upperTrigram: string;
+  lowerTrigram: string;
+  judgement: string;
+  plainAdvice: string;
+}
+
+export interface MeihuaResult {
+  question: string;
+  methodLabel: string;
+  castTime: string;
+  movingLine: number;
+  tiTrigram: string;
+  yongTrigram: string;
+  tiElement: ElementName;
+  yongElement: ElementName;
+  tiImage: string;
+  yongImage: string;
+  tiYongRelation:
+    | "用生體（外境助我・大吉）"
+    | "體用比和（同頻共振・吉）"
+    | "體克用（我方主導・進取可成）"
+    | "體生用（我方付出・慎防耗損）"
+    | "用克體（外境施壓・宜守待時）";
+  tendency: "大吉順遂" | "主動可成" | "耗神須控" | "阻力宜守";
+  score: number;
+  baseHex: MeihuaHexInfo;
+  mutualHex: MeihuaHexInfo;
+  changedHex: MeihuaHexInfo;
+  plainVerdict: string;
+  actionTip: string;
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -702,6 +804,10 @@ export interface UnifiedAnalysisResponse {
   dailyFortune: DailyXiaoLiuRen;
   western: WesternAstroSnapshot;
   qimen: QimenSnapshot;
+  fengShui?: FengShuiProfile;
+  numerology?: NumerologyProfile;
+  annualProfection?: HellenisticProfection;
+  vedicNakshatra?: VedicNakshatraInfo;
   crossVerification: {
     overallResonanceScore: number;
     strongSignalsCount: number;

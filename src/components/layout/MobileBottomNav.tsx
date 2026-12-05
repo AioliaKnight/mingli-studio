@@ -49,7 +49,7 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     items: [
       { key: "bazi", label: "八字姓名", desc: "九典四柱・六十日柱・康熙五格", icon: BookOpen },
       { key: "ziwei", label: "紫微斗數", desc: "十二宮三方四正・化忌疊沖", icon: Layers },
-      { key: "natal", label: "西洋星盤", desc: "NASA真黃道星曆・逆行與宮位", icon: Orbit },
+      { key: "natal", label: "西洋星盤", desc: "NASA星曆・希臘歲運・印度月宿", icon: Orbit },
       { key: "humandesign", label: "人類圖", desc: "64閘門・九大能量中心與權威", icon: Fingerprint },
     ],
   },
@@ -58,8 +58,8 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     items: [
       { key: "kline", label: "運勢 K 線", desc: "45年人生大運流年 OHLC 走勢", icon: TrendingUp },
       { key: "tarot", label: "偉特塔羅", desc: "78張全牌組・九大牌陣・靈魂牌", icon: Wand2 },
-      { key: "liuyao", label: "京房六爻", desc: "納甲筮法・周易原典・月破伏神", icon: Coins },
-      { key: "tools", label: "合盤擇吉", desc: "雙人八字合盤・未來7日擇吉", icon: Compass },
+      { key: "liuyao", label: "六爻梅花", desc: "京房納甲六爻・邵康節梅花易數", icon: Coins },
+      { key: "tools", label: "風水擇吉", desc: "九宮飛星八宅・雙人合盤・擇吉", icon: Compass },
     ],
   },
 ];

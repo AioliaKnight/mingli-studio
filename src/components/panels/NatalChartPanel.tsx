@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import type { NatalAspect, NatalChartResult, NatalPlanetPosition } from "@/lib/types";
+import type {
+  HellenisticProfection,
+  NatalAspect,
+  NatalChartResult,
+  NatalPlanetPosition,
+  VedicNakshatraInfo,
+} from "@/lib/types";
 import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { Compass, Filter, Orbit, Sparkles, Star } from "lucide-react";
@@ -56,7 +62,15 @@ function describeArcSector(
   return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOuter} ${rOuter} 0 0 0 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rInner} ${rInner} 0 0 1 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
 }
 
-export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
+export function NatalChartPanel({
+  chart,
+  annualProfection,
+  vedicNakshatra,
+}: {
+  chart: NatalChartResult;
+  annualProfection?: HellenisticProfection;
+  vedicNakshatra?: VedicNakshatraInfo;
+}) {
   const [selectedPlanet, setSelectedPlanet] = useState<NatalPlanetPosition>(chart.planets[0]);
   const [aspectFilter, setAspectFilter] = useState<AspectFilter>("all");
   const [focusedAspectIdx, setFocusedAspectIdx] = useState<number | null>(null);
@@ -871,6 +885,73 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
           </div>
         </div>
       </div>
+
+      {/* Classical Hellenistic Annual Profections & Vedic 27 Nakshatra (Lahiri Sidereal) */}
+      {(annualProfection || vedicNakshatra) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {annualProfection && (
+            <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 tone-gold" />
+                  古典希臘歲運推進法 · Annual Profections
+                </h4>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                  第 {annualProfection.activatedHouse} 宮主年
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg surface-elevated font-semibold">
+                  實歲 {annualProfection.age} 歲
+                </span>
+                <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
+                  啟動星座：{annualProfection.profectedSign}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
+                  年度主星：{annualProfection.timeLord}
+                </span>
+              </div>
+              <div className="text-sm font-serif-editorial font-bold tone-cinnabar">
+                年度主軸：{annualProfection.theme}
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
+                {annualProfection.plainGuide}
+              </p>
+            </div>
+          )}
+
+          {vedicNakshatra && (
+            <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
+                  <Orbit className="w-4 h-4 tone-indigo" />
+                  印度占星 27 月宿 · Vedic Nakshatra
+                </h4>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                  Lahiri 恆星歲差
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
+                  第 {vedicNakshatra.index} 宿・{vedicNakshatra.nameZh} ({vedicNakshatra.nameEn})
+                </span>
+                <span className="px-2.5 py-1 rounded-lg surface-elevated font-mono font-semibold">
+                  第 {vedicNakshatra.pada} 區 · {vedicNakshatra.siderealMoonDeg}°
+                </span>
+                <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">
+                  主宰星：{vedicNakshatra.ruler}
+                </span>
+              </div>
+              <div className="text-sm font-serif-editorial font-bold tone-indigo">
+                靈魂潛能與天賦底色
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
+                {vedicNakshatra.gift}（印度古占以「恆星黃道月亮落宿」觀察一個人的內心本能、潛意識情緒與人際磁場，與西洋回歸黃道星盤形成跨維度互補。）
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

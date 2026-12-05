@@ -666,8 +666,8 @@ export default function HomePage() {
                     [
                       ["kline", "運勢K線", TrendingUp],
                       ["tarot", "偉特塔羅", Wand2],
-                      ["liuyao", "京房六爻", Coins],
-                      ["tools", "合盤擇吉", Compass],
+                      ["liuyao", "六爻梅花", Coins],
+                      ["tools", "風水擇吉", Compass],
                     ] as const
                   ).map(([k, lbl, Icon]) => (
                     <button
@@ -767,7 +767,13 @@ export default function HomePage() {
                       onUpgradeClick={() => setShowPricing(true)}
                     />
                   )}
-                  {activeTab === "natal" && <NatalChartPanel chart={analysis.natalChart} />}
+                  {activeTab === "natal" && (
+                    <NatalChartPanel
+                      chart={analysis.natalChart}
+                      annualProfection={analysis.annualProfection}
+                      vedicNakshatra={analysis.vedicNakshatra}
+                    />
+                  )}
                   {activeTab === "humandesign" && <HumanDesignPanel hd={analysis.humanDesign} />}
                   {activeTab === "kline" && (
                     <FortuneKLineChart
