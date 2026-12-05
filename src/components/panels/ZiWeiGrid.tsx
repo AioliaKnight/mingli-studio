@@ -67,14 +67,14 @@ export function ZiWeiGrid({
                 key={st.name}
                 className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                   st.borrowed
-                    ? "border border-dashed border-[var(--accent-cyan)]/70 text-[var(--accent-cyan)]"
-                    : "text-rose-400 bg-rose-500/10"
+                    ? "border border-dashed border-[var(--accent-cyan)] tone-indigo"
+                    : "pill-cinnabar"
                 }`}
               >
                 {st.name}
-                {st.brightness ? <span className="text-[10px] opacity-75 ml-0.5">{st.brightness}</span> : null}
+                {st.brightness ? <span className="text-[10px] opacity-80 ml-0.5">{st.brightness}</span> : null}
                 {st.mutagen ? (
-                  <span className="ml-0.5 px-1 rounded bg-rose-500 text-white text-[10px]">
+                  <span className="ml-0.5 px-1 rounded bg-[#a62c22] text-[#fdf6e8] text-[10px]">
                     {st.mutagen}
                   </span>
                 ) : null}
@@ -101,13 +101,13 @@ export function ZiWeiGrid({
             <div className="text-xs font-bold flex items-center gap-1 flex-wrap">
               <span>{p.name}</span>
               {p.isBodyPalace && (
-                <span className="text-[9px] px-1 rounded bg-[var(--accent-gold)] text-black font-bold">身</span>
+                <span className="text-[9px] px-1 rounded seal-stamp font-bold">身</span>
               )}
               {p.isEmptyPalace && (
-                <span className="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300">空宮</span>
+                <span className="text-[9px] px-1 rounded pill-indigo">空宮</span>
               )}
               {isOpp && (
-                <span className="text-[9px] px-1 rounded bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)]">對宮</span>
+                <span className="text-[9px] px-1 rounded pill-gold">對宮</span>
               )}
             </div>
           </div>
@@ -155,9 +155,7 @@ export function ZiWeiGrid({
             <span
               key={`${s.mutagen}-${s.star}`}
               className={`px-2.5 py-1 rounded-lg font-semibold ${
-                s.mutagen === "忌"
-                  ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
-                  : "surface-elevated"
+                s.mutagen === "忌" ? "pill-cinnabar" : "surface-elevated"
               }`}
             >
               {s.star}化{s.mutagen}（{s.palace}）
@@ -182,7 +180,7 @@ export function ZiWeiGrid({
               type="button"
               onClick={() => setMobileView("cards")}
               className={`px-2.5 py-1 rounded-md flex items-center gap-1 cursor-pointer ${
-                mobileView === "cards" ? "bg-[var(--accent-gold)] text-black font-bold" : "text-[var(--text-muted)]"
+                mobileView === "cards" ? "btn-imperial font-bold" : "text-[var(--text-muted)]"
               }`}
             >
               <List className="w-3 h-3" />
@@ -192,7 +190,7 @@ export function ZiWeiGrid({
               type="button"
               onClick={() => setMobileView("grid")}
               className={`px-2.5 py-1 rounded-md flex items-center gap-1 cursor-pointer ${
-                mobileView === "grid" ? "bg-[var(--accent-gold)] text-black font-bold" : "text-[var(--text-muted)]"
+                mobileView === "grid" ? "btn-imperial font-bold" : "text-[var(--text-muted)]"
               }`}
             >
               <Grid2x2 className="w-3 h-3" />
@@ -272,10 +270,10 @@ export function ZiWeiGrid({
                   {ziwei.targetYearInfo.pressureScore}/100
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-2 rounded-full bar-track overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
-                    ziwei.targetYearInfo.pressureScore >= 65 ? "bg-rose-500" : "bg-emerald-500"
+                    ziwei.targetYearInfo.pressureScore >= 65 ? "bg-[#a62c22]" : "bg-[#1b664f]"
                   }`}
                   style={{ width: `${ziwei.targetYearInfo.pressureScore}%` }}
                 />
@@ -317,7 +315,7 @@ export function ZiWeiGrid({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
             <h4 className="font-bold text-sm flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
+              <AlertTriangle className="w-4 h-4 tone-cinnabar" />
               化忌疊沖與年度風險閥檢測
             </h4>
             {ziwei.huaJiAlerts.map((a, i) => (
@@ -325,7 +323,7 @@ export function ZiWeiGrid({
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded font-bold ${
-                      a.level === "高壓" ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"
+                      a.level === "高壓" ? "pill-cinnabar" : "pill-ochre"
                     }`}
                   >
                     {a.level}

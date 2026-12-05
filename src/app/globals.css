@@ -1,40 +1,77 @@
 @import "tailwindcss";
 
-/* Theme 1 (Default): Celestial Obsidian & Champagne Rose-Gold */
+/* =========================================================================
+   THEME 1 (DEFAULT): 宣紙墨韻 · Song/Ming Classical Xuan-Paper & Cinnabar
+   High-contrast traditional Chinese mineral pigments on warm silk parchment
+   ========================================================================= */
 :root {
-  --bg-page: #07080d;
-  --bg-glow: radial-gradient(ellipse 80% 50% at 15% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 0%, rgba(230, 194, 122, 0.12), transparent 55%),
-    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(167, 139, 250, 0.08), transparent 60%);
-  --bg-card: rgba(16, 19, 30, 0.82);
-  --bg-card-elevated: rgba(24, 28, 43, 0.86);
-  --border-subtle: rgba(230, 194, 122, 0.16);
-  --border-strong: rgba(230, 194, 122, 0.42);
-  --text-main: #f3f1eb;
-  --text-muted: #989eb3;
-  --accent-gold: #e6c27a;
-  --accent-cyan: #a78bfa;
-  --accent-jade: #34d399;
-  --accent-rose: #fb7185;
-  --shadow-card: 0 12px 36px -14px rgba(0, 0, 0, 0.65);
+  --bg-page: #f4ecdc;
+  --bg-glow:
+    radial-gradient(ellipse 90% 55% at 12% 0%, rgba(182, 134, 62, 0.14), transparent 62%),
+    radial-gradient(ellipse 75% 45% at 90% 4%, rgba(168, 50, 38, 0.08), transparent 58%),
+    repeating-linear-gradient(0deg, rgba(96, 72, 42, 0.018) 0px, rgba(96, 72, 42, 0.018) 1px, transparent 1px, transparent 32px);
+  --bg-card: #fcf8ef;
+  --bg-card-elevated: #f1e6d2;
+  --bg-track: rgba(92, 68, 38, 0.14);
+  --border-subtle: rgba(133, 96, 48, 0.28);
+  --border-strong: rgba(133, 96, 48, 0.56);
+
+  /* Crisp Ink Typography (WCAG AAA contrast on Xuan-Paper) */
+  --text-main: #241b13;
+  --text-muted: #655340;
+
+  /* Traditional Mineral Pigments (Dark & Vivid for Paper Readability) */
+  --accent-gold: #8c5a14;        /* 泥金古銅 */
+  --accent-gold-bg: rgba(154, 102, 26, 0.13);
+  --accent-cinnabar: #a62c22;    /* 硃砂印泥 */
+  --accent-cinnabar-bg: rgba(166, 44, 34, 0.11);
+  --accent-jade: #1b664f;        /* 松煙石綠 */
+  --accent-jade-bg: rgba(27, 102, 79, 0.12);
+  --accent-cyan: #254f7a;        /* 花青黛藍 */
+  --accent-cyan-bg: rgba(37, 79, 122, 0.12);
+  --accent-ochre: #8a4b16;       /* 赭石檀棕 */
+  --accent-ochre-bg: rgba(138, 75, 22, 0.12);
+
+  /* Primary Button (Cinnabar Vermilion Seal / Imperial Ink) */
+  --btn-primary-bg: #9b2c23;
+  --btn-primary-text: #fdf8ee;
+
+  --shadow-card: 0 8px 26px -12px rgba(72, 48, 20, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
-/* Theme 2: Song Porcelain Silk Ivory & Antique Bronze */
-.theme-classic {
-  --bg-page: #f7f3eb;
-  --bg-glow: radial-gradient(ellipse 75% 45% at 15% 0%, rgba(158, 107, 36, 0.09), transparent 60%),
-    radial-gradient(ellipse 65% 40% at 88% 0%, rgba(91, 75, 158, 0.07), transparent 55%);
-  --bg-card: rgba(255, 253, 249, 0.94);
-  --bg-card-elevated: rgba(242, 236, 224, 0.85);
-  --border-subtle: rgba(154, 107, 47, 0.22);
-  --border-strong: rgba(154, 107, 47, 0.5);
-  --text-main: #1d1914;
-  --text-muted: #6e6253;
-  --accent-gold: #9e6b24;
-  --accent-cyan: #5b4b9e;
-  --accent-jade: #1e7a6d;
-  --accent-rose: #c24157;
-  --shadow-card: 0 10px 30px -14px rgba(74, 52, 24, 0.14);
+/* =========================================================================
+   THEME 2: 墨玉金箋 · Antique Ink-Stone & Leaf-Gold (Classical Night Mode)
+   ========================================================================= */
+.theme-ink {
+  --bg-page: #13110e;
+  --bg-glow:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(204, 160, 86, 0.11), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 5%, rgba(166, 58, 46, 0.1), transparent 55%);
+  --bg-card: #1b1814;
+  --bg-card-elevated: #24201a;
+  --bg-track: rgba(235, 214, 178, 0.12);
+  --border-subtle: rgba(214, 176, 108, 0.22);
+  --border-strong: rgba(214, 176, 108, 0.5);
+
+  --text-main: #f3ead8;
+  --text-muted: #b5a68e;
+
+  /* Luminous Mineral Pigments for Ink-Stone Night Readability */
+  --accent-gold: #e0bb73;
+  --accent-gold-bg: rgba(224, 187, 115, 0.14);
+  --accent-cinnabar: #e57c6c;
+  --accent-cinnabar-bg: rgba(229, 124, 108, 0.15);
+  --accent-jade: #66bfa0;
+  --accent-jade-bg: rgba(102, 191, 160, 0.14);
+  --accent-cyan: #7fb4dc;
+  --accent-cyan-bg: rgba(127, 180, 220, 0.15);
+  --accent-ochre: #dfa05c;
+  --accent-ochre-bg: rgba(223, 160, 92, 0.15);
+
+  --btn-primary-bg: #c99a49;
+  --btn-primary-text: #15120d;
+
+  --shadow-card: 0 12px 32px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(224, 187, 115, 0.08);
 }
 
 html,
@@ -58,14 +95,14 @@ body {
 }
 
 .font-serif-editorial {
-  font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
+  font-family: var(--font-serif), "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
 }
 
+/* Classical Xuan-Paper / Ink-Stone Scroll Card */
 .surface-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(14px);
 }
 
 .surface-elevated {
@@ -73,9 +110,71 @@ body {
   border: 1px solid var(--border-subtle);
 }
 
-.glass-pill {
-  background: linear-gradient(135deg, rgba(230, 194, 122, 0.16), rgba(167, 139, 250, 0.12));
+.antique-frame {
+  position: relative;
+  background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+/* Traditional Cinnabar Seal Stamp */
+.seal-stamp {
+  background-color: #a62c22;
+  color: #fdf6e8;
+  border: 1.5px solid #c94b3f;
+  box-shadow: inset 0 0 0 1.5px rgba(253, 246, 232, 0.35), 0 3px 10px -2px rgba(166, 44, 34, 0.35);
+}
+
+.btn-imperial {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+.btn-imperial:hover {
+  opacity: 0.92;
+}
+
+.glass-pill {
+  background-color: var(--accent-gold-bg);
+  border: 1px solid var(--border-strong);
+  color: var(--accent-gold);
+}
+
+/* High-Contrast Semantic Pigment Utilities (Day & Night Safe!) */
+.tone-gold { color: var(--accent-gold); }
+.tone-cinnabar { color: var(--accent-cinnabar); }
+.tone-jade { color: var(--accent-jade); }
+.tone-indigo { color: var(--accent-cyan); }
+.tone-ochre { color: var(--accent-ochre); }
+
+.pill-gold {
+  background-color: var(--accent-gold-bg);
+  color: var(--accent-gold);
+  border: 1px solid var(--border-subtle);
+}
+.pill-cinnabar {
+  background-color: var(--accent-cinnabar-bg);
+  color: var(--accent-cinnabar);
+  border: 1px solid color-mix(in srgb, var(--accent-cinnabar) 35%, transparent);
+}
+.pill-jade {
+  background-color: var(--accent-jade-bg);
+  color: var(--accent-jade);
+  border: 1px solid color-mix(in srgb, var(--accent-jade) 35%, transparent);
+}
+.pill-indigo {
+  background-color: var(--accent-cyan-bg);
+  color: var(--accent-cyan);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+}
+.pill-ochre {
+  background-color: var(--accent-ochre-bg);
+  color: var(--accent-ochre);
+  border: 1px solid color-mix(in srgb, var(--accent-ochre) 35%, transparent);
+}
+
+.bar-track {
+  background-color: var(--bg-track);
 }
 
 .no-scrollbar::-webkit-scrollbar {

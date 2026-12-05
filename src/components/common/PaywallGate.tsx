@@ -61,7 +61,7 @@ export function PaywallGate({
           <button
             type="button"
             onClick={onUpgradeClick}
-            className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm hover:opacity-90 cursor-pointer shadow-lg"
+            className="w-full py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm cursor-pointer shadow-lg"
           >
             查看方案並立即解鎖
           </button>

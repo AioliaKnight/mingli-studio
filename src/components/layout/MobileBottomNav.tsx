@@ -76,7 +76,7 @@ export function MobileBottomNav({
               }}
               className={`flex flex-col items-center justify-center py-1.5 rounded-xl gap-0.5 transition-all cursor-pointer ${
                 active
-                  ? "text-[var(--accent-gold)] bg-[var(--accent-gold)]/12 font-bold"
+                  ? "tone-cinnabar bg-[var(--accent-cinnabar-bg)] font-bold"
                   : "text-[var(--text-muted)]"
               }`}
             >

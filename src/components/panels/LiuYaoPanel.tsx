@@ -87,7 +87,7 @@ export function LiuYaoPanel() {
                 onClick={() => setMethod(m)}
                 className={`px-3 py-1.5 rounded-lg cursor-pointer font-semibold ${
                   method === m
-                    ? "bg-[var(--accent-gold)] text-black"
+                    ? "btn-imperial"
                     : "surface-elevated text-[var(--text-muted)]"
                 }`}
               >
@@ -148,7 +148,7 @@ export function LiuYaoPanel() {
               type="button"
               disabled={loading}
               onClick={() => castHexagram()}
-              className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Dices className="w-4 h-4" />}
               立即起卦排盤
@@ -171,7 +171,7 @@ export function LiuYaoPanel() {
                 <div className="text-xs text-[var(--text-muted)] mt-0.5">
                   {result.baseHexagram.palace}（{result.baseHexagram.palaceElement}·{result.baseHexagram.generation}）｜
                   月建：{result.monthBranch}｜日辰：{result.dayGanZhi}｜旬空：
-                  <strong className="text-rose-400">{result.xunKong.join("")}</strong>
+                  <strong className="tone-cinnabar">{result.xunKong.join("")}</strong>
                 </div>
               </div>
               <span className="text-[11px] px-2.5 py-1 rounded-full surface-elevated font-mono">
@@ -193,7 +193,7 @@ export function LiuYaoPanel() {
                   <div className="col-span-3 font-bold">
                     {line.sixRelative} {line.branch}
                     <span className="opacity-75">({line.element})</span>
-                    {line.isKongWang && <span className="ml-0.5 text-[10px] text-rose-400">[空]</span>}
+                    {line.isKongWang && <span className="ml-0.5 text-[10px] tone-cinnabar">[空]</span>}
                   </div>
                   <div className="col-span-3 flex items-center justify-center gap-1">
                     {line.yinYang === "陽" ? (
@@ -204,15 +204,15 @@ export function LiuYaoPanel() {
                         <div className="w-6 sm:w-8 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
                       </div>
                     )}
-                    <span className="w-3.5 text-center font-bold text-rose-400">
+                    <span className="w-3.5 text-center font-bold tone-cinnabar">
                       {line.coinSum === 9 ? "○" : line.coinSum === 6 ? "×" : ""}
                     </span>
                   </div>
                   <div className="col-span-1 text-center font-bold">
                     {line.isShi ? (
-                      <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">世</span>
+                      <span className="px-1.5 py-0.5 rounded pill-cinnabar">世</span>
                     ) : line.isYing ? (
-                      <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400">應</span>
+                      <span className="px-1.5 py-0.5 rounded pill-indigo">應</span>
                     ) : (
                       <span className="opacity-30">·</span>
                     )}

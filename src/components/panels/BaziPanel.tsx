@@ -9,19 +9,19 @@ import { PaywallGate } from "@/components/common/PaywallGate";
 import { BookOpen, Clock, Compass, Flame, ShieldAlert, Sparkles, Type } from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
-  木: "text-emerald-400 border-emerald-500/40 bg-emerald-500/10",
-  火: "text-rose-400 border-rose-500/40 bg-rose-500/10",
-  土: "text-amber-400 border-amber-500/40 bg-amber-500/10",
-  金: "text-yellow-300 border-yellow-400/40 bg-yellow-400/10",
-  水: "text-sky-400 border-sky-500/40 bg-sky-500/10",
+  木: "pill-jade",
+  火: "pill-cinnabar",
+  土: "pill-ochre",
+  金: "pill-gold",
+  水: "pill-indigo",
 };
 
 const EL_BAR: Record<ElementName, string> = {
-  木: "bg-emerald-500",
-  火: "bg-rose-500",
-  土: "bg-amber-500",
-  金: "bg-yellow-400",
-  水: "bg-sky-500",
+  木: "bg-[#1b664f]",
+  火: "bg-[#a62c22]",
+  土: "bg-[#8a4b16]",
+  金: "bg-[#b07d24]",
+  水: "bg-[#254f7a]",
 };
 
 export function BaziPanel({
@@ -230,7 +230,7 @@ export function BaziPanel({
                     </span>
                     <span className="font-mono font-bold">{stat.pct}%</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-2 rounded-full bar-track overflow-hidden">
                     <div className={`h-full rounded-full ${EL_BAR[el]}`} style={{ width: `${Math.max(4, stat.pct)}%` }} />
                   </div>
                 </div>
@@ -382,10 +382,10 @@ export function BaziPanel({
                 <span
                   className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                     dy.favorability === "喜用"
-                      ? "bg-emerald-500/20 text-emerald-400"
+                      ? "pill-jade"
                       : dy.favorability === "忌神"
-                      ? "bg-rose-500/20 text-rose-400"
-                      : "bg-slate-500/20 text-slate-300"
+                      ? "pill-cinnabar"
+                      : "surface-card text-[var(--text-muted)]"
                   }`}
                 >
                   {dy.favorability}

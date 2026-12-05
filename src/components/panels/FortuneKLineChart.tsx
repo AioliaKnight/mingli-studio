@@ -37,9 +37,9 @@ export function FortuneKLineChart({
   const stepX = chartW / Math.max(1, data.length);
   const candleW = Math.max(6, Math.min(13, stepX * 0.62));
 
-  const bullColor = asiaColors ? "#f43f5e" : "#10b981";
-  const bearColor = asiaColors ? "#10b981" : "#f43f5e";
-  const flatColor = "#94a3b8";
+  const bullColor = asiaColors ? "#a62c22" : "#1b664f";
+  const bearColor = asiaColors ? "#1b664f" : "#a62c22";
+  const flatColor = "#7d7061";
 
   const copyJson = async () => {
     await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
@@ -105,13 +105,13 @@ export function FortuneKLineChart({
                 onClick={copyJson}
                 className="text-xs px-3 py-1.5 rounded-lg surface-elevated flex items-center gap-1.5 cursor-pointer"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 tone-jade" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? "已複製" : "複製 JSON"}
               </button>
               <button
                 type="button"
                 onClick={downloadJson}
-                className="text-xs px-3 py-1.5 rounded-lg bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="text-xs px-3 py-1.5 rounded-lg pill-gold font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 下載 JSON
@@ -168,8 +168,8 @@ export function FortuneKLineChart({
                         y={padT}
                         width={stepX}
                         height={chartH}
-                        fill={isTarget ? "#e5b84b" : "#ffffff"}
-                        fillOpacity={isTarget ? 0.14 : 0.07}
+                        fill={isTarget ? "var(--accent-gold)" : "var(--text-main)"}
+                        fillOpacity={isTarget ? 0.16 : 0.08}
                       />
                     )}
                     <line x1={cx} y1={yHigh} x2={cx} y2={yLow} stroke={color} strokeWidth={1.6} />
@@ -180,8 +180,8 @@ export function FortuneKLineChart({
                       height={bodyH}
                       rx={1.5}
                       fill={color}
-                      stroke={isSelected ? "#ffffff" : "none"}
-                      strokeWidth={isSelected ? 1.2 : 0}
+                      stroke={isSelected ? "var(--text-main)" : "none"}
+                      strokeWidth={isSelected ? 1.3 : 0}
                     />
                     {(idx % 5 === 0 || isTarget) && (
                       <text
@@ -190,8 +190,8 @@ export function FortuneKLineChart({
                         textAnchor="middle"
                         fontSize="10"
                         fontWeight={isTarget ? "bold" : "normal"}
-                        fill={isTarget ? "#e5b84b" : "currentColor"}
-                        opacity={isTarget ? 1 : 0.65}
+                        fill={isTarget ? "var(--accent-cinnabar)" : "currentColor"}
+                        opacity={isTarget ? 1 : 0.72}
                       >
                         {pt.year}
                       </text>
@@ -211,7 +211,7 @@ export function FortuneKLineChart({
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded surface-card">大運：{selected.daYun}</span>
                   {selected.tags.map((t) => (
-                    <span key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]">
+                    <span key={t} className="text-[11px] px-2 py-0.5 rounded-full pill-gold">
                       {t}
                     </span>
                   ))}

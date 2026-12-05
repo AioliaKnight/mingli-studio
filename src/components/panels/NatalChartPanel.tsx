@@ -6,18 +6,18 @@ import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { Orbit, Sparkles, Star } from "lucide-react";
 
 const ZODIAC_RING = [
-  { name: "牡羊", symbol: "♈", color: "#fb7185" },
-  { name: "金牛", symbol: "♉", color: "#e6c27a" },
-  { name: "雙子", symbol: "♊", color: "#a78bfa" },
-  { name: "巨蟹", symbol: "♋", color: "#38bdf8" },
-  { name: "獅子", symbol: "♌", color: "#fb7185" },
-  { name: "處女", symbol: "♍", color: "#e6c27a" },
-  { name: "天秤", symbol: "♎", color: "#a78bfa" },
-  { name: "天蠍", symbol: "♏", color: "#38bdf8" },
-  { name: "射手", symbol: "♐", color: "#fb7185" },
-  { name: "摩羯", symbol: "♑", color: "#e6c27a" },
-  { name: "水瓶", symbol: "♒", color: "#a78bfa" },
-  { name: "雙魚", symbol: "♓", color: "#38bdf8" },
+  { name: "牡羊", symbol: "♈", color: "#a62c22" },
+  { name: "金牛", symbol: "♉", color: "#8c5a14" },
+  { name: "雙子", symbol: "♊", color: "#254f7a" },
+  { name: "巨蟹", symbol: "♋", color: "#1b664f" },
+  { name: "獅子", symbol: "♌", color: "#a62c22" },
+  { name: "處女", symbol: "♍", color: "#8c5a14" },
+  { name: "天秤", symbol: "♎", color: "#254f7a" },
+  { name: "天蠍", symbol: "♏", color: "#1b664f" },
+  { name: "射手", symbol: "♐", color: "#a62c22" },
+  { name: "摩羯", symbol: "♑", color: "#8c5a14" },
+  { name: "水瓶", symbol: "♒", color: "#254f7a" },
+  { name: "雙魚", symbol: "♓", color: "#1b664f" },
 ];
 
 const HOUSE_MEANINGS: Record<number, string> = {
@@ -36,10 +36,10 @@ const HOUSE_MEANINGS: Record<number, string> = {
 };
 
 const EL_COLOR: Record<"火" | "土" | "風" | "水", string> = {
-  火: "bg-rose-400",
-  土: "bg-amber-400",
-  風: "bg-violet-400",
-  水: "bg-sky-400",
+  火: "bg-[#a62c22]",
+  土: "bg-[#8c5a14]",
+  風: "bg-[#254f7a]",
+  水: "bg-[#1b664f]",
 };
 
 export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
@@ -166,7 +166,7 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
               const ptA = polar(rInner - 4, pA.longitude);
               const ptB = polar(rInner - 4, pB.longitude);
               const stroke =
-                asp.nature === "和諧" ? "#34d399" : asp.nature === "張力" ? "#fb7185" : "#e6c27a";
+                asp.nature === "和諧" ? "#1b664f" : asp.nature === "張力" ? "#a62c22" : "#8c5a14";
               return (
                 <line
                   key={idx}
@@ -197,9 +197,9 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
                     cx={pos.x}
                     cy={pos.y}
                     r={isSel ? 14 : 11}
-                    fill={isSel ? "var(--accent-gold)" : "#151929"}
-                    stroke={isSel ? "#ffffff" : "var(--accent-cyan)"}
-                    strokeWidth={isSel ? 2 : 1.2}
+                    fill={isSel ? "var(--btn-primary-bg)" : "var(--bg-card)"}
+                    stroke={isSel ? "var(--accent-gold)" : "var(--accent-cyan)"}
+                    strokeWidth={isSel ? 2.2 : 1.3}
                   />
                   <text
                     x={pos.x}
@@ -207,7 +207,7 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
                     textAnchor="middle"
                     fontSize="12"
                     fontWeight="bold"
-                    fill={isSel ? "#090b10" : "#f3f1eb"}
+                    fill={isSel ? "var(--btn-primary-text)" : "var(--text-main)"}
                   >
                     {p.symbol}
                   </text>
@@ -299,7 +299,7 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
                     <span className="font-semibold">{el}象能量</span>
                     <span className="font-mono font-bold">{pct}%</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-2 rounded-full bar-track overflow-hidden">
                     <div className={`h-full rounded-full ${EL_COLOR[el]}`} style={{ width: `${Math.max(4, pct)}%` }} />
                   </div>
                 </div>
@@ -324,10 +324,10 @@ export function NatalChartPanel({ chart }: { chart: NatalChartResult }) {
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                       asp.nature === "和諧"
-                        ? "bg-emerald-500/20 text-emerald-400"
+                        ? "pill-jade"
                         : asp.nature === "張力"
-                        ? "bg-rose-500/20 text-rose-400"
-                        : "bg-amber-500/20 text-amber-300"
+                        ? "pill-cinnabar"
+                        : "pill-gold"
                     }`}
                   >
                     {asp.nature} · 誤差{asp.orb}°

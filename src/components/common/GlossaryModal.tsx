@@ -82,7 +82,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                 onClick={() => setCat(c)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold shrink-0 cursor-pointer ${
                   cat === c
-                    ? "bg-[var(--accent-gold)] text-black"
+                    ? "btn-imperial"
                     : "surface-elevated text-[var(--text-muted)]"
                 }`}
               >

@@ -84,7 +84,7 @@ export function PwaInstallBanner() {
             <button
               type="button"
               onClick={handleInstall}
-              className="text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--accent-gold)] text-[#090b10] font-bold flex items-center gap-1 cursor-pointer"
+              className="text-[11px] px-2.5 py-1.5 rounded-lg btn-imperial font-bold flex items-center gap-1 cursor-pointer"
             >
               {isIos ? <Share className="w-3 h-3" /> : <Download className="w-3 h-3" />}
               {isIos ? "安裝步驟" : "安裝"}

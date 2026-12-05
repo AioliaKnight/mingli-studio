@@ -54,32 +54,32 @@ export function CrossVerificationPanel({
       />
 
       {/* Daily XiaoLiuRen Quick Fortune Dashboard (hhszzzz/taibu & Brhiza/mingyu) */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-cyan)]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="antique-frame surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-[var(--accent-cyan)]">
+            <span className="text-xs font-bold tone-indigo">
               今日小六壬速占 · {data.dailyFortune.dateText}（{data.dailyFortune.lunarDateText}）
             </span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] font-extrabold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-extrabold">
               {data.dailyFortune.palace} · {data.dailyFortune.luckLevel}（{data.dailyFortune.score}分）
             </span>
           </div>
           <p className="text-xs sm:text-sm">{data.dailyFortune.meaning}</p>
-          <p className="text-xs text-[var(--accent-gold)]">💡 今日行動錦囊：{data.dailyFortune.dailyActionTip}</p>
+          <p className="text-xs tone-gold font-semibold">💡 今日行動錦囊：{data.dailyFortune.dailyActionTip}</p>
         </div>
       </div>
 
       {/* Lunar Conversion or Unknown Time Helpful Notices */}
       {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
-        <div className="surface-elevated rounded-xl p-3 text-xs space-y-1 border border-[var(--accent-gold)]/30">
+        <div className="surface-elevated rounded-xl p-3 text-xs space-y-1 border border-[var(--border-strong)]">
           {data.meta.calendarConvertedFrom && (
             <div>
-              📅 <strong className="text-[var(--accent-gold)]">農曆自動換算：</strong>
+              📅 <strong className="tone-gold">農曆自動換算：</strong>
               {data.meta.calendarConvertedFrom}
             </div>
           )}
           {data.meta.unknownTimeNotice && (
-            <div className="text-amber-300">⚠️ {data.meta.unknownTimeNotice}</div>
+            <div className="tone-ochre font-semibold">⚠️ {data.meta.unknownTimeNotice}</div>
           )}
         </div>
       )}
@@ -97,7 +97,7 @@ export function CrossVerificationPanel({
           <button
             type="button"
             onClick={downloadFullJson}
-            className="text-xs px-3.5 py-2 rounded-xl bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] font-bold flex items-center gap-1.5 cursor-pointer"
+            className="text-xs px-3.5 py-2 rounded-xl pill-gold font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             {canExport ? "匯出全體系溯源 JSON" : "Pro 匯出 JSON"}
@@ -107,18 +107,18 @@ export function CrossVerificationPanel({
         <div className="grid grid-cols-3 gap-2.5 text-center">
           <div className="surface-elevated rounded-xl p-3">
             <div className="text-[11px] text-[var(--text-muted)]">跨體系共振度</div>
-            <div className="text-xl sm:text-2xl font-extrabold text-[var(--accent-gold)] mt-1">
+            <div className="text-xl sm:text-2xl font-extrabold tone-gold mt-1">
               {cv.overallResonanceScore}
-              <span className="text-xs font-normal opacity-70">/100</span>
+              <span className="text-xs font-normal opacity-75">/100</span>
             </div>
           </div>
           <div className="surface-elevated rounded-xl p-3">
             <div className="text-[11px] text-[var(--text-muted)]">強共識信號</div>
-            <div className="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">{cv.strongSignalsCount} 項</div>
+            <div className="text-xl sm:text-2xl font-extrabold tone-jade mt-1">{cv.strongSignalsCount} 項</div>
           </div>
           <div className="surface-elevated rounded-xl p-3">
             <div className="text-[11px] text-[var(--text-muted)]">矛盾分歧信號</div>
-            <div className="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">{cv.divergentSignalsCount} 項</div>
+            <div className="text-xl sm:text-2xl font-extrabold tone-ochre mt-1">{cv.divergentSignalsCount} 項</div>
           </div>
         </div>
       </div>
@@ -133,10 +133,10 @@ export function CrossVerificationPanel({
                 <span
                   className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
                     item.signalType === "強共識信號"
-                      ? "bg-emerald-500/20 text-emerald-400"
+                      ? "pill-jade"
                       : item.signalType === "矛盾信號"
-                      ? "bg-rose-500/20 text-rose-400"
-                      : "bg-amber-500/20 text-amber-400"
+                      ? "pill-cinnabar"
+                      : "pill-ochre"
                   }`}
                 >
                   {item.signalType}
@@ -147,7 +147,7 @@ export function CrossVerificationPanel({
 
             <p className="text-sm leading-relaxed">{item.consensusVerdict}</p>
 
-            <div className="text-[11px] px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200/90 leading-relaxed">
+            <div className="text-[11px] px-3 py-2 rounded-lg pill-ochre leading-relaxed">
               <strong>⚖️ {item.counterEvidence}</strong>
             </div>
 
@@ -187,10 +187,10 @@ export function CrossVerificationPanel({
                 <span
                   className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
                     item.signalType === "強共識信號"
-                      ? "bg-emerald-500/20 text-emerald-400"
+                      ? "pill-jade"
                       : item.signalType === "矛盾信號"
-                      ? "bg-rose-500/20 text-rose-400"
-                      : "bg-amber-500/20 text-amber-400"
+                      ? "pill-cinnabar"
+                      : "pill-ochre"
                   }`}
                 >
                   {item.signalType}
@@ -199,7 +199,7 @@ export function CrossVerificationPanel({
 
               <p className="text-sm leading-relaxed">{item.consensusVerdict}</p>
 
-              <div className="text-[11px] px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200/90 leading-relaxed">
+              <div className="text-[11px] px-3 py-2 rounded-lg pill-ochre leading-relaxed">
                 <strong>⚖️ {item.counterEvidence}</strong>
               </div>
 
@@ -224,7 +224,7 @@ export function CrossVerificationPanel({
         <span className="text-[var(--text-muted)] font-semibold">五大開源命理引擎已同步校驗：</span>
         {data.meta.integratedSkills.map((sk) => (
           <span key={sk} className="px-2.5 py-1 rounded-lg surface-elevated flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-3 h-3 tone-jade shrink-0" />
             {sk}
           </span>
         ))}
@@ -320,7 +320,7 @@ export function CompatAndTimingPanel({
             西洋占星速覽
           </h4>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] font-bold">
+            <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
               太陽 {data.western.sunSign}（{data.western.sunElement}·{data.western.modality}）
             </span>
             <span className="px-2.5 py-1 rounded-lg surface-elevated">上升 {data.western.ascendantApprox}</span>
@@ -335,7 +335,7 @@ export function CompatAndTimingPanel({
             奇門遁甲排局策略
           </h4>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)] font-bold">
+            <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
               {data.qimen.dunType} {data.qimen.juNumber} 局
             </span>
             <span className="px-2.5 py-1 rounded-lg surface-elevated">值符：{data.qimen.zhiFuStar}</span>
@@ -399,7 +399,7 @@ export function CompatAndTimingPanel({
                 type="button"
                 onClick={runCompat}
                 disabled={loadingCompat}
-                className="py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm cursor-pointer disabled:opacity-50"
+                className="py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm cursor-pointer disabled:opacity-50"
               >
                 {loadingCompat ? "合盤運算中..." : "計算雙人合盤"}
               </button>
@@ -409,8 +409,8 @@ export function CompatAndTimingPanel({
               <div className="surface-elevated rounded-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-base font-bold">
-                    合盤總評：<span className="text-2xl text-[var(--accent-gold)]">{compat.score}</span> 分 ·{" "}
-                    <span className="text-emerald-400">{compat.grade}</span>
+                    合盤總評：<span className="text-2xl tone-gold">{compat.score}</span> 分 ·{" "}
+                    <span className="tone-jade">{compat.grade}</span>
                   </div>
                   <div className="text-xs text-[var(--text-muted)]">
                     五行互補 {compat.elementComplementScore} 分｜日柱契合 {compat.pillarHarmonyScore} 分
@@ -418,13 +418,13 @@ export function CompatAndTimingPanel({
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="surface-card rounded-lg p-3 space-y-1">
-                    <div className="font-bold text-emerald-400">共振亮點</div>
+                    <div className="font-bold tone-jade">共振亮點</div>
                     {compat.highlights.map((h, i) => (
                       <p key={i}>• {h}</p>
                     ))}
                   </div>
                   <div className="surface-card rounded-lg p-3 space-y-1">
-                    <div className="font-bold text-amber-400">磨合提醒</div>
+                    <div className="font-bold tone-ochre">磨合提醒</div>
                     {compat.cautions.map((c, i) => (
                       <p key={i}>• {c}</p>
                     ))}
@@ -449,7 +449,7 @@ export function CompatAndTimingPanel({
                 type="button"
                 onClick={runTiming}
                 disabled={loadingTiming}
-                className="py-2 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                className="py-2 px-4 rounded-xl btn-imperial font-extrabold text-xs cursor-pointer disabled:opacity-50"
               >
                 {loadingTiming ? "排算中..." : "生成未來 7 日擇吉表"}
               </button>
@@ -466,10 +466,10 @@ export function CompatAndTimingPanel({
                       <span
                         className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                           d.personalTag === "上吉日"
-                            ? "bg-emerald-500/20 text-emerald-400"
+                            ? "pill-jade"
                             : d.personalTag === "宜低調"
-                            ? "bg-rose-500/20 text-rose-400"
-                            : "bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                            ? "pill-cinnabar"
+                            : "pill-gold"
                         }`}
                       >
                         {d.personalTag} · {d.personalScore}
@@ -479,11 +479,11 @@ export function CompatAndTimingPanel({
                       農曆 {d.lunarDate}｜{d.dayGanZhi}({d.dayElement}) · {d.jianChu}
                     </div>
                     <div>
-                      <span className="text-emerald-400 font-semibold">宜：</span>
+                      <span className="tone-jade font-semibold">宜：</span>
                       {d.yi.join("、")}
                     </div>
                     <div className="text-[var(--text-muted)]">
-                      <span className="text-rose-400 font-semibold">忌：</span>
+                      <span className="tone-cinnabar font-semibold">忌：</span>
                       {d.ji.join("、")}
                     </div>
                     <div className="pt-1.5 border-t border-[var(--border-subtle)] text-[11px]">

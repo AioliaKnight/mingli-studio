@@ -130,7 +130,7 @@ export function BirthProfileForm({
               <button
                 type="button"
                 onClick={() => onDeleteProfile(p.id)}
-                className="p-0.5 text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--accent-cinnabar)] cursor-pointer"
                 aria-label="刪除檔案"
               >
                 <Trash2 className="w-3 h-3" />
@@ -223,7 +223,7 @@ export function BirthProfileForm({
                 onClick={() => handleYearOrMonthChange(state.year, state.month, "solar")}
                 className={`px-3 py-1 rounded-md font-bold cursor-pointer ${
                   state.calendarType === "solar"
-                    ? "bg-[var(--accent-gold)] text-black"
+                    ? "btn-imperial"
                     : "text-[var(--text-muted)]"
                 }`}
               >
@@ -234,7 +234,7 @@ export function BirthProfileForm({
                 onClick={() => handleYearOrMonthChange(state.year, state.month, "lunar")}
                 className={`px-3 py-1 rounded-md font-bold cursor-pointer ${
                   state.calendarType === "lunar"
-                    ? "bg-[var(--accent-gold)] text-black"
+                    ? "btn-imperial"
                     : "text-[var(--text-muted)]"
                 }`}
               >
@@ -343,7 +343,7 @@ export function BirthProfileForm({
                 type="button"
                 onClick={() => setTimeMode("exact")}
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                  timeMode === "exact" ? "bg-[var(--accent-gold)] text-black" : "text-[var(--text-muted)]"
+                  timeMode === "exact" ? "btn-imperial" : "text-[var(--text-muted)]"
                 }`}
               >
                 精確時分
@@ -352,7 +352,7 @@ export function BirthProfileForm({
                 type="button"
                 onClick={() => setTimeMode("shichen")}
                 className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                  timeMode === "shichen" ? "bg-[var(--accent-gold)] text-black" : "text-[var(--text-muted)]"
+                  timeMode === "shichen" ? "btn-imperial" : "text-[var(--text-muted)]"
                 }`}
               >
                 十二時辰
@@ -371,7 +371,7 @@ export function BirthProfileForm({
         </div>
 
         {state.unknownTime ? (
-          <div className="text-xs p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 leading-relaxed">
+          <div className="text-xs p-3 rounded-xl pill-ochre leading-relaxed">
             <HelpCircle className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />
             不知道確切出生時間也沒關係！系統會暫以午時 (12:00) 推演，請重點參考<strong>八字年／月／日三柱、日主強弱、五行喜用神與姓名補益</strong>（時柱與紫微命宮僅供參考）。
           </div>
@@ -488,7 +488,7 @@ export function BirthProfileForm({
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer disabled:opacity-50 shadow-md"
+            className="flex-1 py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-sm flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             立即排盤分析

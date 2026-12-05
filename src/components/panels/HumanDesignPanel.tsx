@@ -157,8 +157,8 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
   const renderShape = (c: CenterMeta) => {
     const isDef = definedSet.has(c.key);
     const isSel = selectedCenter === c.key;
-    const fill = isDef ? c.definedColor : "rgba(255,255,255,0.05)";
-    const stroke = isSel ? "#ffffff" : isDef ? c.definedColor : "rgba(230,194,122,0.4)";
+    const fill = isDef ? c.definedColor : "var(--bg-card)";
+    const stroke = isSel ? "var(--text-main)" : isDef ? c.definedColor : "var(--border-strong)";
     const sw = isSel ? 3 : 1.6;
 
     let shapeEl: React.ReactNode;
@@ -237,7 +237,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
           textAnchor="middle"
           fontSize="10"
           fontWeight="bold"
-          fill={isDef ? "#090b10" : "#e6c27a"}
+          fill={isDef ? "#13110e" : "var(--text-main)"}
         >
           {c.name.slice(0, 2)}
         </text>
@@ -278,12 +278,12 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
           <div className="surface-elevated rounded-xl p-3 space-y-0.5">
             <div className="text-[10px] text-[var(--text-muted)]">人生策略 Strategy</div>
             <div className="text-sm font-extrabold">{hd.strategy}</div>
-            <div className="text-[11px] text-emerald-400">正向訊號：{hd.signature}</div>
+            <div className="text-[11px] tone-jade font-semibold">正向訊號：{hd.signature}</div>
           </div>
           <div className="surface-elevated rounded-xl p-3 space-y-0.5">
             <div className="text-[10px] text-[var(--text-muted)]">內在權威 Authority</div>
-            <div className="text-sm font-extrabold text-[var(--accent-cyan)]">{hd.authority}</div>
-            <div className="text-[11px] text-rose-400">非我警示：{hd.notSelf}</div>
+            <div className="text-sm font-extrabold tone-indigo">{hd.authority}</div>
+            <div className="text-[11px] tone-cinnabar font-semibold">非我警示：{hd.notSelf}</div>
           </div>
           <div className="surface-elevated rounded-xl p-3 space-y-0.5">
             <div className="text-[10px] text-[var(--text-muted)]">人生角色 Profile</div>
@@ -327,8 +327,8 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                   y1={pa.y}
                   x2={pb.x}
                   y2={pb.y}
-                  stroke={active ? "#e6c27a" : "rgba(255,255,255,0.12)"}
-                  strokeWidth={active ? 4.5 : 1.8}
+                  stroke={active ? "var(--accent-cinnabar)" : "var(--border-subtle)"}
+                  strokeWidth={active ? 4.2 : 1.6}
                   strokeLinecap="round"
                 />
               );
@@ -418,14 +418,14 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <div className="text-xs font-bold text-rose-400">設計 Design（紅 · 出生前 88°）</div>
+            <div className="text-xs font-bold tone-cinnabar">設計 Design（紅 · 出生前 88°）</div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
               {hd.design.map((a) => (
                 <div key={`d-${a.planet}`} className="surface-elevated rounded-lg px-2.5 py-1.5 flex items-center justify-between">
                   <span className="text-[var(--text-muted)]">
                     {a.symbol} {a.planet}
                   </span>
-                  <span className="font-mono font-bold text-rose-400">
+                  <span className="font-mono font-bold tone-cinnabar">
                     {a.gate}.{a.line}
                   </span>
                 </div>

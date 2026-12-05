@@ -95,7 +95,7 @@ export function PricingModal({
                 type="button"
                 onClick={() => setBilling("monthly")}
                 className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-                  billing === "monthly" ? "bg-[var(--accent-gold)] text-black" : "text-[var(--text-muted)]"
+                  billing === "monthly" ? "btn-imperial" : "text-[var(--text-muted)]"
                 }`}
               >
                 月繳方案
@@ -104,11 +104,11 @@ export function PricingModal({
                 type="button"
                 onClick={() => setBilling("yearly")}
                 className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer flex items-center gap-1 ${
-                  billing === "yearly" ? "bg-[var(--accent-gold)] text-black" : "text-[var(--text-muted)]"
+                  billing === "yearly" ? "btn-imperial" : "text-[var(--text-muted)]"
                 }`}
               >
                 年繳方案
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-600 text-white">省30%</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-700 text-white">省30%</span>
               </button>
             </div>
 
@@ -139,7 +139,7 @@ export function PricingModal({
           </div>
 
           {notice && (
-            <div className="rounded-xl p-3 text-xs bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+            <div className="rounded-xl p-3 text-xs pill-jade font-medium">
               {notice}
             </div>
           )}
@@ -168,7 +168,7 @@ export function PricingModal({
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="font-extrabold text-base">{plan.name}</h4>
                       {plan.badge && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--accent-gold)] text-black font-bold">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full btn-imperial font-bold">
                           {plan.badge}
                         </span>
                       )}
@@ -189,7 +189,7 @@ export function PricingModal({
                     <ul className="space-y-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
                       {plan.highlights.map((h) => (
                         <li key={h} className="flex items-start gap-2">
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
                           <span>{h}</span>
                         </li>
                       ))}
@@ -202,9 +202,9 @@ export function PricingModal({
                     onClick={() => handleCheckout(plan.tier)}
                     className={`w-full py-2.5 px-4 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
                       isCurrent
-                        ? "surface-card border border-emerald-500/50 text-emerald-400"
+                        ? "surface-card pill-jade"
                         : plan.tier === "pro"
-                        ? "bg-[var(--accent-gold)] text-black hover:opacity-90"
+                        ? "btn-imperial"
                         : "surface-card hover:border-[var(--accent-gold)]"
                     }`}
                   >
