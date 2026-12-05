@@ -6,14 +6,29 @@ import { GLOSSARY_LIST, type GlossaryEntry } from "@/lib/glossary";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB, type ZiWeiStarClassic } from "@/lib/data/ziweiStarsDB";
 import { ICHING_64_DB } from "@/lib/data/iching64Hexagrams";
 import { SIXTY_JIAZI_DB } from "@/lib/data/baziSixtyJiazi";
-import { ASTRO_SIGNS_DB, HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
+import {
+  ASTRO_HOUSES_DB,
+  ASTRO_SIGNS_DB,
+  HD_CHANNELS_DB,
+  HD_GATES_DB,
+} from "@/lib/data/astroAndHumanDesignDB";
+import {
+  BAZHAI_KUA_8_DB,
+  FLYING_STARS_9_DB,
+  HELLENISTIC_PROFECTIONS_12_DB,
+  LIFE_PATH_12_DB,
+  PERSONAL_YEAR_9_DB,
+  TWENTY_FOUR_MOUNTAINS_DB,
+  VEDIC_NAKSHATRAS_27_DB,
+} from "@/lib/data/fengShuiAndCyclesDB";
 import { NUMEROLOGY_81_DB } from "@/lib/data/kangxiAnd81DB";
-import { TAROT_78_DECK } from "@/lib/data/tarot78DB";
+import { TAROT_78_DECK, type TarotSuit } from "@/lib/data/tarot78DB";
 import { ELDER_FUTHARK_24 } from "@/lib/engines/runesEngine";
 import {
   getKnowledgeBaseStats,
   INTEGRATED_SKILLS_REGISTRY,
   searchUnifiedKnowledge,
+  type UnifiedTargetTab,
 } from "@/lib/data/unifiedKnowledgeRegistry";
 import {
   clearAllMingliMemory,
@@ -29,6 +44,7 @@ import {
   Database,
   Download,
   Layers,
+  Orbit,
   ScrollText,
   Search,
   Sparkles,
@@ -38,17 +54,19 @@ import {
   X,
 } from "lucide-react";
 
-type EncyclopediaTab = "glossary" | "ziwei" | "iching" | "jiazi" | "numhd" | "tarot78" | "runes24" | "vault";
+type EncyclopediaTab = UnifiedTargetTab | "vault";
 
 const CATEGORIES: ("全部" | GlossaryEntry["category"])[] = [
   "全部",
   "八字",
-  "姓名五行",
+  "風水",
+  "盧恩",
   "紫微",
+  "塔羅",
   "星盤",
   "人類圖",
-  "塔羅",
   "六爻",
+  "姓名五行",
   "工具",
   "交叉驗證",
 ];
@@ -63,11 +81,30 @@ const ZIWEI_TIERS: ("全部" | ZiWeiStarClassic["tier"] | "經典格局")[] = [
   "經典格局",
 ];
 
+const TAROT_SUIT_FILTERS: { id: "all" | TarotSuit; label: string }[] = [
+  { id: "all", label: "全部 78 牌" },
+  { id: "major", label: "大阿爾克那 (22)" },
+  { id: "wands", label: "權杖火象 (14)" },
+  { id: "cups", label: "聖杯水象 (14)" },
+  { id: "swords", label: "寶劍風象 (14)" },
+  { id: "pentacles", label: "錢幣土象 (14)" },
+];
+
+const RUNE_AETT_FILTERS = [
+  "全部",
+  "弗雷亞之組",
+  "海姆達爾之組",
+  "提爾之組",
+] as const;
+
 export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [libTab, setLibTab] = useState<EncyclopediaTab>("glossary");
   const [cat, setCat] = useState<"全部" | GlossaryEntry["category"]>("全部");
   const [ziweiTier, setZiweiTier] = useState<"全部" | ZiWeiStarClassic["tier"] | "經典格局">("全部");
-  const [numHdSub, setNumHdSub] = useState<"81num" | "hd36" | "astro12">("81num");
+  const [tarotSuit, setTarotSuit] = useState<"all" | TarotSuit>("all");
+  const [runeAett, setRuneAett] = useState<(typeof RUNE_AETT_FILTERS)[number]>("全部");
+  const [cyclesSub, setCyclesSub] = useState<"fengshui" | "mountains24" | "nakshatra27" | "numprof">("fengshui");
+  const [numHdSub, setNumHdSub] = useState<"81num" | "hd36" | "astro12" | "houses12">("81num");
   const [query, setQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const [vaultStats, setVaultStats] = useState<MingliVaultStats | null>(null);
@@ -85,33 +122,118 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
     }
   }, [open, libTab]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   const q = query.trim().toLowerCase();
   const kbStats = useMemo(() => getKnowledgeBaseStats(), []);
   const totalRecordCount = kbStats.totalRecords;
-  const globalHits = useMemo(() => (q.length >= 2 ? searchUnifiedKnowledge(q, 12) : []), [q]);
+  const globalHits = useMemo(() => (q.length >= 2 ? searchUnifiedKnowledge(q, 14) : []), [q]);
 
   const filteredTarot = useMemo(() => {
     return TAROT_78_DECK.filter((t) => {
-      return (
+      const matchSuit = tarotSuit === "all" || t.suit === tarotSuit;
+      const matchQ =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.nameEn.toLowerCase().includes(q) ||
         t.astro.toLowerCase().includes(q) ||
         t.suitLabel.toLowerCase().includes(q) ||
-        t.uprightKeywords.some((k) => k.toLowerCase().includes(q))
-      );
+        t.uprightKeywords.some((k) => k.toLowerCase().includes(q)) ||
+        t.reversedKeywords.some((k) => k.toLowerCase().includes(q));
+      return matchSuit && matchQ;
     });
-  }, [q]);
+  }, [q, tarotSuit]);
 
   const filteredRunes = useMemo(() => {
     return ELDER_FUTHARK_24.filter((r) => {
-      return (
+      const matchAett = runeAett === "全部" || r.aett === runeAett;
+      const matchQ =
         !q ||
         r.nameZh.toLowerCase().includes(q) ||
         r.nameEn.toLowerCase().includes(q) ||
         r.glyph.includes(q) ||
         r.aett.includes(q) ||
-        r.oldNorseMeaning.toLowerCase().includes(q)
+        r.oldNorseMeaning.toLowerCase().includes(q) ||
+        r.uprightPlain.toLowerCase().includes(q);
+      return matchAett && matchQ;
+    });
+  }, [q, runeAett]);
+
+  const filteredFlyingStars = useMemo(() => {
+    return Object.values(FLYING_STARS_9_DB).filter((st) => {
+      return (
+        !q ||
+        st.name.toLowerCase().includes(q) ||
+        st.theme.toLowerCase().includes(q) ||
+        st.remedy.toLowerCase().includes(q) ||
+        st.nature.includes(q)
+      );
+    });
+  }, [q]);
+
+  const filteredKua = useMemo(() => {
+    return Object.values(BAZHAI_KUA_8_DB).filter((k) => {
+      return (
+        !q ||
+        k.gua.includes(q) ||
+        k.group.includes(q) ||
+        k.trait.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
+  const filteredMountains = useMemo(() => {
+    return TWENTY_FOUR_MOUNTAINS_DB.filter((m) => {
+      return (
+        !q ||
+        `${m.name}山`.includes(q) ||
+        m.name.includes(q) ||
+        m.dir.includes(q) ||
+        m.palace.includes(q) ||
+        m.yuanLong.includes(q) ||
+        m.plainNote.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
+  const filteredNakshatras = useMemo(() => {
+    return VEDIC_NAKSHATRAS_27_DB.filter((nk) => {
+      return (
+        !q ||
+        nk.nameZh.toLowerCase().includes(q) ||
+        nk.nameEn.toLowerCase().includes(q) ||
+        nk.ruler.toLowerCase().includes(q) ||
+        nk.gift.toLowerCase().includes(q) ||
+        nk.shadow.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
+  const filteredLifePaths = useMemo(() => {
+    return Object.values(LIFE_PATH_12_DB).filter((lp) => {
+      return (
+        !q ||
+        String(lp.num) === q ||
+        lp.title.toLowerCase().includes(q) ||
+        lp.trait.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
+  const filteredProfections = useMemo(() => {
+    return Object.values(HELLENISTIC_PROFECTIONS_12_DB).filter((pf) => {
+      return (
+        !q ||
+        `${pf.house}宮`.includes(q) ||
+        pf.theme.toLowerCase().includes(q) ||
+        pf.plain.toLowerCase().includes(q)
       );
     });
   }, [q]);
@@ -250,6 +372,18 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
     });
   }, [q]);
 
+  const filteredHouses = useMemo(() => {
+    return Object.values(ASTRO_HOUSES_DB).filter((h) => {
+      return (
+        !q ||
+        h.name.toLowerCase().includes(q) ||
+        h.axis.toLowerCase().includes(q) ||
+        h.domain.toLowerCase().includes(q) ||
+        h.practicalNote.toLowerCase().includes(q)
+      );
+    });
+  }, [q]);
+
   if (!open || !mounted) return null;
 
   return createPortal(
@@ -258,6 +392,9 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="十脈典籍百科與資料庫管理中心"
         className="surface-card w-full sm:max-w-4xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
@@ -268,11 +405,11 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               <BookMarked className="w-4 h-4 tone-cinnabar" />
               十脈典籍百科與資料庫管理中心
               <span className="text-[11px] font-sans px-2 py-0.5 rounded-full pill-gold font-bold">
-                收錄 {totalRecordCount}+ 筆條目 · {kbStats.skillCount} 套 Skills
+                收錄 {totalRecordCount}+ 條目 · {kbStats.kangxiCharCount}+ 康熙字 · {kbStats.skillCount} Skills
               </span>
             </h3>
             <p className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">
-              跨庫全域檢索：八字六十甲子、紫微星格、周易 64 卦、偉特塔羅 78 牌、古弗薩克 24 盧恩與本機資料庫備份還原
+              跨 12 座權威資料庫全域檢索：八字六十甲子、紫微星格、周易 64 卦、偉特 78 牌、盧恩 24 符、二十四山九星、印度 27 月宿與生命靈數
             </p>
           </div>
           <button
@@ -285,18 +422,19 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           </button>
         </div>
 
-        {/* Top 8 Unified Library & Vault Tabs */}
+        {/* Top 9 Unified Library & Vault Tabs */}
         <div className="px-4 sm:px-5 pt-2.5 pb-2 border-b border-[var(--border-subtle)] space-y-2.5 bg-[var(--bg-card)]">
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {(
               [
                 ["glossary", `術語百科 (${GLOSSARY_LIST.length})`, ScrollText],
+                ["cycles", "風水・星宿・靈數", Orbit],
                 ["tarot78", "偉特塔羅 (78)", Wand2],
                 ["runes24", "古弗薩克盧恩 (24)", Compass],
                 ["ziwei", "紫微星格 (44)", Layers],
                 ["iching", "64卦與閘門", Sparkles],
                 ["jiazi", "六十甲子 (60)", Compass],
-                ["numhd", "81數理・通道・星座", BookMarked],
+                ["numhd", "81數理・通道・星盤", BookMarked],
                 ["vault", "資料庫管理・20 Skills", Database],
               ] as const
             ).map(([k, lbl, Icon]) => (
@@ -321,7 +459,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="跨庫全域搜尋：喜用神、高塔、菲胡、紫微、地天泰、九宮飛星、丙寅、20-34..."
+              placeholder="跨 12 庫全域搜尋：喜用神、九紫、巽山、馬頭宿、高塔、菲胡、紫微、地天泰、魁罡、丙寅、20-34..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
@@ -338,24 +476,26 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             )}
           </div>
 
-          {/* Cross-Database Quick Hits Strip when typing >= 2 chars */}
+          {/* Cross-Database Clickable Quick Hits Strip when typing >= 2 chars */}
           {globalHits.length > 0 && libTab !== "vault" && (
             <div className="rounded-xl p-2.5 surface-elevated border border-[var(--accent-gold)]/45 space-y-1.5">
-              <div className="text-[10.5px] font-bold tone-gold">
-                ✦ 跨 10 座資料庫即時檢索命中（{globalHits.length} 筆精選）
+              <div className="text-[10.5px] font-bold tone-gold flex items-center justify-between">
+                <span>✦ 跨 12 座資料庫即時檢索命中（{globalHits.length} 筆，點擊卡片直達分類）</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-                {globalHits.slice(0, 6).map((hit) => (
-                  <div
+                {globalHits.slice(0, 8).map((hit) => (
+                  <button
                     key={hit.id}
-                    className="w-[220px] shrink-0 surface-card rounded-lg p-2 text-[11px] space-y-0.5 border border-[var(--border-subtle)]"
+                    type="button"
+                    onClick={() => setLibTab(hit.targetTab)}
+                    className="w-[225px] shrink-0 text-left surface-card rounded-lg p-2 text-[11px] space-y-0.5 border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
                   >
                     <div className="text-[9.5px] font-bold tone-indigo truncate">{hit.source}</div>
                     <div className="font-bold truncate">{hit.title}</div>
                     <p className="text-[10.5px] text-[var(--text-muted)] line-clamp-2 leading-snug">
                       {hit.snippet}
                     </p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -387,6 +527,70 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
 
+          {libTab === "cycles" && (
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              {(
+                [
+                  ["fengshui", "玄空九星 & 八宅 (17)"],
+                  ["mountains24", "羅盤二十四山 (24)"],
+                  ["nakshatra27", "印度 27 月宿 (27)"],
+                  ["numprof", "生命靈數 & 希臘歲運 (33)"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setCyclesSub(k)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer ${
+                    cyclesSub === k
+                      ? "pill-cinnabar font-bold"
+                      : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {libTab === "tarot78" && (
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              {TAROT_SUIT_FILTERS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setTarotSuit(s.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer ${
+                    tarotSuit === s.id
+                      ? "pill-cinnabar font-bold"
+                      : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {libTab === "runes24" && (
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              {RUNE_AETT_FILTERS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setRuneAett(a)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer ${
+                    runeAett === a
+                      ? "pill-cinnabar font-bold"
+                      : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          )}
+
           {libTab === "ziwei" && (
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
               {ZIWEI_TIERS.map((t) => (
@@ -413,6 +617,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                   ["81num", "熊崎 81 數理全表 (81)"],
                   ["hd36", "人類圖 36 通道全表 (36)"],
                   ["astro12", "占星 12 星座守護表 (12)"],
+                  ["houses12", "占星 12 宮位實戰表 (12)"],
                 ] as const
               ).map(([k, lbl]) => (
                 <button
@@ -466,6 +671,186 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                 查無符合「{query}」的術語條目，請嘗試切換其他典籍分頁。
               </p>
             ))}
+
+          {/* NEW TAB: Feng Shui / 24 Mountains / 27 Vedic Nakshatras / Numerology & Profections */}
+          {libTab === "cycles" && cyclesSub === "fengshui" && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="text-xs font-bold tone-gold">玄空九宮飛星完整圖鑑（下元九運 2024–2043 實戰判準）</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {filteredFlyingStars.map((st) => (
+                    <div key={st.num} className="surface-elevated rounded-2xl p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="font-serif-editorial text-sm tone-cinnabar">
+                          {st.name}（{st.element}行）
+                        </strong>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                            st.nature === "大吉旺星" || st.nature === "吉星"
+                              ? "pill-jade"
+                              : st.nature === "凶煞須化"
+                              ? "pill-cinnabar"
+                              : "pill-gold"
+                          }`}
+                        >
+                          {st.nature}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] tone-indigo font-semibold">{st.period9Role}</div>
+                      <div className="font-semibold text-[var(--text-main)]/92">{st.theme}</div>
+                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                        <strong>空間佈局與化解：</strong>
+                        {st.remedy}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold tone-gold">《八宅明鏡》八命卦（東四命／西四命）四吉四凶總表</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {filteredKua.map((k) => (
+                    <div key={k.kua} className="surface-elevated rounded-2xl p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="font-serif-editorial text-sm tone-cinnabar">
+                          {k.kua} 數 · {k.gua}（{k.element}行）
+                        </strong>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                          {k.group}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{k.trait}</p>
+                      <div className="text-[10.5px] tone-jade">
+                        <strong>✦ 四大吉方：</strong>
+                        {Object.entries(k.auspicious)
+                          .map(([d, v]) => `${d}(${v.label.slice(0, 2)})`)
+                          .join("、")}
+                      </div>
+                      <div className="text-[10.5px] text-[var(--text-muted)]">
+                        <strong>▸ 四避忌方：</strong>
+                        {Object.entries(k.inauspicious)
+                          .map(([d, v]) => `${d}(${v.label})`)
+                          .join("、")}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {libTab === "cycles" && cyclesSub === "mountains24" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filteredMountains.map((m) => (
+                <div key={m.name} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      {m.name}山 · {m.deg}°（{m.dir}）
+                    </strong>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                      {m.palace} · {m.yuanLong}
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] tone-indigo font-semibold">
+                    磁北區間 {m.rangeLabel} · 五行 {m.yinYang}
+                    {m.element}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{m.plainNote}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {libTab === "cycles" && cyclesSub === "nakshatra27" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filteredNakshatras.map((nk) => (
+                <div key={nk.index} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      #{nk.index} {nk.nameZh} ({nk.nameEn})
+                    </strong>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                      {nk.ruler}
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] tone-gold font-semibold">
+                    恆星區間 {nk.siderealRange} · 圖騰【{nk.symbol}】
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    <strong className="tone-jade">✦ 核心天賦：</strong>
+                    {nk.gift}
+                  </p>
+                  <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed">
+                    <strong>▸ 盲點提醒：</strong>
+                    {nk.shadow}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {libTab === "cycles" && cyclesSub === "numprof" && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="text-xs font-bold tone-gold">畢達哥拉斯生命靈數（1–9 ＋ 11/22/33 大師數）</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {filteredLifePaths.map((lp) => (
+                    <div key={lp.num} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="font-serif-editorial text-sm tone-cinnabar">
+                          {lp.num} 號 · {lp.title}
+                        </strong>
+                        {lp.isMaster && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                            高頻大師數
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] leading-relaxed">{lp.trait}</p>
+                      <p className="text-[10.5px] text-[var(--text-muted)]">
+                        <strong>▸ 行動建議：</strong>
+                        {lp.advice}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold tone-gold">九年流年數週期（Personal Year 1–9）</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {Object.values(PERSONAL_YEAR_9_DB).map((py) => (
+                    <div key={py.yearNum} className="surface-elevated rounded-xl p-2.5 space-y-1 text-xs">
+                      <div className="font-bold tone-cinnabar">
+                        流年 {py.yearNum} · {py.theme}
+                      </div>
+                      <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed">{py.guide}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold tone-gold">古典希臘 12 宮歲運推進法（Annual Profections）</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {filteredProfections.map((pf) => (
+                    <div key={pf.house} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="font-serif-editorial text-sm tone-cinnabar">
+                          第 {pf.house} 宮 · {pf.theme}
+                        </strong>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full surface-card text-[var(--text-muted)]">
+                          {pf.agesExample}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{pf.plain}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* TAB 2: ZiWei 32 Stars + 12 Classical Patterns */}
           {libTab === "ziwei" && (
@@ -600,7 +985,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
 
-          {/* TAB 5: 81 Numerology / 36 HD Channels / 12 Zodiac Signs */}
+          {/* TAB 5: 81 Numerology / 36 HD Channels / 12 Zodiac Signs / 12 Astro Houses */}
           {libTab === "numhd" && numHdSub === "81num" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {filtered81.map((item) => (
@@ -674,11 +1059,30 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
 
-          {/* NEW TAB: 78 Rider-Waite-Smith Tarot Cards */}
+          {libTab === "numhd" && numHdSub === "houses12" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filteredHouses.map((h) => (
+                <div key={h.house} className="surface-elevated rounded-xl p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-serif-editorial text-sm tone-cinnabar">
+                      {h.name}
+                    </strong>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                      {h.axis}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-[var(--text-main)]/92">{h.domain}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{h.practicalNote}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TAB: 78 Rider-Waite-Smith Tarot Cards (Enriched with Reversed + Career/Love) */}
           {libTab === "tarot78" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredTarot.map((t) => (
-                <div key={t.id} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                <div key={t.id} className="surface-elevated rounded-xl p-3.5 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="font-serif-editorial text-sm tone-cinnabar">
                       {t.roman}. {t.name} ({t.nameEn})
@@ -690,17 +1094,23 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                   <div className="text-[10.5px] tone-jade font-semibold">
                     正位：{t.uprightKeywords.join("、")}
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{t.uprightMeaning}</p>
+                  <p className="text-[11px] text-[var(--text-main)]/90 leading-relaxed">{t.uprightMeaning}</p>
+                  <div className="text-[10.5px] pt-1 border-t border-[var(--border-subtle)]/60 space-y-0.5">
+                    <div className="tone-cinnabar font-semibold">
+                      逆位：{t.reversedKeywords.join("、")}
+                    </div>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{t.reversedMeaning}</p>
+                  </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* NEW TAB: 24 Elder Futhark Runes */}
+          {/* TAB: 24 Elder Futhark Runes (Enriched with Rune Poem + Merkstave + Action) */}
           {libTab === "runes24" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredRunes.map((r) => (
-                <div key={r.id} className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+                <div key={r.id} className="surface-elevated rounded-xl p-3.5 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="font-serif-editorial text-sm tone-cinnabar">
                       #{r.index} {r.glyph} {r.nameEn} · {r.nameZh}
@@ -712,13 +1122,23 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                   <div className="text-[10.5px] tone-indigo font-semibold">
                     {r.aett} · {r.element}象 · 本命半月 {r.solarRange}
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{r.uprightPlain}</p>
+                  <div className="text-[10.5px] italic text-[var(--text-muted)]">「{r.runePoem}」</div>
+                  <p className="text-[11px] text-[var(--text-main)]/90 leading-relaxed">
+                    <strong className="tone-jade">正位：</strong>
+                    {r.uprightPlain}
+                  </p>
+                  <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed border-t border-[var(--border-subtle)]/60 pt-1">
+                    <strong className={r.reversible ? "tone-cinnabar" : "tone-gold"}>
+                      {r.reversible ? "逆位 (Merkstave)：" : "對稱提醒："}
+                    </strong>
+                    {r.merkstavePlain}
+                  </p>
                 </div>
               ))}
             </div>
           )}
 
-          {/* NEW TAB: Local Vault Manager & 20-Skill Registry */}
+          {/* TAB: Local Vault Manager & 20-Skill Registry */}
           {libTab === "vault" && (
             <div className="space-y-4 text-xs">
               <div className="antique-frame rounded-2xl p-4 space-y-3">
@@ -791,10 +1211,10 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                 )}
               </div>
 
-              {/* Curated Knowledge Tables Summary */}
+              {/* Curated Knowledge Tables Summary (All 12 Databases) */}
               <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
-                <div className="font-serif-editorial font-bold text-sm tone-gold">
-                  內建結構化典籍資料庫總覽（共 {kbStats.totalRecords} 筆精選條目）
+                <div className="font-serif-editorial font-bold text-sm tone-gold flex items-center justify-between flex-wrap gap-2">
+                  <span>內建 12 座結構化典籍資料庫總覽（{kbStats.totalRecords} 筆條目 ＋ {kbStats.kangxiCharCount}+ 康熙實查字）</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {kbStats.tables.map((tb) => (
@@ -810,7 +1230,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               {/* 20 Integrated Skills Registry */}
               <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
                 <div className="font-serif-editorial font-bold text-sm tone-indigo">
-                  已整合 20 套開源命理 Skills 與演算法註冊表（v8.0）
+                  已整合 20 套開源命理 Skills 與演算法註冊表（v8.5）
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {INTEGRATED_SKILLS_REGISTRY.map((sk) => (

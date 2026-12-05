@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { FengShuiAnnualPalace, FengShuiProfile } from "@/lib/types";
+import { TWENTY_FOUR_MOUNTAINS_DB as TWENTY_FOUR_MOUNTAINS } from "@/lib/data/fengShuiAndCyclesDB";
 import {
   CheckCircle2,
   Compass,
@@ -18,41 +19,6 @@ import {
   Unlock,
   X,
 } from "lucide-react";
-
-/**
- * 24 Authentic Feng Shui Mountains (二十四山 — 15° per mountain, 0° = 子正北)
- */
-const TWENTY_FOUR_MOUNTAINS: {
-  name: string;
-  deg: number;
-  dir: Exclude<FengShuiAnnualPalace["direction"], "中宮">;
-  element: string;
-}[] = [
-  { name: "子", deg: 0, dir: "正北", element: "水" },
-  { name: "癸", deg: 15, dir: "正北", element: "水" },
-  { name: "丑", deg: 30, dir: "東北", element: "土" },
-  { name: "艮", deg: 45, dir: "東北", element: "土" },
-  { name: "寅", deg: 60, dir: "東北", element: "木" },
-  { name: "甲", deg: 75, dir: "正東", element: "木" },
-  { name: "卯", deg: 90, dir: "正東", element: "木" },
-  { name: "乙", deg: 105, dir: "正東", element: "木" },
-  { name: "辰", deg: 120, dir: "東南", element: "土" },
-  { name: "巽", deg: 135, dir: "東南", element: "木" },
-  { name: "巳", deg: 150, dir: "東南", element: "火" },
-  { name: "丙", deg: 165, dir: "正南", element: "火" },
-  { name: "午", deg: 180, dir: "正南", element: "火" },
-  { name: "丁", deg: 195, dir: "正南", element: "火" },
-  { name: "未", deg: 210, dir: "西南", element: "土" },
-  { name: "坤", deg: 225, dir: "西南", element: "土" },
-  { name: "申", deg: 240, dir: "西南", element: "金" },
-  { name: "庚", deg: 255, dir: "正西", element: "金" },
-  { name: "酉", deg: 270, dir: "正西", element: "金" },
-  { name: "辛", deg: 285, dir: "正西", element: "金" },
-  { name: "戌", deg: 300, dir: "西北", element: "土" },
-  { name: "乾", deg: 315, dir: "西北", element: "金" },
-  { name: "亥", deg: 330, dir: "西北", element: "水" },
-  { name: "壬", deg: 345, dir: "正北", element: "水" },
-];
 
 /**
  * Later Heaven Bagua 8 Sectors (後天八卦 — 45° each, North=0° clockwise)

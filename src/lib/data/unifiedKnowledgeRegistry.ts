@@ -1,7 +1,21 @@
-import { ASTRO_SIGNS_DB, HD_CHANNELS_DB, HD_GATES_DB } from "./astroAndHumanDesignDB";
+import {
+  ASTRO_HOUSES_DB,
+  ASTRO_SIGNS_DB,
+  HD_CHANNELS_DB,
+  HD_GATES_DB,
+} from "./astroAndHumanDesignDB";
 import { SIXTY_JIAZI_DB } from "./baziSixtyJiazi";
+import {
+  BAZHAI_KUA_8_DB,
+  FLYING_STARS_9_DB,
+  HELLENISTIC_PROFECTIONS_12_DB,
+  LIFE_PATH_12_DB,
+  PERSONAL_YEAR_9_DB,
+  TWENTY_FOUR_MOUNTAINS_DB,
+  VEDIC_NAKSHATRAS_27_DB,
+} from "./fengShuiAndCyclesDB";
 import { ICHING_64_DB } from "./iching64Hexagrams";
-import { NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
+import { EXTRA_KANGXI_STROKES, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
 import { TAROT_78_DECK } from "./tarot78DB";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "./ziweiStarsDB";
 import { ELDER_FUTHARK_24 } from "../engines/runesEngine";
@@ -9,9 +23,9 @@ import { GLOSSARY_LIST } from "../glossary";
 import { PLAIN_TERM_DICTIONARY } from "../plainGuides";
 
 /**
- * MingLi Studio v8.0 — Unified Knowledge Database & 20-Skill Master Registry
- * Single Source of Truth uniting all classical databases, modern dictionaries,
- * and integrated open-source metaphysics skill lineages.
+ * MingLi Studio v8.5 — Unified Knowledge Database & 20-Skill Master Registry
+ * Single Source of Truth uniting all 12 structured metaphysics tables,
+ * modern plain-language dictionaries, and integrated open-source skill lineages.
  */
 
 export interface RegisteredSkillItem {
@@ -25,26 +39,26 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命）", sourceRepo: "jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v8.0" },
-  { id: "bazi-kline-solar", label: "真太陽時・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v8.0" },
-  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數十二宮與疊沖", sourceRepo: "Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v8.0" },
-  { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.0" },
-  { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.0" },
-  { id: "meihua-tiyong", label: "邵康節《梅花易數》先天體用生克速占", sourceRepo: "muyen/meihua-yishu & lihongjie0209/meihua-app", camp: "東方古法", domain: "心易速占", engineFile: "meihuaEngine.ts", version: "v8.0" },
-  { id: "fengshui-luopan", label: "玄空九宮飛星 × 八宅命卦 × 手機實景24山羅盤", sourceRepo: "Wolke/yijing-fengshui", camp: "東方古法", domain: "環境風水", engineFile: "fengShuiAndCyclesEngine.ts", version: "v8.0" },
-  { id: "qimen-chaibu", label: "時家奇門遁甲二十四節氣拆補定局", sourceRepo: "Leon-Drq/qimen-dunjia-skill", camp: "東方古法", domain: "奇門策略", engineFile: "multiSystemEngine.ts", version: "v8.0" },
-  { id: "xiaoliuren-daily", label: "小六壬大安留連速喜赤口小吉空亡每日速占", sourceRepo: "hhszzzz/taibu & Brhiza/mingyu", camp: "東方古法", domain: "每日運勢", engineFile: "nameologyEngine.ts", version: "v8.0" },
-  { id: "kangxi-nameology", label: "康熙字典五格剖象・三才配置・81數理靈動", sourceRepo: "kangxiAnd81DB (Classical)", camp: "東方古法", domain: "姓名學", engineFile: "nameologyEngine.ts", version: "v8.0" },
-  { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤", sourceRepo: "astronomy-engine & Horace-Maxwell/horosa-skill", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "natalChartEngine.ts", version: "v8.0" },
-  { id: "hellenistic-profections", label: "古典希臘歲運推進法（Annual Profections）", sourceRepo: "Hellenistic Classical Astrology", camp: "西方占星與身心", domain: "流年主星", engineFile: "fengShuiAndCyclesEngine.ts", version: "v8.0" },
-  { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.0" },
-  { id: "pythagorean-numerology", label: "畢達哥拉斯生命靈數（含11/22/33大師數）× 流年數", sourceRepo: "Pythagorean Numerology", camp: "西方占星與身心", domain: "生命靈數", engineFile: "fengShuiAndCyclesEngine.ts", version: "v8.0" },
+  { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命）", sourceRepo: "jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v8.5" },
+  { id: "bazi-kline-solar", label: "真太陽時・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v8.5" },
+  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數十二宮與疊沖", sourceRepo: "Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v8.5" },
+  { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
+  { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.5" },
+  { id: "meihua-tiyong", label: "邵康節《梅花易數》先天體用生克速占", sourceRepo: "muyen/meihua-yishu & lihongjie0209/meihua-app", camp: "東方古法", domain: "心易速占", engineFile: "meihuaEngine.ts", version: "v8.5" },
+  { id: "fengshui-luopan", label: "玄空九宮飛星 × 八宅命卦 × 手機實景24山羅盤", sourceRepo: "Wolke/yijing-fengshui", camp: "東方古法", domain: "環境風水", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
+  { id: "qimen-chaibu", label: "時家奇門遁甲二十四節氣拆補定局", sourceRepo: "Leon-Drq/qimen-dunjia-skill", camp: "東方古法", domain: "奇門策略", engineFile: "multiSystemEngine.ts", version: "v8.5" },
+  { id: "xiaoliuren-daily", label: "小六壬大安留連速喜赤口小吉空亡每日速占", sourceRepo: "hhszzzz/taibu & Brhiza/mingyu", camp: "東方古法", domain: "每日運勢", engineFile: "nameologyEngine.ts", version: "v8.5" },
+  { id: "kangxi-nameology", label: "康熙字典五格剖象（960+ 實查字）・三才配置・81數理", sourceRepo: "kangxiAnd81DB (Classical)", camp: "東方古法", domain: "姓名學", engineFile: "kangxiAnd81DB.ts", version: "v8.5" },
+  { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤", sourceRepo: "astronomy-engine & Horace-Maxwell/horosa-skill", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "natalChartEngine.ts", version: "v8.5" },
+  { id: "hellenistic-profections", label: "古典希臘歲運推進法（Annual Profections 12宮）", sourceRepo: "Hellenistic Classical Astrology", camp: "西方占星與身心", domain: "流年主星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
+  { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.5" },
+  { id: "pythagorean-numerology", label: "畢達哥拉斯生命靈數（含11/22/33大師數）× 9年流年數", sourceRepo: "Pythagorean Numerology", camp: "西方占星與身心", domain: "生命靈數", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "tarot-master-v45", label: "Tarot Master v4.5（10大牌陣・五張十字雙路徑・智能配陣・宮廷四階・元思維・嚴格單張補牌）", sourceRepo: "daman-ovo-0404/tarot-skill & gokimedia/claude-skill-tarot & sidtheone/tarot-skills", camp: "西方占星與身心", domain: "偉特塔羅", engineFile: "tarotEngine.ts", version: "v4.5" },
-  { id: "vedic-nakshatra-27", label: "印度吠陀占星 Lahiri 恆星歲差 27 月宿 Nakshatra", sourceRepo: "prisriorg/jyotish", camp: "北歐與印度古占", domain: "印度占星", engineFile: "fengShuiAndCyclesEngine.ts", version: "v8.0" },
+  { id: "vedic-nakshatra-27", label: "印度吠陀占星 Lahiri 恆星歲差 27 月宿 Nakshatra", sourceRepo: "prisriorg/jyotish", camp: "北歐與印度古占", domain: "印度占星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "runes-elder-futhark", label: "北歐古弗薩克 24 盧恩符文（15可逆/9對稱・本命半月符・CSPRNG）", sourceRepo: "dajiaohuang/divination-skills & sapuyou45-bit/oraclebone & evoluteur/rune-reading", camp: "北歐與印度古占", domain: "盧恩神諭", engineFile: "runesEngine.ts", version: "v1.0" },
-  { id: "cross-verification-10", label: "東西十脈加權交叉驗證・時間精準動態配權與分歧仲裁", sourceRepo: "weizeW/mingli-skills", camp: "跨體系演算法", domain: "十脈交叉驗證", engineFile: "multiSystemEngine.ts", version: "v8.0" },
-  { id: "falsification-audit", label: "假設－證據－反證檢核與抗巴納姆主權歸還框架", sourceRepo: "qianye-wuyu/yueyuan-bazi", camp: "跨體系演算法", domain: "邏輯反證", engineFile: "multiSystemEngine.ts", version: "v8.0" },
-  { id: "classical-to-vernacular", label: "古籍原義 → 現代白話 → 實戰行動三層轉譯資料庫", sourceRepo: "Coaixy/xuanxue-skill", camp: "跨體系演算法", domain: "白話百科", engineFile: "plainGuides.ts", version: "v8.0" },
+  { id: "cross-verification-10", label: "東西十脈加權交叉驗證・時間精準動態配權與分歧仲裁", sourceRepo: "weizeW/mingli-skills", camp: "跨體系演算法", domain: "十脈交叉驗證", engineFile: "multiSystemEngine.ts", version: "v8.5" },
+  { id: "falsification-audit", label: "假設－證據－反證檢核與抗巴納姆主權歸還框架", sourceRepo: "qianye-wuyu/yueyuan-bazi", camp: "跨體系演算法", domain: "邏輯反證", engineFile: "multiSystemEngine.ts", version: "v8.5" },
+  { id: "classical-to-vernacular", label: "古籍原義 → 現代白話 → 實戰行動三層轉譯資料庫", sourceRepo: "Coaixy/xuanxue-skill", camp: "跨體系演算法", domain: "白話百科", engineFile: "plainGuides.ts", version: "v8.5" },
 ];
 
 export const INTEGRATED_SKILL_LABELS: string[] = INTEGRATED_SKILLS_REGISTRY.map(
@@ -53,6 +67,7 @@ export const INTEGRATED_SKILL_LABELS: string[] = INTEGRATED_SKILLS_REGISTRY.map(
 
 export interface KnowledgeBaseStats {
   totalRecords: number;
+  kangxiCharCount: number;
   skillCount: number;
   tables: {
     key: string;
@@ -64,21 +79,81 @@ export interface KnowledgeBaseStats {
 
 export function getKnowledgeBaseStats(): KnowledgeBaseStats {
   const tables = [
-    { key: "glossary", label: "九脈典籍原義與白話詞條", count: GLOSSARY_LIST.length + Object.keys(PLAIN_TERM_DICTIONARY).length, domain: "跨體系" },
-    { key: "tarot78", label: "1910 偉特塔羅全牌組", count: TAROT_78_DECK.length, domain: "塔羅" },
-    { key: "runes24", label: "古弗薩克盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },
-    { key: "iching64", label: "《周易》六十四卦原典", count: Object.keys(ICHING_64_DB).length, domain: "易經" },
-    { key: "jiazi60", label: "六十甲子日柱納音寶典", count: Object.keys(SIXTY_JIAZI_DB).length, domain: "八字" },
-    { key: "ziwei", label: "紫微星曜與經典格局庫", count: Object.keys(ZIWEI_STARS_DB).length + ZIWEI_PATTERNS_DB.length, domain: "紫微" },
-    { key: "num81", label: "康熙姓名 81 數理靈動", count: Object.keys(NUMEROLOGY_81_DB).length, domain: "姓名" },
-    { key: "hd_astro", label: "人類圖 64 閘門/36 通道與 12 星座", count: Object.keys(HD_GATES_DB).length + HD_CHANNELS_DB.length + Object.keys(ASTRO_SIGNS_DB).length, domain: "星盤與人類圖" },
+    {
+      key: "glossary",
+      label: "十脈典籍原義與互動白話詞條",
+      count: GLOSSARY_LIST.length + Object.keys(PLAIN_TERM_DICTIONARY).length,
+      domain: "跨體系百科",
+    },
+    { key: "tarot78", label: "1910 偉特塔羅全牌組（含正逆位）", count: TAROT_78_DECK.length, domain: "塔羅" },
+    { key: "runes24", label: "古弗薩克 24 盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },
+    { key: "iching64", label: "《周易》六十四卦原典與決策", count: Object.keys(ICHING_64_DB).length, domain: "易經" },
+    { key: "jiazi60", label: "六十甲子日柱納音與神煞", count: Object.keys(SIXTY_JIAZI_DB).length, domain: "八字" },
+    {
+      key: "ziwei",
+      label: "紫微星曜與經典格局寶典",
+      count: Object.keys(ZIWEI_STARS_DB).length + ZIWEI_PATTERNS_DB.length,
+      domain: "紫微",
+    },
+    {
+      key: "fengshui",
+      label: "羅盤二十四山・玄空九星・八宅命卦",
+      count:
+        TWENTY_FOUR_MOUNTAINS_DB.length +
+        Object.keys(FLYING_STARS_9_DB).length +
+        Object.keys(BAZHAI_KUA_8_DB).length,
+      domain: "風水羅盤",
+    },
+    {
+      key: "nakshatra27",
+      label: "印度吠陀占星 27 月宿 Nakshatra",
+      count: VEDIC_NAKSHATRAS_27_DB.length,
+      domain: "印度占星",
+    },
+    {
+      key: "cycles",
+      label: "生命靈數（含大師數）・流年數・希臘 12 宮歲運",
+      count:
+        Object.keys(LIFE_PATH_12_DB).length +
+        Object.keys(PERSONAL_YEAR_9_DB).length +
+        Object.keys(HELLENISTIC_PROFECTIONS_12_DB).length,
+      domain: "靈數與歲運",
+    },
+    { key: "num81", label: "康熙姓名 81 數理靈動全表", count: Object.keys(NUMEROLOGY_81_DB).length, domain: "姓名學" },
+    {
+      key: "hd_astro",
+      label: "人類圖 64 閘門/36 通道與占星 12 星座/12 宮位",
+      count:
+        Object.keys(HD_GATES_DB).length +
+        HD_CHANNELS_DB.length +
+        Object.keys(ASTRO_SIGNS_DB).length +
+        Object.keys(ASTRO_HOUSES_DB).length,
+      domain: "星盤與人類圖",
+    },
+    {
+      key: "kangxi_chars",
+      label: "康熙字典五格擴充實查字庫",
+      count: Object.keys(EXTRA_KANGXI_STROKES).length,
+      domain: "字音部首",
+    },
   ];
   return {
-    totalRecords: tables.reduce((s, t) => s + t.count, 0),
+    totalRecords: tables.filter((t) => t.key !== "kangxi_chars").reduce((s, t) => s + t.count, 0),
+    kangxiCharCount: Object.keys(EXTRA_KANGXI_STROKES).length + 240,
     skillCount: INTEGRATED_SKILLS_REGISTRY.length,
     tables,
   };
 }
+
+export type UnifiedTargetTab =
+  | "glossary"
+  | "tarot78"
+  | "runes24"
+  | "ziwei"
+  | "iching"
+  | "jiazi"
+  | "cycles"
+  | "numhd";
 
 export interface UnifiedSearchHit {
   id: string;
@@ -86,15 +161,34 @@ export interface UnifiedSearchHit {
   title: string;
   subtitle: string;
   snippet: string;
+  targetTab: UnifiedTargetTab;
 }
 
 /**
- * Sub-2ms Cross-Database Global Search across all 10 curated metaphysics tables
+ * Sub-2ms Cross-Database Global Search across all 12 curated metaphysics tables
  */
-export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSearchHit[] {
+export function searchUnifiedKnowledge(rawQuery: string, limit = 18): UnifiedSearchHit[] {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
   const hits: UnifiedSearchHit[] = [];
+
+  for (const g of GLOSSARY_LIST) {
+    if (
+      g.term.toLowerCase().includes(q) ||
+      g.short.toLowerCase().includes(q) ||
+      g.detail.toLowerCase().includes(q) ||
+      (g.sourceBook || "").toLowerCase().includes(q)
+    ) {
+      hits.push({
+        id: `gloss-${g.term}`,
+        source: `典籍術語 · ${g.category}`,
+        title: g.term,
+        subtitle: g.sourceBook || g.category,
+        snippet: g.short,
+        targetTab: "glossary",
+      });
+    }
+  }
 
   for (const [key, item] of Object.entries(PLAIN_TERM_DICTIONARY)) {
     if (
@@ -108,6 +202,7 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSea
         title: item.term,
         subtitle: item.classicalOrigin.slice(0, 44),
         snippet: item.plainTranslation,
+        targetTab: "glossary",
       });
     }
   }
@@ -126,6 +221,7 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSea
         title: `${r.glyph} ${r.nameEn} · ${r.nameZh}`,
         subtitle: `${r.element}象｜${r.reversible ? "可逆符" : "對稱不可逆"}｜本命 ${r.solarRange}`,
         snippet: r.uprightPlain,
+        targetTab: "runes24",
       });
     }
   }
@@ -144,6 +240,77 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSea
         title: `${t.roman}. ${t.name} (${t.nameEn})`,
         subtitle: `${t.element}象｜占星 ${t.astro}｜${t.uprightKeywords.slice(0, 3).join("、")}`,
         snippet: t.uprightMeaning,
+        targetTab: "tarot78",
+      });
+    }
+  }
+
+  for (const fsStar of Object.values(FLYING_STARS_9_DB)) {
+    if (
+      fsStar.name.toLowerCase().includes(q) ||
+      fsStar.theme.toLowerCase().includes(q) ||
+      fsStar.remedy.toLowerCase().includes(q)
+    ) {
+      hits.push({
+        id: `fs-star-${fsStar.num}`,
+        source: `玄空飛星 · ${fsStar.nature}`,
+        title: `${fsStar.name}（${fsStar.element}行）`,
+        subtitle: fsStar.period9Role,
+        snippet: `${fsStar.theme} — ${fsStar.remedy}`,
+        targetTab: "cycles",
+      });
+    }
+  }
+
+  for (const m of TWENTY_FOUR_MOUNTAINS_DB) {
+    if (
+      `${m.name}山`.includes(q) ||
+      m.name === q ||
+      m.palace.toLowerCase().includes(q) ||
+      m.plainNote.toLowerCase().includes(q)
+    ) {
+      hits.push({
+        id: `fs-mtn-${m.name}`,
+        source: `羅盤二十四山 · ${m.dir}`,
+        title: `${m.name}山（${m.deg}° · ${m.palace}）`,
+        subtitle: `${m.yuanLong} · ${m.yinYang}${m.element} · ${m.rangeLabel}`,
+        snippet: m.plainNote,
+        targetTab: "cycles",
+      });
+    }
+  }
+
+  for (const nk of VEDIC_NAKSHATRAS_27_DB) {
+    if (
+      nk.nameZh.toLowerCase().includes(q) ||
+      nk.nameEn.toLowerCase().includes(q) ||
+      nk.ruler.toLowerCase().includes(q) ||
+      nk.gift.toLowerCase().includes(q)
+    ) {
+      hits.push({
+        id: `nak-${nk.index}`,
+        source: `印度 27 月宿 · #${nk.index}`,
+        title: `${nk.nameZh} (${nk.nameEn})`,
+        subtitle: `守護星 ${nk.ruler} · ${nk.siderealRange}`,
+        snippet: nk.gift,
+        targetTab: "cycles",
+      });
+    }
+  }
+
+  for (const lp of Object.values(LIFE_PATH_12_DB)) {
+    if (
+      lp.title.toLowerCase().includes(q) ||
+      lp.trait.toLowerCase().includes(q) ||
+      `靈數${lp.num}`.includes(q)
+    ) {
+      hits.push({
+        id: `lp-${lp.num}`,
+        source: `畢達哥拉斯生命靈數`,
+        title: `${lp.num} 號 · ${lp.title}`,
+        subtitle: lp.isMaster ? "高頻大師數" : "核心主命數",
+        snippet: `${lp.trait}。${lp.advice}`,
+        targetTab: "cycles",
       });
     }
   }
@@ -156,6 +323,7 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSea
         title: hx.name,
         subtitle: hx.guaCi,
         snippet: `${hx.plainMeaning} ${hx.decisionAdvice}`,
+        targetTab: "iching",
       });
     }
   }
@@ -168,18 +336,33 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 16): UnifiedSea
         title: `${st.name}（化氣：${st.huaQi}）`,
         subtitle: st.careerWealth.slice(0, 48),
         snippet: st.mingTrait,
+        targetTab: "ziwei",
       });
     }
   }
 
   for (const jz of Object.values(SIXTY_JIAZI_DB)) {
-    if (jz.ganZhi.includes(q) || jz.naYin.includes(q) || jz.archetype.toLowerCase().includes(q)) {
+    if (jz.ganZhi.includes(q) || jz.naYin.includes(q) || jz.archetype.toLowerCase().includes(q) || jz.specialTags.some((t) => t.toLowerCase().includes(q))) {
       hits.push({
         id: `jiazi-${jz.ganZhi}`,
         source: `六十甲子 · ${jz.naYin}`,
         title: `${jz.ganZhi}日柱 · ${jz.archetype}`,
         subtitle: jz.specialTags.join(" · ") || jz.naYin,
         snippet: jz.classicalNote,
+        targetTab: "jiazi",
+      });
+    }
+  }
+
+  for (const h of Object.values(ASTRO_HOUSES_DB)) {
+    if (h.name.toLowerCase().includes(q) || h.domain.toLowerCase().includes(q)) {
+      hits.push({
+        id: `astro-h-${h.house}`,
+        source: `西洋占星 12 宮`,
+        title: h.name,
+        subtitle: h.axis,
+        snippet: `${h.domain} — ${h.practicalNote}`,
+        targetTab: "numhd",
       });
     }
   }
