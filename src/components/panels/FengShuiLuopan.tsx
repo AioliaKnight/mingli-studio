@@ -128,8 +128,9 @@ export function FengShuiLuopan({
     isLevel: true,
   });
   const [isDragging, setIsDragging] = useState(false);
+  const [isSliding, setIsSliding] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
-  const [lockFlashKey, setLockFlashKey] = useState(0);
+  const [lockFlashActive, setLockFlashActive] = useState(false);
   const [layerMode, setLayerMode] = useState<LuopanLayerMode>("hybrid");
   const [insightTab, setInsightTab] = useState<InsightTab>("detail");
   const [gridMode, setGridMode] = useState<GridMode>("qimen");
@@ -141,22 +142,44 @@ export function FengShuiLuopan({
   const [selectedShichenIdx, setSelectedShichenIdx] = useState<number | null>(null);
 
   const dialRef = useRef<HTMLDivElement | null>(null);
-  const lastPointerAngleRef = useRef<number | null>(null);
-  const lastDirRef = useRef<string>(selectedDirection);
+  const svgDialRef = useRef<SVGSVGElement | null>(null);
+  const dragSessionRef = useRef<{
+    active: boolean;
+    startedDragging: boolean;
+    startX: number;
+    startY: number;
+    lastAngle: number;
+  }>({ active: false, startedDragging: false, startX: 0, startY: 0, lastAngle: 0 });
+  const lastEmittedDirRef = useRef<string>(selectedDirection);
   const visualDegRef = useRef<number>(initialDeg);
   const rawSensorDegRef = useRef<number | null>(null);
+  const sensorRingRef = useRef<number[]>([]);
   const rawTiltRef = useRef<{ beta: number; gamma: number }>({ beta: 0, gamma: 0 });
   const lastHapticDirRef = useRef<string>("");
   const isLockedRef = useRef<boolean>(false);
 
-  const moveToTargetDeg = useCallback((targetRawDeg: number) => {
-    const nextNorm = normDeg(targetRawDeg);
-    const delta = shortestDeltaDeg(normDeg(visualDegRef.current), nextNorm);
-    const nextVisual = visualDegRef.current + delta;
-    visualDegRef.current = nextVisual;
-    setVisualDeg(nextVisual);
-    setHeading(nextNorm);
+  /**
+   * Direct GPU transform helper — guarantees zero React re-render lag during 60/120fps drag & sensor motion
+   */
+  const applyDialTransform = useCallback((deg: number, instant: boolean) => {
+    const svg = svgDialRef.current;
+    if (!svg) return;
+    svg.style.transition = instant ? "none" : "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)";
+    svg.style.transform = `rotate3d(0, 0, 1, ${-deg.toFixed(2)}deg)`;
   }, []);
+
+  const moveToTargetDeg = useCallback(
+    (targetRawDeg: number, instant = false) => {
+      const nextNorm = normDeg(targetRawDeg);
+      const delta = shortestDeltaDeg(normDeg(visualDegRef.current), nextNorm);
+      const nextVisual = visualDegRef.current + delta;
+      visualDegRef.current = nextVisual;
+      applyDialTransform(nextVisual, instant);
+      setVisualDeg(nextVisual);
+      setHeading(nextNorm);
+    },
+    [applyDialTransform]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -198,15 +221,18 @@ export function FengShuiLuopan({
     return map;
   }, [fengShui.palaces]);
 
+  // ONLY react to truly EXTERNAL selectedDirection changes (NEVER bounce back our own drag/slider updates!)
   useEffect(() => {
-    if (sensorMode !== "live" && !isLocked && selectedDirection !== "中宮") {
-      const target = DIRECTION_TO_DEG[selectedDirection];
-      const currentFacing = getMountainFromHeading(heading).dir;
-      if (currentFacing !== selectedDirection) {
-        moveToTargetDeg(target);
-      }
+    if (
+      sensorMode !== "live" &&
+      !isLocked &&
+      selectedDirection !== "中宮" &&
+      selectedDirection !== lastEmittedDirRef.current
+    ) {
+      lastEmittedDirRef.current = selectedDirection;
+      moveToTargetDeg(DIRECTION_TO_DEG[selectedDirection], false);
     }
-  }, [selectedDirection, sensorMode, heading, isLocked, moveToTargetDeg]);
+  }, [selectedDirection, sensorMode, isLocked, moveToTargetDeg]);
 
   const facingMountain = useMemo(() => getMountainFromHeading(heading), [heading]);
   const sittingMountain = useMemo(() => getMountainFromHeading(heading + 180), [heading]);
@@ -214,8 +240,8 @@ export function FengShuiLuopan({
   const activeQimenPalace = liveQimen.byDirection[facingMountain.dir] || liveQimen.palaces[0];
 
   useEffect(() => {
-    if (facingMountain.dir !== lastDirRef.current) {
-      lastDirRef.current = facingMountain.dir;
+    if (facingMountain.dir !== lastEmittedDirRef.current) {
+      lastEmittedDirRef.current = facingMountain.dir;
       onSelectDirection(facingMountain.dir);
     }
   }, [facingMountain.dir, onSelectDirection]);
@@ -237,18 +263,46 @@ export function FengShuiLuopan({
     }
   }, [sensorMode, facingMountain.dir, activePalace, activeQimenPalace]);
 
-  // Fluid-Damped Oil-Compass Sensor Loop (requestAnimationFrame + 0.35° deadband)
+  // Fluid-Damped Oil-Compass Sensor Loop v3.0:
+  // - Rejects invalid iOS uncalibrated spikes (webkitCompassAccuracy < 0)
+  // - 5-sample circular outlier median filter erases single-frame magnetometer jumps
+  // - Frame-rate-independent dt exponential damping (1 - e^-k*dt) works identically at 60Hz/90Hz/120Hz
+  // - Mutates SVG transform directly in rAF; throttles React text state to integer degree changes!
   useEffect(() => {
     if (sensorMode !== "live") return;
     let receivedAnyReading = false;
     let rafId = 0;
-    let lastCommittedVisual = visualDegRef.current;
+    let lastFrameTs = 0;
+    let lastCommittedIntDeg = Math.round(normDeg(visualDegRef.current));
     let lastTiltCommitTs = 0;
+    sensorRingRef.current = [];
+
+    const circularMedianDeg = (samples: number[]): number => {
+      if (samples.length === 0) return 0;
+      if (samples.length <= 2) return samples[samples.length - 1];
+      // Compute unit-vector circular mean, then pick median of signed offsets from mean
+      let sinSum = 0;
+      let cosSum = 0;
+      for (const d of samples) {
+        const rad = (d * Math.PI) / 180;
+        sinSum += Math.sin(rad);
+        cosSum += Math.cos(rad);
+      }
+      const meanDeg = normDeg((Math.atan2(sinSum, cosSum) * 180) / Math.PI);
+      const offsets = samples.map((d) => shortestDeltaDeg(meanDeg, d)).sort((a, b) => a - b);
+      const mid = Math.floor(offsets.length / 2);
+      const medianOffset = offsets.length % 2 === 1 ? offsets[mid] : (offsets[mid - 1] + offsets[mid]) / 2;
+      return normDeg(meanDeg + medianOffset);
+    };
 
     const handleOrientation = (ev: Event) => {
       const e = ev as DeviceOrientationEventiOS;
       let rawDeg: number | null = null;
       if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
+        // Ignore uncalibrated negative accuracy frames on iOS Safari
+        if (typeof e.webkitCompassAccuracy === "number" && e.webkitCompassAccuracy < 0) {
+          return;
+        }
         rawDeg = normDeg(e.webkitCompassHeading);
         if (typeof e.webkitCompassAccuracy === "number") {
           setCompassAccuracy(Math.round(e.webkitCompassAccuracy));
@@ -262,7 +316,13 @@ export function FengShuiLuopan({
       }
       if (rawDeg === null) return;
       receivedAnyReading = true;
-      rawSensorDegRef.current = rawDeg;
+
+      // Push into 5-sample circular ring buffer to eliminate single-frame magnetic spikes
+      const ring = sensorRingRef.current;
+      ring.push(rawDeg);
+      if (ring.length > 5) ring.shift();
+      rawSensorDegRef.current = circularMedianDeg(ring);
+
       rawTiltRef.current = {
         beta: typeof e.beta === "number" && !Number.isNaN(e.beta) ? e.beta : 0,
         gamma: typeof e.gamma === "number" && !Number.isNaN(e.gamma) ? e.gamma : 0,
@@ -270,22 +330,33 @@ export function FengShuiLuopan({
     };
 
     const tick = (nowTs: number) => {
+      const dtSec = lastFrameTs ? Math.min(0.05, Math.max(0.004, (nowTs - lastFrameTs) / 1000)) : 0.016;
+      lastFrameTs = nowTs;
+
       if (!isLockedRef.current && rawSensorDegRef.current !== null) {
         const currentNorm = normDeg(visualDegRef.current);
         const delta = shortestDeltaDeg(currentNorm, rawSensorDegRef.current);
         const absDelta = Math.abs(delta);
-        if (absDelta >= 0.35) {
-          const alpha = absDelta < 4 ? 0.14 : absDelta < 25 ? 0.24 : 0.38;
-          visualDegRef.current += delta * alpha;
-          if (Math.abs(visualDegRef.current - lastCommittedVisual) >= 0.3) {
-            lastCommittedVisual = visualDegRef.current;
+        // 0.6° deadband absorbs hand micro-tremor completely
+        if (absDelta >= 0.6) {
+          // Adaptive oil-compass angular stiffness (slow for small jitter, responsive for intentional turns)
+          const stiffness = absDelta < 5 ? 5.5 : absDelta < 25 ? 9.5 : 14.5;
+          const factor = 1 - Math.exp(-stiffness * dtSec);
+          visualDegRef.current += delta * factor;
+          // Direct 60/120fps GPU transform (zero React re-render stutter!)
+          applyDialTransform(visualDegRef.current, true);
+
+          const nextNorm = normDeg(visualDegRef.current);
+          const nextInt = Math.round(nextNorm) % 360;
+          if (nextInt !== lastCommittedIntDeg) {
+            lastCommittedIntDeg = nextInt;
             setVisualDeg(visualDegRef.current);
-            setHeading(normDeg(visualDegRef.current));
+            setHeading(nextNorm);
           }
         }
       }
 
-      if (receivedAnyReading && nowTs - lastTiltCommitTs > 70) {
+      if (receivedAnyReading && nowTs - lastTiltCommitTs > 90) {
         lastTiltCommitTs = nowTs;
         const { beta, gamma } = rawTiltRef.current;
         const clampedX = Math.max(-9, Math.min(9, (gamma / 35) * 9));
@@ -314,7 +385,7 @@ export function FengShuiLuopan({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener(evtName, handleOrientation, true);
     };
-  }, [sensorMode]);
+  }, [sensorMode, applyDialTransform]);
 
   const requestMobileCompass = useCallback(async () => {
     if (typeof window === "undefined") return;
@@ -367,32 +438,52 @@ export function FengShuiLuopan({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isLocked) {
-      toast.info("方位已鎖定，請先點擊「解鎖」再旋轉羅盤");
+      toast.info("方位已鎖定，請先點擊「已鎖定」解除再旋轉羅盤");
       return;
     }
-    if (sensorMode === "live") setSensorMode("sim");
     e.currentTarget.setPointerCapture(e.pointerId);
-    setIsDragging(true);
-    lastPointerAngleRef.current = getPointerAngle(e.clientX, e.clientY);
+    dragSessionRef.current = {
+      active: true,
+      startedDragging: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastAngle: getPointerAngle(e.clientX, e.clientY),
+    };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || lastPointerAngleRef.current === null) return;
+    const sess = dragSessionRef.current;
+    if (!sess.active) return;
+
+    // 4px deadzone so clean taps on Bagua sectors NEVER trigger drag micro-jumps!
+    if (!sess.startedDragging) {
+      const dist = Math.hypot(e.clientX - sess.startX, e.clientY - sess.startY);
+      if (dist < 4) return;
+      sess.startedDragging = true;
+      if (sensorMode === "live") setSensorMode("sim");
+      setIsDragging(true);
+    }
+
     const cur = getPointerAngle(e.clientX, e.clientY);
-    const step = shortestDeltaDeg(lastPointerAngleRef.current, cur);
-    lastPointerAngleRef.current = cur;
+    const step = shortestDeltaDeg(sess.lastAngle, cur);
+    sess.lastAngle = cur;
     visualDegRef.current -= step;
+    applyDialTransform(visualDegRef.current, true);
     setVisualDeg(visualDegRef.current);
     setHeading(normDeg(visualDegRef.current));
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
+    const sess = dragSessionRef.current;
+    if (!sess.active) return;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
-    setIsDragging(false);
-    lastPointerAngleRef.current = null;
+    sess.active = false;
+    if (sess.startedDragging) {
+      sess.startedDragging = false;
+      setIsDragging(false);
+    }
   };
 
   const aimAtDirection = useCallback(
@@ -400,7 +491,8 @@ export function FengShuiLuopan({
       if (dir === "中宮") return;
       setIsLocked(false);
       if (sensorMode === "live") setSensorMode("sim");
-      moveToTargetDeg(DIRECTION_TO_DEG[dir]);
+      lastEmittedDirRef.current = dir;
+      moveToTargetDeg(DIRECTION_TO_DEG[dir], false);
       onSelectDirection(dir);
       if (toastMsg) toast.success(toastMsg);
     },
@@ -425,7 +517,8 @@ export function FengShuiLuopan({
     setIsLocked((prev) => {
       const next = !prev;
       if (next) {
-        setLockFlashKey((k) => k + 1);
+        setLockFlashActive(true);
+        window.setTimeout(() => setLockFlashActive(false), 680);
         toast.success(`已鎖定讀數：${Math.round(heading)}° ${facingMountain.dir}（${facingMountain.name}山）`);
         if (typeof navigator !== "undefined" && "vibrate" in navigator) {
           try {
@@ -638,16 +731,15 @@ export function FengShuiLuopan({
             </div>
           </div>
 
-          {/* Interactive 6-Ring Brass Luopan */}
+          {/* Interactive 6-Ring Brass Luopan (NEVER unmounted on lock!) */}
           <div
-            key={lockFlashKey}
             ref={dialRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             className={`relative w-full max-w-[332px] sm:max-w-[360px] aspect-square select-none touch-none rounded-full p-2 ${
-              lockFlashKey > 0 && isLocked ? "luopan-lock-flash" : ""
+              lockFlashActive ? "luopan-lock-flash" : ""
             } ${isLocked ? "cursor-not-allowed" : isDragging ? "cursor-grabbing" : "cursor-grab"}`}
             aria-label="互動式天機八卦奇門實景羅盤"
           >
@@ -666,14 +758,15 @@ export function FengShuiLuopan({
 
             {/* GPU-Composited Unwrapped Continuous Rotation SVG */}
             <svg
+              ref={svgDialRef}
               viewBox="0 0 400 400"
               className="w-full h-full relative z-10 luopan-dial-gpu drop-shadow-[0_14px_26px_rgba(36,27,19,0.26)]"
               style={{
                 transform: `rotate3d(0, 0, 1, ${-visualDeg.toFixed(2)}deg)`,
                 transition:
-                  isDragging || sensorMode === "live"
+                  isDragging || isSliding || sensorMode === "live"
                     ? "none"
-                    : "transform 640ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    : "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
               <defs>
@@ -922,7 +1015,7 @@ export function FengShuiLuopan({
             })}
           </div>
 
-          {/* Minimal 360° Fine-Tune Slider */}
+          {/* Minimal 360° Fine-Tune Slider (1:1 Zero-Lag Instant Scrubbing) */}
           <div className="w-full max-w-[360px] z-10 pt-0.5">
             <input
               type="range"
@@ -931,10 +1024,16 @@ export function FengShuiLuopan({
               step={1}
               value={Math.round(heading)}
               disabled={isLocked}
+              onPointerDown={() => setIsSliding(true)}
+              onPointerUp={() => setIsSliding(false)}
+              onPointerCancel={() => setIsSliding(false)}
+              onTouchStart={() => setIsSliding(true)}
+              onTouchEnd={() => setIsSliding(false)}
+              onBlur={() => setIsSliding(false)}
               onChange={(e) => {
                 if (isLocked) return;
                 if (sensorMode === "live") setSensorMode("sim");
-                moveToTargetDeg(Number(e.target.value));
+                moveToTargetDeg(Number(e.target.value), true);
               }}
               aria-label="精調羅盤方位角度"
               className="luopan-slider disabled:opacity-45 cursor-pointer"
