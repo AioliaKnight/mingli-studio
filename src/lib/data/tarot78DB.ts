@@ -515,3 +515,25 @@ export const MINOR_ARCANA: TarotCardDef[] = (
 });
 
 export const TAROT_78_DECK: TarotCardDef[] = [...MAJOR_ARCANA, ...MINOR_ARCANA];
+
+/**
+ * Maps every one of the 78 Tarot cards to its cohesive classical gold-foil artwork plate.
+ */
+export const TAROT_CARD_BACK_IMG = "/tarot/card-back.jpg";
+
+export function getTarotArtworkPath(cardId: string): string {
+  if (cardId.startsWith("wands-")) return "/tarot/suit-wands.jpg";
+  if (cardId.startsWith("cups-")) return "/tarot/suit-cups.jpg";
+  if (cardId.startsWith("swords-")) return "/tarot/suit-swords.jpg";
+  if (cardId.startsWith("pentacles-")) return "/tarot/suit-pentacles.jpg";
+
+  const num = Number(cardId.replace("major-", ""));
+  // Celestial / Solar / Enlightenment arcana
+  if ([0, 1, 17, 19, 21].includes(num)) return "/tarot/major-celestial.jpg";
+  // Lunar / Mystical / Introspective arcana
+  if ([2, 9, 12, 18].includes(num)) return "/tarot/major-lunar.jpg";
+  // Sovereign / Justice / Harmony / Strength arcana
+  if ([3, 4, 5, 8, 11].includes(num)) return "/tarot/major-sovereign.jpg";
+  // Destiny / Transformation / Awakening arcana
+  return "/tarot/major-destiny.jpg";
+}

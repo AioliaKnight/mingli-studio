@@ -185,6 +185,127 @@ body {
   scrollbar-width: none;
 }
 
+/* === Classical Editorial Motion & 3D Tarot Card Animations === */
+@keyframes scrollReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-scroll-reveal {
+  animation: scrollReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-interactive {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -12px rgba(96, 62, 22, 0.28);
+}
+
+/* 3D Perspective Tarot Card Flip */
+.tarot-perspective {
+  perspective: 1100px;
+}
+
+.tarot-flip-inner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tarot-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tarot-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 0.95rem;
+  overflow: hidden;
+}
+
+.tarot-face-front {
+  transform: rotateY(180deg);
+}
+
+/* Subtle Gold Foil Shimmer on Unflipped Tarot Back */
+@keyframes goldShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.tarot-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(246, 220, 152, 0.28) 50%,
+    transparent 100%
+  );
+  animation: goldShimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Ritual Shuffle Fan Animation */
+@keyframes shuffleArcLeft {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(-34px) rotate(-11deg); }
+}
+@keyframes shuffleArcRight {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(34px) rotate(11deg); }
+}
+.animate-shuffle-left {
+  animation: shuffleArcLeft 0.55s ease-in-out infinite;
+}
+.animate-shuffle-right {
+  animation: shuffleArcRight 0.55s ease-in-out infinite;
+}
+
+/* Gentle Aura Pulse on Active Radar Vertex */
+@keyframes radarPulse {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.35); }
+}
+.radar-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarPulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scroll-reveal,
+  .animate-shuffle-left,
+  .animate-shuffle-right,
+  .tarot-shimmer::after,
+  .radar-pulse {
+    animation: none !important;
+  }
+  .tarot-flip-inner,
+  .card-interactive {
+    transition: none !important;
+  }
+}
+
 /* Clean Classical Dossier Print / Save-as-PDF Styles */
 @media print {
   .no-print {

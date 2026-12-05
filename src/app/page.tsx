@@ -148,9 +148,11 @@ export default function HomePage() {
       if (savedTheme === "ink") setInkNightMode(true);
       else if (savedTheme === "paper") setInkNightMode(false);
 
+      const urlTab = new URLSearchParams(window.location.search).get("tab") as TabKey | null;
       const savedTab = readStorage<TabKey | null>(STORAGE_KEYS.ACTIVE_TAB, null);
-      if (savedTab && DESKTOP_TABS.some((t) => t.key === savedTab)) {
-        setActiveTab(savedTab);
+      const preferredTab = urlTab || savedTab;
+      if (preferredTab && DESKTOP_TABS.some((t) => t.key === preferredTab)) {
+        setActiveTab(preferredTab);
       }
 
       const savedProfilesList = readStorage<SavedProfileItem[]>(STORAGE_KEYS.SAVED_PROFILES, []);
@@ -666,7 +668,8 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Active Module Content */}
+              {/* Active Module Content with Smooth Classical Scroll Reveal Transition */}
+              <div key={activeTab} className="animate-scroll-reveal">
               {activeTab === "liuyao" ? (
                 <LiuYaoPanel />
               ) : activeTab === "tarot" ? (
@@ -740,6 +743,7 @@ export default function HomePage() {
                   正在同步推演九脈命盤、六維盤勢雷達與大師綜合評論...
                 </div>
               )}
+              </div>
 
               {/* Commercial Trust & Privacy Footer */}
               <footer className="pt-6 border-t border-[var(--border-subtle)] mt-6 text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

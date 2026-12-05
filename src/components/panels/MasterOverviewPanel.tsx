@@ -120,6 +120,15 @@ function SixDimRadarChart({
             onClick={() => onSelect(ax.key)}
             onMouseEnter={() => onSelect(ax.key)}
           >
+            {active && (
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={10}
+                fill="var(--accent-cinnabar)"
+                className="radar-pulse"
+              />
+            )}
             <circle
               cx={pt.x}
               cy={pt.y}
@@ -292,7 +301,7 @@ export function MasterOverviewPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("bazi")}
-                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer group"
+                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-gold)] card-interactive cursor-pointer group"
               >
                 <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-between">
                   <span>子平八字</span>
@@ -306,7 +315,7 @@ export function MasterOverviewPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("ziwei")}
-                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-cinnabar)] transition-all cursor-pointer group"
+                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-cinnabar)] card-interactive cursor-pointer group"
               >
                 <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-between">
                   <span>紫微斗數</span>
@@ -320,7 +329,7 @@ export function MasterOverviewPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("natal")}
-                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-cyan)] transition-all cursor-pointer group"
+                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-cyan)] card-interactive cursor-pointer group"
               >
                 <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-between">
                   <span>西洋星盤</span>
@@ -334,7 +343,7 @@ export function MasterOverviewPanel({
               <button
                 type="button"
                 onClick={() => onNavigate("humandesign")}
-                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-jade)] transition-all cursor-pointer group"
+                className="surface-elevated rounded-xl p-2.5 text-left hover:border-[var(--accent-jade)] card-interactive cursor-pointer group"
               >
                 <div className="text-[10px] text-[var(--text-muted)] flex items-center justify-between">
                   <span>人類圖</span>
