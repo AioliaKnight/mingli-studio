@@ -371,12 +371,49 @@ export interface QimenSnapshot {
   strategyNote: string;
 }
 
+export type CrossSystemKey =
+  | "bazi"
+  | "ziwei"
+  | "natalChart"
+  | "humanDesign"
+  | "nameology"
+  | "natalTarot"
+  | "qimen";
+
+export interface CrossSystemVote {
+  systemKey: CrossSystemKey;
+  system: string;
+  camp: "東方" | "西方";
+  polarity: "利好" | "中性" | "警示";
+  score: number; // 0-100
+  weight: number; // normalized percentage 0-100
+  finding: string;
+  basis: string;
+}
+
+export interface CrossSystemSummary {
+  systemKey: CrossSystemKey;
+  name: string;
+  shortName: string;
+  camp: "東方" | "西方";
+  avgScore: number;
+  weightPct: number;
+  tone: "偏吉順勢" | "平穩中性" | "須防張力";
+  headline: string;
+}
+
 export interface CrossVerificationItem {
-  dimension: "事業官祿" | "財運累積" | "感情人際" | "壓力健康" | "流年轉折";
+  dimension: "事業官祿" | "財運累積" | "感情人際" | "壓力健康" | "流年轉折" | "天賦決策";
   signalType: "強共識信號" | "弱信號" | "矛盾信號";
   confidence: number; // 0-100
+  weightedScore?: number; // 0-100
+  agreementRate?: number; // 0-100
+  eastAvg?: number; // 0-100
+  westAvg?: number; // 0-100
+  eastWestStatus?: "東西同頻" | "東強西緩" | "西強東緩" | "東西分歧";
   consensusVerdict: string;
   counterEvidence: string;
+  votes?: CrossSystemVote[];
   evidences: { system: string; finding: string; basis: string }[];
 }
 
@@ -634,6 +671,12 @@ export interface UnifiedAnalysisResponse {
     overallResonanceScore: number;
     strongSignalsCount: number;
     divergentSignalsCount: number;
+    eastAvgScore?: number;
+    westAvgScore?: number;
+    eastWestSyncScore?: number;
+    precisionIndex?: number;
+    precisionNote?: string;
+    systemSummaries?: CrossSystemSummary[];
     executiveSummary: string;
     dimensions: CrossVerificationItem[];
   };

@@ -41,7 +41,7 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     items: [
       { key: "overview", label: "全盤總論", desc: "整體盤勢・六維雷達・大師總評", icon: ScrollText },
       { key: "personal", label: "個人剖析", desc: "四大人生專論・12月流月・印卡", icon: UserCheck },
-      { key: "cross", label: "交叉驗證", desc: "東西九脈五維共振・反證檢核", icon: Scale },
+      { key: "cross", label: "交叉驗證", desc: "東西七脈・6×7熱力矩陣・反證", icon: Scale },
     ],
   },
   {

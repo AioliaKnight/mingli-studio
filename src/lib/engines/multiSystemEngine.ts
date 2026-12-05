@@ -4,7 +4,14 @@ import type {
   BaziResult,
   BirthInput,
   CompatibilityResult,
+  CrossSystemKey,
+  CrossSystemSummary,
+  CrossSystemVote,
   CrossVerificationItem,
+  HumanDesignResult,
+  NameologyResult,
+  NatalChartResult,
+  NatalTarotSummary,
   QimenSnapshot,
   UnifiedAnalysisResponse,
   WesternAstroSnapshot,
@@ -174,19 +181,82 @@ export function calculateQimen(bazi: BaziResult): QimenSnapshot {
   };
 }
 
-// Cross-System Verification Matrix (weizeW/mingli-skills core framework)
+function clampScore(n: number, min = 22, max = 96): number {
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function scoreToPolarity(score: number): CrossSystemVote["polarity"] {
+  if (score >= 68) return "利好";
+  if (score <= 52) return "警示";
+  return "中性";
+}
+
+function luckTextToScore(luck: string): number {
+  if (luck.includes("大吉")) return 86;
+  if (luck.includes("吉")) return 74;
+  if (luck.includes("半吉") || luck.includes("平")) return 58;
+  return 42;
+}
+
+function tarotElMatchesXiYong(el: "火" | "水" | "風" | "土", xiYong: BaziResult["dayMaster"]["xiYong"]): boolean {
+  const map: Record<"火" | "水" | "風" | "土", BaziResult["dayMaster"]["xiYong"]> = {
+    火: ["火", "木"],
+    水: ["水", "金"],
+    風: ["木", "金"],
+    土: ["土", "火"],
+  };
+  return map[el].some((x) => xiYong.includes(x));
+}
+
+// Upgraded 7-System East-West Weighted Consensus & Divergence Cross-Verification Engine (v6.0)
 export function buildCrossVerification(
   bazi: BaziResult,
   ziwei: ZiWeiResult,
   western: WesternAstroSnapshot,
   qimen: QimenSnapshot,
   targetYear: number,
-  natalChart?: ReturnType<typeof calculateNatalChart>,
-  humanDesign?: ReturnType<typeof calculateHumanDesign>
+  natalChart?: NatalChartResult,
+  humanDesign?: HumanDesignResult,
+  nameology?: NameologyResult,
+  natalTarot?: NatalTarotSummary,
+  unknownTime = false
 ): UnifiedAnalysisResponse["crossVerification"] {
-  const kPoint = bazi.fortuneKLine.find((k) => k.year === targetYear) || bazi.fortuneKLine[Math.floor(bazi.fortuneKLine.length / 2)];
-  const baziBull = kPoint ? kPoint.trend === "bull" : bazi.dayMaster.strengthScore >= 50;
+  // 1. Dynamic Time-Precision Base Weights (rebalanced automatically when birth hour is unknown!)
+  const baseWeights: Record<CrossSystemKey, number> = unknownTime
+    ? {
+        bazi: 30,
+        ziwei: 12,
+        natalChart: 20,
+        humanDesign: 14,
+        nameology: 12,
+        natalTarot: 9,
+        qimen: 3,
+      }
+    : {
+        bazi: 26,
+        ziwei: 24,
+        natalChart: 16,
+        humanDesign: 12,
+        nameology: 8,
+        natalTarot: 7,
+        qimen: 7,
+      };
+  const precisionIndex = unknownTime ? 78 : 100;
+  const precisionNote = unknownTime
+    ? "因出生時辰待定，演算法已自動調降時辰敏感度高的【紫微斗數／奇門遁甲】權重，並強化【八字三柱／太陽月亮星盤／人類圖／姓名學／靈魂牌】比重。"
+    : "已依真太陽時精確排盤，七大東西方命理體系按標準專業權重（東方 65% × 西方 35%）全量參與交叉驗證。";
 
+  const kPoint =
+    bazi.fortuneKLine.find((k) => k.year === targetYear) ||
+    bazi.fortuneKLine[Math.floor(bazi.fortuneKLine.length / 2)];
+  const currentDaYun =
+    bazi.daYun.find((d) => targetYear >= d.startYear && targetYear <= d.endYear) ||
+    bazi.daYun[2] ||
+    bazi.daYun[0];
+  const baziBull = kPoint ? kPoint.trend === "bull" : bazi.dayMaster.strengthScore >= 50;
+  const kClose = kPoint?.close ?? 62;
+
+  const mingPalace = ziwei.palaces.find((p) => p.name === "命宮") || ziwei.palaces[0];
   const careerPalace = ziwei.palaces.find((p) => p.name === "官祿宮") || ziwei.palaces[0];
   const wealthPalace = ziwei.palaces.find((p) => p.name === "財帛宮") || ziwei.palaces[0];
   const spousePalace = ziwei.palaces.find((p) => p.name === "夫妻宮") || ziwei.palaces[0];
@@ -195,105 +265,653 @@ export function buildCrossVerification(
   const hasGoodCareerStars = careerPalace.majorStars.some((s) =>
     ["紫微", "天府", "太陽", "武曲", "天相", "天梁", "七殺"].includes(s.name)
   );
+  const careerHasLuQuan = careerPalace.majorStars.some((s) => s.mutagen === "祿" || s.mutagen === "權");
+  const careerHasJi = careerPalace.majorStars.some((s) => s.mutagen === "忌");
+
   const hasGoodWealthStars = wealthPalace.majorStars.some((s) =>
     ["武曲", "天府", "太陰", "祿存", "紫微", "貪狼"].includes(s.name)
   );
-  const hasJiInSpouse = spousePalace.majorStars.some((s) => s.mutagen === "忌") || spousePalace.isEmptyPalace;
+  const wealthHasLu = wealthPalace.majorStars.some((s) => s.mutagen === "祿");
+  const wealthHasJi = wealthPalace.majorStars.some((s) => s.mutagen === "忌");
+
+  const spouseHasJi = spousePalace.majorStars.some((s) => s.mutagen === "忌");
+  const spouseHasLuKe = spousePalace.majorStars.some((s) => s.mutagen === "祿" || s.mutagen === "科");
   const highYearPressure = ziwei.targetYearInfo.pressureScore >= 65;
 
   const baziCareerPositive = ["正官", "七殺", "食神", "傷官", "正印"].some((tg) =>
     bazi.pillars.some((p) => p.tenGod === tg)
   );
-  const baziWealthStrong = bazi.pillars.some((p) => p.tenGod === "正財" || p.tenGod === "偏財") || bazi.dayMaster.strengthScore >= 50;
+  const baziWealthStrong =
+    bazi.pillars.some((p) => p.tenGod === "正財" || p.tenGod === "偏財") ||
+    bazi.dayMaster.strengthScore >= 50;
+
+  const harmonicCount = natalChart ? natalChart.aspects.filter((a) => a.nature === "和諧").length : 2;
+  const tensionCount = natalChart ? natalChart.aspects.filter((a) => a.nature === "張力").length : 2;
+  const aspectBalance = harmonicCount - tensionCount;
+  const qimenGoodDoor = ["休門", "開門", "生門", "景門"].some((d) => qimen.zhiShiDoor.startsWith(d));
+
+  const yearCardNum = natalTarot?.yearCard.number ?? 1;
+  const soulCardNum = natalTarot?.soulCard.number ?? 1;
+  const yearCardChallenging = [12, 13, 15, 16, 18].includes(yearCardNum);
+  const yearCardStrong = [1, 3, 7, 10, 17, 19, 21].includes(yearCardNum);
+  const yearCardMatchesXi = natalTarot
+    ? tarotElMatchesXiYong(natalTarot.yearCard.element, bazi.dayMaster.xiYong)
+    : false;
+  const soulCardMatchesXi = natalTarot
+    ? tarotElMatchesXiYong(natalTarot.soulCard.element, bazi.dayMaster.xiYong)
+    : false;
+
+  const buildDim = (
+    dimension: CrossVerificationItem["dimension"],
+    rawVotes: Omit<CrossSystemVote, "weight" | "polarity">[],
+    makeVerdict: (stats: {
+      signalType: CrossVerificationItem["signalType"];
+      weightedScore: number;
+      eastAvg: number;
+      westAvg: number;
+      eastWestStatus: NonNullable<CrossVerificationItem["eastWestStatus"]>;
+    }) => { consensusVerdict: string; counterEvidence: string }
+  ): CrossVerificationItem => {
+    const totalBaseW = rawVotes.reduce((s, v) => s + baseWeights[v.systemKey], 0) || 1;
+    const votes: CrossSystemVote[] = rawVotes.map((v) => ({
+      ...v,
+      score: clampScore(v.score),
+      polarity: scoreToPolarity(clampScore(v.score)),
+      weight: Math.round((baseWeights[v.systemKey] / totalBaseW) * 100),
+    }));
+
+    const weightedScore = clampScore(
+      votes.reduce((s, v) => s + v.score * baseWeights[v.systemKey], 0) / totalBaseW
+    );
+
+    // Weighted variance -> Agreement Index (0-100)
+    const variance =
+      votes.reduce(
+        (s, v) => s + baseWeights[v.systemKey] * Math.pow(v.score - weightedScore, 2),
+        0
+      ) / totalBaseW;
+    const stdDev = Math.sqrt(variance);
+    const agreementRate = clampScore(100 - stdDev * 2.15, 36, 98);
+
+    const bullW =
+      votes
+        .filter((v) => v.polarity === "利好")
+        .reduce((s, v) => s + baseWeights[v.systemKey], 0) / totalBaseW;
+    const cautionW =
+      votes
+        .filter((v) => v.polarity === "警示")
+        .reduce((s, v) => s + baseWeights[v.systemKey], 0) / totalBaseW;
+
+    let signalType: CrossVerificationItem["signalType"] = "弱信號";
+    if (bullW >= 0.25 && cautionW >= 0.25) {
+      signalType = "矛盾信號";
+    } else if ((bullW >= 0.6 || cautionW >= 0.6) && agreementRate >= 66) {
+      signalType = "強共識信號";
+    }
+
+    const eastVotes = votes.filter((v) => v.camp === "東方");
+    const westVotes = votes.filter((v) => v.camp === "西方");
+    const eastAvg = eastVotes.length
+      ? clampScore(
+          eastVotes.reduce((s, v) => s + v.score * baseWeights[v.systemKey], 0) /
+            eastVotes.reduce((s, v) => s + baseWeights[v.systemKey], 0)
+        )
+      : weightedScore;
+    const westAvg = westVotes.length
+      ? clampScore(
+          westVotes.reduce((s, v) => s + v.score * baseWeights[v.systemKey], 0) /
+            westVotes.reduce((s, v) => s + baseWeights[v.systemKey], 0)
+        )
+      : weightedScore;
+
+    const ewDiff = eastAvg - westAvg;
+    const eastWestStatus: NonNullable<CrossVerificationItem["eastWestStatus"]> =
+      Math.abs(ewDiff) <= 9
+        ? "東西同頻"
+        : Math.abs(ewDiff) >= 18
+        ? "東西分歧"
+        : ewDiff > 0
+        ? "東強西緩"
+        : "西強東緩";
+
+    const confidence = clampScore(
+      agreementRate * 0.62 +
+        (signalType === "強共識信號" ? 26 : signalType === "弱信號" ? 16 : 8) +
+        (precisionIndex / 100) * 12,
+      48,
+      96
+    );
+
+    const { consensusVerdict, counterEvidence } = makeVerdict({
+      signalType,
+      weightedScore,
+      eastAvg,
+      westAvg,
+      eastWestStatus,
+    });
+
+    return {
+      dimension,
+      signalType,
+      confidence,
+      weightedScore,
+      agreementRate,
+      eastAvg,
+      westAvg,
+      eastWestStatus,
+      consensusVerdict,
+      counterEvidence,
+      votes,
+      evidences: votes.map((v) => ({
+        system: v.system,
+        finding: v.finding,
+        basis: `${v.basis}｜${v.polarity} ${v.score}分`,
+      })),
+    };
+  };
+
+  // --- Dimension 1: 事業官祿 ---
+  const dimCareer = buildDim(
+    "事業官祿",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·子平真詮",
+        camp: "東方",
+        score:
+          58 +
+          (baziCareerPositive ? 16 : 4) +
+          (currentDaYun?.favorability === "喜用" ? 10 : currentDaYun?.favorability === "忌神" ? -10 : 2),
+        finding: `${bazi.dayMaster.patternName}（喜用：${bazi.dayMaster.xiYong.join("、")}），大運${currentDaYun?.ganZhi || "本命"}屬${currentDaYun?.favorability || "中性"}`,
+        basis: `月令${bazi.pillars[1].ganZhi}`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·iztro",
+        camp: "東方",
+        score:
+          56 +
+          (hasGoodCareerStars ? 16 : careerPalace.isEmptyPalace ? 4 : 8) +
+          (careerHasLuQuan ? 10 : 0) -
+          (careerHasJi ? 14 : 0),
+        finding: `官祿宮坐${careerPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : s.borrowed ? "(借)" : "")).join("、") || "借星彈局"}`,
+        basis: `官祿宮(${careerPalace.earthlyBranch})`,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·天頂MC",
+        camp: "西方",
+        score: 64 + Math.max(-14, Math.min(18, aspectBalance * 4)) + (["摩羯座", "獅子座", "牡羊座", "天蠍座"].includes(natalChart?.midheavenSign || "") ? 7 : 3),
+        finding: natalChart
+          ? `天頂 MC 落${natalChart.midheavenSign}，太陽${natalChart.sunSign}（和諧相位 ${harmonicCount} / 張力 ${tensionCount}）`
+          : `${western.sunSign}（${western.sunElement}）：${western.keyTrait}`,
+        basis: natalChart ? `MC ${natalChart.midheavenDegree}°` : "太陽星座",
+      },
+      ...(humanDesign
+        ? [
+            {
+              systemKey: "humanDesign" as const,
+              system: "人類圖·職涯驅動",
+              camp: "西方" as const,
+              score:
+                60 +
+                (humanDesign.definedCenters.includes("throat") ? 12 : 2) +
+                (humanDesign.definedCenters.includes("heart") ? 8 : 2) +
+                Math.min(10, humanDesign.channels.length * 3),
+              finding: `${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）｜策略：${humanDesign.strategy}`,
+              basis: `${humanDesign.channels.length} 條通道・${humanDesign.definedCenters.length}/9 中心`,
+            },
+          ]
+        : []),
+      ...(nameology
+        ? [
+            {
+              systemKey: "nameology" as const,
+              system: "康熙姓名學",
+              camp: "東方" as const,
+              score: Math.round(nameology.baziMatchScore * 0.6 + luckTextToScore(nameology.fiveGrids.renGe.luck) * 0.4),
+              finding: `人格 ${nameology.fiveGrids.renGe.num} 畫（${nameology.fiveGrids.renGe.luck}），與八字喜用契合 ${nameology.baziMatchScore} 分`,
+              basis: `三才：${nameology.sanCai}`,
+            },
+          ]
+        : []),
+      {
+        systemKey: "qimen",
+        system: "時家奇門遁甲",
+        camp: "東方",
+        score: qimenGoodDoor ? 76 : 50,
+        finding: `值使${qimen.zhiShiDoor.split("（")[0]}落${qimen.auspiciousDirection}`,
+        basis: `${qimen.dunType}${qimen.juNumber}局`,
+      },
+    ],
+    ({ signalType, weightedScore, eastWestStatus }) => ({
+      consensusVerdict:
+        signalType === "強共識信號" && weightedScore >= 65
+          ? `東西七脈高度共鳴（加權 ${weightedScore} 分・${eastWestStatus}）：八字【${bazi.dayMaster.patternName}】、紫微官祿【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】與西洋天頂【${natalChart?.midheavenSign || western.sunSign}】一致指向具獨立壁壘的事業主場。`
+          : signalType === "矛盾信號"
+          ? `事業呈現跨體系張力（加權 ${weightedScore} 分・${eastWestStatus}）：原局有表現舞台，但部分系統提示資源分散或阻力考核，宜聚焦單一核心賽道、避免多線作戰。`
+          : `事業加權 ${weightedScore} 分（${eastWestStatus}）：適合以複合專業技能與長期口碑穩步建立護城河。`,
+      counterEvidence: `反證檢核（躍淵框架）：若當年大運或流年恰好沖克月令格局，切忌因原局事業強勢就盲目擴張槓桿，仍須以實際簽約與回款週期驗證。`,
+    })
+  );
+
+  // --- Dimension 2: 財運累積 ---
+  const dimWealth = buildDim(
+    "財運累積",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·滴天髓",
+        camp: "東方",
+        score:
+          56 +
+          (baziWealthStrong ? 14 : 2) +
+          (currentDaYun?.favorability === "喜用" ? 12 : currentDaYun?.favorability === "忌神" ? -12 : 2),
+        finding: `日主${bazi.dayMaster.strengthLabel}(${bazi.dayMaster.strengthScore}分)，現行大運對財庫屬${currentDaYun?.favorability || "中性"}`,
+        basis: `喜用 ${bazi.dayMaster.xiYong.join("、")}`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·財帛宮",
+        camp: "東方",
+        score:
+          58 +
+          (hasGoodWealthStars ? 14 : 4) +
+          (wealthHasLu ? 12 : 0) -
+          (wealthHasJi ? 16 : 0),
+        finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、") || "借星理財"}`,
+        basis: `財帛宮(${wealthPalace.earthlyBranch})`,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·資源宮",
+        camp: "西方",
+        score: 62 + (natalChart ? Math.max(-12, Math.min(16, (natalChart.elementsBalance.土 + natalChart.elementsBalance.火 - 3) * 4 + aspectBalance * 2)) : 4),
+        finding: natalChart
+          ? `土象實業指數 ${natalChart.elementsBalance.土}・火象開創 ${natalChart.elementsBalance.火}，太陽${natalChart.sunSign}`
+          : `${western.sunSign}：${western.keyTrait}`,
+        basis: "星盤元素與相位",
+      },
+      ...(nameology
+        ? [
+            {
+              systemKey: "nameology" as const,
+              system: "姓名總格財運",
+              camp: "東方" as const,
+              score: Math.round(luckTextToScore(nameology.fiveGrids.zongGe.luck) * 0.55 + nameology.baziMatchScore * 0.45),
+              finding: `總格 ${nameology.fiveGrids.zongGe.num} 畫（${nameology.fiveGrids.zongGe.luck}），中晚年蓄財結構${nameology.baziMatchScore >= 72 ? "助益喜用" : "宜穩健配置"}`,
+              basis: `總格 ${nameology.fiveGrids.zongGe.element}行`,
+            },
+          ]
+        : []),
+      ...(natalTarot
+        ? [
+            {
+              systemKey: "natalTarot" as const,
+              system: "本命流年塔羅",
+              camp: "西方" as const,
+              score: 60 + (yearCardStrong ? 14 : yearCardChallenging ? -12 : 4) + (yearCardMatchesXi ? 10 : 0),
+              finding: `流年年度牌【${natalTarot.yearCard.roman}. ${natalTarot.yearCard.name}（${natalTarot.yearCard.element}象）】${yearCardMatchesXi ? "與八字喜用同頻" : "提醒按節奏布局"}`,
+              basis: `${targetYear} 年度牌`,
+            },
+          ]
+        : []),
+      {
+        systemKey: "qimen",
+        system: "奇門生財方位",
+        camp: "東方",
+        score: qimen.zhiShiDoor.startsWith("生門") || qimen.zhiShiDoor.startsWith("開門") ? 80 : qimenGoodDoor ? 68 : 48,
+        finding: `${qimen.zhiShiDoor.split("（")[0]}主事，利往${qimen.auspiciousDirection}尋資源合作`,
+        basis: `${qimen.zhiFuStar}值符`,
+      },
+    ],
+    ({ signalType, weightedScore, eastWestStatus }) => ({
+      consensusVerdict:
+        signalType === "強共識信號" && weightedScore >= 66
+          ? `多體系交叉印證財庫蓄能紮實（加權 ${weightedScore} 分・${eastWestStatus}），順應喜用大運放大核心配置、長期複利勝率高。`
+          : signalType === "矛盾信號"
+          ? `財運訊號呈現「有財源但須防漏財」的結構分歧（加權 ${weightedScore} 分・${eastWestStatus}）：適合先鎖定穩定現金流，嚴控高波動投機倉位。`
+          : `財運加權 ${weightedScore} 分（${eastWestStatus}）：走「專業技能與口碑變現」路線比純靠短線博弈更穩健。`,
+      counterEvidence: `反證檢核：財星旺不等於隨時適合重倉；若流年進入忌神【${bazi.dayMaster.jiShen[0]}】且紫微財帛逢忌，須防帳面獲利回吐。`,
+    })
+  );
+
+  // --- Dimension 3: 感情人際 ---
+  const dimRel = buildDim(
+    "感情人際",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·三命通會",
+        camp: "東方",
+        score: 64 + (["正財", "正官", "食神", "正印"].includes(bazi.pillars[2].hiddenStems[0]?.tenGod || "") ? 12 : -4),
+        finding: `日柱${bazi.pillars[2].ganZhi}坐下${bazi.pillars[2].hiddenStems[0]?.tenGod || "比肩"}，互動重信任與對等`,
+        basis: `日支夫妻宮(${bazi.pillars[2].zhi})`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·夫妻宮",
+        camp: "東方",
+        score: 68 - (spouseHasJi ? 20 : 0) - (spousePalace.isEmptyPalace ? 6 : 0) + (spouseHasLuKe ? 12 : 0),
+        finding: `夫妻宮：${spousePalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : s.borrowed ? "(借)" : "")).join("、") || "空宮借星"}`,
+        basis: `夫妻宮(${spousePalace.earthlyBranch})`,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·月金能量",
+        camp: "西方",
+        score: 63 + Math.max(-14, Math.min(16, aspectBalance * 4)),
+        finding: natalChart
+          ? `月亮${natalChart.moonSign}主導內在安全感，和諧相位 ${harmonicCount} 組`
+          : `${western.sunSign}關係互動節奏`,
+        basis: natalChart ? `月亮${natalChart.moonSign}` : "情感相位",
+      },
+      ...(humanDesign
+        ? [
+            {
+              systemKey: "humanDesign" as const,
+              system: "人類圖·情感輪廓",
+              camp: "西方" as const,
+              score: humanDesign.definedCenters.includes("g") ? 72 : 58,
+              finding: `${humanDesign.profile} ${humanDesign.profileName}｜${humanDesign.definedCenters.includes("solarPlexus") ? "情緒中心有定義，須等情緒波平穩後表態" : "開放情緒中心，善共情但須防吸收他人焦慮"}`,
+              basis: humanDesign.authority.split("（")[0],
+            },
+          ]
+        : []),
+      ...(nameology
+        ? [
+            {
+              systemKey: "nameology" as const,
+              system: "姓名外格人緣",
+              camp: "東方" as const,
+              score: Math.round((luckTextToScore(nameology.fiveGrids.diGe.luck) + luckTextToScore(nameology.fiveGrids.waiGe.luck)) / 2),
+              finding: `地格 ${nameology.fiveGrids.diGe.num}（${nameology.fiveGrids.diGe.luck}）・外格 ${nameology.fiveGrids.waiGe.num}（${nameology.fiveGrids.waiGe.luck}）`,
+              basis: "親密與社交數理",
+            },
+          ]
+        : []),
+    ],
+    ({ signalType, weightedScore, eastWestStatus }) => ({
+      consensusVerdict:
+        signalType === "矛盾信號" || spouseHasJi
+          ? `感情人際呈現張力與期待並存（加權 ${weightedScore} 分・${eastWestStatus}）：紫微夫妻宮具${spouseHasJi ? "化忌執著訊號" : "互動磨合點"}，搭配月亮【${natalChart?.moonSign || western.sunSign}】與人類圖權威，宜建立清晰溝通邊界。`
+          : `八字日支、紫微夫妻宮與西洋月亮相位協調（加權 ${weightedScore} 分・${eastWestStatus}），重視長期信任與價值觀同頻。`,
+      counterEvidence: "反證檢核：單看本命夫妻宮不能斷定單一對象成敗，真實互動仍須透過「合盤配對」比對雙方五行是否互補。",
+    })
+  );
+
+  // --- Dimension 4: 壓力健康 ---
+  const dimHealth = buildDim(
+    "壓力健康",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·窮通寶典",
+        camp: "東方",
+        score: 76 - Math.round(Math.abs(bazi.dayMaster.strengthScore - 52) * 0.55),
+        finding: bazi.dayMaster.tiaoHou,
+        basis: `${bazi.dayMaster.gan}日主生於${bazi.pillars[1].zhi}月`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·流年壓力",
+        camp: "東方",
+        score: clampScore(104 - ziwei.targetYearInfo.pressureScore * 0.72),
+        finding: `疾厄宮(${healthPalace.majorStars.map((s) => s.name).join("·")})｜${targetYear} 壓力值 ${ziwei.targetYearInfo.pressureScore}/100`,
+        basis: `${targetYear} 流年四化`,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·相位負荷",
+        camp: "西方",
+        score: clampScore(74 - tensionCount * 6 + harmonicCount * 3),
+        finding: `盤面張力相位 ${tensionCount} 組 vs 和諧相位 ${harmonicCount} 組，反映內在神經耗能節奏`,
+        basis: "相位張力比",
+      },
+      ...(humanDesign
+        ? [
+            {
+              systemKey: "humanDesign" as const,
+              system: "人類圖·身心警示",
+              camp: "西方" as const,
+              score: 64 + (humanDesign.definedCenters.includes("spleen") ? 10 : -4) + (humanDesign.definedCenters.includes("root") ? 4 : -2),
+              finding: `內在權威：${humanDesign.authority.split("（")[0]}（非我警示：${humanDesign.notSelf}）`,
+              basis: humanDesign.definedCenters.includes("spleen") ? "直覺中心穩定" : "直覺中心開放須防過勞",
+            },
+          ]
+        : []),
+      ...(natalTarot
+        ? [
+            {
+              systemKey: "natalTarot" as const,
+              system: "流年年度牌耗能",
+              camp: "西方" as const,
+              score: yearCardChallenging ? 48 : yearCardStrong ? 76 : 65,
+              finding: `年度牌【${natalTarot.yearCard.roman}. ${natalTarot.yearCard.name}】：${yearCardChallenging ? "今年屬深層蛻變減壓年，務必留白休養" : "能量修復流暢"}`,
+              basis: `${targetYear} 年度心法`,
+            },
+          ]
+        : []),
+    ],
+    ({ weightedScore, eastWestStatus }) => ({
+      consensusVerdict: highYearPressure
+        ? `多系統聯合提醒今年能量負荷偏高（健康餘裕 ${weightedScore} 分・${eastWestStatus}）：紫微流年壓力達 ${ziwei.targetYearInfo.pressureScore}/100，務必將規律作息、減法日程與情緒緩衝置於第一位。`
+        : `整體身心抗壓餘裕穩健（${weightedScore} 分・${eastWestStatus}），依《窮通寶典》維持補【${bazi.dayMaster.xiYong[0]}】作息節奏即可。`,
+      counterEvidence: "反證檢核：命盤壓力指標反映的是「能量負荷與情緒易耗期」，透過規律睡眠、運動與減法日程可大幅化解，並非必然生病。",
+    })
+  );
+
+  // --- Dimension 5: 流年轉折 ---
+  const dimTiming = buildDim(
+    "流年轉折",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·運勢K線",
+        camp: "東方",
+        score: clampScore(kClose + (currentDaYun?.favorability === "喜用" ? 8 : currentDaYun?.favorability === "忌神" ? -8 : 0)),
+        finding: `${targetYear}(${kPoint?.ganZhi}) K線 ${kPoint?.open}→${kPoint?.close}（${kPoint?.tags.join(" / ") || "平穩"}）`,
+        basis: `大運 ${kPoint?.daYun || currentDaYun?.ganZhi}`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·流年四化",
+        camp: "東方",
+        score: clampScore(96 - ziwei.targetYearInfo.pressureScore * 0.58),
+        finding: `流年命宮入${ziwei.targetYearInfo.yearlyPalace}（${ziwei.targetYearInfo.yearlyMutagens.join("、")}）`,
+        basis: `${ziwei.targetYearInfo.yearlyStem}干流年`,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·流年順逆",
+        camp: "西方",
+        score: clampScore(64 + aspectBalance * 4),
+        finding: western.transitNote.slice(0, 56),
+        basis: `太陽${natalChart?.sunSign || western.sunSign}`,
+      },
+      ...(natalTarot
+        ? [
+            {
+              systemKey: "natalTarot" as const,
+              system: "塔羅流年年度牌",
+              camp: "西方" as const,
+              score: 60 + (yearCardStrong ? 16 : yearCardChallenging ? -14 : 5) + (yearCardMatchesXi ? 8 : 0),
+              finding: `${targetYear} 年度牌【${natalTarot.yearCard.roman}. ${natalTarot.yearCard.name}（${natalTarot.yearCard.element}象）】`,
+              basis: "Mary K. Greer 流年演算法",
+            },
+          ]
+        : []),
+      {
+        systemKey: "qimen",
+        system: "奇門天時當令",
+        camp: "東方",
+        score: qimenGoodDoor ? 74 : 50,
+        finding: `${qimen.dunType}${qimen.juNumber}局，值使${qimen.zhiShiDoor.split("（")[0]}`,
+        basis: qimen.auspiciousDirection,
+      },
+    ],
+    ({ signalType, weightedScore, eastWestStatus }) => ({
+      consensusVerdict:
+        signalType === "強共識信號" && weightedScore >= 66
+          ? `${targetYear} 年（${kPoint?.ganZhi}）東西多體系同步看多（加權 ${weightedScore} 分・${eastWestStatus}）：八字 K 線走強且紫微無重度疊沖，屬於順風推進年！`
+          : signalType === "強共識信號" && weightedScore < 56
+          ? `${targetYear} 年多體系一致提示「防禦築底年」（加權 ${weightedScore} 分・${eastWestStatus}），今年最大勝率來自嚴控槓桿與蓄積實力。`
+          : `${targetYear} 年呈現「機會與壓力並存的結構性博弈」（加權 ${weightedScore} 分・${eastWestStatus}），適合小步試錯、驗證有效後再分批加碼。`,
+      counterEvidence: "反證檢核：若出生時辰不確定，流年紫微落宮與八字時柱會有偏移；此時請以八字「年／月／日三柱」與年度塔羅為主參考。",
+    })
+  );
+
+  // --- Dimension 6 (NEW!): 天賦決策 ---
+  const dimTalent = buildDim(
+    "天賦決策",
+    [
+      {
+        systemKey: "bazi",
+        system: "八字·格局清純度",
+        camp: "東方",
+        score: clampScore(66 + (bazi.dayMaster.strengthScore >= 36 && bazi.dayMaster.strengthScore <= 72 ? 14 : 6)),
+        finding: `${bazi.dayMaster.gan}${bazi.dayMaster.element}日主成【${bazi.dayMaster.patternName}】，喜用【${bazi.dayMaster.xiYong.join("、")}】`,
+        basis: `強弱 ${bazi.dayMaster.strengthScore} 分`,
+      },
+      {
+        systemKey: "ziwei",
+        system: "紫微·命宮格局",
+        camp: "東方",
+        score: clampScore(64 + Math.min(20, ziwei.patternBadges.length * 7)),
+        finding: `命宮坐【${mingPalace.majorStars.map((s) => s.name).join("·") || "借星"}】，具 ${ziwei.patternBadges.slice(0, 2).join("、")}`,
+        basis: ziwei.fiveElementsClass,
+      },
+      {
+        systemKey: "natalChart",
+        system: "西洋星盤·三巨頭",
+        camp: "西方",
+        score: clampScore(66 + harmonicCount * 3),
+        finding: natalChart
+          ? `太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}`
+          : western.keyTrait,
+        basis: "Big Three 整合",
+      },
+      ...(humanDesign
+        ? [
+            {
+              systemKey: "humanDesign" as const,
+              system: "人類圖·內在權威",
+              camp: "西方" as const,
+              score: clampScore(66 + Math.min(18, humanDesign.channels.length * 5)),
+              finding: `${humanDesign.type}｜${humanDesign.authority.split("（")[0]}｜${humanDesign.definition}`,
+              basis: `${humanDesign.channels.length} 條天賦通道`,
+            },
+          ]
+        : []),
+      ...(nameology
+        ? [
+            {
+              systemKey: "nameology" as const,
+              system: "姓名三才配置",
+              camp: "東方" as const,
+              score:
+                nameology.sanCaiFlow?.grade === "上吉連生"
+                  ? 84
+                  : nameology.sanCaiFlow?.grade === "吉順相助"
+                  ? 74
+                  : nameology.sanCaiFlow?.grade === "平穩中和"
+                  ? 62
+                  : 48,
+              finding: `三才【${nameology.sanCai}】屬${nameology.sanCaiFlow?.grade || "平穩中和"}`,
+              basis: `契合度 ${nameology.baziMatchScore} 分`,
+            },
+          ]
+        : []),
+      ...(natalTarot
+        ? [
+            {
+              systemKey: "natalTarot" as const,
+              system: "本命靈魂牌",
+              camp: "西方" as const,
+              score: clampScore(68 + (soulCardMatchesXi ? 12 : 4)),
+              finding: `靈魂牌【${natalTarot.soulCard.roman}. ${natalTarot.soulCard.name}（${natalTarot.soulCard.element}象）】`,
+              basis: `占星 ${natalTarot.soulCard.astro}`,
+            },
+          ]
+        : []),
+    ],
+    ({ weightedScore, eastWestStatus }) => ({
+      consensusVerdict: `東西七脈匯聚你的天賦決策底盤（加權 ${weightedScore} 分・${eastWestStatus}）：以八字【${bazi.dayMaster.patternName}】立骨架、人類圖【${humanDesign?.authority.split("（")[0] || "內在直覺"}】把關拍板、本命靈魂牌【${natalTarot?.soulCard.name || "核心原型"}】定長期心法。`,
+      counterEvidence: "反證檢核：天賦原型是「出廠預設槓桿」，真正決定成就高度的是刻意練習與環境選擇；切忌陷入標籤自我設限。",
+    })
+  );
 
   const dimensions: CrossVerificationItem[] = [
-    {
-      dimension: "事業官祿",
-      signalType: baziCareerPositive && hasGoodCareerStars ? "強共識信號" : baziCareerPositive || hasGoodCareerStars ? "弱信號" : "矛盾信號",
-      confidence: baziCareerPositive && hasGoodCareerStars ? 88 : 68,
-      consensusVerdict:
-        baziCareerPositive && hasGoodCareerStars
-          ? `八字【${bazi.dayMaster.patternName}】與紫微官祿宮【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】共同指向具獨立主導與專業壁壘的事業路徑。`
-          : `八字偏向${bazi.dayMaster.patternName}，而紫微官祿宮呈現${careerPalace.isEmptyPalace ? "空宮借星彈性發展" : "多元輪動"}，適合以複合技能建立護城河。`,
-      counterEvidence: `反證檢核（躍淵框架）：若當年大運或流年恰好沖克月令格局，切忌因原局事業強勢就過度加槓桿，仍須以實際現金流驗證。`,
-      evidences: [
-        { system: "八字·子平真詮", finding: `${bazi.dayMaster.patternName}（喜用：${bazi.dayMaster.xiYong.join("、")}）`, basis: `月令${bazi.pillars[1].ganZhi}` },
-        { system: "紫微·iztro", finding: `官祿宮坐${careerPalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `官祿宮(${careerPalace.earthlyBranch})` },
-        ...(humanDesign ? [{ system: "人類圖·BodyGraph", finding: `${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）｜策略：${humanDesign.strategy}`, basis: `已定義 ${humanDesign.definedCenters.length}/9 能量中心` }] : []),
-        { system: "奇門遁甲", finding: `值使${qimen.zhiShiDoor.split("（")[0]}，利${qimen.auspiciousDirection}`, basis: `${qimen.dunType}${qimen.juNumber}局` },
-      ],
-    },
-    {
-      dimension: "財運累積",
-      signalType: baziWealthStrong && hasGoodWealthStars ? "強共識信號" : "弱信號",
-      confidence: baziWealthStrong && hasGoodWealthStars ? 86 : 71,
-      consensusVerdict:
-        baziWealthStrong && hasGoodWealthStars
-          ? "雙體系交叉印證具備紮實財庫與資產滾雪球潛力，重點在於順應喜用大運放大倉位、忌神年嚴守現金流。"
-          : "財運走「以專業技能／內容輸出換取現金流」路線，比純靠短線博弈更穩健。",
-      counterEvidence: `反證檢核：財星旺不等於隨時適合重倉；若流年進入忌神【${bazi.dayMaster.jiShen[0]}】且紫微財帛逢忌，須防帳面獲利回吐。`,
-      evidences: [
-        { system: "八字·滴天髓", finding: `日主${bazi.dayMaster.strengthLabel}(${bazi.dayMaster.strengthScore}分)，財星喜忌清晰`, basis: `五行權重分析` },
-        { system: "紫微·iztro", finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、")}`, basis: `財帛宮(${wealthPalace.earthlyBranch})` },
-        ...(natalChart ? [{ system: "西洋星盤·天文星曆", finding: `太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}`, basis: `天頂MC落${natalChart.midheavenSign}` }] : [{ system: "西洋占星", finding: `${western.sunSign}(${western.sunElement})：${western.keyTrait}`, basis: `太陽星座與上升推算` }]),
-      ],
-    },
-    {
-      dimension: "感情人際",
-      signalType: hasJiInSpouse ? "矛盾信號" : "強共識信號",
-      confidence: hasJiInSpouse ? 74 : 82,
-      consensusVerdict: hasJiInSpouse
-        ? `紫微夫妻宮具${spousePalace.isEmptyPalace ? "空宮借星變數" : "化忌執著訊號"}，與八字日支【${bazi.pillars[2].zhi}】互動需要更明確的溝通邊界與互補節奏。`
-        : "八字日支結構與紫微夫妻宮主星協調，重視長期信任與價值觀同頻。",
-      counterEvidence: "反證檢核：單看本命夫妻宮不能斷定單一對象成敗，真實互動仍須透過「合盤配對」比對對方五行是否互補。",
-      evidences: [
-        { system: "八字·三命通會", finding: `日柱${bazi.pillars[2].ganZhi}坐下${bazi.pillars[2].hiddenStems[0]?.tenGod || "比肩"}`, basis: `日支夫妻宮` },
-        { system: "紫微·iztro", finding: `夫妻宮：${spousePalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `夫妻宮(${spousePalace.earthlyBranch})` },
-      ],
-    },
-    {
-      dimension: "壓力健康",
-      signalType: highYearPressure ? "強共識信號" : "弱信號",
-      confidence: highYearPressure ? 85 : 70,
-      consensusVerdict: highYearPressure
-        ? `${targetYear} 年紫微流年壓力值達 ${ziwei.targetYearInfo.pressureScore}/100，搭配八字調候原則（${bazi.dayMaster.tiaoHou}），今年務必把作息、情緒控管與風險緩衝放在第一位。`
-        : `整體體質與壓力處可控區間，依《窮通寶典》注意五行平衡（補【${bazi.dayMaster.xiYong[0]}】氣場）即可。`,
-      counterEvidence: "反證檢核：命盤壓力指標反映的是「能量負荷與情緒易耗期」，透過規律作息與減法日程可大幅化解，並非必然生病。",
-      evidences: [
-        { system: "八字·窮通寶典", finding: bazi.dayMaster.tiaoHou, basis: `${bazi.dayMaster.gan}日主生於${bazi.pillars[1].zhi}月` },
-        { system: "紫微·化忌檢測", finding: `疾厄宮(${healthPalace.majorStars.map((s) => s.name).join("·")})｜流年壓力 ${ziwei.targetYearInfo.pressureScore}/100`, basis: `${targetYear} 流年四化` },
-        ...(humanDesign ? [{ system: "人類圖·內在權威", finding: `${humanDesign.authority}（非我警示：${humanDesign.notSelf}）`, basis: `決策與抗壓機制` }] : []),
-      ],
-    },
-    {
-      dimension: "流年轉折",
-      signalType: baziBull && !highYearPressure ? "強共識信號" : baziBull === highYearPressure ? "矛盾信號" : "強共識信號",
-      confidence: baziBull === highYearPressure ? 66 : 87,
-      consensusVerdict:
-        baziBull && !highYearPressure
-          ? `${targetYear} 年（${kPoint?.ganZhi}）八字 K 線走多（收 ${kPoint?.close}）且紫微流年無重度化忌疊沖，屬於順風推進年！`
-          : !baziBull && highYearPressure
-          ? `${targetYear} 年八字 K 線承壓（收 ${kPoint?.close}）且紫微流年壓力偏高（${ziwei.targetYearInfo.pressureScore}），雙系統一致指向「防禦築底、嚴控槓桿年」。`
-          : `${targetYear} 年出現典型跨體系分歧：八字運勢與紫微流年四化一強一壓，屬於「機會與風險並存的結構性博弈年」，適合小步試錯、分批收割。`,
-      counterEvidence: "反證檢核：若出生時辰不確定，流年紫微落宮與八字時柱會有偏移；此時請以八字「年／月／日三柱」與流年干支為主參考。",
-      evidences: [
-        { system: "八字·運勢K線", finding: `${targetYear}(${kPoint?.ganZhi}) K線 ${kPoint?.open}→${kPoint?.close}（${kPoint?.tags.join(" / ")}）`, basis: `大運 ${kPoint?.daYun}` },
-        { system: "紫微·流年四化", finding: `流年命宮入${ziwei.targetYearInfo.yearlyPalace}（${ziwei.targetYearInfo.yearlyMutagens.join("、")}）`, basis: `${ziwei.targetYearInfo.yearlyStem}干流年` },
-      ],
-    },
+    dimCareer,
+    dimWealth,
+    dimRel,
+    dimHealth,
+    dimTiming,
+    dimTalent,
   ];
+
+  // 2. Per-System Aggregate Summary across all 6 dimensions
+  const sysMeta: Record<CrossSystemKey, { name: string; shortName: string; camp: "東方" | "西方" }> = {
+    bazi: { name: "八字九典", shortName: "八字", camp: "東方" },
+    ziwei: { name: "紫微斗數", shortName: "紫微", camp: "東方" },
+    natalChart: { name: "西洋星盤", shortName: "星盤", camp: "西方" },
+    humanDesign: { name: "人類圖", shortName: "人類圖", camp: "西方" },
+    nameology: { name: "康熙姓名學", shortName: "姓名", camp: "東方" },
+    natalTarot: { name: "本命塔羅", shortName: "塔羅", camp: "西方" },
+    qimen: { name: "奇門遁甲", shortName: "奇門", camp: "東方" },
+  };
+
+  const systemSummaries: CrossSystemSummary[] = (Object.keys(sysMeta) as CrossSystemKey[]).map((key) => {
+    const sysVotes = dimensions.flatMap((d) => (d.votes || []).filter((v) => v.systemKey === key));
+    const avgScore = sysVotes.length
+      ? clampScore(sysVotes.reduce((s, v) => s + v.score, 0) / sysVotes.length)
+      : 65;
+    const tone: CrossSystemSummary["tone"] =
+      avgScore >= 68 ? "偏吉順勢" : avgScore <= 54 ? "須防張力" : "平穩中性";
+    return {
+      systemKey: key,
+      name: sysMeta[key].name,
+      shortName: sysMeta[key].shortName,
+      camp: sysMeta[key].camp,
+      avgScore,
+      weightPct: baseWeights[key],
+      tone,
+      headline: sysVotes[0]?.finding || "已參與跨體系校驗",
+    };
+  });
+
+  const eastSystems = systemSummaries.filter((s) => s.camp === "東方");
+  const westSystems = systemSummaries.filter((s) => s.camp === "西方");
+  const eastAvgScore = clampScore(
+    eastSystems.reduce((s, x) => s + x.avgScore * x.weightPct, 0) /
+      Math.max(1, eastSystems.reduce((s, x) => s + x.weightPct, 0))
+  );
+  const westAvgScore = clampScore(
+    westSystems.reduce((s, x) => s + x.avgScore * x.weightPct, 0) /
+      Math.max(1, westSystems.reduce((s, x) => s + x.weightPct, 0))
+  );
+  const eastWestSyncScore = clampScore(100 - Math.abs(eastAvgScore - westAvgScore) * 2.4, 42, 99);
 
   const strongSignalsCount = dimensions.filter((d) => d.signalType === "強共識信號").length;
   const divergentSignalsCount = dimensions.filter((d) => d.signalType === "矛盾信號").length;
-  const overallResonanceScore = Math.round(
-    dimensions.reduce((s, d) => s + d.confidence, 0) / dimensions.length
+  const overallResonanceScore = clampScore(
+    (dimensions.reduce((s, d) => s + d.confidence, 0) / dimensions.length) * 0.72 +
+      eastWestSyncScore * 0.28,
+    45,
+    97
   );
 
   return {
     overallResonanceScore,
     strongSignalsCount,
     divergentSignalsCount,
-    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋星盤 × 人類圖 × 奇門遁甲】完成東西方五維交叉驗證：共識別出 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。核心原則：強共識方向果斷布局，矛盾信號領域嚴設安全邊際。`,
+    eastAvgScore,
+    westAvgScore,
+    eastWestSyncScore,
+    precisionIndex,
+    precisionNote,
+    systemSummaries,
+    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋星盤 × 人類圖 × 康熙姓名學 × 本命塔羅 × 奇門遁甲】完成七脈加權六維交叉驗證：東方四脈均分 ${eastAvgScore}、西方三脈均分 ${westAvgScore}（東西同步率 ${eastWestSyncScore}%），共識別 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。`,
     dimensions,
   };
 }
@@ -317,6 +935,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     bazi.dayMaster.jiShen,
     bazi.zodiac
   );
+  const natalTarot = calculateNatalTarot(normalizedInput, bazi.dayMaster.xiYong);
   const dailyFortune = calculateDailyXiaoLiuRen();
   const western = calculateWesternAstro(normalizedInput, natalChart);
   const qimen = calculateQimen(bazi);
@@ -327,7 +946,10 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     qimen,
     targetYear,
     natalChart,
-    humanDesign
+    humanDesign,
+    nameology,
+    natalTarot,
+    Boolean(resolved.unknownTime)
   );
   const masterSynthesis = buildMasterSynthesis({
     userName: input.name?.trim() || "緣主",
@@ -351,13 +973,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     humanDesign,
     nameology,
   });
-  const natalTarot = calculateNatalTarot(normalizedInput, bazi.dayMaster.xiYong);
 
   return {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v5.5 (10-System East-West Flagship)",
+      engineVersion: "MingLi-Studio v6.0 (7-System Weighted East-West Consensus Engine)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
         ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"

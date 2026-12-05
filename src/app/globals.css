@@ -450,8 +450,78 @@ a,
   animation: centerAuraPulse 2.8s ease-in-out infinite;
 }
 
+@keyframes tabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-tab-enter {
+  animation: tabEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes gaugeDraw {
+  0% {
+    stroke-dashoffset: 310;
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-gauge-draw {
+  animation: gaugeDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes radarDraw {
+  0% {
+    opacity: 0;
+    transform: scale(0.38);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-radar-draw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarDraw 0.72s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-card-elevated) 25%,
+    color-mix(in srgb, var(--accent-gold) 16%, var(--bg-card)) 50%,
+    var(--bg-card-elevated) 75%
+  );
+  background-size: 220% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scroll-reveal,
+  .animate-tab-enter,
+  .animate-gauge-draw,
+  .animate-radar-draw,
+  .skeleton-shimmer,
   .animate-shuffle-left,
   .animate-shuffle-right,
   .tarot-shimmer::after,

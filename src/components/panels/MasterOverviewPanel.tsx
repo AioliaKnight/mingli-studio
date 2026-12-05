@@ -106,6 +106,7 @@ function SixDimRadarChart({
         stroke="var(--accent-cinnabar)"
         strokeWidth={2}
         strokeLinejoin="round"
+        className="animate-radar-draw"
       />
 
       {/* Vertices & Interactive Labels */}
@@ -407,6 +408,44 @@ export function MasterOverviewPanel({
         </div>
       </section>
 
+      {/* 1B. East-West 7-System Live Resonance Strip (Direct Gateway to Cross-Verification Matrix) */}
+      <section className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 card-interactive">
+        <div className="space-y-1.5 flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold tone-gold flex items-center gap-1.5">
+              <Scale className="w-4 h-4" />
+              東西七脈交叉驗證即時共振
+            </span>
+            <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-jade font-bold">
+              強共識 {data.crossVerification.strongSignalsCount}/{data.crossVerification.dimensions.length} 維
+            </span>
+            {data.crossVerification.eastWestSyncScore !== undefined && (
+              <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-gold font-mono font-bold">
+                東西同頻 {data.crossVerification.eastWestSyncScore}%
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] flex-wrap">
+            <span>
+              東方四脈（八字・紫微・姓名・奇門）<strong className="font-mono tone-cinnabar ml-1">{data.crossVerification.eastAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
+            </span>
+            <span>×</span>
+            <span>
+              西方三脈（星盤・人類圖・塔羅）<strong className="font-mono tone-indigo ml-1">{data.crossVerification.westAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("cross")}
+          className="px-4 py-2 rounded-xl btn-imperial text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-sm active:scale-95"
+        >
+          查看 6×7 投票熱力矩陣
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </button>
+      </section>
+
       {/* Notices if Lunar converted or unknown time */}
       {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
         <div className="surface-elevated rounded-xl p-3.5 text-xs space-y-1 border border-[var(--border-strong)]">
@@ -440,7 +479,7 @@ export function MasterOverviewPanel({
             className="text-xs px-3 py-1.5 rounded-lg surface-card hover:border-[var(--border-strong)] font-semibold flex items-center gap-1 cursor-pointer no-print"
           >
             <Scale className="w-3.5 h-3.5 tone-gold" />
-            查看五維反證交叉表
+            查看六維七脈熱力矩陣
           </button>
         </div>
 

@@ -113,6 +113,18 @@ export default function HomePage() {
   const [analysis, setAnalysis] = useState<UnifiedAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scrollPct, setScrollPct] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setScrollPct(Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [activeTab]);
 
   const selectedCity = CITY_PRESETS[form.cityIdx] || CITY_PRESETS[0];
   const currentInput = formStateToBirthInput(form);
@@ -387,6 +399,13 @@ export default function HomePage() {
               </button>
             </div>
           </div>
+          {/* Imperial Gold Reading Progress Hairline */}
+          <div className="h-[2px] w-full bg-transparent overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[var(--accent-gold)] via-[var(--accent-cinnabar)] to-[var(--accent-jade)] transition-[width] duration-150"
+              style={{ width: `${loading ? 100 : scrollPct}%`, opacity: loading ? 0.85 : scrollPct > 1 ? 0.9 : 0 }}
+            />
+          </div>
         </header>
 
         <div className="max-w-[1380px] mx-auto px-2.5 sm:px-6 py-3 sm:py-6">
@@ -425,27 +444,42 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {/* Live Mini KPI Strip */}
+                {/* Interactive Live Mini KPI Strip */}
                 {analysis && (
                   <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[var(--border-subtle)] text-center">
-                    <div className="surface-elevated rounded-lg py-1.5 px-1">
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate("overview")}
+                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
+                      title="跳轉全盤總論"
+                    >
                       <div className="text-[9.5px] text-[var(--text-muted)]">全盤氣場</div>
                       <div className="text-xs font-mono font-extrabold tone-cinnabar">
                         {analysis.masterSynthesis.overallScore}
                       </div>
-                    </div>
-                    <div className="surface-elevated rounded-lg py-1.5 px-1">
-                      <div className="text-[9.5px] text-[var(--text-muted)]">共振度</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate("cross")}
+                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
+                      title="跳轉七脈交叉驗證矩陣"
+                    >
+                      <div className="text-[9.5px] text-[var(--text-muted)]">七脈共振</div>
                       <div className="text-xs font-mono font-extrabold tone-jade">
                         {analysis.crossVerification.overallResonanceScore}%
                       </div>
-                    </div>
-                    <div className="surface-elevated rounded-lg py-1.5 px-1">
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate("ziwei")}
+                      className="surface-elevated rounded-lg py-1.5 px-1 hover:border-[var(--border-strong)] cursor-pointer transition-transform active:scale-95"
+                      title="跳轉紫微流年壓力檢視"
+                    >
                       <div className="text-[9.5px] text-[var(--text-muted)]">流年壓力</div>
                       <div className="text-xs font-mono font-extrabold tone-gold">
                         {analysis.ziwei.targetYearInfo.pressureScore}
                       </div>
-                    </div>
+                    </button>
                   </div>
                 )}
 
@@ -680,7 +714,7 @@ export default function HomePage() {
               )}
 
               {/* Active Module Content with Smooth Classical Scroll Reveal Transition */}
-              <div key={activeTab} className="animate-scroll-reveal">
+              <div key={activeTab} className="animate-tab-enter">
               {activeTab === "liuyao" ? (
                 <LiuYaoPanel />
               ) : activeTab === "tarot" ? (
@@ -751,8 +785,32 @@ export default function HomePage() {
                   )}
                 </>
               ) : (
-                <div className="surface-card rounded-2xl p-12 text-center text-sm text-[var(--text-muted)]">
-                  正在同步推演九脈命盤、六維盤勢雷達與大師綜合評論...
+                <div className="space-y-4">
+                  <div className="antique-frame rounded-2xl p-6 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg skeleton-shimmer shrink-0" />
+                      <div className="space-y-2 flex-1">
+                        <div className="h-4 w-48 rounded skeleton-shimmer" />
+                        <div className="h-3 w-72 max-w-full rounded skeleton-shimmer" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                      <div className="md:col-span-7 space-y-2.5">
+                        <div className="h-8 w-3/4 rounded-lg skeleton-shimmer" />
+                        <div className="h-16 w-full rounded-xl skeleton-shimmer" />
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                          <div className="h-14 rounded-xl skeleton-shimmer" />
+                          <div className="h-14 rounded-xl skeleton-shimmer" />
+                          <div className="h-14 rounded-xl skeleton-shimmer" />
+                          <div className="h-14 rounded-xl skeleton-shimmer" />
+                        </div>
+                      </div>
+                      <div className="md:col-span-5 h-56 rounded-2xl skeleton-shimmer" />
+                    </div>
+                    <div className="text-center text-xs text-[var(--text-muted)] font-serif-editorial tracking-widest pt-1">
+                      ✦ 正在同步推演東西七脈命盤、6×7 共振熱力矩陣與六維盤勢雷達...
+                    </div>
+                  </div>
                 </div>
               )}
               </div>
