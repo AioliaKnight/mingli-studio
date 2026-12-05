@@ -2,10 +2,17 @@
 
 import React, { useState } from "react";
 import type { LiuYaoResult } from "@/lib/types";
+import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { Coins, Dices, RefreshCw, Sparkles } from "lucide-react";
 
+const SAMPLE_QUESTIONS = [
+  "這筆投資或合作案近期適合進場嗎？",
+  "未來三個月換跑道／轉職的發展如何？",
+  "這段重要關係接下來的走向與建議？",
+];
+
 export function LiuYaoPanel() {
-  const [question, setQuestion] = useState("近期這項專案與投資決策是否值得推進？");
+  const [question, setQuestion] = useState(SAMPLE_QUESTIONS[0]);
   const [method, setMethod] = useState<"coins" | "numbers" | "time">("coins");
   const [num1, setNum1] = useState(3);
   const [num2, setNum2] = useState(7);
@@ -19,7 +26,6 @@ export function LiuYaoPanel() {
     try {
       let coinSums: (6 | 7 | 8 | 9)[] | undefined;
       if (activeMethod === "coins") {
-        // Authentic 3-coin probability distribution: 6(1/8), 7(3/8), 8(3/8), 9(1/8)
         coinSums = Array.from({ length: 6 }, () => {
           const toss = () => (Math.random() < 0.5 ? 2 : 3);
           return (toss() + toss() + toss()) as 6 | 7 | 8 | 9;
@@ -43,25 +49,35 @@ export function LiuYaoPanel() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <InfoExplainer
+        title="新手看懂「京房六爻納甲起卦」（一事一占怎麼用？）"
+        summary="八字與紫微看「長期大運」，六爻專看「眼前具體一件事」的短期成敗、阻力與最佳行動時機。"
+        details={[
+          "起卦原則「一事一占、不重複硬搖」：心中專注想著一個明確問題（例如某專案、某次談判），再按下起卦。",
+          "「世爻」代表你自己、「應爻」代表對方或大環境；應生世為外部助力，應克世則代表對手盤或大環境阻力偏大。",
+          "標記 ○（老陽）或 ×（老陰）的亮金列稱為「動爻」，代表整件事正在發生轉折的核心點；標記 [空] 的「旬空」代表該條件目前還未落地。",
+        ]}
+      />
+
       {/* Casting Controls */}
-      <div className="surface-card rounded-2xl p-5 space-y-4">
+      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-bold flex items-center gap-2">
+            <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
               <Coins className="w-4 h-4 text-[var(--accent-gold)]" />
-              京房八宮傳統六爻（納甲筮法）· baiyanwu/liuyao-skill
+              京房八宮傳統六爻（納甲筮法）
             </h3>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
-              完整裝配：京房八宮歸屬、納甲地支、六親、六神、世應定位、旬空與動變回頭生克。
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              自動完成京房八宮定世應、納甲地支、六親、六神、旬空與動變推算。
             </p>
           </div>
           <div className="flex gap-1.5 text-xs">
             {(
               [
-                ["coins", "三枚銅錢搖卦"],
+                ["coins", "三枚銅錢"],
                 ["numbers", "報數起卦"],
-                ["time", "即時時間起卦"],
+                ["time", "時間起卦"],
               ] as const
             ).map(([m, label]) => (
               <button
@@ -80,9 +96,23 @@ export function LiuYaoPanel() {
           </div>
         </div>
 
+        {/* Quick Question Chips */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {SAMPLE_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => setQuestion(q)}
+              className="text-[11px] px-2.5 py-1 rounded-full surface-elevated text-[var(--text-muted)] hover:text-[var(--accent-gold)] shrink-0 cursor-pointer"
+            >
+              範例：{q}
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-7 space-y-1">
-            <label className="text-xs text-[var(--text-muted)]">占問事項（一事一占，意念專注）</label>
+            <label className="text-xs text-[var(--text-muted)]">占問事項</label>
             <input
               type="text"
               value={question}
@@ -117,7 +147,7 @@ export function LiuYaoPanel() {
               type="button"
               disabled={loading}
               onClick={() => castHexagram()}
-              className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
             >
               {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Dices className="w-4 h-4" />}
               立即起卦排盤
@@ -129,32 +159,30 @@ export function LiuYaoPanel() {
       {/* Hexagram Display */}
       {result ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left: Traditional 6-Line Table */}
-          <div className="lg:col-span-7 surface-card rounded-2xl p-5 space-y-4">
+          <div className="lg:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div>
-                <div className="text-lg font-bold">
+                <div className="text-base sm:text-lg font-bold">
                   本卦：<span className="text-[var(--accent-gold)]">{result.baseHexagram.name}</span>
-                  <span className="mx-2 text-sm text-[var(--text-muted)]">→</span>
+                  <span className="mx-1.5 text-sm text-[var(--text-muted)]">→</span>
                   變卦：<span className="text-[var(--accent-cyan)]">{result.changedHexagram.name}</span>
                 </div>
                 <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {result.baseHexagram.palace}（{result.baseHexagram.palaceElement} · {result.baseHexagram.generation}）｜
+                  {result.baseHexagram.palace}（{result.baseHexagram.palaceElement}·{result.baseHexagram.generation}）｜
                   月建：{result.monthBranch}｜日辰：{result.dayGanZhi}｜旬空：
                   <strong className="text-rose-400">{result.xunKong.join("")}</strong>
                 </div>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-full surface-elevated font-mono">
+              <span className="text-[11px] px-2.5 py-1 rounded-full surface-elevated font-mono">
                 {result.castTime}
               </span>
             </div>
 
-            {/* 6 Lines from Top (上爻) to Bottom (初爻) */}
             <div className="space-y-2">
               {[...result.lines].reverse().map((line) => (
                 <div
                   key={line.position}
-                  className={`grid grid-cols-12 items-center gap-2 px-3 py-2.5 rounded-xl text-xs ${
+                  className={`grid grid-cols-12 items-center gap-1.5 px-2.5 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-xs ${
                     line.isMoving
                       ? "bg-[var(--accent-gold)]/12 border border-[var(--accent-gold)]/50"
                       : "surface-elevated"
@@ -162,22 +190,20 @@ export function LiuYaoPanel() {
                 >
                   <div className="col-span-2 font-semibold text-[var(--text-muted)]">{line.sixGod}</div>
                   <div className="col-span-3 font-bold">
-                    {line.sixRelative} {line.stem}
-                    {line.branch}
+                    {line.sixRelative} {line.branch}
                     <span className="opacity-75">({line.element})</span>
-                    {line.isKongWang && <span className="ml-1 text-[10px] text-rose-400">[空]</span>}
+                    {line.isKongWang && <span className="ml-0.5 text-[10px] text-rose-400">[空]</span>}
                   </div>
-                  {/* Traditional Yao Bar */}
-                  <div className="col-span-3 flex items-center justify-center gap-1.5">
+                  <div className="col-span-3 flex items-center justify-center gap-1">
                     {line.yinYang === "陽" ? (
-                      <div className="w-20 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
+                      <div className="w-14 sm:w-20 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
                     ) : (
-                      <div className="w-20 flex justify-between">
-                        <div className="w-8 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
-                        <div className="w-8 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
+                      <div className="w-14 sm:w-20 flex justify-between">
+                        <div className="w-6 sm:w-8 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
+                        <div className="w-6 sm:w-8 h-2.5 rounded-sm bg-[var(--accent-gold)]" />
                       </div>
                     )}
-                    <span className="w-4 text-center font-bold text-rose-400">
+                    <span className="w-3.5 text-center font-bold text-rose-400">
                       {line.coinSum === 9 ? "○" : line.coinSum === 6 ? "×" : ""}
                     </span>
                   </div>
@@ -194,7 +220,7 @@ export function LiuYaoPanel() {
                     {line.isMoving ? (
                       <span className="text-[var(--accent-cyan)] font-semibold">
                         變 {line.changedRelative}
-                        {line.changedBranch}({line.changedElement})
+                        {line.changedBranch}
                       </span>
                     ) : (
                       <span className="text-[var(--text-muted)] opacity-60">{line.positionName}</span>
@@ -205,9 +231,8 @@ export function LiuYaoPanel() {
             </div>
           </div>
 
-          {/* Right: Traceable Verdict */}
-          <div className="lg:col-span-5 surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-4">
+          <div className="lg:col-span-5 surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
@@ -224,8 +249,8 @@ export function LiuYaoPanel() {
                 {result.verdict.summary}
               </p>
 
-              <div className="text-xs p-3.5 rounded-xl border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/8">
-                <strong className="text-[var(--accent-gold)]">行動建議：</strong>
+              <div className="text-xs p-3.5 rounded-xl border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/8 leading-relaxed">
+                <strong className="text-[var(--accent-gold)]">白話行動建議：</strong>
                 {result.verdict.actionAdvice}
               </div>
 
@@ -243,8 +268,8 @@ export function LiuYaoPanel() {
           </div>
         </div>
       ) : (
-        <div className="surface-card rounded-2xl p-10 text-center text-sm text-[var(--text-muted)]">
-          點擊上方「立即起卦排盤」，系統將自動依京房八宮體系完成裝卦、納甲、六親、六神、世應與旬空推演。
+        <div className="surface-card rounded-2xl p-8 text-center text-sm text-[var(--text-muted)]">
+          心中默念想問的事情，點擊上方「立即起卦排盤」，系統將免費為你排出完整京房八宮納甲卦盤。
         </div>
       )}
     </div>

@@ -1,0 +1,26 @@
+{
+  "name": "天機玄樞 · MingLi Studio",
+  "short_name": "天機玄樞",
+  "description": "五大命理體系交叉驗證平台｜九典八字、真太陽時運勢K線、紫微斗數、京房六爻、合盤擇吉",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "lang": "zh-Hant",
+  "categories": ["lifestyle", "utilities", "education"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
