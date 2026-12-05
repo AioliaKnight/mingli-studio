@@ -442,7 +442,7 @@ function buildGoldenDawnDignityPaths(
   if (!ELEMENTAL_DIGNITY_SPREADS.has(spreadId)) {
     return {
       eligible: false,
-      note: "依黃金黎明正統規則，元素尊貴（Elemental Dignities）僅適用於三張三元陣、二選一雙路徑與五張十字雙路徑；本牌陣不強行套用元素尊貴，維持各牌位獨立精確解讀。",
+      note: "本牌陣屬獨立牌位結構，每張牌仍完整保留黃金黎明單牌占星、十度區間與卡巴拉底色；而《Book T》鄰牌夾擊「元素尊貴」僅適用於三張三元陣、五張小十字雙路徑與二選一雙路徑，故本局採全陣元素分佈與獨立牌位深讀，兩者分層互補、互不衝突。",
       paths: [],
     };
   }
@@ -450,7 +450,7 @@ function buildGoldenDawnDignityPaths(
   if (spreadId === "three_time" && cards.length >= 3) {
     return {
       eligible: true,
-      note: "古典黃金黎明三元法（Golden Dawn Triad）：以「過去因由（左）」與「未來趨勢（右）」夾擊檢驗「現在核心（主牌）」的尊貴強弱。",
+      note: "黃金黎明《Book T》三元夾擊法：在單牌占星底色之上，以「過去因由（左）」與「未來趨勢（右）」兩張護衛牌，檢驗「現在核心（主牌）」獲強化或受制衡的真實力道。",
       paths: [
         evaluateGoldenDawnTriad(
           "時間軸三元路徑（過去 ↔ 現在核心 ↔ 未來）",
@@ -465,7 +465,7 @@ function buildGoldenDawnDignityPaths(
   if (spreadId === "simple_cross" && cards.length >= 5) {
     return {
       eligible: true,
-      note: "古典黃金黎明五張小十字雙路徑法：分「橫軸（外緣阻助）」與「縱軸（根基趨勢）」兩條獨立三元路徑檢驗中央核心主牌尊貴度。",
+      note: "黃金黎明《Book T》五張小十字雙路徑法：分「橫軸（外緣阻助）」與「縱軸（根基趨勢）」兩條獨立三元路徑，檢驗中央核心主牌的元素尊貴強弱。",
       paths: [
         evaluateGoldenDawnTriad(
           "路徑一・橫軸外緣（左翼阻力 ↔ 現狀核心 ↔ 右翼助力）",
@@ -486,7 +486,7 @@ function buildGoldenDawnDignityPaths(
   if (spreadId === "choice_two" && cards.length >= 5) {
     return {
       eligible: true,
-      note: "古典黃金黎明二選一雙路徑法：將選項 A 與選項 B 拆為兩條獨立路徑，各自檢驗「核心現況」與「最終建議」對該選項主牌的友善／敵對夾擊。",
+      note: "黃金黎明《Book T》二選一雙路徑法：將選項 A 與選項 B 拆為兩條獨立三元路徑，各自檢驗「核心現況」與「最終建議」對選項主牌的友善護持或敵對拉扯。",
       paths: [
         evaluateGoldenDawnTriad(
           "路徑 A（核心現況 ↔ 選項 A 走向 ↔ 最終建議）",
@@ -1229,20 +1229,44 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     echo: `主牌陣終局指向【${finalCard.positionLabel}：${finalCard.name}${finalCard.isReversed ? "逆" : "正"}】——記住，塔羅是映照當下能量的鏡子而非宿命鐵律，你的每一次具體選擇都能改寫走向。`,
   };
 
-  const synthesisVerdict =
-    `本次【${spread.name}】以主牌陣為核心判準（佔 85%+ 主要權重），共抽出 ${majorCount} 張大阿爾克那（${
-      majorRatio >= 0.5
-        ? "超過半數，屬長期關鍵轉折議題"
-        : majorRatio >= 0.3
-        ? "大勢與自主選擇並存"
-        : "以日常可控事件為主，主動權高度掌握在你手中"
-    }）與 ${reversedCount} 張逆位牌。` +
-    `最終核心指向「${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}）」：${finalCard.interpretation}`;
+  // Build comprehensive, multi-layered human editorial synthesis (zero AI buzzwords!)
+  const dignitySynthesisPart =
+    goldenDawnDignity.eligible && goldenDawnDignity.paths.length > 0
+      ? `就《Book T》元素尊貴互動來看，${goldenDawnDignity.paths
+          .map((p) => `「${p.pathName.split("（")[0]}」呈【${p.dignityLevel}】（${p.leftRelation}／${p.rightRelation}）`)
+          .join("；")}，意味著主牌能量會隨周遭條件與關鍵人物的配合度而被放大或牽制。`
+      : `就黃金黎明單牌占星底色與全陣四元素來看，本局由【${dominantEl}象（${elementDistribution[dominantEl]}張）】主導氣場，各牌位獨立呼應、無須強套鄰牌夾擊。`;
 
-  // Clearly distinguish Modern Cross-System Reference from Classical Golden Dawn!
+  const courtNote =
+    courtCount >= 2
+      ? `盤面同時浮現 ${courtCount} 張宮廷牌，顯示此局成敗高度繫於「關鍵人物互動、溝通姿態或你選擇扮演的角色位置」。`
+      : "";
+
+  const missingNote =
+    missingElementsReport.isSignificant && missingElementsReport.missingItems.length > 0
+      ? `心理平衡面留意缺席【${missingElementsReport.missingItems.map((m) => `${m.element}象`).join("、")}】，推進時宜刻意補上對應的節奏與防線。`
+      : "";
+
+  const firstMajorMeta = cards.find((c) => c.metaThinking)?.metaThinking;
+  const metaNote = firstMajorMeta
+    ? `思維校準提醒：大牌「${cards.find((c) => c.metaThinking)?.name}」特別提醒留意「${firstMajorMeta.biasBroken}」，拍板前先反問一次再定案。`
+    : "";
+
+  const synthesisVerdict =
+    `本次【${spread.name}】以主牌陣定調全局（佔 85%+ 決斷權重），共見 ${majorCount} 張大阿爾克那（${
+      majorRatio >= 0.5
+        ? "超過半數，屬具深遠影響的階段轉折"
+        : majorRatio >= 0.3
+        ? "大局趨勢與個人選擇並重"
+        : "以眼前可控實務為主，主動權充分掌握在你手中"
+    }）與 ${reversedCount} 張逆位牌（整體步調屬「${overallTendency} · ${energyMotto}」）。` +
+    `${dignitySynthesisPart}${courtNote}${missingNote}${metaNote}` +
+    `終局核心落點在【${finalCard.positionLabel}：${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}｜占星${finalCard.astro}）】，參考流速為「${timingEstimate.windowLabel}」：${finalCard.interpretation}`;
+
+  // Clearly distinguish Modern East-West Extension from Classical Golden Dawn!
   const eastWestLinkNote = input.userXiYong?.length
-    ? `【現代流行跨系統延伸參考｜非古典黃金黎明原法】本陣主導元素為${elTheme[dominantEl]} 若以現代東西合參視角對照你的八字喜用【${input.userXiYong.join("、")}】（${matchesUserXiYong(dominantEl, input.userXiYong) ? "目前主導元素與八字喜用方向同頻相助" : "目前主導元素與八字喜用屬性不同，可藉日常作息補氣平衡"}），僅供跨體系補充靈感，不改變古典塔羅主牌陣判讀。`
-    : `【現代牌陣元素總覽｜非古典黃金黎明鄰牌尊貴法】${elTheme[dominantEl]}`;
+    ? `本陣主導氣場為${elTheme[dominantEl]} 若延伸對照你的東方八字喜用【${input.userXiYong.join("、")}】（${matchesUserXiYong(dominantEl, input.userXiYong) ? "目前主導元素與八字喜用方向相合相助" : "目前主導元素與八字喜用屬性有別，可藉作息與環境色調微調平衡"}），此為現代東西合參補充視角，與西方黃金黎明原法各自獨立、不改變主牌陣定調。`
+    : `${elTheme[dominantEl]}（此為全陣四元素整體氣場視角，與古典《Book T》鄰牌尊貴法各自獨立互補。）`;
 
   const auxiliaryRoleNote =
     "權重與白話說明：下方「牌底隱藏暗牌」與「靈數精髓牌」屬於現代直覺／心理塔羅的【低權重輔助參考（≤15%）】——就像藏在桌子底下的背景音樂或潛意識旁白，用來補充情境風味，絕不推翻上方主牌陣本身的好壞與勝負結論。";

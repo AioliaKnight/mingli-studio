@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { getTarotArtworkPath, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
 import { recommendTarotSpread } from "@/lib/data/tarotAdvancedMeta";
 import {
@@ -20,18 +21,20 @@ import type {
   TarotSpreadResult,
 } from "@/lib/types";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
+import { AppDialog } from "@/components/common/AppDialog";
 import {
+  BookOpen,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Copy,
   Eye,
   Hand,
+  HelpCircle,
   History,
   KeyRound,
+  Layers,
   Plus,
   RefreshCw,
   RotateCw,
@@ -227,7 +230,8 @@ export function TarotPanel({
   const [selectedClarifierIdx, setSelectedClarifierIdx] = useState<number | null>(null);
   const [clarifierTargetIdx, setClarifierTargetIdx] = useState<number>(0);
   const [history, setHistory] = useState<TarotSpreadResult[]>([]);
-  const [showAuxiliaryHidden, setShowAuxiliaryHidden] = useState(false);
+  const [readingTab, setReadingTab] = useState<"summary" | "elements" | "narrative" | "hidden">("summary");
+  const [showLineageDialog, setShowLineageDialog] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const [lightboxCard, setLightboxCard] = useState<{
@@ -273,6 +277,7 @@ export function TarotPanel({
     setDrawnClarifiers([]);
     setSelectedClarifierIdx(null);
     setClarifierTargetIdx(data.clarifierRecommendation?.suggestedTargetIndex ?? 0);
+    setReadingTab("summary");
     setStage("reading");
     setHistory((prev) => {
       const next = [data, ...prev.filter((h) => h.castTime !== data.castTime)].slice(0, 6);
@@ -385,6 +390,7 @@ export function TarotPanel({
     setDrawnClarifiers(nextList);
     setSelectedClarifierIdx(nextIdx);
     setClarifierTargetIdx(targetIdx);
+    toast.success(`已從剩餘牌堆補出「${enriched.name}（${enriched.isReversed ? "逆位" : "正位"}）」`);
 
     setTimeout(() => {
       clarifierElRefs.current[nextIdx]?.scrollIntoView({
@@ -439,6 +445,7 @@ export function TarotPanel({
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
       setCopiedReport(true);
+      toast.success("已複製完整塔羅解讀報告");
       setTimeout(() => setCopiedReport(false), 2000);
     } catch {
       // ignore clipboard errors
@@ -484,12 +491,12 @@ export function TarotPanel({
   return (
     <div className="space-y-5">
       <InfoExplainer
-        title="四步儀式感「偉特塔羅親手抽牌 × 古典與現代流派指南」"
-        summary="遵循嚴謹流派分層：古典黃金黎明「元素尊貴」僅適用於三張、五張小十字雙路徑與二選一雙路徑；每次占卜嚴格限補 1 張牌，隱藏暗牌僅作 ≤15% 低權重輔助參考。"
+        title="偉特塔羅親手抽牌 × 黃金黎明與元素流派分層指南"
+        summary="釐清流派上下層級、彼此互補不衝突：每張牌皆具「黃金黎明單牌占星底色」，而《Book T》「元素尊貴鄰牌夾擊」則專用於三張、五張小十字與二選一牌陣；每次占卜嚴格限補 1 張，隱藏暗牌僅佔 ≤15% 輔助權重。"
         details={[
-          "古典黃金黎明系統：僅於「聖三角（3張）」、「五張小十字（橫／縱雙路徑）」與「二選一（A／B 雙路徑）」檢驗左右護衛對主牌的元素尊貴；其餘牌陣維持獨立牌位解讀。",
-          "嚴格單張補牌紀律：從同一副剩餘牌堆最多限補 1 張（Clarifier Max = 1），避免反覆抽牌稀釋原訊號。",
-          "現代流行解析清楚標註來源：缺失元素統計法採現代心理塔羅／網路主流派（Pollack / Greer / Wen），東西方五行對照則標記為現代跨系統延伸參考，與古典黃金黎明系統絕不混淆。",
+          "層次一（全牌陣適用）｜黃金黎明單牌底色：每張牌皆保留古典黃金黎明占星歸屬、十度區間與卡巴拉生命之樹稱號，作為單牌深層意涵。",
+          "層次二（三元／十字／二選一專用）｜《Book T》元素尊貴：在層次一之上，檢驗左右護衛牌對中央主牌的元素強化或制衡；其餘獨立牌位牌陣則不強套鄰牌夾擊。",
+          "層次三（現代整體視角）｜全陣缺失元素與東西五行延伸：缺失元素採現代心理塔羅主流派（Pollack / Greer / Wen）統計法，東方五行對照僅供跨文化參考，互不混流。",
         ]}
       />
 
@@ -721,7 +728,7 @@ export function TarotPanel({
                 type="text"
                 value={customSeed}
                 onChange={(e) => setCustomSeed(e.target.value.toUpperCase().slice(0, 16))}
-                placeholder="留空則以 CSPRNG 隨機生成，或貼上歷史 12 碼 Seed"
+                placeholder="留空則隨機洗牌，或貼上歷史 12 碼牌局編號重現"
                 className="flex-1 min-w-[180px] rounded-lg px-2.5 py-1 text-xs font-mono surface-card border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
               />
               {customSeed && (
@@ -772,7 +779,7 @@ export function TarotPanel({
                           active ? "text-[#f8e1a8]" : "tone-indigo"
                         }`}
                       >
-                        ✦ 適用黃金黎明元素尊貴
+                        ✦ 含《Book T》元素尊貴路徑
                       </div>
                     )}
                     <div
@@ -825,19 +832,22 @@ export function TarotPanel({
               </button>
             </div>
 
-            {/* Smart Question-to-Spread Auto Recommender (inspired by gokimedia/claude-skill-tarot) */}
+            {/* Question-to-Spread Fit Suggestion */}
             {smartSpreadRec && smartSpreadRec.spreadId !== spreadId && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl surface-elevated border border-[var(--accent-gold)]/45">
                 <span className="text-[var(--text-muted)]">
-                  <strong className="tone-gold">✦ 智能配陣建議：</strong>
+                  <strong className="tone-gold">✦ 牌陣契合建議：</strong>
                   {smartSpreadRec.reason} → 推薦改用 <strong className="text-[var(--text-main)]">{smartSpreadRec.spreadName.split("（")[0]}</strong>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSpreadId(smartSpreadRec.spreadId)}
+                  onClick={() => {
+                    setSpreadId(smartSpreadRec.spreadId);
+                    toast.success(`已切換至「${smartSpreadRec.spreadName.split("（")[0]}」`);
+                  }}
                   className="text-[11px] px-2.5 py-1 rounded-lg pill-cinnabar font-bold cursor-pointer hover:opacity-90 shrink-0"
                 >
-                  一鍵切換最適牌陣 →
+                  切換此牌陣 →
                 </button>
               </div>
             )}
@@ -1482,7 +1492,7 @@ export function TarotPanel({
                     </div>
                   )}
 
-                  {/* Compact Clarifier Target Picker & AI Recommendation Bar */}
+                  {/* Compact Clarifier Target Picker & Guidance Bar */}
                   {allFlipped && result.clarifierPool && result.clarifierPool.length > 0 && (
                     <div className="rounded-xl p-3 surface-elevated border border-[var(--border-subtle)] space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1494,7 +1504,7 @@ export function TarotPanel({
                                 : "pill-jade"
                             }`}
                           >
-                            {result.clarifierRecommendation?.urgency || "剩餘牌堆補牌系統"}
+                            {result.clarifierRecommendation?.urgency || "剩餘牌堆補牌指引"}
                           </span>
                           <span className="text-[11px] text-[var(--text-muted)]">
                             {result.clarifierRecommendation?.reason}
@@ -1882,468 +1892,567 @@ export function TarotPanel({
             </section>
           )}
 
-          {/* Overall Spread Synthesis, Quintessence Card, Elemental Dignities & 5-Stage Narrative Arc */}
+          {/* Clean 4-Tab Master Reading Synthesis Desk (Zero Clutter, Zero Lineage Conflict!) */}
           {allFlipped && (
-            <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-5 animate-scroll-reveal">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <section className="surface-card rounded-2xl p-4 sm:p-6 space-y-5 animate-scroll-reveal">
+              {/* Top Synthesis Header */}
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
                 <div>
-                  <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+                  <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2 flex-wrap">
                     <Sparkles className="w-4 h-4 tone-gold" />
-                    主牌陣核心總判{result.elementalDignityEligible ? " × 古典黃金黎明元素尊貴" : " × 現代牌陣解讀"}
+                    主牌陣綜合解牌總評
+                    {result.energyMotto && (
+                      <span className="text-[11px] px-2.5 py-0.5 rounded-full seal-stamp font-serif-editorial font-bold tracking-widest">
+                        {result.energyMotto}
+                      </span>
+                    )}
                   </h4>
-                  {result.timeFactorLabel && (
-                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      抽牌演算：CSPRNG Seed <span className="font-mono font-bold tone-gold">#{result.seed}</span> ｜ {result.timeFactorLabel}
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="px-2.5 py-0.5 rounded-full pill-gold font-semibold">
-                    大主牌 {result.majorCount}/{result.cards.length}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-semibold">
-                    逆位 {result.reversedCount}/{result.cards.length}
-                  </span>
-                  {result.energyMotto && (
-                    <span className="px-2.5 py-0.5 rounded-full seal-stamp font-serif-editorial font-bold tracking-widest">
-                      {result.energyMotto}
+                  <div className="text-[11px] text-[var(--text-muted)] mt-1 flex items-center gap-2 flex-wrap">
+                    <span>
+                      大主牌 <strong className="tone-gold">{result.majorCount}/{result.cards.length}</strong>
                     </span>
-                  )}
+                    <span>·</span>
+                    <span>
+                      逆位 <strong className="tone-cinnabar">{result.reversedCount}/{result.cards.length}</strong>
+                    </span>
+                    <span>·</span>
+                    <span>
+                      {result.elementalDignityEligible
+                        ? "黃金黎明單牌底色 ＋《Book T》元素尊貴雙層解讀"
+                        : "黃金黎明單牌底色 ＋ 獨立牌位全陣解讀"}
+                    </span>
+                    <span className="font-mono text-[10px] opacity-75">#{result.seed}</span>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowLineageDialog(true)}
+                  className="text-[11px] px-3 py-1.5 rounded-xl surface-elevated hover:border-[var(--accent-gold)] font-semibold tone-indigo inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  流派分層說明
+                </button>
               </div>
 
-              {/* Primary Main-Spread Synthesis Verdict (85%+ Core Authority) */}
-              <p className="text-xs sm:text-sm leading-[1.85] text-[var(--text-main)]/95 surface-elevated rounded-xl px-4 py-3 border-l-3 border-[var(--accent-cinnabar)]">
-                {result.synthesisVerdict}
-              </p>
+              {/* Clean 4-Tab Reading Switcher */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
+                {(
+                  [
+                    ["summary", "綜合總評", Sparkles],
+                    ["elements", "黃金黎明與元素", Layers],
+                    ["narrative", "敘事與牌關係", Scale],
+                    ["hidden", "隱藏輔助 ≤15%", Eye],
+                  ] as const
+                ).map(([k, lbl, Icon]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setReadingTab(k)}
+                    className={`min-h-[38px] px-2.5 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                      readingTab === k
+                        ? "btn-imperial shadow-xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{lbl}</span>
+                  </button>
+                ))}
+              </div>
 
-              {/* Practical Yes/No Polarity + Classical Suit Timing Velocity Strip */}
-              {(result.yesNoSignal || result.timingEstimate) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {result.yesNoSignal && (
-                    <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-bold text-[var(--text-muted)]">是非傾向速判（現代實用參考）</span>
-                        <span
-                          className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
-                            result.yesNoSignal.verdict.includes("是")
-                              ? "pill-jade"
-                              : result.yesNoSignal.verdict.includes("否")
-                              ? "pill-cinnabar"
-                              : "pill-gold"
-                          }`}
-                        >
-                          {result.yesNoSignal.verdict}
-                        </span>
-                      </div>
-                      <p className="leading-relaxed text-[var(--text-main)]/92">
-                        {result.yesNoSignal.conditionNote}
-                      </p>
+              {/* READING TAB 1: Comprehensive Master Synthesis + Yes/No + Timing + Action Plan */}
+              {readingTab === "summary" && (
+                <div className="space-y-4 animate-tab-enter">
+                  <div className="text-xs sm:text-[14px] leading-[1.9] text-[var(--text-main)]/95 surface-elevated rounded-2xl px-4 py-3.5 border-l-3 border-[var(--accent-cinnabar)]">
+                    {result.synthesisVerdict}
+                  </div>
+
+                  {/* Practical Yes/No Polarity + Suit Timing Velocity */}
+                  {(result.yesNoSignal || result.timingEstimate) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      {result.yesNoSignal && (
+                        <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="font-bold text-[var(--text-muted)]">是非傾向參考</span>
+                            <span
+                              className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
+                                result.yesNoSignal.verdict.includes("是")
+                                  ? "pill-jade"
+                                  : result.yesNoSignal.verdict.includes("否")
+                                  ? "pill-cinnabar"
+                                  : "pill-gold"
+                              }`}
+                            >
+                              {result.yesNoSignal.verdict}
+                            </span>
+                          </div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">
+                            {result.yesNoSignal.conditionNote}
+                          </p>
+                        </div>
+                      )}
+
+                      {result.timingEstimate && (
+                        <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="font-bold text-[var(--text-muted)]">牌組流速與應期參考</span>
+                            <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                              {result.timingEstimate.pace}
+                            </span>
+                          </div>
+                          <div className="font-semibold tone-cinnabar">
+                            參考窗口：{result.timingEstimate.windowLabel}
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                            {result.timingEstimate.plainNote}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {result.timingEstimate && (
-                    <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-bold text-[var(--text-muted)]">能量流速與應期參考（Timing）</span>
-                        <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
-                          {result.timingEstimate.pace}
-                        </span>
-                      </div>
-                      <div className="font-semibold tone-cinnabar">
-                        參考窗口：{result.timingEstimate.windowLabel}
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                        {result.timingEstimate.plainNote}
-                      </p>
+                  {/* 48-Hour Action Checklist */}
+                  <div className="rounded-2xl p-4 surface-elevated border border-[var(--border-subtle)] space-y-2.5">
+                    <div className="text-xs font-bold tone-jade">
+                      實戰行動指引（48 小時可驗證步驟・依主牌陣定調）
+                    </div>
+                    <div className="space-y-2">
+                      {result.actionChecklist.map((tip, idx) => (
+                        <div key={idx} className="text-xs leading-relaxed flex items-start gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
+                          <span>{tip}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {result.reflectionPrompt && (
+                    <div className="rounded-xl p-3.5 surface-card border border-[var(--border-strong)]/60 text-xs leading-relaxed space-y-1">
+                      <div className="font-serif-editorial font-bold tone-cinnabar">▸ 歸還主權・給自己的深度提問</div>
+                      <p className="text-[var(--text-main)]/90">{result.reflectionPrompt}</p>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Dedicated Classical Golden Dawn Elemental Dignities (STRICTLY ONLY for 3-card / Simple Cross / Two-Choice!) */}
-              {result.elementalDignityEligible &&
-                result.elementalDignityPaths &&
-                result.elementalDignityPaths.length > 0 && (
-                  <div className="antique-frame rounded-2xl p-4 space-y-3">
+              {/* READING TAB 2: Clear 3-Tier Golden Dawn + Elemental Dignities + Modern Missing & East-West */}
+              {readingTab === "elements" && (
+                <div className="space-y-4 animate-tab-enter text-xs">
+                  {/* Tier 1: Golden Dawn Single-Card Correspondences (Applies to ALL 10 Spreads!) */}
+                  <div className="rounded-2xl p-4 surface-elevated border border-[var(--border-subtle)] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-serif-editorial font-bold text-sm tone-gold flex items-center gap-1.5">
+                        <BookOpen className="w-4 h-4" />
+                        層次一｜黃金黎明・單牌占星與卡巴拉底色
+                      </div>
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                        全牌陣通用・單牌古典對應
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {result.cards.map((c) => (
+                        <div key={c.positionIndex} className="surface-card rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)]">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-bold truncate">
+                              {c.positionIndex}. {c.name}
+                              {c.isReversed ? "（逆）" : ""}
+                            </span>
+                            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${EL_PILL[c.element]}`}>
+                              {c.element} · {c.astro}
+                            </span>
+                          </div>
+                          {c.goldenDawnTitle && (
+                            <div className="text-[10.5px] tone-indigo font-semibold truncate">
+                              {c.goldenDawnTitle}
+                            </div>
+                          )}
+                          {c.kabbalahOrDecan && (
+                            <div className="text-[10px] text-[var(--text-muted)] truncate">
+                              {c.kabbalahOrDecan}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tier 2: Book T Elemental Dignities (Strictly 3-card / Simple Cross / Two-Choice; calm explanation on others!) */}
+                  <div className="rounded-2xl p-4 antique-frame space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs sm:text-sm font-serif-editorial font-bold tone-indigo flex items-center gap-1.5">
+                        <div className="font-serif-editorial font-bold text-sm tone-indigo flex items-center gap-1.5">
                           <Scale className="w-4 h-4 tone-indigo" />
-                          古典黃金黎明系統 · 元素尊貴（Elemental Dignities）
+                          層次二｜黃金黎明《Book T》・元素尊貴鄰牌夾擊
                         </div>
                         {result.elementalDignityNote && (
-                          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                          <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
                             {result.elementalDignityNote}
                           </p>
                         )}
                       </div>
-                      <span className="text-[10px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
-                        正統鄰牌夾擊法（火風／水土友善・水火／風土敵對）
+                      <span
+                        className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${
+                          result.elementalDignityEligible ? "pill-indigo" : "surface-elevated text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {result.elementalDignityEligible
+                          ? "已啟用（火風／水土友善・水火／風土敵對）"
+                          : "本牌陣屬獨立牌位（不套用三元夾擊）"}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      {result.elementalDignityPaths.map((path, pIdx) => {
-                        const lvlClass =
-                          path.dignityLevel.includes("極強") || path.dignityLevel.includes("尊貴助力")
-                            ? "pill-jade"
-                            : path.dignityLevel.includes("弱勢")
-                            ? "pill-cinnabar"
-                            : path.dignityLevel.includes("張力")
-                            ? "pill-gold"
-                            : "pill-indigo";
+                    {result.elementalDignityEligible &&
+                      result.elementalDignityPaths &&
+                      result.elementalDignityPaths.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {result.elementalDignityPaths.map((path, pIdx) => {
+                            const lvlClass =
+                              path.dignityLevel.includes("極強") || path.dignityLevel.includes("尊貴助力")
+                                ? "pill-jade"
+                                : path.dignityLevel.includes("弱勢")
+                                ? "pill-cinnabar"
+                                : path.dignityLevel.includes("張力")
+                                ? "pill-gold"
+                                : "pill-indigo";
+                            return (
+                              <div
+                                key={pIdx}
+                                className={`surface-elevated rounded-xl p-3.5 space-y-2 border border-[var(--border-subtle)] ${
+                                  result.elementalDignityPaths!.length === 1 ? "md:col-span-2" : ""
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <span className="font-bold text-[var(--text-main)]">{path.pathName}</span>
+                                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${lvlClass}`}>
+                                    {path.dignityLevel}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                  <span className="px-2 py-0.5 rounded surface-card text-[var(--text-muted)]">
+                                    護衛：{path.leftLabel}
+                                  </span>
+                                  <span className="tone-gold font-bold">↔</span>
+                                  <span className="px-2 py-0.5 rounded pill-cinnabar font-bold">
+                                    主牌：{path.principalLabel}
+                                  </span>
+                                  <span className="tone-gold font-bold">↔</span>
+                                  <span className="px-2 py-0.5 rounded surface-card text-[var(--text-muted)]">
+                                    護衛：{path.rightLabel}
+                                  </span>
+                                </div>
+                                <div className="text-[10.5px] tone-gold font-semibold">
+                                  左側關係：{path.leftRelation} ｜ 右側關係：{path.rightRelation}
+                                </div>
+                                <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                                  {path.plainInsight}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Tier 3: Modern Whole-Spread Element Stats + Missing Elements + East-West Extension */}
+                  <div className="rounded-2xl p-4 surface-elevated border border-[var(--border-subtle)] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-serif-editorial font-bold text-sm tone-gold">
+                        層次三｜現代心理全陣元素統計與缺失平衡
+                      </div>
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full surface-card text-[var(--text-muted)] font-semibold">
+                        現代主流派統計（Pollack / Greer / Wen）
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {(["火", "水", "風", "土"] as const).map((el, idx) => {
+                        const count = result.elementDistribution[el];
+                        const pct = Math.round((count / Math.max(1, result.cards.length)) * 100);
                         return (
-                          <div
-                            key={pIdx}
-                            className={`surface-elevated rounded-xl p-3.5 space-y-2 border border-[var(--border-subtle)] ${
-                              result.elementalDignityPaths!.length === 1 ? "md:col-span-2" : ""
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <span className="font-bold text-[var(--text-main)]">{path.pathName}</span>
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${lvlClass}`}>
-                                {path.dignityLevel}
+                          <div key={el} className="surface-card rounded-xl p-2.5 space-y-1.5 border border-[var(--border-subtle)]">
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold">
+                                {el}象 · <span className="text-[10px] font-normal text-[var(--text-muted)]">{EL_ROLE[el]}</span>
                               </span>
+                              <span className="font-mono font-extrabold tone-gold">{count} 張</span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                              <span className="px-2 py-0.5 rounded surface-card text-[var(--text-muted)]">
-                                護衛：{path.leftLabel}
-                              </span>
-                              <span className="tone-gold font-bold">↔</span>
-                              <span className="px-2 py-0.5 rounded pill-cinnabar font-bold">
-                                主牌：{path.principalLabel}
-                              </span>
-                              <span className="tone-gold font-bold">↔</span>
-                              <span className="px-2 py-0.5 rounded surface-card text-[var(--text-muted)]">
-                                護衛：{path.rightLabel}
-                              </span>
+                            <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                              <div
+                                className={`h-full rounded-full animate-bar-reveal stagger-${idx + 1} ${EL_BAR[el]}`}
+                                style={{ width: `${Math.max(count > 0 ? 12 : 0, pct)}%` }}
+                              />
                             </div>
-                            <div className="text-[10.5px] tone-gold font-semibold">
-                              左側關係：{path.leftRelation} ｜ 右側關係：{path.rightRelation}
-                            </div>
-                            <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
-                              {path.plainInsight}
-                            </p>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
-                )}
 
-              {/* Five-Stage Narrative Arc (起點 -> 張力 -> 轉折 -> 出口 -> 回響) */}
-              {result.narrativeArc && (
-                <div className="space-y-2">
-                  <div className="text-xs font-bold tone-cinnabar">五段式故事弧線精評（起點 → 張力 → 轉折 → 出口 → 回響）</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
-                    {(
-                      [
-                        ["① 起點", result.narrativeArc.origin, "pill-gold"],
-                        ["② 張力", result.narrativeArc.tension, "pill-cinnabar"],
-                        ["③ 轉折", result.narrativeArc.turning, "pill-indigo"],
-                        ["④ 出口", result.narrativeArc.exit, "pill-jade"],
-                        ["⑤ 回響", result.narrativeArc.echo, "pill-gold"],
-                      ] as const
-                    ).map(([title, body, badge]) => (
-                      <div key={title} className="surface-elevated rounded-xl p-3 space-y-1.5">
-                        <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badge}`}>
-                          {title}
-                        </span>
-                        <p className="text-[11px] leading-relaxed text-[var(--text-main)]/90">{body}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    {result.missingElementsReport && (
+                      <div className="space-y-2.5 pt-1">
+                        <div
+                          className={`text-[11px] px-3 py-2 rounded-xl ${
+                            result.missingElementsReport.isSignificant
+                              ? "pill-gold font-semibold"
+                              : "surface-card text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {result.missingElementsReport.statisticalNote}
+                        </div>
 
-              {/* Universal RWS Card Relations (Classic Combinations, Mirror Pairs, Fool's Journey; Golden Dawn pairs only if eligible!) */}
-              {result.cardRelations && result.cardRelations.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-bold tone-indigo">
-                    {result.elementalDignityEligible
-                      ? "牌間關係診斷（經典組合・對位鏡像・愚人之旅・鄰牌互動）"
-                      : "牌間關係診斷（經典名組合・對位鏡像・愚人之旅・同花色演進）"}
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                    {result.cardRelations.map((rel, rIdx) => {
-                      const digClass =
-                        rel.dignity === "相生助力"
-                          ? "pill-jade"
-                          : rel.dignity === "相克張力"
-                          ? "pill-cinnabar"
-                          : rel.dignity === "同象強化"
-                          ? "pill-gold"
-                          : "pill-indigo";
-                      return (
-                        <div key={rIdx} className="surface-elevated rounded-xl p-3 space-y-1">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="font-bold text-[var(--text-main)]">
-                              {rel.cardsLabel}
-                              <span className="text-[10px] font-normal text-[var(--text-muted)] ml-1.5">
-                                ({rel.pairLabel})
-                              </span>
-                            </span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${digClass}`}>
-                              {rel.relationType} · {rel.dignity}
-                            </span>
+                        {result.missingElementsReport.allBalancedNote ? (
+                          <div className="rounded-xl p-3 pill-jade font-semibold">
+                            ✦ {result.missingElementsReport.allBalancedNote}
                           </div>
-                          <div className="text-[10.5px] tone-gold font-semibold">依據：{rel.basis}</div>
-                          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{rel.insight}</p>
-                        </div>
-                      );
-                    })}
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            {result.missingElementsReport.missingItems.map((m) => (
+                              <div
+                                key={m.element}
+                                className="surface-card rounded-xl p-3 space-y-1.5 border border-[var(--border-subtle)]"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold tone-cinnabar">缺席【{m.suitLabel}】</span>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full surface-elevated text-[var(--text-muted)]">
+                                    {result.missingElementsReport!.isSignificant ? "顯著盲點" : "溫和對照"}
+                                  </span>
+                                </div>
+                                <div>
+                                  <strong className="tone-gold">核心盲點：</strong>
+                                  {m.blindSpot}
+                                </div>
+                                <p className="text-[11px] tone-jade leading-relaxed font-medium">
+                                  ▸ 平衡補氣：{m.rebalanceAction}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Modern East-West Five-Elements Extension */}
+                    <div className="rounded-xl px-3.5 py-3 surface-card border-l-3 border-[var(--accent-cyan)] space-y-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold tone-indigo">東西五行延伸參考</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                          跨文化補充視角
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        {result.eastWestLinkNote}
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* Numerology Clusters & Court Density Alerts */}
-              {result.numerologyPatterns && result.numerologyPatterns.length > 0 && (
-                <div className="space-y-1.5">
-                  {result.numerologyPatterns.map((pat, i) => (
-                    <div key={i} className="rounded-xl px-3.5 py-2 pill-gold text-xs leading-relaxed font-medium">
-                      ✦ {pat}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* 4-Element Animated Visual Distribution + Mainstream Modern Missing Elements Comprehensive Analysis */}
-              <div className="space-y-3 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold tone-gold">
-                    全陣四元素統計與缺失元素解析（現代心理塔羅／網路主流派統計法）
-                  </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full surface-elevated text-[var(--text-muted)] font-semibold">
-                    非古典黃金黎明鄰牌法
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                  {(["火", "水", "風", "土"] as const).map((el, idx) => {
-                    const count = result.elementDistribution[el];
-                    const pct = Math.round((count / Math.max(1, result.cards.length)) * 100);
-                    return (
-                      <div key={el} className="surface-elevated rounded-xl p-2.5 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold">
-                            {el}象 · <span className="text-[10.5px] font-normal text-[var(--text-muted)]">{EL_ROLE[el]}</span>
-                          </span>
-                          <span className="font-mono font-extrabold tone-gold">{count} 張</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bar-track overflow-hidden">
-                          <div
-                            className={`h-full rounded-full animate-bar-reveal stagger-${idx + 1} ${EL_BAR[el]}`}
-                            style={{ width: `${Math.max(count > 0 ? 12 : 0, pct)}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Comprehensive Missing Elements Report with Source Attribution & Statistical Honesty */}
-                {result.missingElementsReport && (
-                  <div className="surface-elevated rounded-2xl p-3.5 sm:p-4 space-y-2.5 text-xs border border-[var(--border-subtle)]">
-                    <div className="space-y-1">
-                      <div className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                        <strong className="text-[var(--text-main)]">📚 {result.missingElementsReport.sourceLineage}</strong>
-                      </div>
-                      <div
-                        className={`text-[11px] px-2.5 py-1.5 rounded-lg ${
-                          result.missingElementsReport.isSignificant
-                            ? "pill-gold font-semibold"
-                            : "surface-card text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {result.missingElementsReport.statisticalNote}
-                      </div>
-                    </div>
-
-                    {result.missingElementsReport.allBalancedNote ? (
-                      <div className="rounded-xl p-3 pill-jade font-semibold">
-                        ✦ {result.missingElementsReport.allBalancedNote}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {result.missingElementsReport.missingItems.map((m) => (
-                          <div
-                            key={m.element}
-                            className="surface-card rounded-xl p-3 space-y-1.5 border border-[var(--border-subtle)]"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold tone-cinnabar">缺席【{m.suitLabel}】</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full surface-elevated text-[var(--text-muted)]">
-                                {result.missingElementsReport!.isSignificant ? "顯著盲點提醒" : "溫和情境對照"}
-                              </span>
-                            </div>
-                            <div>
-                              <strong className="tone-gold">核心盲點：</strong>
-                              {m.blindSpot}
-                            </div>
-                            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                              <strong>常見徵兆：</strong>
-                              {m.dailyPattern}
-                            </p>
-                            <p className="text-[11px] tone-jade leading-relaxed font-medium">
-                              ▸ 平衡補氣：{m.rebalanceAction}
-                            </p>
+              {/* READING TAB 3: Five-Stage Narrative Arc + Card Relations + Numerology Clusters */}
+              {readingTab === "narrative" && (
+                <div className="space-y-4 animate-tab-enter text-xs">
+                  {result.narrativeArc && (
+                    <div className="space-y-2">
+                      <div className="font-bold tone-cinnabar">五段式故事弧線（起點 → 張力 → 轉折 → 出口 → 回響）</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                        {(
+                          [
+                            ["① 起點", result.narrativeArc.origin, "pill-gold"],
+                            ["② 張力", result.narrativeArc.tension, "pill-cinnabar"],
+                            ["③ 轉折", result.narrativeArc.turning, "pill-indigo"],
+                            ["④ 出口", result.narrativeArc.exit, "pill-jade"],
+                            ["⑤ 回響", result.narrativeArc.echo, "pill-gold"],
+                          ] as const
+                        ).map(([title, body, badge]) => (
+                          <div key={title} className="surface-elevated rounded-xl p-3 space-y-1.5">
+                            <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badge}`}>
+                              {title}
+                            </span>
+                            <p className="text-[11px] leading-relaxed text-[var(--text-main)]/90">{body}</p>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Modern Popular Cross-System Reference (Explicitly separated from Classical Golden Dawn!) */}
-              <div className="rounded-xl px-3.5 py-3 surface-elevated border-l-3 border-[var(--accent-cyan)] text-xs leading-relaxed space-y-1">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="font-bold tone-indigo">現代流行跨系統延伸參考（東西五行對照）</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
-                    現代跨文化整合・非黃金黎明系統
-                  </span>
-                </div>
-                <p className="text-[var(--text-main)]/92">{result.eastWestLinkNote}</p>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                <div className="text-xs font-bold tone-jade">實戰行動建議（48 小時可驗證步驟・依主牌陣定調）</div>
-                <div className="space-y-1.5">
-                  {result.actionChecklist.map((tip, idx) => (
-                    <div key={idx} className="text-xs leading-relaxed flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
-                      <span>{tip}</span>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  )}
 
-              {/* Collapsible Low-Weight Auxiliary Hidden Cards (Shadow Card + Quintessence — Strictly <=15% Supplemental!) */}
-              {(result.quintessenceCard || result.shadowCard) && (
-                <div className="rounded-2xl border border-[var(--border-subtle)] surface-elevated/70 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowAuxiliaryHidden((v) => !v)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors"
-                  >
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-[var(--text-main)]">
-                        隱藏輔助參考（牌底暗牌 × 靈數精髓）
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full surface-card text-[var(--text-muted)] font-semibold">
-                        低權重 ≤15% · 僅作背景補充・不推翻主牌陣
-                      </span>
-                    </div>
-                    <span className="text-[11px] tone-gold font-semibold flex items-center gap-1 shrink-0">
-                      {showAuxiliaryHidden ? "收合輔助牌" : "展開查看"}
-                      {showAuxiliaryHidden ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </span>
-                  </button>
-
-                  {showAuxiliaryHidden && (
-                    <div className="p-4 pt-2 border-t border-[var(--border-subtle)] space-y-3">
-                      <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)] surface-card rounded-xl px-3 py-2">
-                        💡 {result.auxiliaryRoleNote ||
-                          "「隱藏牌」就像藏在桌子底下的背景音樂，代表潛意識小顧慮或次要脈絡；只佔低權重輔助參考，主導勝負與好壞的依然是上方主牌陣，切勿喧賓奪主。"}
-                      </p>
-
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                        {result.shadowCard && (
-                          <div className="surface-card rounded-2xl p-3.5 border border-[var(--border-subtle)] flex items-start gap-3.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLightboxCard({
-                                  src: getTarotArtworkPath(result.shadowCard!.cardId),
-                                  title: `${result.shadowCard!.roman}. ${result.shadowCard!.name}（${result.shadowCard!.nameEn}）`,
-                                  subtitle: `牌底隱藏暗牌（低權重輔助背景）· ${result.shadowCard!.element}象`,
-                                })
-                              }
-                              className="w-16 sm:w-18 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-sm shrink-0 cursor-pointer"
-                            >
-                              <img
-                                src={getTarotArtworkPath(result.shadowCard.cardId)}
-                                alt={result.shadowCard.name}
-                                className="w-full h-full object-cover"
-                              />
-                            </button>
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[10px] font-bold tone-indigo">牌底隱藏暗牌（Shadow Card）</span>
-                                <span className="text-[9.5px] px-1.5 py-0.5 rounded surface-elevated text-[var(--text-muted)]">
-                                  現代直覺派・低權重輔助
-                                </span>
-                              </div>
-                              <div className="font-serif-editorial font-bold text-sm">
-                                {result.shadowCard.roman}. {result.shadowCard.name}
-                              </div>
-                              <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                                <strong className="text-[var(--text-main)]">白話定位：</strong>
-                                藏在幕後的潛意識顧慮或次要環境底色——「{result.shadowCard.keywords.slice(0, 2).join("、")}」。{result.shadowCard.interpretation}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-
-                        {result.quintessenceCard && (
-                          <div className="surface-card rounded-2xl p-3.5 border border-[var(--border-subtle)] flex items-start gap-3.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLightboxCard({
-                                  src: getTarotArtworkPath(result.quintessenceCard!.cardId),
-                                  title: `${result.quintessenceCard!.roman}. ${result.quintessenceCard!.name}（${result.quintessenceCard!.nameEn}）`,
-                                  subtitle: `靈數精髓心法牌（Mary K. Greer 1984 縮算法 · 總數 ${result.quintessenceCard!.sumTotal}）`,
-                                })
-                              }
-                              className="w-16 sm:w-18 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-sm shrink-0 cursor-pointer"
-                            >
-                              <img
-                                src={getTarotArtworkPath(result.quintessenceCard.cardId)}
-                                alt={result.quintessenceCard.name}
-                                className="w-full h-full object-cover"
-                              />
-                            </button>
-                            <div className="space-y-1 min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[10px] font-bold tone-gold">靈數精髓心法（Quintessence）</span>
-                                <span className="text-[9.5px] px-1.5 py-0.5 rounded surface-elevated text-[var(--text-muted)]">
-                                  Mary K. Greer・輔助心法
-                                </span>
-                              </div>
-                              <div className="font-serif-editorial font-bold text-sm">
-                                {result.quintessenceCard.roman}. {result.quintessenceCard.name}
-                                <span className="text-[10px] font-sans font-normal text-[var(--text-muted)] ml-1.5">
-                                  總數 {result.quintessenceCard.sumTotal} 縮算
-                                </span>
-                              </div>
-                              <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                                <strong className="text-[var(--text-main)]">白話定位：</strong>
-                                依主牌數字加總提煉出的處世心法（非實體抽牌位），供作收尾溫和提醒：{result.quintessenceCard.meaning}
-                              </p>
-                            </div>
-                          </div>
-                        )}
+                  {result.cardRelations && result.cardRelations.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="font-bold tone-indigo">
+                        牌間關係診斷（經典名組合・對位鏡像・愚人之旅・同花色演進）
                       </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {result.cardRelations.map((rel, rIdx) => {
+                          const digClass =
+                            rel.dignity === "相生助力"
+                              ? "pill-jade"
+                              : rel.dignity === "相克張力"
+                              ? "pill-cinnabar"
+                              : rel.dignity === "同象強化"
+                              ? "pill-gold"
+                              : "pill-indigo";
+                          return (
+                            <div key={rIdx} className="surface-elevated rounded-xl p-3 space-y-1">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="font-bold text-[var(--text-main)]">
+                                  {rel.cardsLabel}
+                                  <span className="text-[10px] font-normal text-[var(--text-muted)] ml-1.5">
+                                    ({rel.pairLabel})
+                                  </span>
+                                </span>
+                                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${digClass}`}>
+                                  {rel.relationType} · {rel.dignity}
+                                </span>
+                              </div>
+                              <div className="text-[10.5px] tone-gold font-semibold">依據：{rel.basis}</div>
+                              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{rel.insight}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {result.numerologyPatterns && result.numerologyPatterns.length > 0 && (
+                    <div className="space-y-1.5">
+                      {result.numerologyPatterns.map((pat, i) => (
+                        <div key={i} className="rounded-xl px-3.5 py-2 pill-gold text-xs leading-relaxed font-medium">
+                          ✦ {pat}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
               )}
 
-              {result.reflectionPrompt && (
-                <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-strong)]/60 text-xs leading-relaxed space-y-1">
-                  <div className="font-serif-editorial font-bold tone-cinnabar">▸ 歸還主權・給自己的深度提問</div>
-                  <p className="text-[var(--text-main)]/90">{result.reflectionPrompt}</p>
-                  <p className="text-[10.5px] text-[var(--text-muted)]">
-                    塔羅映照的是當下能量軌跡，你的下一個具體選擇隨時可以改寫未來走向。
+              {/* READING TAB 4: Low-Weight Hidden Auxiliary Cards (Strictly <=15%) */}
+              {readingTab === "hidden" && (
+                <div className="space-y-3 animate-tab-enter text-xs">
+                  <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)] surface-elevated rounded-xl px-3.5 py-2.5">
+                    💡 {result.auxiliaryRoleNote ||
+                      "「隱藏牌」就像桌子底下的背景音樂，代表潛意識顧慮或次要氛圍；僅佔 ≤15% 輔助權重，絕不推翻主牌陣本身的好壞與勝負結論。"}
                   </p>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    {result.shadowCard && (
+                      <div className="surface-elevated rounded-2xl p-3.5 border border-[var(--border-subtle)] flex items-start gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxCard({
+                              src: getTarotArtworkPath(result.shadowCard!.cardId),
+                              title: `${result.shadowCard!.roman}. ${result.shadowCard!.name}（${result.shadowCard!.nameEn}）`,
+                              subtitle: `牌底隱藏暗牌（低權重輔助背景）· ${result.shadowCard!.element}象`,
+                            })
+                          }
+                          className="w-16 sm:w-18 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-sm shrink-0 cursor-pointer"
+                        >
+                          <img
+                            src={getTarotArtworkPath(result.shadowCard.cardId)}
+                            alt={result.shadowCard.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[10px] font-bold tone-indigo">牌底隱藏暗牌（Shadow Card）</span>
+                            <span className="text-[9.5px] px-1.5 py-0.5 rounded surface-card text-[var(--text-muted)]">
+                              低權重 ≤15%
+                            </span>
+                          </div>
+                          <div className="font-serif-editorial font-bold text-sm">
+                            {result.shadowCard.roman}. {result.shadowCard.name}
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                            <strong className="text-[var(--text-main)]">白話定位：</strong>
+                            藏在幕後的潛意識顧慮或次要環境底色——「{result.shadowCard.keywords.slice(0, 2).join("、")}」。{result.shadowCard.interpretation}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {result.quintessenceCard && (
+                      <div className="surface-elevated rounded-2xl p-3.5 border border-[var(--border-subtle)] flex items-start gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxCard({
+                              src: getTarotArtworkPath(result.quintessenceCard!.cardId),
+                              title: `${result.quintessenceCard!.roman}. ${result.quintessenceCard!.name}（${result.quintessenceCard!.nameEn}）`,
+                              subtitle: `靈數精髓心法牌（Mary K. Greer 1984 縮算法 · 總數 ${result.quintessenceCard!.sumTotal}）`,
+                            })
+                          }
+                          className="w-16 sm:w-18 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-sm shrink-0 cursor-pointer"
+                        >
+                          <img
+                            src={getTarotArtworkPath(result.quintessenceCard.cardId)}
+                            alt={result.quintessenceCard.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[10px] font-bold tone-gold">靈數精髓心法（Quintessence）</span>
+                            <span className="text-[9.5px] px-1.5 py-0.5 rounded surface-card text-[var(--text-muted)]">
+                              Mary K. Greer・輔助心法
+                            </span>
+                          </div>
+                          <div className="font-serif-editorial font-bold text-sm">
+                            {result.quintessenceCard.roman}. {result.quintessenceCard.name}
+                            <span className="text-[10px] font-sans font-normal text-[var(--text-muted)] ml-1.5">
+                              總數 {result.quintessenceCard.sumTotal} 縮算
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                            <strong className="text-[var(--text-main)]">白話定位：</strong>
+                            依主牌數字加總提煉出的處世心法（非實體抽牌位），供作收尾溫和提醒：{result.quintessenceCard.meaning}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </section>
           )}
         </div>
       )}
+
+      {/* Radix Dialog: Clear 3-Tier Lineage Architecture (Golden Dawn vs Elemental Dignities vs Modern) */}
+      <AppDialog
+        open={showLineageDialog}
+        onOpenChange={setShowLineageDialog}
+        title="黃金黎明 × 元素尊貴 × 現代流派分層說明"
+        description="釐清三層解牌邏輯，彼此互補、絕不衝突"
+        icon={<Layers className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+      >
+        <div className="p-5 space-y-3 text-xs leading-relaxed">
+          <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-gold)]">
+            <div className="font-bold tone-gold">層次一｜黃金黎明・單牌占星與卡巴拉底色（全 10 牌陣適用）</div>
+            <p className="text-[var(--text-main)]/90">
+              黃金黎明協會為 78 張塔羅奠定了四元素、占星行星星座、十度區間（Decans）與生命之樹路徑稱號。這是每張牌與生俱來的深層牌義底色，無論抽單張或十張凱爾特十字皆穩定生效。
+            </p>
+          </div>
+          <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-cyan)]">
+            <div className="font-bold tone-indigo">層次二｜黃金黎明《Book T》・元素尊貴鄰牌法（僅 3 類牌陣啟用）</div>
+            <p className="text-[var(--text-main)]/90">
+              「元素尊貴（Elemental Dignities）」是黃金黎明《Book T》中專門計算<strong>左護衛↔中央主牌↔右護衛</strong>三元夾擊的互動技法（火風／水土友善強化、火水／風土敵對削弱）。因須具備明確左右護衛結構，故僅於<strong>聖三角（3張）、五張小十字雙路徑、二選一雙路徑</strong>啟用，其他獨立牌位牌陣不強行硬套。
+            </p>
+          </div>
+          <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-jade)]">
+            <div className="font-bold tone-jade">層次三｜現代全陣缺失元素 × 東西五行延伸（獨立補充視角）</div>
+            <p className="text-[var(--text-main)]/90">
+              現代心理塔羅主流派（Pollack / Greer / Wen）透過統計整副牌陣的四元素比例找出缺席心理盲點；東西五行對照則延伸結合八字喜用神。此層與古典黃金黎明各自獨立，供作更全面的立體對照。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowLineageDialog(false)}
+            className="w-full min-h-[40px] rounded-xl btn-imperial font-bold cursor-pointer active:scale-[0.98]"
+          >
+            清楚了，返回解牌
+          </button>
+        </div>
+      </AppDialog>
 
       {/* Full-Size Art Appreciation Lightbox (Portaled directly to document.body — zero transform trap!) */}
       {mounted &&
