@@ -2017,21 +2017,29 @@ export function TarotPanel({
                     </div>
                   )}
 
-                  {/* RWS Visual Iconography, Jungian Archetype & 1-10 Numerology Stage */}
+                  {/* RWS 1910 Visual Iconography, Structured Symbol Chips & Carl Jung Light/Shadow Archetype Mirror */}
                   {activeCard.visualSymbolism && (
-                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-1.5 text-xs">
+                    <div className="rounded-xl p-3.5 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <strong className="tone-gold flex items-center gap-1">
                           <Compass className="w-3.5 h-3.5" />
-                          偉特圖像密碼 × 榮格原型
+                          偉特圖像密碼 × 榮格心理原型
                         </strong>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
-                          {activeCard.visualSymbolism.jungianArchetype}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {activeCard.visualSymbolism.jungianFamily && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                              {activeCard.visualSymbolism.jungianFamily}
+                            </span>
+                          )}
+                          <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                            {activeCard.visualSymbolism.jungianArchetype}
+                          </span>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-[var(--text-main)]/90">
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-main)]/90">
                         <div>
-                          <span className="font-bold text-[var(--text-muted)]">色調氣氛：</span>
+                          <span className="font-bold text-[var(--text-muted)]">畫面色調：</span>
                           {activeCard.visualSymbolism.palette}
                         </div>
                         {activeCard.numerologyStage && (
@@ -2041,11 +2049,57 @@ export function TarotPanel({
                           </div>
                         )}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                        <strong className="text-[var(--text-main)]">畫面關鍵意象：</strong>
-                        {activeCard.visualSymbolism.keyMotifs}
-                        {activeCard.numerologyStage ? `；${activeCard.numerologyStage.lifecycleNote}` : ""}
-                      </p>
+
+                      {activeCard.visualSymbolism.gazeAndPosture && (
+                        <div className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
+                          <span className="font-bold text-[var(--text-muted)]">構圖與視線：</span>
+                          {activeCard.visualSymbolism.gazeAndPosture}
+                        </div>
+                      )}
+
+                      {activeCard.visualSymbolism.symbolicElements &&
+                      activeCard.visualSymbolism.symbolicElements.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                          {activeCard.visualSymbolism.symbolicElements.map((el) => (
+                            <div
+                              key={el.symbol}
+                              className="surface-card rounded-lg px-2.5 py-2 border border-[var(--border-subtle)] space-y-0.5"
+                            >
+                              <div className="text-[10.5px] font-bold tone-cinnabar">✦ {el.symbol}</div>
+                              <div className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+                                {el.meaning}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                          <strong className="text-[var(--text-main)]">畫面關鍵意象：</strong>
+                          {activeCard.visualSymbolism.keyMotifs}
+                        </p>
+                      )}
+
+                      {(activeCard.visualSymbolism.lightExpression ||
+                        activeCard.visualSymbolism.shadowExpression) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                          {activeCard.visualSymbolism.lightExpression && (
+                            <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-jade)] text-[11px] leading-relaxed">
+                              <span className="font-bold tone-jade block mb-0.5">榮格光明面（成熟顯化）</span>
+                              <span className="text-[var(--text-main)]/90">
+                                {activeCard.visualSymbolism.lightExpression}
+                              </span>
+                            </div>
+                          )}
+                          {activeCard.visualSymbolism.shadowExpression && (
+                            <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-cinnabar)] text-[11px] leading-relaxed">
+                              <span className="font-bold tone-cinnabar block mb-0.5">榮格陰影面（失衡覺察）</span>
+                              <span className="text-[var(--text-muted)]">
+                                {activeCard.visualSymbolism.shadowExpression}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -2523,6 +2577,66 @@ export function TarotPanel({
                     </div>
                   )}
 
+                  {/* Spread-Wide Visual Motif Echoes & Carl Jung Psychological Axis */}
+                  {result.visualArchetypeSynthesis && (
+                    <div className="surface-elevated rounded-2xl p-4 space-y-3 border border-[var(--border-subtle)]">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="font-bold tone-indigo flex items-center gap-1.5">
+                          <Compass className="w-3.5 h-3.5" />
+                          全陣圖像共鳴 × 榮格心理軸線
+                        </div>
+                        <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                          {result.visualArchetypeSynthesis.dominantColorAtmosphere}
+                        </span>
+                      </div>
+
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        {result.visualArchetypeSynthesis.colorAtmosphereNote}
+                      </p>
+
+                      <div className="surface-card rounded-xl p-3 border-l-3 border-[var(--accent-cyan)] space-y-2">
+                        <div className="font-bold tone-indigo text-[11px]">榮格原型互動對話</div>
+                        <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                          {result.visualArchetypeSynthesis.archetypeDialogue}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {result.visualArchetypeSynthesis.activeJungianFamilies.map((f) => (
+                            <span
+                              key={f.family}
+                              className="text-[10px] px-2 py-0.5 rounded-full surface-elevated border border-[var(--border-subtle)] font-semibold"
+                            >
+                              {f.family} · {f.count} 張（{f.cards.join("、")}）
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {result.visualArchetypeSynthesis.recurringMotifs.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-bold tone-gold">跨牌重複視覺意象共鳴</div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {result.visualArchetypeSynthesis.recurringMotifs.map((m) => (
+                              <div
+                                key={m.motif}
+                                className="surface-card rounded-xl p-2.5 border border-[var(--border-subtle)] space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold tone-cinnabar">✦ {m.motif}</span>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                                    共鳴 ×{m.count}（{m.cards.join("、")}）
+                                  </span>
+                                </div>
+                                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                                  {m.insight}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* 1-10 Minor Arcana Numerological Lifecycle Progression (King7D / julianduque inspired) */}
                   {result.numerologyProgression && (
                     <div className="surface-elevated rounded-2xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
@@ -2870,11 +2984,42 @@ export function TarotPanel({
                     </p>
                   </div>
 
-                  <div className="surface-card rounded-xl p-2.5 space-y-1">
-                    <div className="font-bold tone-gold">圖像符號與榮格原型 · {vis.jungianArchetype}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      色調：{vis.palette}｜意象：{vis.keyMotifs}
+                  <div className="surface-card rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="font-bold tone-gold">圖像符號與榮格原型 · {vis.jungianArchetype}</div>
+                      {vis.jungianFamily && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                          {vis.jungianFamily}
+                        </span>
+                      )}
                     </div>
+                    <div className="text-[11px] text-[var(--text-main)]/90">
+                      <strong className="text-[var(--text-muted)]">色調：</strong>
+                      {vis.palette}
+                      {vis.gazeAndPosture ? `｜${vis.gazeAndPosture}` : ""}
+                    </div>
+                    {vis.symbolicElements && vis.symbolicElements.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                        {vis.symbolicElements.map((s) => (
+                          <div key={s.symbol} className="surface-elevated rounded-lg p-2 space-y-0.5">
+                            <div className="text-[10.5px] font-bold tone-cinnabar">✦ {s.symbol}</div>
+                            <div className="text-[10px] text-[var(--text-muted)] leading-snug">{s.meaning}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {vis.lightExpression && vis.shadowExpression && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10.5px]">
+                        <div className="surface-elevated rounded-lg p-2 border-l-2 border-[var(--accent-jade)]">
+                          <strong className="tone-jade">光明面：</strong>
+                          {vis.lightExpression}
+                        </div>
+                        <div className="surface-elevated rounded-lg p-2 border-l-2 border-[var(--accent-cinnabar)]">
+                          <strong className="tone-cinnabar">陰影面：</strong>
+                          {vis.shadowExpression}
+                        </div>
+                      </div>
+                    )}
                     {numStg && (
                       <div className="text-[11px] tone-indigo font-medium">
                         {numStg.stageTitle}：{numStg.lifecycleNote}

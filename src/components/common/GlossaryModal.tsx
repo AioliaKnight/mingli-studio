@@ -23,6 +23,7 @@ import {
 } from "@/lib/data/fengShuiAndCyclesDB";
 import { NUMEROLOGY_81_DB } from "@/lib/data/kangxiAnd81DB";
 import { TAROT_78_DECK, type TarotSuit } from "@/lib/data/tarot78DB";
+import { TAROT_78_VISUAL_JUNG_DB } from "@/lib/data/tarotVisualJungDB";
 import { ELDER_FUTHARK_24 } from "@/lib/engines/runesEngine";
 import {
   getKnowledgeBaseStats,
@@ -1147,31 +1148,55 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
 
-          {/* TAB: 78 Rider-Waite-Smith Tarot Cards (Enriched with Reversed + Career/Love) */}
+          {/* TAB: 78 Rider-Waite-Smith Tarot Cards (Enriched with Reversed + RWS Visual Iconography + Jungian Archetypes) */}
           {libTab === "tarot78" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {filteredTarot.map((t) => (
-                <div key={t.id} className="surface-elevated rounded-xl p-3.5 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="font-serif-editorial text-sm tone-cinnabar">
-                      {t.roman}. {t.name} ({t.nameEn})
-                    </strong>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
-                      {t.element}象 · {t.astro}
-                    </span>
-                  </div>
-                  <div className="text-[10.5px] tone-jade font-semibold">
-                    正位：{t.uprightKeywords.join("、")}
-                  </div>
-                  <p className="text-[11px] text-[var(--text-main)]/90 leading-relaxed">{t.uprightMeaning}</p>
-                  <div className="text-[10.5px] pt-1 border-t border-[var(--border-subtle)]/60 space-y-0.5">
-                    <div className="tone-cinnabar font-semibold">
-                      逆位：{t.reversedKeywords.join("、")}
+              {filteredTarot.map((t) => {
+                const vj = TAROT_78_VISUAL_JUNG_DB[t.id];
+                return (
+                  <div key={t.id} className="surface-elevated rounded-xl p-3.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="font-serif-editorial text-sm tone-cinnabar">
+                        {t.roman}. {t.name} ({t.nameEn})
+                      </strong>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                        {t.element}象 · {t.astro}
+                      </span>
                     </div>
-                    <p className="text-[var(--text-muted)] leading-relaxed">{t.reversedMeaning}</p>
+                    {vj && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                          {vj.jungianFamily}
+                        </span>
+                        <span className="font-bold tone-gold">{vj.jungianArchetype}</span>
+                      </div>
+                    )}
+                    <div className="text-[10.5px] tone-jade font-semibold">
+                      正位：{t.uprightKeywords.join("、")}
+                    </div>
+                    <p className="text-[11px] text-[var(--text-main)]/90 leading-relaxed">{t.uprightMeaning}</p>
+                    <div className="text-[10.5px] pt-1 border-t border-[var(--border-subtle)]/60 space-y-0.5">
+                      <div className="tone-cinnabar font-semibold">
+                        逆位：{t.reversedKeywords.join("、")}
+                      </div>
+                      <p className="text-[var(--text-muted)] leading-relaxed">{t.reversedMeaning}</p>
+                    </div>
+                    {vj && (
+                      <div className="text-[10.5px] pt-1 border-t border-[var(--border-subtle)]/60 space-y-0.5 text-[var(--text-muted)]">
+                        <div>
+                          <strong className="text-[var(--text-main)]">圖像密碼：</strong>
+                          {vj.palette} · {vj.symbolicElements.map((s) => s.symbol).join("／")}
+                        </div>
+                        <div className="line-clamp-2">
+                          <strong className="tone-jade">光明：</strong>
+                          {vj.lightExpression} <strong className="tone-cinnabar ml-1">陰影：</strong>
+                          {vj.shadowExpression}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

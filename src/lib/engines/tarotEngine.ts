@@ -2,6 +2,7 @@ import { MAJOR_ARCANA, TAROT_78_DECK, type TarotCardDef, type TarotElement } fro
 import { getTarotEsotericMeta } from "../data/tarotDeepSystemsDB";
 import {
   analyzeNumerologyProgression,
+  analyzeSpreadVisualAndArchetypes,
   estimateTarotTiming,
   evaluateYesNoPolarity,
   getCourtCardProfile,
@@ -1146,6 +1147,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       reversalLens: sEsoteric.reversalLens,
       reversalDecode: sEsoteric.reversalDecode,
       remediationKey: sEsoteric.remediationKey,
+      visualSymbolism: getTarotVisualSymbolism(sDef, false),
+      numerologyStage: getMinorNumerologyStage(sDef),
     };
   }
 
@@ -1191,6 +1194,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
 
   const cards = drawnPairs.map((x) => x.card);
   const numerologyProgression = analyzeNumerologyProgression(cards);
+  const visualArchetypeSynthesis = analyzeSpreadVisualAndArchetypes(cards);
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
     (el) => elementDistribution[el] === 0
   );
@@ -1350,6 +1354,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     cardRelations: relations,
     numerologyPatterns,
     numerologyProgression,
+    visualArchetypeSynthesis,
     quintessenceCard,
     shadowCard,
     auxiliaryRoleNote,

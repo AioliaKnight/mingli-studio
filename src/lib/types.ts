@@ -601,9 +601,24 @@ export interface DrawnTarotCard {
 
 export interface TarotVisualSymbolism {
   palette: string;
+  colorTemp?: "warm" | "cool" | "neutral" | "shadow";
+  gazeAndPosture?: string;
   keyMotifs: string;
+  symbolicElements?: { symbol: string; meaning: string }[];
+  motifTags?: string[];
+  jungianFamily?: string;
   jungianArchetype: string;
+  lightExpression?: string;
+  shadowExpression?: string;
   journalPrompt: string;
+}
+
+export interface TarotVisualArchetypeSynthesis {
+  dominantColorAtmosphere: string;
+  colorAtmosphereNote: string;
+  recurringMotifs: { motif: string; count: number; cards: string[]; insight: string }[];
+  archetypeDialogue: string;
+  activeJungianFamilies: { family: string; count: number; cards: string[] }[];
 }
 
 export interface TarotNumerologyProgression {
@@ -778,6 +793,7 @@ export interface TarotSpreadResult {
   timingEstimate?: TarotTimingEstimate;
   narrativeArc?: TarotNarrativeArc;
   numerologyProgression?: TarotNumerologyProgression;
+  visualArchetypeSynthesis?: TarotVisualArchetypeSynthesis;
   journalPrompts?: string[];
   drawSource?: "digital_fan" | "physical_deck";
   userNote?: string;

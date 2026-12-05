@@ -1,4 +1,8 @@
 import type { TarotCardDef, TarotElement } from "./tarot78DB";
+import {
+  analyzeSpreadVisualAndArchetypes,
+  TAROT_78_VISUAL_JUNG_DB,
+} from "./tarotVisualJungDB";
 import type {
   DrawnTarotCard,
   TarotCourtProfile,
@@ -9,6 +13,8 @@ import type {
   TarotVisualSymbolism,
   TarotYesNoSignal,
 } from "../types";
+
+export { analyzeSpreadVisualAndArchetypes, TAROT_78_VISUAL_JUNG_DB };
 
 /**
  * Tarot Master v5.5 — Multi-Skill Advanced Metadata Module
@@ -291,34 +297,8 @@ export function recommendTarotSpread(question: string): {
   };
 }
 
-// 6. Pamela Colman Smith RWS Visual Symbolism & Jungian Archetype Atlas (SemantikosLab + henryperkins/tarot)
-const MAJOR_VISUAL_ATLAS: Record<
-  number,
-  { palette: string; keyMotifs: string; jungianArchetype: string; journalPrompt: string }
-> = {
-  0: { palette: "澄黃晴空 × 潔白玫瑰", keyMotifs: "懸崖邊緣、白玫瑰（純淨初心）、輕便行囊、腳邊警覺白犬", jungianArchetype: "永恆赤子（The Innocent Explorer）", journalPrompt: "如果放下「必須一次做對」的包袱，哪個輕量嘗試最讓你眼睛發亮？" },
-  1: { palette: "明黃背景 × 紅袍白衣", keyMotifs: "頭頂無限符號 ∞、桌案四元素聖器齊備、紅玫瑰（意志）與白百合（清澈心智）", jungianArchetype: "顯化創造者（The Sovereign Creator）", journalPrompt: "盤點你手上現有的資源、人脈與技能，哪兩項組合起來就能立刻產生價值？" },
-  2: { palette: "深藍帷幔 × 銀白新月", keyMotifs: "黑白雙柱（B/J 二元平衡）、石榴帷幔（潛意識入口）、足下彎月與手中卷軸", jungianArchetype: "內在先知（The Intuitive Oracle）", journalPrompt: "先不急著對外表態，你心裡其實早已察覺卻尚未說出口的真實感受是什麼？" },
-  3: { palette: "金黃麥田 × 翠綠森林", keyMotifs: "十二星冠、流水瀑布、豐饒麥穗與金星盾牌，象徵自然滋養與創造力", jungianArchetype: "豐盛大地之母（The Nurturing Creator）", journalPrompt: "最近有哪些能滋養你身心與品味的小事，被忙碌的行程排擠掉了？" },
-  4: { palette: "熾紅權袍 × 灰岩群山", keyMotifs: "牡羊石座、安卡生命十字權杖、雄偉荒山，象徵疆界、秩序與責任", jungianArchetype: "秩序守護者（The Architect Ruler）", journalPrompt: "在這件事裡，你最需要劃清哪一條界線或訂下哪一項明確規則？" },
-  5: { palette: "暖灰聖殿 × 朱紅法衣", keyMotifs: "雙柱殿堂、交叉金銀鑰匙、兩位求道者，象徵傳承、體制與共享共識", jungianArchetype: "智者導師（The Tradition Keeper）", journalPrompt: "這領域裡有哪些成熟可靠的方法值得借鏡，又有哪些舊規矩該被你更新？" },
-  6: { palette: "燦金陽光 × 蔚藍天幕", keyMotifs: "大天使祝禱、知識之樹與生命之樹、遠方高峰，象徵核心價值對齊與抉擇", jungianArchetype: "結合與誓約（The Sacred Choice）", journalPrompt: "當你不再討好外界眼光，哪一個選擇最貼近你心底重視的價值觀？" },
-  7: { palette: "星辰華蓋 × 黑白雙獅身人面", keyMotifs: "無韁繩雙色斯芬克斯、城邦背景、鎧甲新月肩章，象徵以意志駕馭對立拉力", jungianArchetype: "破陣征服者（The Focused Driver）", journalPrompt: "眼前兩股拉扯你的力量，如何靠一個清晰目標整合為前進動能？" },
-  8: { palette: "金黃暖陽 × 潔白長袍", keyMotifs: "溫柔撫獅、頭頂無限符號、花環腰帶，象徵柔韌定力勝過蠻力對抗", jungianArchetype: "柔韌馴心者（The Compassionate Force）", journalPrompt: "如果收起焦躁與硬碰硬，你會如何用沉穩耐力陪伴這件事成熟？" },
-  9: { palette: "冷灰雪峰 × 孤星明燈", keyMotifs: "六芒星提燈（內在智慧微光）、長杖、雪山之巔，象徵抽離喧囂後的清明", jungianArchetype: "獨行智者（The Solitary Sage）", journalPrompt: "給自己一段不被打擾的安靜時間，把這件事的客觀事實寫下來，你看見了什麼？" },
-  10: { palette: "晴藍雲海 × 黃金轉輪", keyMotifs: "四角固定星座神獸、生命轉輪與煉金符號，象徵週期切換與時勢起伏", jungianArchetype: "週期契機（The Turning Cycle）", journalPrompt: "在這波不可控的外部變化裡，哪個切入點恰好是你可以順勢借力的窗口？" },
-  11: { palette: "朱紅法袍 × 鐵灰石柱", keyMotifs: "高舉雙刃劍（明斷）、黃金天平（對等因果）、紫色帷幕，象徵客觀公允", jungianArchetype: "清明裁決者（The Fair Arbiter）", journalPrompt: "只看白紙黑字的條件與長期公平性，最站得住腳的決定是什麼？" },
-  12: { palette: "淺灰天空 × 頭頂金光", keyMotifs: "T 形活木倒懸、從容交叉雙腿、頭頂光環，象徵主動暫停換來視角頓悟", jungianArchetype: "逆向悟道者（The Perspective Shifter）", journalPrompt: "若把你現在執著的解法刻意擱置三天，反過來思考會出現哪種新出路？" },
-  13: { palette: "黑甲白馬 × 遠方朝陽", keyMotifs: "五瓣白玫瑰黑旗（蛻變新生）、倒下王冠、地平線升起的金色日出", jungianArchetype: "蛻變斷捨離（The Transformer）", journalPrompt: "哪一個早已失去活力的舊模式，其實在等你體面放手好讓新局進場？" },
-  14: { palette: "晴空遠山 × 金杯活水", keyMotifs: "一足踏水一足踏岸、雙杯傾注黃金流光、鳶尾花與太陽王冠，象徵精準調和", jungianArchetype: "煉金調和者（The Alchemist）", journalPrompt: "如何把你身上兩種看似矛盾的需求（如穩定與突破）調和成可行比例？" },
-  15: { palette: "墨黑洞穴 × 熾紅火炬", keyMotifs: "寬鬆套在頸上的鎖鏈（其實可自行取下）、倒五芒星，象徵執念與誘惑覺察", jungianArchetype: "陰影鏡像（The Shadow Mirror）", journalPrompt: "讓你遲遲無法抽身的，究竟是真實利益，還是不甘心與恐懼？" },
-  16: { palette: "暗夜閃電 × 金色火花", keyMotifs: "雷擊石塔、墜落王冠、22 道金色火花，象徵拆毀虛假結構後的真實解放", jungianArchetype: "破局覺醒者（The Awakening Bolt）", journalPrompt: "這場突如其來的震盪，替你提前暴露了哪一個早就該修補的脆弱地基？" },
-  17: { palette: "深藍星夜 × 澄澈清泉", keyMotifs: "一顆八芒大星與七顆小星、雙壺同時滋養水池與大地、樹上朱鷺，象徵療癒與長遠願景", jungianArchetype: "希望引路星（The Guiding Star）", journalPrompt: "經歷起伏之後，哪一個單純而真實的長期願景依然讓你感到平靜與篤定？" },
-  18: { palette: "幽藍月光 × 蜿蜒小徑", keyMotifs: "滿月月蝕、岸邊巨蟹（潛意識浮現）、家犬與野狼（馴服與本能）、遠方雙塔", jungianArchetype: "潛意識深海（The Dream Navigator）", journalPrompt: "把你現在擔憂的清單拆成「已驗證事實」與「尚未求證的想像」，各佔幾成？" },
-  19: { palette: "耀眼金陽 × 向日葵牆", keyMotifs: "笑臉紅日、高牆上盛開的向日葵、白馬與紅旗赤子，象徵坦蕩光明與單純喜悅", jungianArchetype: "明朗赤子（The Radiant Self）", journalPrompt: "這件事裡有哪些亮點其實值得你大方展示、不必再過度謙虛或猜疑？" },
-  20: { palette: "冰藍雲端 × 金色號角", keyMotifs: "天使吹響十字旗號角、眾人起身回應召喚、遠方雪山，象徵高階複盤與人生升級", jungianArchetype: "覺醒召喚（The Higher Calling）", journalPrompt: "站在一年後回頭看今天，你希望自己此刻做出哪一個不會後悔的升級選擇？" },
-  21: { palette: "天藍光環 × 月桂花圈", keyMotifs: "月桂花環舞者、四角固定星座完整歸位，象徵一個大週期的圓滿整合與新舞台", jungianArchetype: "圓滿整合者（The Integrated Whole）", journalPrompt: "這個階段你已經修成哪些具體成果？準備好如何漂亮收官並跨入下一章？" },
-};
+// 6. Complete 78-Card Pamela Colman Smith RWS Visual Symbolism & Carl Jung Archetypes
+// Powered by dedicated 78/78 database in tarotVisualJungDB.ts (zero generic fallback!)
 
 // 7. Minor Arcana 1-10 Numerological Lifecycle Progression (King7D/Tarot + julianduque/tarot-arcana)
 const NUMEROLOGY_1_TO_10: Record<
@@ -335,16 +315,6 @@ const NUMEROLOGY_1_TO_10: Record<
   8: { stageTitle: "數字 8・精進加速期（專注突破）", lifecycleNote: "能量高度集中於工藝打磨、快速推進或掙脫心智束縛的臨界加速。", phaseKey: "craft7to9" },
   9: { stageTitle: "數字 9・獨立收成前夕（臨門校準）", lifecycleNote: "距離完滿僅差最後一哩，考驗獨立定力、成果守護或克服臨門焦慮。", phaseKey: "craft7to9" },
   10: { stageTitle: "數字 10・週期圓滿收官（盛極而轉）", lifecycleNote: "該元素走到最終完成態或承載極限，既代表大局定案，也預告新週期將啟。", phaseKey: "climax10" },
-};
-
-const SUIT_VISUAL_MOTIFS: Record<
-  TarotElement,
-  { palette: string; motif: string; archetypePrefix: string; promptFocus: string }
-> = {
-  火: { palette: "暖金沙丘 × 熾熱赤紅", motif: "萌芽權杖、遠方曠野與火焰動能（行動力與熱情）", archetypePrefix: "火象拓荒者", promptFocus: "行動魄力、主導權與節奏拿捏" },
-  水: { palette: "澄藍水岸 × 柔光金杯", motif: "流動水域、蓮花與聖杯承載（情感、直覺與信任）", archetypePrefix: "水象共情者", promptFocus: "真實感受、關係邊界與內心共鳴" },
-  風: { palette: "清冷雲天 × 銳利雙刃", motif: "高空疾風、遠山與明晰寶劍（邏輯、溝通與決斷）", archetypePrefix: "風象策略家", promptFocus: "客觀事實、溝通條款與思維盲點" },
-  土: { palette: "翠綠莊園 × 沉穩星幣", motif: "豐饒庭園、城鎮與雕花金幣（現金流、專業與實業）", archetypePrefix: "土象建築師", promptFocus: "長期積累、務實回報與資源配置" },
 };
 
 export function getMinorNumerologyStage(
@@ -364,37 +334,37 @@ export function getTarotVisualSymbolism(
   def: TarotCardDef,
   isReversed: boolean
 ): TarotVisualSymbolism {
-  if (def.suit === "major" && MAJOR_VISUAL_ATLAS[def.number]) {
-    const m = MAJOR_VISUAL_ATLAS[def.number];
+  const rec = TAROT_78_VISUAL_JUNG_DB[def.id];
+  if (rec) {
     return {
-      palette: m.palette,
-      keyMotifs: m.keyMotifs,
-      jungianArchetype: m.jungianArchetype,
+      palette: rec.palette,
+      colorTemp: rec.colorTemp,
+      gazeAndPosture: rec.gazeAndPosture,
+      keyMotifs: rec.symbolicElements.map((s) => `${s.symbol}（${s.meaning}）`).join("；"),
+      symbolicElements: rec.symbolicElements,
+      motifTags: rec.motifTags,
+      jungianFamily: rec.jungianFamily,
+      jungianArchetype: rec.jungianArchetype,
+      lightExpression: rec.lightExpression,
+      shadowExpression: rec.shadowExpression,
       journalPrompt: isReversed
-        ? `逆位覺察：${m.journalPrompt}（留意自己是否正壓抑或過度放大這股特質）`
-        : m.journalPrompt,
+        ? `逆位陰影覺察：${rec.journalPrompt}（檢視自己是否正觸發陰影面：${rec.shadowExpression}）`
+        : rec.journalPrompt,
     };
   }
-  const suitMeta = SUIT_VISUAL_MOTIFS[def.element];
-  if (def.number >= 11) {
-    const courtMeta = COURT_RANK_META[def.number];
-    return {
-      palette: suitMeta.palette,
-      keyMotifs: `${suitMeta.motif}；人物姿態對應「${courtMeta?.rankLabel || "宮廷位階"}」之成熟度與互動視角`,
-      jungianArchetype: `${suitMeta.archetypePrefix} · ${courtMeta?.rankLabel.split("（")[0] || "人物原型"}`,
-      journalPrompt: isReversed
-        ? `回頭檢視你在「${suitMeta.promptFocus}」上是否過於退縮或用力過猛，如何調回從容姿態？`
-        : `在「${suitMeta.promptFocus}」這個面向，你現在最適合展現哪一種成熟角色風範？`,
-    };
-  }
-  const numMeta = NUMEROLOGY_1_TO_10[def.number];
+
   return {
-    palette: suitMeta.palette,
-    keyMotifs: `${suitMeta.motif}；畫面構圖體現「${numMeta?.stageTitle || `數字 ${def.number}`}」之能量階段`,
-    jungianArchetype: `${suitMeta.archetypePrefix} · ${numMeta?.stageTitle.split("・")[1]?.split("（")[0] || "歷程階段"}`,
-    journalPrompt: isReversed
-      ? `逆位自省：在「${suitMeta.promptFocus}」推進到第 ${def.number} 階時，哪一個卡點需要你先放慢調整？`
-      : `對應目前來到第 ${def.number} 階，你在「${suitMeta.promptFocus}」上最該抓緊的下一步是什麼？`,
+    palette: "古典羊皮紙 × 金線構圖",
+    colorTemp: "neutral",
+    gazeAndPosture: "觀察牌面人物視線與工具位置，辨識能量的流向。",
+    keyMotifs: "依循 1910 偉特原畫地景、物件與色彩直觀共鳴",
+    symbolicElements: [],
+    motifTags: [],
+    jungianFamily: "自性整合 (Self)",
+    jungianArchetype: "內在原型映照",
+    lightExpression: "以清醒自覺回應當前課題。",
+    shadowExpression: "留意情緒慣性或逃避現實的盲點。",
+    journalPrompt: "凝視這張牌十秒鐘，畫面裡第一個抓住你目光的物件在提醒你什麼？",
   };
 }
 
