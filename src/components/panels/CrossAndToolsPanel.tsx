@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
   AuspiciousDayItem,
   BirthInput,
@@ -8,6 +8,7 @@ import type {
   UnifiedAnalysisResponse,
 } from "@/lib/types";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { Calendar, CheckCircle2, Compass, Download, HeartHandshake, Scale, Sparkles } from "lucide-react";
@@ -254,6 +255,28 @@ export function CompatAndTimingPanel({
   const [loadingCompat, setLoadingCompat] = useState(false);
   const [loadingTiming, setLoadingTiming] = useState(false);
 
+  useEffect(() => {
+    const saved = readStorage<{ date: string; time: string; gender: "male" | "female" } | null>(
+      STORAGE_KEYS.COMPAT_PARTNER,
+      null
+    );
+    if (saved?.date && saved?.time) {
+      setPartnerDate(saved.date);
+      setPartnerTime(saved.time);
+      setPartnerGender(saved.gender === "male" ? "male" : "female");
+    }
+  }, []);
+
+  const updatePartner = (next: { date?: string; time?: string; gender?: "male" | "female" }) => {
+    const d = next.date ?? partnerDate;
+    const t = next.time ?? partnerTime;
+    const g = next.gender ?? partnerGender;
+    if (next.date !== undefined) setPartnerDate(d);
+    if (next.time !== undefined) setPartnerTime(t);
+    if (next.gender !== undefined) setPartnerGender(g);
+    writeStorage(STORAGE_KEYS.COMPAT_PARTNER, { date: d, time: t, gender: g });
+  };
+
   const runCompat = async () => {
     setLoadingCompat(true);
     try {
@@ -371,7 +394,7 @@ export function CompatAndTimingPanel({
                 <input
                   type="date"
                   value={partnerDate}
-                  onChange={(e) => setPartnerDate(e.target.value)}
+                  onChange={(e) => updatePartner({ date: e.target.value })}
                   className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
                 />
               </div>
@@ -380,7 +403,7 @@ export function CompatAndTimingPanel({
                 <input
                   type="time"
                   value={partnerTime}
-                  onChange={(e) => setPartnerTime(e.target.value)}
+                  onChange={(e) => updatePartner({ time: e.target.value })}
                   className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
                 />
               </div>
@@ -388,7 +411,7 @@ export function CompatAndTimingPanel({
                 <label className="text-xs text-[var(--text-muted)]">對象性別</label>
                 <select
                   value={partnerGender}
-                  onChange={(e) => setPartnerGender(e.target.value as "male" | "female")}
+                  onChange={(e) => updatePartner({ gender: e.target.value as "male" | "female" })}
                   className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
                 >
                   <option value="female">女命（坤造）</option>

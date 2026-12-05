@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { UnifiedAnalysisResponse } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
-import { Crown, MessageSquareText, Send, Sparkles, X } from "lucide-react";
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
+import { Crown, MessageSquareText, Send, Sparkles, Trash2, X } from "lucide-react";
 
 interface ChatTurn {
   id: string;
@@ -26,6 +27,20 @@ const QUICK_QUESTIONS = [
 
 const FREE_QUOTA = 3;
 
+const WELCOME_TURN: ChatTurn = {
+  id: "welcome",
+  role: "master",
+  topicLabel: "九脈實時聯動問事",
+  verdictHeadline: "歡迎來到天機問事閣",
+  text: "我已載入你的九大命理體系完整數據（八字六十日柱、紫微十二宮、NASA 星盤、人類圖 64 閘門與未來 12 個月流月）。直接點選下方常見問題，或輸入你最關心的事業、財運、感情與抉擇問題（對話將自動記憶於本機）。",
+};
+
+interface StoredConsultData {
+  profileKey: string;
+  usedCount: number;
+  turns: ChatTurn[];
+}
+
 export function MasterConsultantModal({
   open,
   onClose,
@@ -44,15 +59,30 @@ export function MasterConsultantModal({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [usedCount, setUsedCount] = useState(0);
-  const [turns, setTurns] = useState<ChatTurn[]>([
-    {
-      id: "welcome",
-      role: "master",
-      topicLabel: "九脈實時聯動問事",
-      verdictHeadline: "歡迎來到天機問事閣",
-      text: "我已載入你的九大命理體系完整數據（八字六十日柱、紫微十二宮、NASA 星盤、人類圖 64 閘門與未來 12 個月流月）。直接點選下方常見問題，或輸入你最關心的事業、財運、感情與抉擇問題。",
-    },
-  ]);
+  const [turns, setTurns] = useState<ChatTurn[]>([WELCOME_TURN]);
+
+  const profileKey = `${userName}-${analysis?.bazi.solarText || ""}`;
+
+  useEffect(() => {
+    const saved = readStorage<StoredConsultData | null>(STORAGE_KEYS.CONSULT_HISTORY, null);
+    if (saved) {
+      setUsedCount(typeof saved.usedCount === "number" ? saved.usedCount : 0);
+      if (saved.profileKey === profileKey && Array.isArray(saved.turns) && saved.turns.length > 0) {
+        setTurns(saved.turns);
+      } else {
+        setTurns([WELCOME_TURN]);
+      }
+    }
+  }, [profileKey]);
+
+  const handleResetChat = () => {
+    setTurns([WELCOME_TURN]);
+    writeStorage<StoredConsultData>(STORAGE_KEYS.CONSULT_HISTORY, {
+      profileKey,
+      usedCount,
+      turns: [WELCOME_TURN],
+    });
+  };
 
   if (!open) return null;
 
@@ -82,10 +112,10 @@ export function MasterConsultantModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "問事失敗");
 
-      setUsedCount((c) => c + 1);
-      setTurns((prev) => [
-        ...prev,
-        {
+      const nextUsed = usedCount + 1;
+      setUsedCount(nextUsed);
+      setTurns((prev) => {
+        const masterReply: ChatTurn = {
           id: `m-${Date.now()}`,
           role: "master",
           topicLabel: data.topicLabel,
@@ -93,8 +123,15 @@ export function MasterConsultantModal({
           text: data.answer,
           evidences: data.evidences,
           actionStep: data.actionStep,
-        },
-      ]);
+        };
+        const nextTurns: ChatTurn[] = [...prev, masterReply].slice(-20);
+        writeStorage<StoredConsultData>(STORAGE_KEYS.CONSULT_HISTORY, {
+          profileKey,
+          usedCount: nextUsed,
+          turns: nextTurns,
+        });
+        return nextTurns;
+      });
     } catch (e) {
       setTurns((prev) => [
         ...prev,
@@ -138,6 +175,17 @@ export function MasterConsultantModal({
             <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-semibold">
               {isPaid ? "會員無限提問" : `免費剩餘 ${remaining} 次`}
             </span>
+            {turns.length > 1 && (
+              <button
+                type="button"
+                onClick={handleResetChat}
+                className="p-2 rounded-xl surface-elevated cursor-pointer text-[var(--text-muted)] hover:text-[var(--accent-cinnabar)]"
+                title="清空對話紀錄"
+                aria-label="清空對話紀錄"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

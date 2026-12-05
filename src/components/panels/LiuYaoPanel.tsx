@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { LiuYaoResult } from "@/lib/types";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { LIUYAO_GODS_GUIDE, LIUYAO_RELATIVES_GUIDE } from "@/lib/plainGuides";
-import { Coins, Dices, RefreshCw, Sparkles } from "lucide-react";
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
+import { Coins, Dices, History, RefreshCw, Sparkles } from "lucide-react";
 
 const SAMPLE_QUESTIONS = [
   "這筆投資或合作案近期適合進場嗎？",
@@ -19,7 +20,17 @@ export function LiuYaoPanel() {
   const [num2, setNum2] = useState(7);
   const [num3, setNum3] = useState(5);
   const [result, setResult] = useState<LiuYaoResult | null>(null);
+  const [history, setHistory] = useState<LiuYaoResult[]>([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const saved = readStorage<LiuYaoResult[]>(STORAGE_KEYS.LIUYAO_HISTORY, []);
+    if (Array.isArray(saved) && saved.length > 0) {
+      setHistory(saved);
+      setResult(saved[0]);
+      setQuestion(saved[0].question);
+    }
+  }, []);
 
   const castHexagram = async (overrideMethod?: "coins" | "numbers" | "time") => {
     const activeMethod = overrideMethod || method;
@@ -43,7 +54,14 @@ export function LiuYaoPanel() {
         }),
       });
       const data = await res.json();
-      if (res.ok) setResult(data);
+      if (res.ok) {
+        setResult(data);
+        setHistory((prev) => {
+          const next = [data, ...prev].slice(0, 6);
+          writeStorage(STORAGE_KEYS.LIUYAO_HISTORY, next);
+          return next;
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -96,6 +114,33 @@ export function LiuYaoPanel() {
             ))}
           </div>
         </div>
+
+        {/* Recent Saved Divination History */}
+        {history.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar text-[11px] pt-1 border-t border-[var(--border-subtle)]">
+            <span className="text-[var(--text-muted)] shrink-0 flex items-center gap-1 font-semibold">
+              <History className="w-3 h-3 tone-gold" />
+              最近占卦記憶：
+            </span>
+            {history.map((h, i) => (
+              <button
+                key={`${h.castTime}-${i}`}
+                type="button"
+                onClick={() => {
+                  setResult(h);
+                  setQuestion(h.question);
+                }}
+                className={`px-2.5 py-1 rounded-full shrink-0 cursor-pointer ${
+                  result?.castTime === h.castTime && result?.baseHexagram.name === h.baseHexagram.name
+                    ? "pill-cinnabar font-bold"
+                    : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                {h.baseHexagram.name}→{h.changedHexagram.name}（{h.castTime.slice(5, 16)}）
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Quick Question Chips */}
         <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">

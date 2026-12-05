@@ -76,6 +76,8 @@ export function BirthProfileForm({
   savedProfiles,
   onLoadProfile,
   onDeleteProfile,
+  onClearMemory,
+  hasSavedMemory,
   loading,
 }: {
   state: BirthFormState;
@@ -85,6 +87,8 @@ export function BirthProfileForm({
   savedProfiles: SavedProfileItem[];
   onLoadProfile: (p: SavedProfileItem) => void;
   onDeleteProfile: (id: string) => void;
+  onClearMemory?: () => void;
+  hasSavedMemory?: boolean;
   loading: boolean;
 }) {
   const [timeMode, setTimeMode] = useState<"exact" | "shichen">("exact");
@@ -147,7 +151,24 @@ export function BirthProfileForm({
             <User className="w-3.5 h-3.5" />
             1. 姓名與性別（同步啟動「五格姓名學 × 八字喜用」補益評測）
           </div>
-          <span className="text-[11px] text-[var(--text-muted)]">資料僅存本機瀏覽器，絕不外流</span>
+          <span className="text-[11px] flex items-center gap-2">
+            {hasSavedMemory ? (
+              <span className="px-2 py-0.5 rounded-full pill-jade font-semibold">
+                ✓ 已自動記憶本機，下次免重填
+              </span>
+            ) : (
+              <span className="text-[var(--text-muted)]">輸入後自動記憶於本機瀏覽器，絕不外流</span>
+            )}
+            {hasSavedMemory && onClearMemory && (
+              <button
+                type="button"
+                onClick={onClearMemory}
+                className="text-[10.5px] tone-cinnabar hover:underline cursor-pointer"
+              >
+                清除記憶
+              </button>
+            )}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">

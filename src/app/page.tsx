@@ -3,6 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
+import {
+  clearAllMingliMemory,
+  readStorage,
+  STORAGE_KEYS,
+  writeStorage,
+} from "@/lib/storage";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
 import { PersonalDossierPanel } from "@/components/panels/PersonalDossierPanel";
@@ -48,8 +54,21 @@ import {
   UserCheck,
 } from "lucide-react";
 
-const STORAGE_PROFILES_KEY = "mingli_saved_profiles_v2";
-const STORAGE_TIER_KEY = "mingli_demo_tier_v1";
+const DEFAULT_FORM: BirthFormState = {
+  name: "陳宇軒",
+  formerName: "",
+  calendarType: "solar",
+  isLeapMonth: false,
+  year: 1992,
+  month: 8,
+  day: 18,
+  hour: 9,
+  minute: 30,
+  unknownTime: false,
+  gender: "male",
+  cityIdx: 0,
+  targetYear: new Date().getFullYear(),
+};
 
 function pad2(n: number) {
   return String(n).padStart(2, "0");
@@ -84,21 +103,9 @@ export default function HomePage() {
   const [legalTab, setLegalTab] = useState<CommercialTab | null>(null);
   const [formExpanded, setFormExpanded] = useState(false);
 
-  const [form, setForm] = useState<BirthFormState>({
-    name: "陳宇軒",
-    formerName: "",
-    calendarType: "solar",
-    isLeapMonth: false,
-    year: 1992,
-    month: 8,
-    day: 18,
-    hour: 9,
-    minute: 30,
-    unknownTime: false,
-    gender: "male",
-    cityIdx: 0,
-    targetYear: new Date().getFullYear(),
-  });
+  const [form, setForm] = useState<BirthFormState>(DEFAULT_FORM);
+  const [memoryHydrated, setMemoryHydrated] = useState(false);
+  const [hasSavedMemory, setHasSavedMemory] = useState(false);
 
   const [savedProfiles, setSavedProfiles] = useState<SavedProfileItem[]>([]);
   const [analysis, setAnalysis] = useState<UnifiedAnalysisResponse | null>(null);
@@ -128,77 +135,106 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    let initialForm = DEFAULT_FORM;
     try {
-      const savedTier = localStorage.getItem(STORAGE_TIER_KEY) as PlanTier | null;
+      const savedTier = localStorage.getItem(STORAGE_KEYS.TIER) as PlanTier | null;
       if (savedTier && ["free", "pro", "master"].includes(savedTier)) {
         setTier(savedTier);
       }
-      const rawProfiles = localStorage.getItem(STORAGE_PROFILES_KEY);
-      if (rawProfiles) {
-        const parsed = JSON.parse(rawProfiles) as SavedProfileItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) setSavedProfiles(parsed);
+
+      const savedTheme = readStorage<"paper" | "ink" | null>(STORAGE_KEYS.THEME, null);
+      if (savedTheme === "ink") setInkNightMode(true);
+      else if (savedTheme === "paper") setInkNightMode(false);
+
+      const savedTab = readStorage<TabKey | null>(STORAGE_KEYS.ACTIVE_TAB, null);
+      if (savedTab && DESKTOP_TABS.some((t) => t.key === savedTab)) {
+        setActiveTab(savedTab);
+      }
+
+      const savedProfilesList = readStorage<SavedProfileItem[]>(STORAGE_KEYS.SAVED_PROFILES, []);
+      if (Array.isArray(savedProfilesList) && savedProfilesList.length > 0) {
+        setSavedProfiles(savedProfilesList);
+      }
+
+      const storedForm = readStorage<Partial<BirthFormState> | null>(STORAGE_KEYS.LAST_FORM, null);
+      if (storedForm && typeof storedForm.year === "number" && typeof storedForm.month === "number") {
+        initialForm = {
+          ...DEFAULT_FORM,
+          ...storedForm,
+          cityIdx:
+            typeof storedForm.cityIdx === "number" && storedForm.cityIdx < CITY_PRESETS.length
+              ? storedForm.cityIdx
+              : 0,
+          targetYear:
+            typeof storedForm.targetYear === "number" && storedForm.targetYear >= 1950
+              ? storedForm.targetYear
+              : new Date().getFullYear(),
+        };
+        setForm(initialForm);
+        setHasSavedMemory(true);
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setMemoryHydrated(true);
     }
 
-    runAnalysis(
-      formStateToBirthInput({
-        name: "陳宇軒",
-        formerName: "",
-        calendarType: "solar",
-        isLeapMonth: false,
-        year: 1992,
-        month: 8,
-        day: 18,
-        hour: 9,
-        minute: 30,
-        unknownTime: false,
-        gender: "male",
-        cityIdx: 0,
-        targetYear: new Date().getFullYear(),
-      })
-    );
+    runAnalysis(formStateToBirthInput(initialForm));
   }, []);
+
+  const handleToggleTheme = () => {
+    setInkNightMode((v) => {
+      const next = !v;
+      writeStorage(STORAGE_KEYS.THEME, next ? "ink" : "paper");
+      return next;
+    });
+  };
 
   const handleSelectTier = (nextTier: PlanTier) => {
     setTier(nextTier);
     try {
-      localStorage.setItem(STORAGE_TIER_KEY, nextTier);
+      localStorage.setItem(STORAGE_KEYS.TIER, nextTier);
     } catch {
       // ignore
     }
   };
 
   const handlePatchForm = (patch: Partial<BirthFormState>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
+    setForm((prev) => {
+      const next = { ...prev, ...patch };
+      writeStorage(STORAGE_KEYS.LAST_FORM, next);
+      setHasSavedMemory(true);
+      return next;
+    });
   };
 
-  const handleSaveProfile = () => {
+  const upsertSavedProfile = (srcForm: BirthFormState, enforceLimit: boolean) => {
     const unlimited = hasFeatureAccess(tier, "unlimited_profiles");
-    if (!unlimited && savedProfiles.length >= 2) {
+    const item: SavedProfileItem = {
+      id: `${Date.now()}`,
+      name: srcForm.name.trim() || "緣主",
+      formerName: srcForm.formerName.trim() || undefined,
+      calendarType: srcForm.calendarType,
+      isLeapMonth: srcForm.isLeapMonth,
+      date: `${srcForm.year}-${pad2(srcForm.month)}-${pad2(srcForm.day)}`,
+      time: `${pad2(srcForm.hour)}:${pad2(srcForm.minute)}`,
+      unknownTime: srcForm.unknownTime,
+      gender: srcForm.gender,
+      cityIdx: srcForm.cityIdx,
+    };
+    const deduped = savedProfiles.filter((p) => !(p.name === item.name && p.date === item.date));
+    if (enforceLimit && !unlimited && deduped.length >= 2) {
       setShowPricing(true);
       return;
     }
-    const item: SavedProfileItem = {
-      id: `${Date.now()}`,
-      name: form.name.trim() || "緣主",
-      formerName: form.formerName.trim() || undefined,
-      calendarType: form.calendarType,
-      isLeapMonth: form.isLeapMonth,
-      date: `${form.year}-${pad2(form.month)}-${pad2(form.day)}`,
-      time: `${pad2(form.hour)}:${pad2(form.minute)}`,
-      unknownTime: form.unknownTime,
-      gender: form.gender,
-      cityIdx: form.cityIdx,
-    };
-    const next = [item, ...savedProfiles.filter((p) => !(p.name === item.name && p.date === item.date))];
+    const maxCap = unlimited ? 30 : 2;
+    const next = [item, ...deduped].slice(0, maxCap);
     setSavedProfiles(next);
-    try {
-      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    writeStorage(STORAGE_KEYS.SAVED_PROFILES, next);
+  };
+
+  const handleSaveProfile = () => {
+    upsertSavedProfile(form, true);
   };
 
   const handleLoadProfile = (p: SavedProfileItem) => {
@@ -216,10 +252,12 @@ export default function HomePage() {
       minute: Number.isFinite(mm) ? mm : 30,
       unknownTime: Boolean(p.unknownTime),
       gender: p.gender,
-      cityIdx: p.cityIdx || 0,
+      cityIdx: p.cityIdx < CITY_PRESETS.length ? p.cityIdx : 0,
       targetYear: form.targetYear,
     };
     setForm(nextForm);
+    writeStorage(STORAGE_KEYS.LAST_FORM, nextForm);
+    setHasSavedMemory(true);
     runAnalysis(formStateToBirthInput(nextForm));
     setFormExpanded(false);
   };
@@ -227,21 +265,30 @@ export default function HomePage() {
   const handleDeleteProfile = (id: string) => {
     const next = savedProfiles.filter((p) => p.id !== id);
     setSavedProfiles(next);
-    try {
-      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    writeStorage(STORAGE_KEYS.SAVED_PROFILES, next);
+  };
+
+  const handleClearMemory = () => {
+    clearAllMingliMemory();
+    setForm(DEFAULT_FORM);
+    setSavedProfiles([]);
+    setHasSavedMemory(false);
+    setInkNightMode(false);
+    runAnalysis(formStateToBirthInput(DEFAULT_FORM));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    writeStorage(STORAGE_KEYS.LAST_FORM, form);
+    setHasSavedMemory(true);
+    upsertSavedProfile(form, false);
     runAnalysis(currentInput);
     setFormExpanded(false);
   };
 
   const handleNavigate = (tab: TabKey) => {
     setActiveTab(tab);
+    writeStorage(STORAGE_KEYS.ACTIVE_TAB, tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -321,7 +368,7 @@ export default function HomePage() {
 
               <button
                 type="button"
-                onClick={() => setInkNightMode((v) => !v)}
+                onClick={handleToggleTheme}
                 className="p-2 sm:px-3 sm:py-1.5 rounded-lg surface-card flex items-center gap-1 text-xs cursor-pointer hover:border-[var(--border-strong)] font-semibold"
                 aria-label="切換宣紙墨韻與墨玉金箋"
               >
@@ -361,8 +408,13 @@ export default function HomePage() {
                       {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
                       {form.unknownTime ? "時待定" : `${pad2(form.hour)}:${pad2(form.minute)}`}
                     </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] truncate">
-                      {selectedCity.name.split(" ")[0]} ｜ 推算 {form.targetYear} 年
+                    <div className="text-[10.5px] text-[var(--text-muted)] truncate flex items-center gap-1.5">
+                      <span>{selectedCity.name.split(" ")[0]} ｜ {form.targetYear} 年</span>
+                      {memoryHydrated && hasSavedMemory && (
+                        <span className="text-[9.5px] px-1.5 py-0.2 rounded pill-jade font-semibold">
+                          已記憶
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -504,6 +556,8 @@ export default function HomePage() {
                     savedProfiles={savedProfiles}
                     onLoadProfile={handleLoadProfile}
                     onDeleteProfile={handleDeleteProfile}
+                    onClearMemory={handleClearMemory}
+                    hasSavedMemory={hasSavedMemory}
                     loading={loading}
                   />
                 )}
