@@ -152,7 +152,7 @@ const CLASSIC_COMBINATIONS: { a: string; b: string; meaning: string; type: Tarot
   { a: "major-13", b: "major-20", meaning: "「死神 × 審判」經典組合：徹底結束舊週期並迎來人生級的方向覺醒重估。", type: "經典組合" },
   { a: "major-18", b: "major-19", meaning: "「月亮 × 太陽」經典組合：迷霧與不安即將被徹底照亮，真相水落石出。", type: "經典組合" },
   { a: "major-15", b: "major-8", meaning: "「惡魔 × 力量」經典組合：馴化內在執念與誘惑，將慾望轉化為強大執行定力。", type: "經典組合" },
-  { a: "major-2", b: "major-1", meaning: "「女祭司 × 魔術师」經典組合：內在直覺與外在行動精準校時，想清楚立刻顯化。", type: "經典組合" },
+  { a: "major-2", b: "major-1", meaning: "「女祭司 × 魔術師」經典組合：內在直覺與外在行動精準校時，想清楚立刻顯化。", type: "經典組合" },
   { a: "major-9", b: "major-6", meaning: "「隱者 × 戀人」經典組合：先釐清獨處時的真實價值觀，關係與選擇才會真正對頻。", type: "經典組合" },
   { a: "major-4", b: "major-10", meaning: "「皇帝 × 命運之輪」經典組合：既有控制架構遇上外部大勢洗牌，剛柔並濟者勝。", type: "經典組合" },
   { a: "major-11", b: "major-10", meaning: "「正義 × 命運之輪」經典組合：過往的選擇與信用正迎來精準的時機回響。", type: "經典組合" },
@@ -160,7 +160,7 @@ const CLASSIC_COMBINATIONS: { a: string; b: string; meaning: string; type: Tarot
   { a: "major-0", b: "major-21", meaning: "「愚者 × 世界」靈魂首尾呼應：一個大圓滿週期落幕，同時開啟全新高維冒險。", type: "鏡像" },
   { a: "major-1", b: "major-7", meaning: "「魔術師 × 戰車」強推組合：資源齊備加上意志集中，極利快速攻城略地。", type: "經典組合" },
   { a: "major-3", b: "pentacles-9", meaning: "「皇后 × 星幣九」豐盛組合：憑自身品味、專業與獨立經營迎來實質富足。", type: "經典組合" },
-  { a: "major-12", b: "major-14", meaning: "「吊人 × 節制」沉澱組合：換個角度暫緩衝刺，透過調和資源反能以柔克剛。", type: "經典組合" },
+  { a: "major-12", b: "major-14", meaning: "「倒吊人 × 節制」沉澱組合：換個角度暫緩衝刺，透過調和資源反能以柔克剛。", type: "經典組合" },
 ];
 
 type TimeFactorKey = "morning" | "afternoon" | "night";
@@ -655,7 +655,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   let energyMotto = "順勢破局";
   if (reversedRatio <= 0.25 && !finalCard.isReversed) {
     overallTendency = "順風顯化";
-    energyMotto = majorRatio >= 0.5 ? "天時開卷" : "順風顯化";
+    energyMotto = majorRatio >= 0.5 ? "天時開卷" : "乘風破浪";
   } else if (reversedRatio >= 0.6) {
     overallTendency = "防風控險";
     energyMotto = "守穩止漏";

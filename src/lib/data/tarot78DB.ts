@@ -21,7 +21,7 @@ export interface TarotCardDef {
 }
 
 /**
- * 22 張大阿爾克那（Major Arcana）正宗偉特體系與金色黎明占星對應
+ * 22 張大阿爾克那（Major Arcana）正宗偉特體系與黃金黎明占星對應
  */
 export const MAJOR_ARCANA: TarotCardDef[] = [
   {
@@ -246,7 +246,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
 ];
 
-// === 56 張小阿爾克那（4 花色 × 14 張，正宗偉特牌義與元素對應） ===
+// === 56 張小阿爾克那（4 花色 × 14 張，逐張獨立正宗偉特關鍵字、黃金黎明旬星占星與實戰建議） ===
 const SUIT_META: Record<Exclude<TarotSuit, "major">, { label: string; element: TarotElement; symbol: string; domain: string; loveBias: string; careerBias: string }> = {
   wands: { label: "權杖", element: "火", symbol: "🜂", domain: "行動、企圖心、創意與開拓", loveBias: "熱情主動、快速升溫", careerBias: "開創業務、專案推進與個人表現" },
   cups: { label: "聖杯", element: "水", symbol: "🜄", domain: "情感、人際、直覺與靈感", loveBias: "深層共鳴、溫柔互動", careerBias: "人脈合作、品牌好感與創意共鳴" },
@@ -254,19 +254,53 @@ const SUIT_META: Record<Exclude<TarotSuit, "major">, { label: string; element: T
   pentacles: { label: "星幣", element: "土", symbol: "🜃", domain: "財富、實業、技能與長期累積", loveBias: "務實承諾、穩定生活", careerBias: "現金流、資產配置與專業打磨" },
 };
 
+const MINOR_ASTRO_MAP: Record<Exclude<TarotSuit, "major">, Record<number, string>> = {
+  wands: {
+    1: "火之根源", 2: "火星・牡羊", 3: "太陽・牡羊", 4: "金星・牡羊",
+    5: "土星・獅子", 6: "木星・獅子", 7: "火星・獅子", 8: "水星・射手",
+    9: "月亮・射手", 10: "土星・射手", 11: "火中之土", 12: "火中之火", 13: "火中之水", 14: "火中之風",
+  },
+  cups: {
+    1: "水之根源", 2: "金星・巨蟹", 3: "水星・巨蟹", 4: "月亮・巨蟹",
+    5: "火星・天蠍", 6: "太陽・天蠍", 7: "金星・天蠍", 8: "土星・雙魚",
+    9: "木星・雙魚", 10: "火星・雙魚", 11: "水中之土", 12: "水中之火", 13: "水中之水", 14: "水中之風",
+  },
+  swords: {
+    1: "風之根源", 2: "月亮・天秤", 3: "土星・天秤", 4: "木星・天秤",
+    5: "金星・水瓶", 6: "水星・水瓶", 7: "月亮・水瓶", 8: "木星・雙子",
+    9: "火星・雙子", 10: "太陽・雙子", 11: "風中之土", 12: "風中之火", 13: "風中之水", 14: "風中之風",
+  },
+  pentacles: {
+    1: "土之根源", 2: "木星・摩羯", 3: "火星・摩羯", 4: "太陽・摩羯",
+    5: "水星・金牛", 6: "月亮・金牛", 7: "土星・金牛", 8: "太陽・處女",
+    9: "金星・處女", 10: "水星・處女", 11: "土中之土", 12: "土中之火", 13: "土中之水", 14: "土中之風",
+  },
+};
+
 const PIP_TEMPLATES: {
   num: number;
   roman: string;
   zh: string;
   en: string;
-  upKw: [string, string];
-  revKw: [string, string];
+  upKwBySuit: Record<Exclude<TarotSuit, "major">, [string, string]>;
+  revKwBySuit: Record<Exclude<TarotSuit, "major">, [string, string]>;
   upCore: Record<Exclude<TarotSuit, "major">, string>;
   revCore: Record<Exclude<TarotSuit, "major">, string>;
 }[] = [
   {
     num: 1, roman: "A", zh: "王牌", en: "Ace",
-    upKw: ["純粹起點", "新機點燃"], revKw: ["延遲啟動", "動能受阻"],
+    upKwBySuit: {
+      wands: ["靈感點火", "開創衝勁"],
+      cups: ["心動湧現", "情感滋養"],
+      swords: ["真相破霧", "果斷決策"],
+      pentacles: ["財富種子", "務實機遇"],
+    },
+    revKwBySuit: {
+      wands: ["動能延遲", "點火受阻"],
+      cups: ["情緒壓抑", "保留真心"],
+      swords: ["思緒混亂", "資訊失真"],
+      pentacles: ["成本暗藏", "落地延宕"],
+    },
     upCore: {
       wands: "一股嶄新的行動火花與絕佳創意點子降臨，現在就是啟動新專案的最佳點火時機。",
       cups: "全新的情感滋養、貴人緣分或豐沛靈感湧入，敞開心扉迎接這份純粹好意。",
@@ -282,7 +316,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 2, roman: "II", zh: "二", en: "Two",
-    upKw: ["平衡抉擇", "初步規劃"], revKw: ["優柔寡斷", "失衡拖延"],
+    upKwBySuit: {
+      wands: ["全局藍圖", "跨步抉擇"],
+      cups: ["雙向契合", "對等結盟"],
+      swords: ["兩難僵局", "暫停觀望"],
+      pentacles: ["靈活周轉", "動態平衡"],
+    },
+    revKwBySuit: {
+      wands: ["固守原地", "畏懼未知"],
+      cups: ["溝通失衡", "期待落差"],
+      swords: ["資訊過載", "拖延難決"],
+      pentacles: ["分身乏術", "資金吃緊"],
+    },
     upCore: {
       wands: "手握地球展望全局，正評估跨出舒適圈的下一步戰略藍圖，大膽規劃長遠版圖。",
       cups: "雙方對等互信、心意相通的雙贏結盟，極利感情升溫與一對一深度合作。",
@@ -298,7 +343,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 3, roman: "III", zh: "三", en: "Three",
-    upKw: ["擴張協作", "初見成果"], revKw: ["進度延誤", "協作摩擦"],
+    upKwBySuit: {
+      wands: ["揚帆擴張", "遠景回報"],
+      cups: ["同頻歡慶", "人脈擴散"],
+      swords: ["刺痛真相", "心碎覺醒"],
+      pentacles: ["專業協作", "品質認可"],
+    },
+    revKwBySuit: {
+      wands: ["時程延誤", "推進遇阻"],
+      cups: ["社交耗神", "八卦干擾"],
+      swords: ["傷痛癒合", "逐步釋懷"],
+      pentacles: ["分工不明", "品質打折"],
+    },
     upCore: {
       wands: "船隻已揚帆遠航，前期布局開始顯現跨區擴張與長線回報的清晰訊號。",
       cups: "慶祝豐收、同頻團隊歡聚與社群口碑擴散，善用人脈圈放大好運。",
@@ -314,7 +370,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 4, roman: "IV", zh: "四", en: "Four",
-    upKw: ["穩固根基", "階段安頓"], revKw: ["過度守舊", "基礎鬆動"],
+    upKwBySuit: {
+      wands: ["階段慶成", "安穩喜悅"],
+      cups: ["倦怠觀望", "忽略新機"],
+      swords: ["戰略休整", "靜心修復"],
+      pentacles: ["穩健守財", "防護意識"],
+    },
+    revKwBySuit: {
+      wands: ["內部微調", "臨門一腳"],
+      cups: ["走出低潮", "重拾熱情"],
+      swords: ["重返戰場", "過勞警訊"],
+      pentacles: ["過度緊抓", "預算鬆動"],
+    },
     upCore: {
       wands: "階段性里程碑達成，氛圍歡慶穩定，適合鞏固核心團隊與享受努力成果。",
       cups: "對現狀略感倦怠而忽略了眼前遞來的新機會，抬頭看看周圍別錯過貴人。",
@@ -330,7 +397,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 5, roman: "V", zh: "五", en: "Five",
-    upKw: ["競爭磨合", "壓力測試"], revKw: ["化解衝突", "走出低潮"],
+    upKwBySuit: {
+      wands: ["良性競爭", "多方角力"],
+      cups: ["聚焦失落", "轉身見機"],
+      swords: ["防範慘勝", "口舌博弈"],
+      pentacles: ["資源吃緊", "孤立考驗"],
+    },
+    revKwBySuit: {
+      wands: ["雜音整合", "避免內耗"],
+      cups: ["接納復原", "重燃希望"],
+      swords: ["止血和解", "抽離戰場"],
+      pentacles: ["困境回溫", "援助浮現"],
+    },
     upCore: {
       wands: "進入多方角力與激烈競爭環境，把它當成磨練實戰肌肉的良性切磋，莫陷入意氣之爭。",
       cups: "過度聚焦在已經打翻的損失，忘了身後還有兩只完好資產！轉身看見仍握在手中的籌碼。",
@@ -346,7 +424,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 6, roman: "VI", zh: "六", en: "Six",
-    upKw: ["勝利回饋", "互惠流動"], revKw: ["期待落差", "失去平衡"],
+    upKwBySuit: {
+      wands: ["公開凱旋", "口碑榮耀"],
+      cups: ["溫馨初心", "舊緣回流"],
+      swords: ["平靜渡河", "告別風浪"],
+      pentacles: ["資源互惠", "良性循環"],
+    },
+    revKwBySuit: {
+      wands: ["掌聲延遲", "回歸實力"],
+      cups: ["沉溺過去", "停滯不前"],
+      swords: ["猶豫啟程", "拖離舊局"],
+      pentacles: ["付出失衡", "防借貸坑"],
+    },
     upCore: {
       wands: "眾望所歸的公開勝利與口碑榮耀！大膽接受讚美與上位資源，乘勝追擊。",
       cups: "溫馨懷舊、老友重逢或舊資源回流帶來溫暖助力，初心是此刻最強力量。",
@@ -362,7 +451,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 7, roman: "VII", zh: "七", en: "Seven",
-    upKw: ["堅守立場", "深思評估"], revKw: ["信心動搖", "策略修正"],
+    upKwBySuit: {
+      wands: ["高地堅守", "護城河戰"],
+      cups: ["選項繁多", "去蕪存菁"],
+      swords: ["奇謀策略", "保留底牌"],
+      pentacles: ["中場覆盤", "靜待複利"],
+    },
+    revKwBySuit: {
+      wands: ["防衛疲憊", "適度放手"],
+      cups: ["看清務實", "聚焦單一"],
+      swords: ["回歸透明", "忌走捷徑"],
+      pentacles: ["檢討投報", "果斷修正"],
+    },
     upCore: {
       wands: "你已站在高地優勢位置，面對後來者挑戰只要堅守核心壁壘與原則必能守成。",
       cups: "眼前充斥眾多誘人選項與幻想，務必去除濾鏡、聚焦唯一最能落地的現實目標。",
@@ -378,7 +478,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 8, roman: "VIII", zh: "八", en: "Eight",
-    upKw: ["高速推進", "匠心深耕"], revKw: ["節奏受阻", "自我設限"],
+    upKwBySuit: {
+      wands: ["神速推進", "順風快訊"],
+      cups: ["追尋高階", "果斷轉身"],
+      swords: ["思維設限", "摘下眼罩"],
+      pentacles: ["職人匠心", "專精變現"],
+    },
+    revKwBySuit: {
+      wands: ["節奏撞期", "排序溝通"],
+      cups: ["畏懼離開", "原地糾結"],
+      swords: ["破除心牢", "重拾自由"],
+      pentacles: ["瑣碎失焦", "放大格局"],
+    },
     upCore: {
       wands: "訊息、機會與執行進度如箭飛馳，一切進入快車道，立刻抓住順風窗口高效推進。",
       cups: "雖然現有成果不差，內心卻渴望更高層次意義，果斷轉身踏上進階探索之路。",
@@ -394,7 +505,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 9, roman: "IX", zh: "九", en: "Nine",
-    upKw: ["成熟豐收", "堅毅守成"], revKw: ["過度緊繃", "防禦過當"],
+    upKwBySuit: {
+      wands: ["最後一關", "堅毅防線"],
+      cups: ["願望成真", "內心豐盈"],
+      swords: ["夜間焦慮", "過度腦補"],
+      pentacles: ["獨立豐收", "優雅自主"],
+    },
+    revKwBySuit: {
+      wands: ["過度緊繃", "學會借力"],
+      cups: ["表豐內空", "校準初心"],
+      swords: ["走出焦慮", "務實止憂"],
+      pentacles: ["防奢華耗", "兼顧生活"],
+    },
     upCore: {
       wands: "歷經考驗仍屹立不倒，距離終點僅差最後一關！保持警覺與韌性撐過即勝。",
       cups: "標準「願望成真牌」！內心滿足、生活豐盈且階段目標順利實現，盡情享受當下。",
@@ -410,7 +532,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 10, roman: "X", zh: "十", en: "Ten",
-    upKw: ["完整收成", "負荷極限"], revKw: ["卸下重擔", "階段轉折"],
+    upKwBySuit: {
+      wands: ["重擔超載", "學會授權"],
+      cups: ["情感圓滿", "歸屬幸福"],
+      swords: ["觸底翻篇", "破曉重生"],
+      pentacles: ["基業長青", "資產傳承"],
+    },
+    revKwBySuit: {
+      wands: ["卸下包袱", "壓力釋放"],
+      cups: ["修補期待", "坦誠對話"],
+      swords: ["谷底復原", "化傷為甲"],
+      pentacles: ["釐清股權", "防分配爭"],
+    },
     upCore: {
       wands: "一人扛起所有重擔雖已近終點卻明顯超載，學會授權分工與砍掉不必要責任。",
       cups: "情感圓滿、團隊和諧與家庭幸福的極致吉牌，長期關係充滿深厚歸屬感。",
@@ -426,7 +559,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 11, roman: "P", zh: "侍者", en: "Page",
-    upKw: ["新訊學習", "好奇探索"], revKw: ["三分鐘熱度", "訊息失真"],
+    upKwBySuit: {
+      wands: ["新訊靈感", "好奇試水"],
+      cups: ["溫柔好感", "創意萌芽"],
+      swords: ["情報洞察", "犀利學習"],
+      pentacles: ["踏實學藝", "打底起步"],
+    },
+    revKwBySuit: {
+      wands: ["三分鐘熱", "缺耐力收"],
+      cups: ["過度敏感", "情緒起伏"],
+      swords: ["未查先言", "防失真訊"],
+      pentacles: ["紙上談兵", "缺乏排程"],
+    },
     upCore: {
       wands: "帶來令人興奮的新提案、跨界靈感或好消息，以年輕好奇心大膽試水溫。",
       cups: "溫柔真誠的訊息、創意靈感或新鮮好感萌芽，保持感性敏銳度。",
@@ -442,7 +586,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 12, roman: "Kn", zh: "騎士", en: "Knight",
-    upKw: ["全速行動", "使命必達"], revKw: ["急躁失控", "方向偏離"],
+    upKwBySuit: {
+      wands: ["熱血先鋒", "搶佔先機"],
+      cups: ["真誠邀約", "高情商推"],
+      swords: ["雷厲風行", "果斷破局"],
+      pentacles: ["穩健長跑", "紀律交付"],
+    },
+    revKwBySuit: {
+      wands: ["衝動撞牆", "半途改道"],
+      cups: ["過度濾鏡", "承諾反覆"],
+      swords: ["語急傷盟", "盲目激進"],
+      pentacles: ["頑固僵化", "缺新工具"],
+    },
     upCore: {
       wands: "滿腔熱血、行動力爆棚的先鋒能量，敢衝敢闖搶佔先機，但記得順手顧好收尾。",
       cups: "浪漫真誠的主動邀約、優雅提案或藝術靈感推進，以高情商贏得人心。",
@@ -458,7 +613,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 13, roman: "Q", zh: "皇后", en: "Queen",
-    upKw: ["成熟駕馭", "溫潤氣場"], revKw: ["過度內耗", "界線失衡"],
+    upKwBySuit: {
+      wands: ["耀眼自信", "魅力號召"],
+      cups: ["深度共情", "溫柔療癒"],
+      swords: ["清醒邊界", "直指本質"],
+      pentacles: ["務實豐盛", "細緻打理"],
+    },
+    revKwBySuit: {
+      wands: ["過度比較", "光芒收斂"],
+      cups: ["吸收負能", "情緒過載"],
+      swords: ["過冷過銳", "拉開距離"],
+      pentacles: ["操心過勞", "忽略自己"],
+    },
     upCore: {
       wands: "自信耀眼、極具商業感染力與號召力的領袖魅力，大膽做自己就能吸引龐大資源。",
       cups: "極高同理心、深層直覺與溫柔療癒力，善於讀懂人心並建立深厚信任。",
@@ -474,7 +640,18 @@ const PIP_TEMPLATES: {
   },
   {
     num: 14, roman: "K", zh: "國王", en: "King",
-    upKw: ["宗師掌局", "穩健權威"], revKw: ["剛愎自用", "權責失衡"],
+    upKwBySuit: {
+      wands: ["遠見統帥", "開創大局"],
+      cups: ["情緒宗師", "外交穩舵"],
+      swords: ["理性權威", "精準拍板"],
+      pentacles: ["財富掌舵", "複利基業"],
+    },
+    revKwBySuit: {
+      wands: ["強勢壓迫", "急於求成"],
+      cups: ["情緒壓抑", "冷處理避"],
+      swords: ["冷酷嚴苛", "打壓異見"],
+      pentacles: ["過度守舊", "錯失升級"],
+    },
     upCore: {
       wands: "具遠見與強大格局的企業家／開創領袖能量，善於激勵團隊並主導大型版圖。",
       cups: "情緒極度成熟穩重、深諳人性與高階外交手腕，能在風暴中安撫人心掌穩舵盤。",
@@ -490,28 +667,43 @@ const PIP_TEMPLATES: {
   },
 ];
 
+const CHALLENGING_MINOR_IDS = new Set([
+  "swords-3", "swords-5", "swords-8", "swords-9", "swords-10",
+  "cups-5", "cups-7", "pentacles-5", "wands-10",
+]);
+
 export const MINOR_ARCANA: TarotCardDef[] = (
   ["wands", "cups", "swords", "pentacles"] as const
 ).flatMap((suit) => {
   const sm = SUIT_META[suit];
-  return PIP_TEMPLATES.map((tpl) => ({
-    id: `${suit}-${tpl.num}`,
-    number: tpl.num,
-    roman: tpl.roman,
-    name: `${sm.label}${tpl.zh}`,
-    nameEn: `${tpl.en} of ${suit[0].toUpperCase() + suit.slice(1)}`,
-    suit,
-    suitLabel: `${sm.label}組（${sm.element}）`,
-    element: sm.element,
-    astro: `${sm.element}象・${sm.domain.split("、")[0]}`,
-    symbol: sm.symbol,
-    uprightKeywords: [tpl.upKw[0], tpl.upKw[1], `${sm.element}象正流`],
-    reversedKeywords: [tpl.revKw[0], tpl.revKw[1], `${sm.element}象受阻`],
-    uprightMeaning: tpl.upCore[suit],
-    reversedMeaning: tpl.revCore[suit],
-    loveAdvice: `情感面結合【${sm.label}・${sm.loveBias}】：正位宜順勢真誠表達，逆位則先穩住自身節奏勿急躁。`,
-    careerWealthAdvice: `事業財富聚焦【${sm.careerBias}】：掌握「${tpl.upKw[0]}」節點並留意「${tpl.revKw[0]}」風險邊界。`,
-  }));
+  return PIP_TEMPLATES.map((tpl) => {
+    const cardId = `${suit}-${tpl.num}`;
+    const upKw = tpl.upKwBySuit[suit];
+    const revKw = tpl.revKwBySuit[suit];
+    const isChallenging = CHALLENGING_MINOR_IDS.has(cardId);
+    return {
+      id: cardId,
+      number: tpl.num,
+      roman: tpl.roman,
+      name: `${sm.label}${tpl.zh}`,
+      nameEn: `${tpl.en} of ${suit[0].toUpperCase() + suit.slice(1)}`,
+      suit,
+      suitLabel: `${sm.label}組（${sm.element}）`,
+      element: sm.element,
+      astro: MINOR_ASTRO_MAP[suit][tpl.num] || sm.domain.split("、")[0],
+      symbol: sm.symbol,
+      uprightKeywords: [upKw[0], upKw[1], `${sm.label}・${sm.element}`],
+      reversedKeywords: [revKw[0], revKw[1], isChallenging ? "解脫轉機" : `${sm.element}象待調`],
+      uprightMeaning: tpl.upCore[suit],
+      reversedMeaning: tpl.revCore[suit],
+      loveAdvice: isChallenging
+        ? `情感面遇到【${sm.label}${tpl.zh}（${upKw[0]}）】：切忌情緒硬扛或逃避問題，先設好界線並溫和說出真實感受，逆位則多屬走出低谷的療癒訊號。`
+        : `情感面結合【${sm.label}・${sm.loveBias}】：把握「${upKw[0]}」的良性互動，逆位時先留意「${revKw[0]}」盲點並穩住節奏。`,
+      careerWealthAdvice: isChallenging
+        ? `事業財富提醒【${upKw[0]}】：現階段以「止損、拆解壓力源與保護現金流」為第一優先，避免在焦慮或超載狀態下倉促簽約下單。`
+        : `事業財富聚焦【${sm.careerBias}】：善用「${upKw[0]}、${upKw[1]}」優勢推進，同時留意「${revKw[0]}」風險邊界。`,
+    };
+  });
 });
 
 export const TAROT_78_DECK: TarotCardDef[] = [...MAJOR_ARCANA, ...MINOR_ARCANA];
