@@ -1,4 +1,5 @@
 import { MAJOR_ARCANA, TAROT_78_DECK, type TarotCardDef, type TarotElement } from "../data/tarot78DB";
+import { getTarotEsotericMeta } from "../data/tarotDeepSystemsDB";
 import type {
   BirthInput,
   DrawnTarotCard,
@@ -14,8 +15,9 @@ import type {
 export interface SpreadPositionDef {
   label: string;
   role: string;
-  keyPosition?: boolean; // Subtle Major-Arcana affinity (inspired by daman-ovo-0404/tarot-skill)
-  uprightBias?: boolean; // Gentler reversed rate on constructive advice/outcome slots
+  lens: "鏡子・現況" | "窗戶・盲點" | "門・行動" | "錨・根基";
+  keyPosition?: boolean;
+  uprightBias?: boolean;
 }
 
 export interface SpreadDefinition {
@@ -32,7 +34,7 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     name: "單牌指引・當下速占",
     subtitle: "今日能量定調、單一問題快判與核心提醒",
     cardCount: 1,
-    positions: [{ label: "核心指引牌", role: "直指當下最重要的訊號與行動關鍵", keyPosition: true }],
+    positions: [{ label: "核心指引牌", role: "直指當下最重要的訊號與行動關鍵", lens: "鏡子・現況", keyPosition: true }],
   },
   {
     id: "three_time",
@@ -40,9 +42,33 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "看清事情的前因、現況與近期發展走向",
     cardCount: 3,
     positions: [
-      { label: "過去因由", role: "造成現狀的根源與前期累積" },
-      { label: "現在核心", role: "此刻正在發生的關鍵能量與焦點", keyPosition: true },
-      { label: "未來趨勢", role: "沿目前軌跡推進最可能迎來的結果", uprightBias: true },
+      { label: "過去因由", role: "造成現狀的根源與前期累積", lens: "錨・根基" },
+      { label: "現在核心", role: "此刻正在發生的關鍵能量與焦點", lens: "鏡子・現況", keyPosition: true },
+      { label: "未來趨勢", role: "沿目前軌跡推進最可能迎來的結果", lens: "門・行動", uprightBias: true },
+    ],
+  },
+  {
+    id: "moon_cycle",
+    name: "月相週期陣（4張）",
+    subtitle: "依新月播種、上弦突破、滿月顯化、下弦斷捨離校準節奏",
+    cardCount: 4,
+    positions: [
+      { label: "新月・播種", role: "本週期最值得許願與啟動的新意圖", lens: "錨・根基", keyPosition: true },
+      { label: "上弦・推進", role: "推動進展時必須跨過的關鍵行動關卡", lens: "門・行動" },
+      { label: "滿月・顯化", role: "即將迎來的高峰成果或被照亮的真相", lens: "鏡子・現況", keyPosition: true },
+      { label: "下弦・釋放", role: "該果斷放下、止損與清理的舊能量", lens: "窗戶・盲點", uprightBias: true },
+    ],
+  },
+  {
+    id: "shadow_work",
+    name: "陰影療癒探索陣（4張）",
+    subtitle: "心理塔羅深層自我覺察：拆解盲點、馴化執念與喚醒潛能",
+    cardCount: 4,
+    positions: [
+      { label: "表層面具", role: "你對外呈現或自己以為的當下狀態", lens: "鏡子・現況" },
+      { label: "潛意識陰影", role: "藏在背後默默拉扯你的恐懼或舊信念", lens: "窗戶・盲點", keyPosition: true },
+      { label: "隱藏金礦", role: "被低估或壓抑的強大內在天賦資源", lens: "錨・根基" },
+      { label: "整合療癒", role: "將陰影轉化為自信與突破的具體一步", lens: "門・行動", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -51,11 +77,11 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "比較方案 A 與方案 B 的實際發展與隱藏盲點",
     cardCount: 5,
     positions: [
-      { label: "核心現況", role: "你目前的立場、籌碼與心態底色", keyPosition: true },
-      { label: "選項 A 走向", role: "選擇方案 A 的發展過程與機會" },
-      { label: "選項 B 走向", role: "選擇方案 B 的發展過程與機會" },
-      { label: "隱藏變數", role: "你尚未注意到的盲點或外部干擾" },
-      { label: "最終建議", role: "綜合權衡後最有利於你的決策心法", keyPosition: true, uprightBias: true },
+      { label: "核心現況", role: "你目前的立場、籌碼與心態底色", lens: "鏡子・現況", keyPosition: true },
+      { label: "選項 A 走向", role: "選擇方案 A 的發展過程與機會", lens: "門・行動" },
+      { label: "選項 B 走向", role: "選擇方案 B 的發展過程與機會", lens: "門・行動" },
+      { label: "隱藏變數", role: "你尚未注意到的盲點或外部干擾", lens: "窗戶・盲點" },
+      { label: "最終建議", role: "綜合權衡後最有利於你的決策心法", lens: "錨・根基", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -64,11 +90,11 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "針對求職、轉型、創業與投資布局的實戰推演",
     cardCount: 5,
     positions: [
-      { label: "現況根基", role: "目前事業或資金的真實處境", keyPosition: true },
-      { label: "最大阻力", role: "卡住成長或容易破財的風險點" },
-      { label: "隱藏資源", role: "可借力的貴人、優勢或被低估籌碼" },
-      { label: "破局策略", role: "現在最應該執行的關鍵動作", uprightBias: true },
-      { label: "階段結果", role: "照此策略推進 1–3 個月可見成果", keyPosition: true, uprightBias: true },
+      { label: "現況根基", role: "目前事業或資金的真實處境", lens: "錨・根基", keyPosition: true },
+      { label: "最大阻力", role: "卡住成長或容易破財的風險點", lens: "窗戶・盲點" },
+      { label: "隱藏資源", role: "可借力的貴人、優勢或被低估籌碼", lens: "鏡子・現況" },
+      { label: "破局策略", role: "現在最應該執行的關鍵動作", lens: "門・行動", uprightBias: true },
+      { label: "階段結果", role: "照此策略推進 1–3 個月可見成果", lens: "鏡子・現況", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -77,11 +103,11 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "檢視感情、婚姻或重要合夥的雙向狀態與未來",
     cardCount: 5,
     positions: [
-      { label: "你的狀態", role: "你在此段關係中的真實期待與心態" },
-      { label: "對方狀態", role: "對方內在想法與外顯互動節奏" },
-      { label: "關係現況", role: "兩人之間目前最真實的相處張力", keyPosition: true },
-      { label: "核心課題", role: "決定這段關係能否升級的關鍵功課" },
-      { label: "未來走向", role: "近期關係發展方向與相處建議", keyPosition: true, uprightBias: true },
+      { label: "你的狀態", role: "你在此段關係中的真實期待與心態", lens: "鏡子・現況" },
+      { label: "對方狀態", role: "對方內在想法與外顯互動節奏", lens: "窗戶・盲點" },
+      { label: "關係現況", role: "兩人之間目前最真實的相處張力", lens: "鏡子・現況", keyPosition: true },
+      { label: "核心課題", role: "決定這段關係能否升級的關鍵功課", lens: "錨・根基" },
+      { label: "未來走向", role: "近期關係發展方向與相處建議", lens: "門・行動", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -90,13 +116,13 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "經典七牌進階時間線：兼顧遠因、阻力、外部環境與建議",
     cardCount: 7,
     positions: [
-      { label: "遠期根源", role: "塑造此局勢的深層背景與歷史軌跡" },
-      { label: "近期脈動", role: "剛發生的關鍵事件或心境轉折" },
-      { label: "當下焦點", role: "目前最核心的課題與能量核心", keyPosition: true },
-      { label: "隱藏考驗", role: "須提前拆解的障礙或潛在變數" },
-      { label: "外界環境", role: "他人態度、市場風向或外在支援", keyPosition: true },
-      { label: "最佳行動", role: "本週至本月最具槓桿的切入動作", uprightBias: true },
-      { label: "最終走向", role: "順勢落實後的階段性成果與收穫", keyPosition: true, uprightBias: true },
+      { label: "遠期根源", role: "塑造此局勢的深層背景與歷史軌跡", lens: "錨・根基" },
+      { label: "近期脈動", role: "剛發生的關鍵事件或心境轉折", lens: "錨・根基" },
+      { label: "當下焦點", role: "目前最核心的課題與能量核心", lens: "鏡子・現況", keyPosition: true },
+      { label: "隱藏考驗", role: "須提前拆解的障礙或潛在變數", lens: "窗戶・盲點" },
+      { label: "外界環境", role: "他人態度、市場風向或外在支援", lens: "窗戶・盲點", keyPosition: true },
+      { label: "最佳行動", role: "本週至本月最具槓桿的切入動作", lens: "門・行動", uprightBias: true },
+      { label: "最終走向", role: "順勢落實後的階段性成果與收穫", lens: "鏡子・現況", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -105,16 +131,16 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
     subtitle: "塔羅最高階十牌全景推演：內外潛意識、阻力與終局一覽無遺",
     cardCount: 10,
     positions: [
-      { label: "核心現況", role: "事件當下的真實核心與主體狀態", keyPosition: true },
-      { label: "交叉考驗", role: "橫亙眼前的阻力、挑戰或催化劑" },
-      { label: "意識目標", role: "你明確渴望達成的理想與外在目標" },
-      { label: "潛意識根基", role: "內心深層驅動力與過往積累底盤" },
-      { label: "近期過去", role: "正在淡出但仍有餘韻的前期影響" },
-      { label: "近期未來", role: "接下來數週即將浮現的新契機", keyPosition: true },
-      { label: "自我姿態", role: "你在這場局勢中的真實力量與盲點" },
-      { label: "外在環境", role: "周邊關鍵人物、團隊與大環境氣候" },
-      { label: "希望與恐懼", role: "內心最深切的期盼與最擔憂的顧慮" },
-      { label: "最終歸宿", role: "綜合所有因果後最可能落地的長線結果", keyPosition: true, uprightBias: true },
+      { label: "核心現況", role: "事件當下的真實核心與主體狀態", lens: "鏡子・現況", keyPosition: true },
+      { label: "交叉考驗", role: "橫亙眼前的阻力、挑戰或催化劑", lens: "窗戶・盲點" },
+      { label: "意識目標", role: "你明確渴望達成的理想與外在目標", lens: "門・行動" },
+      { label: "潛意識根基", role: "內心深層驅動力與過往積累底盤", lens: "錨・根基" },
+      { label: "近期過去", role: "正在淡出但仍有餘韻的前期影響", lens: "錨・根基" },
+      { label: "近期未來", role: "接下來數週即將浮現的新契機", lens: "門・行動", keyPosition: true },
+      { label: "自我姿態", role: "你在這場局勢中的真實力量與盲點", lens: "鏡子・現況" },
+      { label: "外在環境", role: "周邊關鍵人物、團隊與大環境氣候", lens: "窗戶・盲點" },
+      { label: "希望與恐懼", role: "內心最深切的期盼與最擔憂的顧慮", lens: "窗戶・盲點" },
+      { label: "最終歸宿", role: "綜合所有因果後最可能落地的長線結果", lens: "門・行動", keyPosition: true, uprightBias: true },
     ],
   },
 ];
@@ -546,6 +572,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     elementDistribution[card.element] += 1;
     if (card.suit === "major") majorCount += 1;
     if (isReversed) reversedCount += 1;
+    const esoteric = getTarotEsotericMeta(card.id, card.suit, card.number, card.element);
 
     const drawnCard: DrawnTarotCard = {
       positionIndex: idx + 1,
@@ -565,10 +592,49 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       interpretation: isReversed ? card.reversedMeaning : card.uprightMeaning,
       loveAdvice: card.loveAdvice,
       careerWealthAdvice: card.careerWealthAdvice,
+      readingLens: pos.lens,
+      kabbalahOrDecan: esoteric.kabbalahOrDecan,
+      goldenDawnTitle: esoteric.goldenDawnTitle,
+      reversalLens: esoteric.reversalLens,
+      reversalDecode: esoteric.reversalDecode,
+      remediationKey: esoteric.remediationKey,
     };
 
     return { def: card, card: drawnCard };
   });
+
+  // Draw the authentic Bottom-of-Deck Shadow Card (牌底暗牌 — unseen subconscious catalyst)
+  let shadowCard: DrawnTarotCard | undefined;
+  if (pool.length > 0) {
+    const shadowIdx = Math.floor(rng() * pool.length);
+    const sDef = pool[shadowIdx];
+    const sEsoteric = getTarotEsotericMeta(sDef.id, sDef.suit, sDef.number, sDef.element);
+    shadowCard = {
+      positionIndex: 0,
+      positionLabel: "牌底暗牌（陰影底色）",
+      positionRole: "切牌後藏在牌組最底部的潛意識背景能量與未被說出的底層驅力",
+      cardId: sDef.id,
+      roman: sDef.roman,
+      name: sDef.name,
+      nameEn: sDef.nameEn,
+      suitLabel: sDef.suitLabel,
+      element: sDef.element,
+      astro: sDef.astro,
+      symbol: sDef.symbol,
+      isMajor: sDef.suit === "major",
+      isReversed: false,
+      keywords: sDef.uprightKeywords,
+      interpretation: sDef.uprightMeaning,
+      loveAdvice: sDef.loveAdvice,
+      careerWealthAdvice: sDef.careerWealthAdvice,
+      readingLens: "窗戶・盲點",
+      kabbalahOrDecan: sEsoteric.kabbalahOrDecan,
+      goldenDawnTitle: sEsoteric.goldenDawnTitle,
+      reversalLens: sEsoteric.reversalLens,
+      reversalDecode: sEsoteric.reversalDecode,
+      remediationKey: sEsoteric.remediationKey,
+    };
+  }
 
   const cards = drawnPairs.map((x) => x.card);
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
@@ -679,6 +745,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     cardRelations: relations,
     numerologyPatterns,
     quintessenceCard,
+    shadowCard,
     narrativeArc,
     reflectionPrompt,
     synthesisVerdict,

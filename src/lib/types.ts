@@ -501,11 +501,19 @@ export interface DrawnTarotCard {
   interpretation: string;
   loveAdvice: string;
   careerWealthAdvice: string;
+  readingLens?: "鏡子・現況" | "窗戶・盲點" | "門・行動" | "錨・根基";
+  kabbalahOrDecan?: string;
+  goldenDawnTitle?: string;
+  reversalLens?: "解脫翻轉" | "能量內化" | "時機延遲" | "過載失衡";
+  reversalDecode?: string;
+  remediationKey?: string;
 }
 
 export type TarotSpreadId =
   | "single"
   | "three_time"
+  | "moon_cycle"
+  | "shadow_work"
   | "choice_two"
   | "career_wealth"
   | "love_bond"
@@ -561,6 +569,7 @@ export interface TarotSpreadResult {
   cardRelations?: TarotCardRelation[];
   numerologyPatterns?: string[];
   quintessenceCard?: TarotQuintessenceCard;
+  shadowCard?: DrawnTarotCard;
   narrativeArc?: TarotNarrativeArc;
   reflectionPrompt?: string;
   synthesisVerdict: string;

@@ -14,10 +14,13 @@ import type {
 } from "@/lib/types";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Eye,
   Hand,
   History,
+  KeyRound,
   RefreshCw,
   RotateCw,
   Shuffle,
@@ -91,6 +94,19 @@ function SpreadMiniDiagram({ count, id, active }: { count: number; id: TarotSpre
       </div>
     );
   }
+  if (count === 4) {
+    return (
+      <div className="flex items-center justify-center gap-1 h-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <span
+            key={i}
+            style={{ transform: id === "moon_cycle" ? `translateY(${i === 1 || i === 2 ? -2 : 1}px)` : undefined }}
+            className={`w-2 h-3.5 ${cardCls}`}
+          />
+        ))}
+      </div>
+    );
+  }
   if (count === 7) {
     return (
       <div className="flex items-end justify-center gap-[2px] h-6">
@@ -145,6 +161,9 @@ export function TarotPanel({
   const [deckMode, setDeckMode] = useState<"full78" | "major22">("full78");
   const [allowReversed, setAllowReversed] = useState(true);
   const [question, setQuestion] = useState(SAMPLE_TAROT_QUESTIONS[0]);
+  const [customSeed, setCustomSeed] = useState("");
+  const [showSeedInput, setShowSeedInput] = useState(false);
+  const [copiedReport, setCopiedReport] = useState(false);
 
   const [pendingResult, setPendingResult] = useState<TarotSpreadResult | null>(null);
   const [pickedFanSlots, setPickedFanSlots] = useState<number[]>([]);
@@ -215,6 +234,7 @@ export function TarotPanel({
             deckMode,
             allowReversed,
             userXiYong,
+            seed: customSeed.trim() || undefined,
           }),
         }),
         new Promise((resolve) => setTimeout(resolve, 750)),
@@ -257,6 +277,38 @@ export function TarotPanel({
         setFlippedIndices((prev) => (prev.includes(i) ? prev : [...prev, i]));
         if (i === count - 1) setSelectedCardIdx(count - 1);
       }, i * 180);
+    }
+  };
+
+  const handleCopyTarotReport = async () => {
+    if (!result) return;
+    const lines = [
+      `【天機玄樞・偉特塔羅占卜報告】`,
+      `牌陣：${result.spreadName}｜定調：${result.energyMotto || result.overallTendency}`,
+      `問事：${result.question}`,
+      `時間：${result.castTime}｜Seed #${result.seed || "N/A"}`,
+      ``,
+      `▸ 牌面一覽：`,
+      ...result.cards.map(
+        (c) =>
+          `  ${c.positionIndex}. ${c.positionLabel}（${c.readingLens || "鏡子"}）：${c.roman}. ${c.name}（${c.isReversed ? "逆位" : "正位"}）— ${c.keywords.slice(0, 3).join("、")}`
+      ),
+      result.quintessenceCard
+        ? `\n▸ 五元素精髓指引牌：${result.quintessenceCard.roman}. ${result.quintessenceCard.name}（總數 ${result.quintessenceCard.sumTotal} 縮算）`
+        : "",
+      result.shadowCard ? `▸ 牌底陰影暗牌：${result.shadowCard.roman}. ${result.shadowCard.name}（潛意識底色）` : "",
+      `\n▸ 綜合總判：${result.synthesisVerdict}`,
+      result.narrativeArc
+        ? `\n▸ 五段弧線：\n  起點：${result.narrativeArc.origin}\n  張力：${result.narrativeArc.tension}\n  轉折：${result.narrativeArc.turning}\n  出口：${result.narrativeArc.exit}\n  回響：${result.narrativeArc.echo}`
+        : "",
+      `\n▸ 行動清單：\n${result.actionChecklist.map((t, i) => `  ${i + 1}. ${t}`).join("\n")}`,
+    ].filter(Boolean);
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedReport(true);
+      setTimeout(() => setCopiedReport(false), 2000);
+    } catch {
+      // ignore clipboard errors
     }
   };
 
@@ -508,8 +560,44 @@ export function TarotPanel({
                 />
                 <span className="font-semibold">啟用正逆位</span>
               </label>
+
+              <button
+                type="button"
+                onClick={() => setShowSeedInput((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer font-semibold ${
+                  showSeedInput || customSeed.trim()
+                    ? "pill-gold"
+                    : "surface-elevated border-[var(--border-subtle)] text-[var(--text-muted)]"
+                }`}
+                title="輸入 12 碼種子碼以 100% 重現歷史牌局"
+              >
+                <KeyRound className="w-3 h-3" />
+                種子覆盤
+              </button>
             </div>
           </div>
+
+          {showSeedInput && (
+            <div className="flex flex-wrap items-center gap-2 text-xs surface-elevated rounded-xl px-3 py-2 border border-[var(--border-subtle)]">
+              <span className="text-[var(--text-muted)] font-semibold shrink-0">指定 Seed 種子碼（選填）：</span>
+              <input
+                type="text"
+                value={customSeed}
+                onChange={(e) => setCustomSeed(e.target.value.toUpperCase().slice(0, 16))}
+                placeholder="留空則以 CSPRNG 隨機生成，或貼上歷史 12 碼 Seed"
+                className="flex-1 min-w-[180px] rounded-lg px-2.5 py-1 text-xs font-mono surface-card border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+              />
+              {customSeed && (
+                <button
+                  type="button"
+                  onClick={() => setCustomSeed("")}
+                  className="text-[11px] tone-cinnabar font-bold cursor-pointer"
+                >
+                  清除
+                </button>
+              )}
+            </div>
+          )}
 
           {/* 7 Visual Spread Selector Cards with Mini Layout Diagrams (Single -> 10-Card Celtic Cross!) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
@@ -848,7 +936,21 @@ export function TarotPanel({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+                {allFlipped && (
+                  <button
+                    type="button"
+                    onClick={handleCopyTarotReport}
+                    className="text-xs px-2.5 py-1.5 rounded-xl surface-elevated hover:border-[var(--border-strong)] font-semibold flex items-center gap-1 cursor-pointer active:scale-95"
+                  >
+                    {copiedReport ? (
+                      <Check className="w-3.5 h-3.5 tone-jade" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 tone-gold" />
+                    )}
+                    {copiedReport ? "已複製" : "複製報告"}
+                  </button>
+                )}
                 {!allFlipped ? (
                   <button
                     type="button"
@@ -1028,7 +1130,12 @@ export function TarotPanel({
                         {activeCard.isReversed ? "逆位" : "正位"}）
                       </h4>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs">
+                    <div className="flex items-center gap-1.5 text-xs flex-wrap">
+                      {activeCard.readingLens && (
+                        <span className="px-2 py-0.5 rounded-full pill-indigo font-bold">
+                          透鏡：{activeCard.readingLens}
+                        </span>
+                      )}
                       <span className={`px-2 py-0.5 rounded-full font-bold ${EL_PILL[activeCard.element]}`}>
                         {activeCard.suitLabel}
                       </span>
@@ -1038,20 +1145,57 @@ export function TarotPanel({
                     </div>
                   </div>
 
+                  {/* Kabbalah Path / Golden Dawn 36 Decan Strip */}
+                  {activeCard.kabbalahOrDecan && (
+                    <div className="text-[11px] px-3 py-1.5 rounded-lg surface-elevated flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="tone-gold font-semibold">
+                        ✦ {activeCard.kabbalahOrDecan}
+                      </span>
+                      {activeCard.goldenDawnTitle && (
+                        <span className="text-[var(--text-muted)]">
+                          黃金黎明稱號：{activeCard.goldenDawnTitle}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="text-xs text-[var(--text-muted)]">
                     <strong>牌位意義：</strong>
                     {activeCard.positionRole}
-                    {activeCard.isReversed && (
-                      <span className="ml-2 tone-cinnabar font-semibold inline-flex items-center gap-0.5">
-                        <RotateCw className="w-3 h-3" />
-                        逆位提示能量受阻、內化或需調整節奏
-                      </span>
-                    )}
                   </div>
 
                   <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
                     {activeCard.interpretation}
                   </p>
+
+                  {/* Four-Lens Reversal Decoder (when reversed!) */}
+                  {activeCard.isReversed && activeCard.reversalDecode && (
+                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cinnabar)] space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <strong className="tone-cinnabar flex items-center gap-1">
+                          <RotateCw className="w-3.5 h-3.5" />
+                          逆位四維解碼（非宿命凶牌）
+                        </strong>
+                        {activeCard.reversalLens && (
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                              activeCard.reversalLens === "解脫翻轉" ? "pill-jade" : "pill-cinnabar"
+                            }`}
+                          >
+                            逆位型態：{activeCard.reversalLens}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-relaxed text-[var(--text-main)]/92">
+                        {activeCard.reversalDecode}
+                      </p>
+                      {activeCard.remediationKey && (
+                        <div className="text-[11px] tone-jade font-semibold pt-0.5">
+                          ▸ 轉化鑰匙：{activeCard.remediationKey}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                     <div className="surface-elevated rounded-xl p-3 space-y-1">
@@ -1098,48 +1242,86 @@ export function TarotPanel({
                 </div>
               </div>
 
-              {/* Mary K. Greer Quintessence Card + Core Verdict */}
-              {result.quintessenceCard ? (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center surface-elevated rounded-2xl p-4 border border-[var(--accent-gold)]/45">
-                  <div className="md:col-span-3 flex items-center gap-3 md:flex-col md:text-center">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLightboxCard({
-                          src: getTarotArtworkPath(result.quintessenceCard!.cardId),
-                          title: `${result.quintessenceCard!.roman}. ${result.quintessenceCard!.name}（${result.quintessenceCard!.nameEn}）`,
-                          subtitle: `本陣精髓指引牌（總數 ${result.quintessenceCard!.sumTotal} 縮算）· ${result.quintessenceCard!.element}象`,
-                        })
-                      }
-                      className="w-18 md:w-24 aspect-[2/3] rounded-xl overflow-hidden border-2 border-[var(--accent-gold)] shadow-md shrink-0 relative group cursor-pointer focus:outline-none"
-                    >
-                      <img
-                        src={getTarotArtworkPath(result.quintessenceCard.cardId)}
-                        alt={result.quintessenceCard.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </button>
-                    <div className="space-y-0.5">
-                      <div className="text-[10px] font-bold tone-cinnabar tracking-wider">
-                        五元素精髓指引牌（Quintessence）
+              {/* Dual Hidden Pillars: Mary K. Greer Quintessence Card + Bottom-of-Deck Shadow Card */}
+              {(result.quintessenceCard || result.shadowCard) ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                    {result.quintessenceCard && (
+                      <div className="surface-elevated rounded-2xl p-3.5 sm:p-4 border border-[var(--accent-gold)]/50 flex items-center gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxCard({
+                              src: getTarotArtworkPath(result.quintessenceCard!.cardId),
+                              title: `${result.quintessenceCard!.roman}. ${result.quintessenceCard!.name}（${result.quintessenceCard!.nameEn}）`,
+                              subtitle: `五元素精髓指引牌（總數 ${result.quintessenceCard!.sumTotal} 縮算）· ${result.quintessenceCard!.element}象`,
+                            })
+                          }
+                          className="w-18 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden border-2 border-[var(--accent-gold)] shadow-md shrink-0 relative group cursor-pointer focus:outline-none"
+                        >
+                          <img
+                            src={getTarotArtworkPath(result.quintessenceCard.cardId)}
+                            alt={result.quintessenceCard.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </button>
+                        <div className="space-y-1 min-w-0">
+                          <div className="text-[10px] font-bold tone-cinnabar tracking-wider">
+                            五元素精髓指引牌（Quintessence）
+                          </div>
+                          <div className="font-serif-editorial font-bold text-sm sm:text-base tone-gold">
+                            {result.quintessenceCard.roman}. {result.quintessenceCard.name}
+                            <span className="text-[10.5px] font-sans font-normal text-[var(--text-muted)] ml-1.5">
+                              總數 {result.quintessenceCard.sumTotal} 縮算
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                            {result.quintessenceCard.meaning}
+                          </p>
+                        </div>
                       </div>
-                      <div className="font-serif-editorial font-bold text-sm sm:text-base tone-gold">
-                        {result.quintessenceCard.roman}. {result.quintessenceCard.name}
+                    )}
+
+                    {result.shadowCard && (
+                      <div className="surface-elevated rounded-2xl p-3.5 sm:p-4 border border-[var(--accent-cyan)]/45 flex items-center gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxCard({
+                              src: getTarotArtworkPath(result.shadowCard!.cardId),
+                              title: `${result.shadowCard!.roman}. ${result.shadowCard!.name}（${result.shadowCard!.nameEn}）`,
+                              subtitle: `牌底陰影暗牌（潛意識底色）· ${result.shadowCard!.element}象 · ${result.shadowCard!.astro}`,
+                            })
+                          }
+                          className="w-18 sm:w-20 aspect-[2/3] rounded-xl overflow-hidden border-2 border-[var(--accent-cyan)]/80 shadow-md shrink-0 relative group cursor-pointer focus:outline-none"
+                        >
+                          <img
+                            src={getTarotArtworkPath(result.shadowCard.cardId)}
+                            alt={result.shadowCard.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </button>
+                        <div className="space-y-1 min-w-0">
+                          <div className="text-[10px] font-bold tone-indigo tracking-wider">
+                            牌底陰影暗牌（Bottom-of-Deck Shadow）
+                          </div>
+                          <div className="font-serif-editorial font-bold text-sm sm:text-base">
+                            {result.shadowCard.roman}. {result.shadowCard.name}
+                            <span className="text-[10.5px] font-sans font-normal text-[var(--text-muted)] ml-1.5">
+                              潛意識隱藏底色
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                            {result.shadowCard.interpretation}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        牌組總和 {result.quintessenceCard.sumTotal} 縮算 · {result.quintessenceCard.astro}
-                      </div>
-                    </div>
+                    )}
                   </div>
-                  <div className="md:col-span-9 space-y-2.5">
-                    <p className="text-xs sm:text-sm leading-[1.85] text-[var(--text-main)]/95">
-                      {result.synthesisVerdict}
-                    </p>
-                    <div className="text-xs px-3 py-2 rounded-xl surface-card border-l-3 border-[var(--accent-gold)] leading-relaxed">
-                      <strong className="tone-gold">精髓心法：</strong>
-                      {result.quintessenceCard.meaning}
-                    </div>
-                  </div>
+
+                  <p className="text-xs sm:text-sm leading-[1.85] text-[var(--text-main)]/95 surface-elevated rounded-xl px-3.5 py-2.5">
+                    {result.synthesisVerdict}
+                  </p>
                 </div>
               ) : (
                 <p className="text-sm leading-[1.8]">{result.synthesisVerdict}</p>
