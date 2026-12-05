@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ZiWeiPalaceView, ZiWeiResult } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
@@ -120,6 +121,25 @@ export function ZiWeiGrid({
   const [layerMode, setLayerMode] = useState<LayerMode>("natal");
   const [selectedPatternName, setSelectedPatternName] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [sheetOpen]);
 
   const byBranch = useMemo(
     () => new Map<string, ZiWeiPalaceView>(ziwei.palaces.map((p) => [p.earthlyBranch, p])),
@@ -242,7 +262,7 @@ export function ZiWeiGrid({
         key={p.earthlyBranch}
         type="button"
         onClick={() => setActiveIdx(p.index)}
-        className={`relative min-w-0 overflow-hidden text-left rounded-lg sm:rounded-xl p-1 sm:p-2.5 md:p-3 transition-all cursor-pointer flex flex-col justify-between min-h-[100px] sm:min-h-[128px] md:min-h-[140px] border active:scale-[0.98] ${
+        className={`relative min-w-0 overflow-hidden text-left rounded-lg sm:rounded-xl p-1 sm:p-2.5 md:p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[100px] sm:min-h-[128px] md:min-h-[140px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] active:scale-[0.98] ${
           isSelected
             ? "bg-[var(--accent-cinnabar-bg)] border-[var(--accent-cinnabar)] palace-active-glow z-10"
             : isOpp
@@ -431,7 +451,7 @@ export function ZiWeiGrid({
           setActiveIdx(p.index);
           setSheetOpen(true);
         }}
-        className={`text-left rounded-xl p-3 transition-all cursor-pointer flex flex-col justify-between min-h-[124px] border active:scale-[0.98] ${
+        className={`text-left rounded-xl p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[124px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] active:scale-[0.98] ${
           isSelected
             ? "bg-[var(--accent-cinnabar-bg)] border-[var(--accent-cinnabar)] palace-active-glow"
             : isOpp
@@ -618,19 +638,23 @@ export function ZiWeiGrid({
             {activePalace.majorStars.map((s) => s.name).join("、")}），能量按 70% 折算，象徵高度環境可塑性。
           </p>
         ) : (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[var(--text-muted)]">輔雜曜：</span>
-            {[
+          (() => {
+            const subTags = [
               ...activePalace.minorStars.map((s) => `${s.name}${s.mutagen ? `[${s.mutagen}]` : ""}`),
               ...activePalace.adjectiveStars,
-            ]
-              .slice(0, 10)
-              .map((label) => (
-                <span key={label} className="text-[11px] px-2 py-0.5 rounded-md surface-elevated">
-                  {label}
-                </span>
-              ))}
-          </div>
+            ].slice(0, 10);
+            if (subTags.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-[var(--text-muted)]">輔雜曜：</span>
+                {subTags.map((label) => (
+                  <span key={label} className="text-[11px] px-2 py-0.5 rounded-md surface-elevated">
+                    {label}
+                  </span>
+                ))}
+              </div>
+            );
+          })()
         )}
 
         {/* Major Stars Deep Interpretation */}
@@ -1181,32 +1205,38 @@ export function ZiWeiGrid({
         </div>
       )}
 
-      {/* Inline Focused Palace Inspector Card */}
-      <div
-        key={`inline-${activePalace.name}`}
-        className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-gold)]/50 animate-scroll-reveal"
-      >
-        {renderPalaceInspectorContent(false)}
+      {/* Inline Focused Palace Inspector Card (Smooth update without outer remount flash) */}
+      <div className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-gold)]/55 transition-colors duration-200">
+        <div key={`inline-inner-${activePalace.index}`} className="animate-scroll-reveal">
+          {renderPalaceInspectorContent(false)}
+        </div>
       </div>
 
-      {/* Mobile Native-Style Bottom Sheet Drawer */}
-      {sheetOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs"
-          onClick={() => setSheetOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="紫微宮位詳解抽屜"
-        >
+      {/* Mobile Native-Style Bottom Sheet Drawer (Portaled directly to document.body so fixed positioning is NEVER trapped!) */}
+      {mounted &&
+        sheetOpen &&
+        createPortal(
           <div
-            className="w-full max-h-[82vh] overflow-y-auto rounded-t-3xl surface-card p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t-2 border-[var(--accent-gold)] animate-sheet-up"
-            onClick={(e) => e.stopPropagation()}
+            className={`${
+              typeof document !== "undefined" && document.querySelector(".theme-ink")
+                ? "theme-ink"
+                : ""
+            } fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4`}
+            onClick={() => setSheetOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="紫微宮位詳解抽屜"
           >
-            <div className="w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mb-3" />
-            {renderPalaceInspectorContent(true)}
-          </div>
-        </div>
-      )}
+            <div
+              className="w-full sm:max-w-xl max-h-[84vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl surface-card text-[var(--text-main)] p-4 sm:p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t-2 sm:border-2 border-[var(--accent-gold)] shadow-2xl animate-sheet-up"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mb-3 sm:hidden" />
+              {renderPalaceInspectorContent(true)}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Hua Ji Chong Alerts (Commercial Pro Gate) */}
       <PaywallGate
