@@ -12,6 +12,7 @@ import {
   ScrollText,
   TrendingUp,
   UserCheck,
+  Wand2,
 } from "lucide-react";
 
 export type TabKey =
@@ -23,6 +24,7 @@ export type TabKey =
   | "natal"
   | "humandesign"
   | "kline"
+  | "tarot"
   | "liuyao"
   | "tools";
 
@@ -55,6 +57,7 @@ export const NAV_GROUPS: { group: string; items: NavItemConfig[] }[] = [
     group: "流運占決",
     items: [
       { key: "kline", label: "運勢 K 線", desc: "45年人生大運流年 OHLC 走勢", icon: TrendingUp },
+      { key: "tarot", label: "偉特塔羅", desc: "78張全牌組・五大牌陣・靈魂牌", icon: Wand2 },
       { key: "liuyao", label: "京房六爻", desc: "納甲筮法・周易原典・月破伏神", icon: Coins },
       { key: "tools", label: "合盤擇吉", desc: "雙人八字合盤・未來7日擇吉", icon: Compass },
     ],
@@ -74,7 +77,7 @@ const MOBILE_PRIMARY_TABS: {
   { key: "ziwei", shortLabel: "紫微", matchKeys: ["ziwei"], icon: Layers },
   { key: "natal", shortLabel: "星盤", matchKeys: ["natal"], icon: Orbit },
   { key: "humandesign", shortLabel: "人類圖", matchKeys: ["humandesign"], icon: Fingerprint },
-  { key: "kline", shortLabel: "K線/占卜", matchKeys: ["kline", "liuyao", "tools"], icon: TrendingUp },
+  { key: "kline", shortLabel: "K線/占卜", matchKeys: ["kline", "tarot", "liuyao", "tools"], icon: TrendingUp },
 ];
 
 export function MobileBottomNav({

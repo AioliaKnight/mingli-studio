@@ -11,6 +11,7 @@ const CATEGORIES: ("全部" | GlossaryEntry["category"])[] = [
   "紫微",
   "星盤",
   "人類圖",
+  "塔羅",
   "六爻",
   "工具",
 ];

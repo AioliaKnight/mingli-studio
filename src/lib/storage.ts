@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   ACTIVE_TAB: "mingli_active_tab_v1",
   COMPAT_PARTNER: "mingli_compat_partner_v1",
   LIUYAO_HISTORY: "mingli_liuyao_history_v1",
+  TAROT_HISTORY: "mingli_tarot_history_v1",
   CONSULT_HISTORY: "mingli_consult_history_v1",
 } as const;
 

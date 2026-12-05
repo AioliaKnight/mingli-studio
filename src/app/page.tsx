@@ -17,6 +17,7 @@ import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
 import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
 import { NatalChartPanel } from "@/components/panels/NatalChartPanel";
 import { HumanDesignPanel } from "@/components/panels/HumanDesignPanel";
+import { TarotPanel } from "@/components/panels/TarotPanel";
 import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
 import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
 import { GlossaryModal } from "@/components/common/GlossaryModal";
@@ -52,6 +53,7 @@ import {
   TrendingUp,
   User,
   UserCheck,
+  Wand2,
 } from "lucide-react";
 
 const DEFAULT_FORM: BirthFormState = {
@@ -294,7 +296,7 @@ export default function HomePage() {
 
   const tierLabel = tier === "master" ? "Master" : tier === "pro" ? "Pro" : "免費版";
   const inOverviewGroup = activeTab === "overview" || activeTab === "personal" || activeTab === "cross";
-  const inUtilityGroup = activeTab === "kline" || activeTab === "liuyao" || activeTab === "tools";
+  const inUtilityGroup = activeTab === "kline" || activeTab === "tarot" || activeTab === "liuyao" || activeTab === "tools";
   const activeTabMeta = DESKTOP_TABS.find((t) => t.key === activeTab);
 
   return (
@@ -316,11 +318,11 @@ export default function HomePage() {
                 <h1 className="font-serif-editorial text-lg sm:text-xl font-bold tracking-[0.14em] truncate flex items-center gap-2">
                   <span>天機玄樞</span>
                   <span className="hidden sm:inline text-[11px] font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
-                    古今九脈合參
+                    東西十脈合參
                   </span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  整體盤勢總論 · 八字九典 · 紫微斗數 · 西洋星盤 · 人類圖 · 京房六爻
+                  整體盤勢總論 · 八字九典 · 紫微斗數 · 西洋星盤 · 人類圖 · 偉特塔羅 · 京房六爻
                 </p>
               </div>
             </div>
@@ -610,12 +612,13 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Mobile Sub-Switcher for K線 / 六爻 / 合盤擇吉 */}
+              {/* Mobile Sub-Switcher for K線 / 塔羅 / 六爻 / 合盤擇吉 */}
               {inUtilityGroup && (
-                <div className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card text-xs no-print">
+                <div className="md:hidden grid grid-cols-4 gap-1 p-1 rounded-xl surface-card text-[11px] no-print">
                   {(
                     [
-                      ["kline", "運勢 K 線", TrendingUp],
+                      ["kline", "運勢K線", TrendingUp],
+                      ["tarot", "偉特塔羅", Wand2],
                       ["liuyao", "京房六爻", Coins],
                       ["tools", "合盤擇吉", Compass],
                     ] as const
@@ -628,8 +631,8 @@ export default function HomePage() {
                         activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
-                      {lbl}
+                      <Icon className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{lbl}</span>
                     </button>
                   ))}
                 </div>
@@ -666,6 +669,12 @@ export default function HomePage() {
               {/* Active Module Content */}
               {activeTab === "liuyao" ? (
                 <LiuYaoPanel />
+              ) : activeTab === "tarot" ? (
+                <TarotPanel
+                  natalTarot={analysis?.natalTarot}
+                  targetYear={analysis?.meta.targetYear}
+                  userXiYong={analysis?.bazi.dayMaster.xiYong}
+                />
               ) : analysis ? (
                 <>
                   {activeTab === "overview" && (

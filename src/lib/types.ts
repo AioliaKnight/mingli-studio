@@ -437,6 +437,50 @@ export interface PersonalDeepProfile {
   cautionMonthsSummary: string;
 }
 
+export interface NatalTarotSummary {
+  soulCard: { number: number; roman: string; name: string; nameEn: string; element: "火" | "水" | "風" | "土"; astro: string; meaning: string };
+  yearCard: { number: number; roman: string; name: string; nameEn: string; element: "火" | "水" | "風" | "土"; astro: string; meaning: string };
+  tarotElementAdvice: string;
+}
+
+export interface DrawnTarotCard {
+  positionIndex: number;
+  positionLabel: string;
+  positionRole: string;
+  cardId: string;
+  roman: string;
+  name: string;
+  nameEn: string;
+  suitLabel: string;
+  element: "火" | "水" | "風" | "土";
+  astro: string;
+  symbol: string;
+  isMajor: boolean;
+  isReversed: boolean;
+  keywords: string[];
+  interpretation: string;
+  loveAdvice: string;
+  careerWealthAdvice: string;
+}
+
+export type TarotSpreadId = "single" | "three_time" | "choice_two" | "career_wealth" | "love_bond";
+
+export interface TarotSpreadResult {
+  spreadId: TarotSpreadId;
+  spreadName: string;
+  question: string;
+  castTime: string;
+  deckMode: "full78" | "major22";
+  cards: DrawnTarotCard[];
+  elementDistribution: Record<"火" | "水" | "風" | "土", number>;
+  majorCount: number;
+  reversedCount: number;
+  overallTendency: "順風顯化" | "轉折契機" | "沉澱調整" | "防風控險";
+  synthesisVerdict: string;
+  eastWestLinkNote: string;
+  actionChecklist: string[];
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -448,6 +492,7 @@ export interface UnifiedAnalysisResponse {
   };
   masterSynthesis: MasterSynthesisReport;
   personalProfile: PersonalDeepProfile;
+  natalTarot: NatalTarotSummary;
   bazi: BaziResult;
   ziwei: ZiWeiResult;
   natalChart: NatalChartResult;

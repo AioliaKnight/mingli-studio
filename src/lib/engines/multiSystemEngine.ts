@@ -16,6 +16,7 @@ import { analyzeNameology, calculateDailyXiaoLiuRen } from "./nameologyEngine";
 import { calculateNatalChart } from "./natalChartEngine";
 import { buildMasterSynthesis } from "./overallSynthesisEngine";
 import { buildPersonalDeepProfile } from "./personalProfileEngine";
+import { calculateNatalTarot } from "./tarotEngine";
 import { calculateZiWei } from "./ziweiEngine";
 
 /**
@@ -349,12 +350,13 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     humanDesign,
     nameology,
   });
+  const natalTarot = calculateNatalTarot(normalizedInput, bazi.dayMaster.xiYong);
 
   return {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v5.0 (Commercial Flagship)",
+      engineVersion: "MingLi-Studio v5.5 (10-System East-West Flagship)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
         ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"
@@ -369,10 +371,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
         "hhszzzz/taibu & Brhiza/mingyu (小六壬速占/每日運勢)",
         "astronomy-engine (NASA星曆西洋星盤)",
         "Rave I-Ching 64閘門 (人類圖 BodyGraph)",
+        "Rider-Waite-Smith 78張全牌組 (偉特塔羅與本命靈魂牌)",
       ],
     },
     masterSynthesis,
     personalProfile,
+    natalTarot,
     bazi,
     ziwei,
     natalChart,

@@ -18,6 +18,7 @@ import {
   Sparkles,
   Swords,
   UserCheck,
+  Wand2,
 } from "lucide-react";
 
 function SixDimRadarChart({
@@ -609,6 +610,21 @@ export function MasterOverviewPanel({
             <strong className="tone-gold">決策節奏：</strong>
             {syn.luckyElementsGuide.rhythmTip}
           </div>
+          {data.natalTarot && (
+            <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
+              <span>
+                <strong className="tone-cinnabar">本命塔羅靈魂牌：</strong>
+                {data.natalTarot.soulCard.roman}. {data.natalTarot.soulCard.name}（流年牌：{data.natalTarot.yearCard.roman}. {data.natalTarot.yearCard.name}）
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate("tarot")}
+                className="text-[11px] font-bold tone-cinnabar hover:underline cursor-pointer no-print"
+              >
+                前往偉特塔羅抽牌 →
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-5 antique-frame rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5">
@@ -642,6 +658,14 @@ export function MasterOverviewPanel({
             >
               <Orbit className="w-3 h-3 tone-indigo" />
               雙人合盤 / 7日擇吉
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("tarot")}
+              className="text-[11px] px-2.5 py-1 rounded-lg surface-elevated font-semibold hover:border-[var(--border-strong)] cursor-pointer flex items-center gap-1"
+            >
+              <Wand2 className="w-3 h-3 tone-cinnabar" />
+              偉特塔羅抽牌
             </button>
             <button
               type="button"
