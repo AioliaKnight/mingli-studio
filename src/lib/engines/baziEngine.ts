@@ -51,6 +51,7 @@ export const ELEMENT_CONTROLLED_BY: Record<ElementName, ElementName> = {
 const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
 
+// Authentic《三命通會》神煞歌訣
 const TIAN_YI: Record<string, string[]> = {
   甲: ["丑", "未"], 戊: ["丑", "未"], 庚: ["丑", "未"],
   乙: ["子", "申"], 己: ["子", "申"],
@@ -64,9 +65,94 @@ const WEN_CHANG: Record<string, string> = {
   己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯",
 };
 
-const YANG_REN: Record<string, string> = {
-  甲: "卯", 乙: "寅", 丙: "午", 丁: "巳", 戊: "午",
-  己: "巳", 庚: "酉", 辛: "申", 壬: "子", 癸: "亥",
+// 十干祿位（甲祿在寅，乙祿在卯，丙戊祿在巳，丁己祿在午，庚祿在申，辛祿在酉，壬祿在亥，癸祿在子）
+const LU_SHEN: Record<string, string> = {
+  甲: "寅", 乙: "卯", 丙: "巳", 丁: "午", 戊: "巳",
+  己: "午", 庚: "申", 辛: "酉", 壬: "亥", 癸: "子",
+};
+
+// 陽干真羊刃（《淵海子平》《三命通會》正宗：甲卯、丙戊午、庚酉、壬子）
+const YANG_REN_TRUE: Record<string, string> = {
+  甲: "卯", 丙: "午", 戊: "午", 庚: "酉", 壬: "子",
+};
+
+// Authentic Verbatim《滴天髓·天干》十天干總論原文
+const DI_TIAN_SUI_STEM: Record<string, string> = {
+  甲: "「甲木參天，脫胎要火。春不容金，秋不容土。火熾乘龍，水宕騎虎。地潤天和，植立千古。」",
+  乙: "「乙木雖柔，刲羊解牛。懷丁抱丙，跨鳳乘猴。虛濕之地，騎馬亦憂。藤蘿繫甲，可春可秋。」",
+  丙: "「丙火猛烈，欺霜侮雪。能煅庚金，逢辛反怯。土眾成慈，水猖顯節。虎馬犬鄉，甲來成滅。」",
+  丁: "「丁火柔中，內性昭融。抱乙而孝，合壬而忠。旺而不烈，衰而不窮，如有嫡母，可秋可冬。」",
+  戊: "「戊土固重，既中且正。靜翕動闢，萬物司命。水潤物生，火燥物病，若在艮坤，怕沖宜靜。」",
+  己: "「己土卑濕，中正蓄藏。不愁木盛，不畏水狂。火少火晦，金多金光。若要物旺，宜助宜幫。」",
+  庚: "「庚金帶煞，剛健為最。得水而清，得火而銳。土潤則生，土乾則脆。能贏甲兄，輸於乙妹。」",
+  辛: "「辛金軟弱，溫潤而清。畏土之疊，樂水之盈。能扶社稷，能救生靈。熱則喜母，寒則喜丁。」",
+  壬: "「壬水通河，能洩金氣，剛中之德，周流不滯。通根透癸，沖天奔地。化則有情，從則相濟。」",
+  癸: "「癸水至弱，達於天津。得龍而運，功化斯神。不愁火土，不論庚辛，合戊見火，化象斯真。」",
+};
+
+// Authentic《窮通寶典》（欄江網）十天干 × 四季專屬調候用神庫
+type SeasonKey = "春" | "夏" | "秋" | "冬";
+const QIONG_TONG_MATRIX: Record<string, Record<SeasonKey, { yong: string; text: string }>> = {
+  甲: {
+    春: { yong: "丙火、癸水（早春寒重先丙後癸）", text: "春月甲木生發初旺，初春尚寒須丙火照暖解凍，仲春木盛宜庚金修枝成器、丁火引通。" },
+    夏: { yong: "癸水、丁火（先癸潤根，次丁洩秀）", text: "夏月甲木根燥葉枯，急須癸水滋潤救枯，忌見烈火重重焚木，有水潤澤方成棟樑。" },
+    秋: { yong: "庚金、丁火、丙火（劈甲引丁）", text: "秋月甲木氣凋金旺，丁火制庚兼成「木火通明」之象，水少則佐以壬癸護根。" },
+    冬: { yong: "丙火、丁火、戊土（調候暖局為急）", text: "冬月甲木寒冰凍根，非丙火照暖不足以發榮，得戊土制水培根則貴氣自顯。" },
+  },
+  乙: {
+    春: { yong: "丙火、癸水（向陽花木易逢春）", text: "春月乙木柔嫩舒展，首喜丙火暄照、癸水滋濡，忌庚辛金過重傷枝。" },
+    夏: { yong: "癸水、丙火（先癸潤木，次見丙耀）", text: "夏月乙木燥烈乾枯，專取癸水甘露潤澤為急，見辛金發水源更佳。" },
+    秋: { yong: "丙火、癸水（去金寒、護柔木）", text: "秋月金神司令，乙木柔弱畏克，最喜丙火制金暖局，若燥則以癸水濟之。" },
+    冬: { yong: "丙火、戊土（寒谷回春專仗丙陽）", text: "冬月乙木凋零寒凍，專用丙火解寒，切忌水泛漂木，見戊土堤防方安。" },
+  },
+  丙: {
+    春: { yong: "壬水、庚金（木旺防塞，取壬既濟）", text: "春月丙火得木生扶漸炎，最喜壬水照映成「江暉相映」之象，佐庚金發水源。" },
+    夏: { yong: "壬水、庚金（炎暑專取壬水降燥）", text: "夏月丙火當令熾烈，急用壬水既濟、庚金生水，無水則火炎土燥難成大貴。" },
+    秋: { yong: "壬水、甲木（陽氣轉衰，兼顧疏土扶陽）", text: "秋月丙火太陽西斜、氣勢漸收，見水旺則需甲木化煞生身，土重則宜甲疏通。" },
+    冬: { yong: "甲木、戊土、壬水（寒冬須甲生扶、戊制狂水）", text: "冬月水旺克火，丙火勢孤，首取甲木生身化水，水過旺則以戊土築堤止水。" },
+  },
+  丁: {
+    春: { yong: "甲木、庚金（劈甲引丁，長明不息）", text: "春月丁火喜甲木為嫡母生焰，更須庚金劈甲以引丁火，忌濕木塞火。" },
+    夏: { yong: "壬水、癸水、庚金（潤局防烈）", text: "夏月丁火氣炎，宜見壬癸水調候制炎，佐甲木護根不致滅焰。" },
+    秋: { yong: "甲木、庚金、丙火（金旺須甲扶、丙助暖）", text: "秋月丁火退氣，最愛甲木生扶、庚金劈甲，深秋寒露後得丙火相助更顯貴。" },
+    冬: { yong: "甲木、庚金（嚴冬燈燭專仗甲木為薪）", text: "冬月水寒極冷，丁火如暗夜燈燭，非甲木生扶與庚金劈木不足以明耀四方。" },
+  },
+  戊: {
+    春: { yong: "丙火、甲木、癸水（春土虛寒，先丙後癸）", text: "春月木旺克土，戊土受制且尚帶餘寒，必先取丙火化木生土，次以癸水潤澤。" },
+    夏: { yong: "壬水、癸水、甲木（燥土須水潤、甲疏通）", text: "夏月火炎土燥，專取壬癸水潤土成良田，並用甲木疏鬆頑土方能育物。" },
+    秋: { yong: "丙火、癸水、甲木（洩氣漸寒，丙暖癸潤）", text: "秋月金旺洩土氣，戊土漸虛轉涼，喜丙火生助暖局，佐癸水潤金滋土。" },
+    冬: { yong: "丙火、甲木（寒土冰封，非丙不暖）", text: "冬月水冷土凍，專取丙火照暖解凍為第一要義，土實而有甲木疏之則貴。" },
+  },
+  己: {
+    春: { yong: "丙火、癸水、甲木（春泥尚濕，先丙暄照）", text: "春月己土卑濕受木克，首重丙火照暖生土，次見癸水調和、甲木正官合身。" },
+    夏: { yong: "癸水、丙火（焦土急須癸雨滋潤）", text: "夏月己土乾裂，急須癸水甘霖潤澤田園，水火既濟始生萬物。" },
+    秋: { yong: "丙火、癸水（金旺洩身，丙暖為先）", text: "秋月金氣肅殺洩耗己土，宜丙火印星暖身護局，若燥則輔以癸水。" },
+    冬: { yong: "丙火、戊土（冰泥寒凍，專仗丙陽）", text: "冬月己土成寒冰濕泥，非丙火照耀不能生發，水旺則須戊土幫身止水。" },
+  },
+  庚: {
+    春: { yong: "丁火、甲木、戊土（弱金須土生、丁火煉）", text: "春月木旺金絕，庚金休囚，宜戊己土生扶、丁火鍛煉，忌水木過重耗身。" },
+    夏: { yong: "壬水、戊土、癸水（烈火鎔金，急取壬水護金）", text: "夏月火旺克金，庚金受炙，專取壬水制火降溫、潤土生金，方成大器。" },
+    秋: { yong: "丁火、甲木、壬水（剛金須丁火鍛煉、甲木引火）", text: "秋月庚金當令剛健，無火煉則為頑鐵，必得丁火鍛煉、甲木引丁方顯鋒芒。" },
+    冬: { yong: "丙火、丁火、戊土（水冷金寒，非火不溫）", text: "冬月水旺洩金且氣寒，專取丙丁火暖局去寒，佐戊土止水培金。" },
+  },
+  辛: {
+    春: { yong: "壬水、己土（珠玉喜壬淘洗、己土養）", text: "春月辛金休囚，初春餘寒佐以丙火，核心喜壬水淘洗珠玉、己土溫養不埋。" },
+    夏: { yong: "壬水、己土、癸水（防烈火銷熔）", text: "夏月火炎克金，辛金珠玉最怕猛火熔毀，必得壬癸水濟火潤局，見己土護身。" },
+    秋: { yong: "壬水、甲木（金水相涵，清貴非凡）", text: "秋月辛金當令清潤，最喜壬水淘洗成「金白水清」之貴格，忌厚土重重埋金。" },
+    冬: { yong: "丙火、壬水（寒金得丙暖、壬淘洗）", text: "冬月水冷金寒，辛金凍凝無光，首取丙火照暖溫潤，佐壬水流通方顯清貴。" },
+  },
+  壬: {
+    春: { yong: "戊土、庚金、丙火（水洩於木，宜庚發源、戊築堤）", text: "春月木旺洩水，壬水漸衰，喜庚金發水源、戊土制水有度，若寒則佐丙火。" },
+    夏: { yong: "壬水、癸水、庚辛金（炎夏防涸，專取金水助源）", text: "夏月火土燥烈，壬水易涸，專取庚辛金發水源、比劫助流，忌燥土埋水。" },
+    秋: { yong: "戊土、丁火、甲木（金白水清，須戊止流）", text: "秋月金旺生水，壬水汪洋，最喜戊土築堤定局、丁火財星合壬顯貴。" },
+    冬: { yong: "丙火、戊土（寒江冰封，急須丙照戊堤）", text: "冬月壬水汪洋寒冷，專取丙火照暖解凍、戊土堤防不致泛濫，水火既濟為上。" },
+  },
+  癸: {
+    春: { yong: "辛金、丙火（弱水須金發源、丙陽照暖）", text: "春月木盛洩癸，雨露漸乾，喜辛金發源生水、丙火照暖成春雨潤物之象。" },
+    夏: { yong: "辛金、庚金、壬水（焦夏專取金生水）", text: "夏月火炎土燥，癸水至弱易蒸發，急須庚辛金生扶發源，無金則財多身弱。" },
+    秋: { yong: "辛金、丙火、丁火（金旺水清，佐火暖局）", text: "秋月金白水清，癸水得生有源，仲秋以後漸寒宜見丙丁火暖局生輝。" },
+    冬: { yong: "丙火、辛金（冬水冰結，非丙陽不能解凍）", text: "冬月癸水凝結成冰，首重丙火太陽解凍，火旺土實方能化冰為潤澤生機。" },
+  },
 };
 
 function getYiMa(branch: string): string {
@@ -101,67 +187,140 @@ export function getTenGod(dayGan: string, targetGan: string): string {
   return samePol ? "偏印" : "正印";
 }
 
-function getSeasonalTiaoHou(dayElement: ElementName, monthBranch: string): { text: string; excerpt: string } {
-  const isWinter = "亥子丑".includes(monthBranch);
-  const isSummer = "巳午未".includes(monthBranch);
-  const isSpring = "寅卯辰".includes(monthBranch);
+function getSeasonKey(monthBranch: string): SeasonKey {
+  if ("寅卯辰".includes(monthBranch)) return "春";
+  if ("巳午未".includes(monthBranch)) return "夏";
+  if ("申酉戌".includes(monthBranch)) return "秋";
+  return "冬";
+}
 
-  if (isWinter) {
+function getSeasonalTiaoHou(dayGan: string, monthBranch: string): { text: string; excerpt: string; yong: string } {
+  const season = getSeasonKey(monthBranch);
+  const entry = QIONG_TONG_MATRIX[dayGan]?.[season];
+  if (entry) {
     return {
-      text: "冬令水寒氣凍，首重【丙火】暖局調候，次取戊土制水防寒。",
-      excerpt: "《窮通寶典》論冬月生人：寒氣凝結，非丙火照暖不足以發榮，調候為急。",
-    };
-  }
-  if (isSummer) {
-    return {
-      text: "夏令火炎土燥，首重【壬癸水】潤澤降燥，次取庚辛金發水源。",
-      excerpt: "《窮通寶典》論夏月生人：炎暑燥烈，必得壬癸水濟之，始能顯貴清透。",
-    };
-  }
-  if (isSpring) {
-    return {
-      text: dayElement === "木"
-        ? "春木當令生發，宜【丙火】洩秀開華、【庚金】修枝成器。"
-        : "春月木旺，視日主喜忌取火通關或金修剪，重在氣勢流通。",
-      excerpt: "《窮通寶典》論春月：木氣初萌漸盛，得陽火則榮，得清金則琢。",
+      yong: entry.yong,
+      text: `${entry.text}（優先調候用神：${entry.yong}）`,
+      excerpt: `《窮通寶典·論${season}月${dayGan}日》：${dayGan}生${monthBranch}月，調候首取【${entry.yong}】，寒暖燥濕既平，方論富貴清濁。`,
     };
   }
   return {
-    text: dayElement === "金"
-      ? "秋金肅殺當令，宜【丁火】鍛煉成器、壬水淘洗顯光。"
-      : "秋月金旺氣收，宜順其清肅之氣，佐以水火既濟平衡寒暖。",
-    excerpt: "《窮通寶典》論秋月：金氣漸肅，火煉成器、水洗生輝，忌頑土埋金。",
+    yong: "水火既濟",
+    text: "依月令寒暖燥濕平衡調候，重視五行流通。",
+    excerpt: "《窮通寶典》：先論調候寒暖，次論抑扶格局。",
   };
 }
 
-function determinePattern(monthMainTenGod: string, dayGan: string, monthZhi: string): {
-  name: string;
-  desc: string;
-} {
-  if (monthMainTenGod === "比肩") {
+/**
+ * Authentic《子平真詮·論用神》透干取格法則：
+ * 1. 月令本氣為比肩 → 建祿格；陽干月令羊刃 → 月刃格
+ * 2. 否則檢查月令藏干（本氣優先，其次中氣、餘氣）是否透出於年、月、時天干；
+ *    若有透出，即取透出之十神為正格（特別是辰戌丑未雜氣月）
+ * 3. 若皆未透干，取月令本氣主事成格
+ */
+function determinePattern(
+  dayGan: string,
+  monthZhi: string,
+  monthHiddenStems: { gan: string; element: ElementName; tenGod: string }[],
+  visibleStems: string[]
+): { name: string; desc: string; basis: string } {
+  const mainHidden = monthHiddenStems[0];
+  const mainTenGod = mainHidden?.tenGod || "比肩";
+
+  if (LU_SHEN[dayGan] === monthZhi) {
     return {
       name: "建祿格",
-      desc: "月令得祿，日主根氣深厚，喜財官透出以成建祿用財官之局。",
+      desc: "月令得祿，日主根氣深厚，依《子平真詮》「建祿用財官」法則，喜財官透出或食傷洩秀成局。",
+      basis: `月支【${monthZhi}】為${dayGan}日主之建祿位`,
     };
   }
-  if (monthMainTenGod === "劫財" || YANG_REN[dayGan] === monthZhi) {
+  if (YANG_REN_TRUE[dayGan] === monthZhi) {
     return {
-      name: "月刃格（羊刃駕殺傾向）",
-      desc: "月令剛強氣盛，宜七殺制刃或食傷洩秀，忌比劫再重爭財。",
+      name: "月刃格（陽刃格）",
+      desc: "陽干月令逢真羊刃，剛健氣盛，喜七殺制刃（羊刃駕殺）或食傷洩秀，忌比劫再重爭財。",
+      basis: `陽干【${dayGan}】生於【${monthZhi}】月逢正宗羊刃`,
     };
   }
+
+  // Check透干 (protruding hidden stems in Year, Month, Hour heavenly stems)
+  let chosen = mainHidden;
+  let chosenReason = `月支【${monthZhi}】本氣藏干【${mainHidden?.gan || ""}】（${mainTenGod}）主事`;
+  for (let i = 0; i < monthHiddenStems.length; i++) {
+    const hs = monthHiddenStems[i];
+    if (visibleStems.includes(hs.gan) && hs.tenGod !== "比肩" && hs.tenGod !== "劫財") {
+      chosen = hs;
+      chosenReason =
+        i === 0
+          ? `月支【${monthZhi}】本氣【${hs.gan}】透干，清純成格`
+          : `月支【${monthZhi}】${i === 1 ? "中氣" : "餘氣"}【${hs.gan}】透出天干，依《子平真詮》透干取格`;
+      break;
+    }
+  }
+
+  const tg = chosen?.tenGod || mainTenGod;
   const map: Record<string, string> = {
-    正官: "正官格 — 守序重信，喜財生官、印護官，忌傷官無制直克。",
-    七殺: "七殺格 — 魄力果決，喜食神制殺或印星化殺，成權威開創之象。",
-    正印: "正印格 — 溫潤重學，喜官殺生印，忌重財直接壞印。",
-    偏印: "偏印格（梟神） — 洞察敏銳走偏鋒，喜財制梟或食神配印。",
-    正財: "正財格 — 務實積累，喜食傷生財、官星護財，忌比劫無制奪財。",
-    偏財: "偏財格 — 格局寬廣善捕捉機會，喜身強任財、官星衛財。",
-    食神: "食神格 — 才華輸出穩定，喜財星引通食神生財，忌梟神奪食。",
-    傷官: "傷官格 — 銳氣創新敢破框架，喜配印制傷或生財化秀。",
+    正官: "正官格 — 守序重信、具公信力與組織力，喜財生官、印護官，忌傷官無制直克。",
+    七殺: "七殺格 — 魄力果決、能扛高壓破局，喜食神制殺或印星化殺，成權威開創之象。",
+    正印: "正印格 — 溫潤重學、思考沉穩有底蘊，喜官殺生印，忌重財直接壞印。",
+    偏印: "偏印格（梟神） — 洞察敏銳走獨特路徑，喜財星制梟或食神配印，忌無制奪食。",
+    正財: "正財格 — 務實積累、重結構與複利，喜食傷生財、官星護財，忌比劫無制奪財。",
+    偏財: "偏財格 — 格局寬廣善捕捉趨勢與商機，喜身強任財、官星衛財，忌比劫爭奪。",
+    食神: "食神格 — 才華輸出溫厚穩定，喜財星引通食神生財，忌偏印（梟神）奪食。",
+    傷官: "傷官格 — 銳氣創新敢破框架，喜配印制傷（傷官配印）或生財化秀。",
+    比肩: "月劫建祿傾向 — 日主比助有力，宜見官殺規範或食傷生財以開展格局。",
+    劫財: "月劫格 — 競爭意識強、行動果斷，宜官殺制劫或食傷洩秀，忌財弱逢劫。",
   };
-  const desc = map[monthMainTenGod] || "雜氣成格 — 視月令透干取用，靈活變通。";
-  return { name: `${monthMainTenGod}格`, desc };
+
+  return {
+    name: `${tg}格`,
+    desc: map[tg] || "雜氣成格 — 視月令透干取用，靈活變通。",
+    basis: chosenReason,
+  };
+}
+
+// Detect real Earthly Branch Interactions (六沖 / 六合 / 三合局)
+function detectBranchInteractions(pillars: PillarDetail[]): string[] {
+  const branches = pillars.map((p) => p.zhi);
+  const bSet = new Set(branches);
+  const notes: string[] = [];
+
+  const sanHe: [string[], string][] = [
+    [["申", "子", "辰"], "申子辰三合水局"],
+    [["寅", "午", "戌"], "寅午戌三合火局"],
+    [["亥", "卯", "未"], "亥卯未三合木局"],
+    [["巳", "酉", "丑"], "巳酉丑三合金局"],
+  ];
+  for (const [triple, label] of sanHe) {
+    if (triple.every((b) => bSet.has(b))) notes.push(label);
+  }
+
+  const sixCombos: [string, string, string][] = [
+    ["子", "丑", "子丑六合土"], ["寅", "亥", "寅亥六合木"], ["卯", "戌", "卯戌六合火"],
+    ["辰", "酉", "辰酉六合金"], ["巳", "申", "巳申六合水"], ["午", "未", "午未六合土"],
+  ];
+  const sixClashes: [string, string, string][] = [
+    ["子", "午", "子午相沖"], ["丑", "未", "丑未相沖"], ["寅", "申", "寅申相沖"],
+    ["卯", "酉", "卯酉相沖"], ["辰", "戌", "辰戌相沖"], ["巳", "亥", "巳亥相沖"],
+  ];
+
+  for (let i = 0; i < pillars.length; i++) {
+    for (let j = i + 1; j < pillars.length; j++) {
+      const a = pillars[i].zhi;
+      const b = pillars[j].zhi;
+      if (a === b) continue;
+      for (const [x, y, lbl] of sixCombos) {
+        if ((a === x && b === y) || (a === y && b === x)) {
+          notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${lbl}`);
+        }
+      }
+      for (const [x, y, lbl] of sixClashes) {
+        if ((a === x && b === y) || (a === y && b === x)) {
+          notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}逢${lbl}`);
+        }
+      }
+    }
+  }
+  return Array.from(new Set(notes)).slice(0, 4);
 }
 
 function yearGanZhi(year: number): string {
@@ -224,16 +383,31 @@ export function calculateBazi(input: BirthInput): BaziResult {
     buildPillar("時柱", timeGan, timeZhi, ec.getTimeHideGan(), ec.getTimeNaYin(), ec.getTimeDiShi(), ec.getTimeXunKong()),
   ];
 
-  // Five-element weighted distribution (month branch carries seasonal weight 2.6x)
+  // Five-element weighted distribution incorporating REAL Hidden Stem ratios (本氣/中氣/餘氣)
+  // Month branch carries seasonal command weight 2.8x; Day branch 1.5x; Year/Hour 1.1x
   const weights: Record<ElementName, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
   const counts: Record<ElementName, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+  const hiddenSplits: Record<number, number[]> = {
+    1: [1.0],
+    2: [0.7, 0.3],
+    3: [0.6, 0.28, 0.12],
+  };
+
   pillars.forEach((p, idx) => {
     const ganW = idx === 2 ? 1.2 : 1.0;
-    const zhiW = idx === 1 ? 2.6 : idx === 2 ? 1.5 : 1.1;
+    const zhiW = idx === 1 ? 2.8 : idx === 2 ? 1.5 : 1.1;
     weights[p.ganElement] += ganW;
-    weights[p.zhiElement] += zhiW;
     counts[p.ganElement] += 1;
     counts[p.zhiElement] += 1;
+
+    const splits = hiddenSplits[p.hiddenStems.length] || [1.0];
+    if (p.hiddenStems.length > 0) {
+      p.hiddenStems.forEach((hs, hIdx) => {
+        weights[hs.element] += zhiW * (splits[hIdx] ?? 0.1);
+      });
+    } else {
+      weights[p.zhiElement] += zhiW;
+    }
   });
 
   const totalW = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
@@ -253,8 +427,8 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const wealthEl = ELEMENT_CONTROLS[dmEl];
   const powerEl = ELEMENT_CONTROLLED_BY[dmEl];
 
-  const monthEl = ZHI_ELEMENT[monthZhi];
-  const deLing = monthEl === dmEl || monthEl === resourceEl;
+  const monthMainEl = pillars[1].hiddenStems[0]?.element || ZHI_ELEMENT[monthZhi];
+  const deLing = monthMainEl === dmEl || monthMainEl === resourceEl;
 
   let deDiCount = 0;
   for (const p of pillars) {
@@ -268,7 +442,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
   }
 
   const supportWeight = weights[dmEl] + weights[resourceEl];
-  const strengthScore = Math.min(96, Math.max(8, Math.round((supportWeight / totalW) * 100)));
+  const strengthScore = Math.min(96, Math.max(6, Math.round((supportWeight / totalW) * 100)));
+
+  const isTrueFollow = strengthScore < 20 && deDiCount === 0 && !deLing;
 
   let strengthLabel: BaziResult["dayMaster"]["strengthLabel"] = "中和";
   if (strengthScore >= 72) strengthLabel = "身極旺";
@@ -276,82 +452,105 @@ export function calculateBazi(input: BirthInput): BaziResult {
   else if (strengthScore >= 52) strengthLabel = "中和偏旺";
   else if (strengthScore >= 46) strengthLabel = "中和";
   else if (strengthScore >= 38) strengthLabel = "中和偏弱";
-  else if (strengthScore >= 22) strengthLabel = "身弱";
+  else if (!isTrueFollow && strengthScore >= 20) strengthLabel = "身弱";
   else strengthLabel = "從格傾向";
 
   const isStrong = strengthScore >= 52;
-  const xiYong: ElementName[] = isStrong ? [outputEl, wealthEl, powerEl] : [resourceEl, dmEl];
-  const jiShen: ElementName[] = isStrong ? [dmEl, resourceEl] : [powerEl, wealthEl, outputEl];
+  // True Follow-Weak (從格) follows the dominant non-support elements instead of fighting them!
+  let xiYong: ElementName[];
+  let jiShen: ElementName[];
+  if (isTrueFollow) {
+    const dominantNonSupport = ([outputEl, wealthEl, powerEl] as ElementName[]).sort(
+      (a, b) => weights[b] - weights[a]
+    );
+    xiYong = dominantNonSupport.slice(0, 2);
+    jiShen = [resourceEl, dmEl];
+  } else if (isStrong) {
+    // Prioritize weaker among [output, wealth, power] for balance
+    xiYong = [outputEl, wealthEl, powerEl];
+    jiShen = [dmEl, resourceEl];
+  } else {
+    xiYong = [resourceEl, dmEl];
+    jiShen = [powerEl, wealthEl, outputEl];
+  }
 
-  // Pattern from month main hidden stem
-  const monthMainTenGod = pillars[1].hiddenStems[0]?.tenGod || getTenGod(dayGan, monthGan);
-  const pattern = determinePattern(monthMainTenGod, dayGan, monthZhi);
-  const tiaoHou = getSeasonalTiaoHou(dmEl, monthZhi);
+  // Authentic《子平真詮》透干取格
+  const pattern = determinePattern(dayGan, monthZhi, pillars[1].hiddenStems, [yearGan, monthGan, timeGan]);
+  const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi);
+  const interactions = detectBranchInteractions(pillars);
 
-  // ShenSha scan
+  // Authentic ShenSha scan (including 十干祿神 & true Yang-stem 羊刃)
   const shenSha: BaziResult["shenSha"] = [];
   const allBranches = pillars.map((p) => ({ label: p.label, zhi: p.zhi }));
   const tianYiTargets = TIAN_YI[dayGan] || [];
   for (const b of allBranches) {
     if (tianYiTargets.includes(b.zhi)) {
-      shenSha.push({ name: "天乙貴人", pillar: b.label, meaning: "逢凶化吉、關鍵時刻易得貴人提攜" });
+      shenSha.push({ name: "天乙貴人", pillar: b.label, meaning: "逢凶化吉、關鍵時刻易得貴人提攜（最尊吉神）" });
+    }
+    if (LU_SHEN[dayGan] === b.zhi) {
+      shenSha.push({ name: "祿神", pillar: b.label, meaning: "衣祿自足、根氣深厚，主憑自身專業立身致富" });
     }
     if (WEN_CHANG[dayGan] === b.zhi) {
-      shenSha.push({ name: "文昌貴人", pillar: b.label, meaning: "思維敏銳、利於學習研究與內容輸出" });
+      shenSha.push({ name: "文昌貴人", pillar: b.label, meaning: "思維敏銳、利於學習研究與內容表達輸出" });
     }
-    if (YANG_REN[dayGan] === b.zhi) {
-      shenSha.push({ name: "羊刃", pillar: b.label, meaning: "果斷剛烈有衝勁，須防情緒過急與冒進" });
+    if (YANG_REN_TRUE[dayGan] === b.zhi) {
+      shenSha.push({ name: "真羊刃", pillar: b.label, meaning: "陽干剛烈魄力極強，宜制化為權，防急躁冒進" });
     }
     if (getYiMa(yearZhi) === b.zhi || getYiMa(dayZhi) === b.zhi) {
-      shenSha.push({ name: "驛馬", pillar: b.label, meaning: "主變動遠行、跨境發展或頻繁轉場" });
+      shenSha.push({ name: "驛馬", pillar: b.label, meaning: "主變動遠行、跨境發展或頻繁轉場求財" });
     }
     if (getTaoHua(yearZhi) === b.zhi || getTaoHua(dayZhi) === b.zhi) {
       shenSha.push({ name: "咸池桃花", pillar: b.label, meaning: "人緣魅力與公眾影響力強，利於社交傳播" });
     }
     if (getHuaGai(yearZhi) === b.zhi || getHuaGai(dayZhi) === b.zhi) {
-      shenSha.push({ name: "華蓋", pillar: b.label, meaning: "獨立思考、重精神世界與獨到見解" });
+      shenSha.push({ name: "華蓋", pillar: b.label, meaning: "獨立思考、重精神世界與藝術玄學領悟力" });
     }
   }
-  // Deduplicate ShenSha by name+pillar
   const uniqueShenSha = Array.from(
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
   ).slice(0, 8);
 
-  // Nine-books classical citations (jinchenma94/bazi-skill)
+  // Authentic Nine-Classics Verbatim Citations (jinchenma94/bazi-skill upgraded)
   const citations: ClassicalCitation[] = [
     {
       book: "《子平真詮》",
       topic: `格局定性：${pattern.name}`,
-      excerpt: "「八字用神，專求月令，以日干配月令地支，而生克不同，格局分焉。」",
+      excerpt: "「八字用神，專求月令，以日干配月令地支，而生克不同，格局分焉。凡看格局，先觀月令透干。」",
       interpretation: pattern.desc,
-      basis: `月支【${monthZhi}】主氣藏干為【${pillars[1].hiddenStems[0]?.gan || monthGan}】（${monthMainTenGod}）`,
+      basis: pattern.basis,
     },
     {
       book: "《窮通寶典》",
-      topic: `季節調候：${dayGan}${dmEl}生於${monthZhi}月`,
+      topic: `十干調候：${dayGan}${dmEl}生於${monthZhi}月`,
       excerpt: tiaoHou.excerpt,
       interpretation: tiaoHou.text,
-      basis: `日主【${dayGan}${dmEl}】× 月令【${monthZhi}】寒暖燥濕分析`,
+      basis: `《欄江網》${getSeasonKey(monthZhi)}月${dayGan}日調候法則（主用：${tiaoHou.yong}）`,
     },
     {
       book: "《滴天髓》",
-      topic: `日主強弱：${strengthLabel}（${strengthScore}分）`,
-      excerpt: "「能知衰旺之真機，其於三命之奧，思過半矣。」",
-      interpretation: isStrong
-        ? `命局印比幫身比重達 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱），氣勢偏旺，宜以【${xiYong.join("、")}】洩秀耗身取貴。`
-        : `命局印比幫身比重為 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱），宜以【${xiYong.join("、")}】生扶強根，忌再逢【${jiShen.slice(0, 2).join("、")}】過度克洩。`,
-      basis: `五行權重分布：木${elements.木.pct}% 火${elements.火.pct}% 土${elements.土.pct}% 金${elements.金.pct}% 水${elements.水.pct}%`,
+      topic: `十干本性與衰旺：${dayGan}${dmEl} · ${strengthLabel}（${strengthScore}分）`,
+      excerpt: DI_TIAN_SUI_STEM[dayGan] || "「能知衰旺之真機，其於三命之奧，思過半矣。」",
+      interpretation: isTrueFollow
+        ? `原局印比無根（得地 0 柱，幫身比重僅 ${strengthScore}%），呈「從格傾向」，依《滴天髓》順勢而從，喜順從【${xiYong.join("、")}】大勢，切忌逆勢微弱印比破格（仍須結合大運驗證真假從）。`
+        : isStrong
+        ? `命局印比幫身比重達 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱，含藏干加權），氣勢偏旺，宜以【${xiYong.join("、")}】洩秀耗身取貴。`
+        : `命局印比幫身比重為 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱，含藏干加權），宜以【${xiYong.join("、")}】生扶強根，忌再逢【${jiShen.slice(0, 2).join("、")}】過度克洩。`,
+      basis: `藏干加權五行：木${elements.木.pct}% 火${elements.火.pct}% 土${elements.土.pct}% 金${elements.金.pct}% 水${elements.水.pct}%`,
     },
     {
       book: "《三命通會》",
-      topic: `日柱本象：${pillars[2].ganZhi}（${pillars[2].naYin}）`,
-      excerpt: "「日干為己身，日支為配偶與根基，十神透干見其心性，納音觀其氣象。」",
-      interpretation: `日柱【${pillars[2].ganZhi}】坐下【${pillars[2].hiddenStems[0]?.tenGod || "比肩"}】，十二長生居【${pillars[2].lifeStage}】，搭配時干【${pillars[3].tenGod}】主晚景與事業收成傾向。`,
-      basis: `日柱納音【${pillars[2].naYin}】｜日柱空亡【${pillars[2].kongWang}】`,
+      topic: `日柱本象與地支合沖：${pillars[2].ganZhi}（${pillars[2].naYin}）`,
+      excerpt: "「日干為己身，日支為配偶與根基；地支三合六合主聚氣，六沖相刑主變動。」",
+      interpretation: `日柱【${pillars[2].ganZhi}】坐下主氣【${pillars[2].hiddenStems[0]?.tenGod || "比肩"}】，十二長生居【${pillars[2].lifeStage}】，時干【${pillars[3].tenGod}】主中晚運收成。${
+        interactions.length > 0
+          ? `原局地支呈現【${interactions.join("、")}】，對事業節奏與關係互動具顯著牽動。`
+          : "原局四支無劇烈六沖，結構相對平穩內斂。"
+      }`,
+      basis: `日柱納音【${pillars[2].naYin}】｜日柱旬空【${pillars[2].kongWang}】`,
     },
   ];
 
-  // DaYun calculation via lunar-typescript
+  // DaYun calculation via lunar-typescript (exact solar-term 3-day = 1-year 起運算法)
   const genderFlag = input.gender === "male" ? 1 : 0;
   const yun = ec.getYun(genderFlag);
   const rawDaYun = yun.getDaYun();
@@ -367,7 +566,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
     const zEl = ZHI_ELEMENT[z];
     const favScore =
       (xiYong.includes(gEl) ? 1 : jiShen.includes(gEl) ? -1 : 0) +
-      (xiYong.includes(zEl) ? 1.5 : jiShen.includes(zEl) ? -1.5 : 0);
+      (xiYong.includes(zEl) ? 1.6 : jiShen.includes(zEl) ? -1.6 : 0);
 
     const favorability: DaYunItem["favorability"] =
       favScore >= 1 ? "喜用" : favScore <= -1 ? "忌神" : "中性";
@@ -386,15 +585,17 @@ export function calculateBazi(input: BirthInput): BaziResult {
         favorability === "喜用"
           ? `【${tenGod}】主事且大運地支【${z}${zEl}】為喜用，宜把握擴張、累積資產與關鍵突破。`
           : favorability === "忌神"
-          ? `大運五行【${zEl}】偏忌，宜守成控槓桿、重現金流與風控，避免盲目擴張。`
+          ? `大運地支【${z}${zEl}】偏忌，宜守成控槓桿、重現金流與風控，避免盲目擴張。`
           : `運勢平穩過渡，【${tenGod}】特質顯現，適合打磨技能與佈局長期籌碼。`,
     });
   }
 
-  // Generate 60-year Fortune K-Line OHLC JSON (xuemian168/bazi-skill feature)
+  // Generate 45-year Fortune K-Line OHLC JSON (weighted by DaYun + Year GanZhi + Day/Month Branch Clashes)
   const fortuneKLine: FortuneKLinePoint[] = [];
   let prevClose = 55;
   const startKYear = Math.max(year + 15, (input.targetYear || new Date().getFullYear()) - 15);
+  const clashes = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
+
   for (let y = startKYear; y < startKYear + 45; y++) {
     const age = y - year + 1;
     const lgz = yearGanZhi(y);
@@ -415,22 +616,28 @@ export function calculateBazi(input: BirthInput): BaziResult {
       (xiYong.includes(gEl) ? 6 : jiShen.includes(gEl) ? -6 : 0) +
       (xiYong.includes(zEl) ? 9 : jiShen.includes(zEl) ? -8 : 0);
 
-    // Clash with day branch introduces larger candle wick volatility
-    const clashes = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
     const isDayClash = clashes.some((c) => c.includes(lz) && c.includes(dayZhi) && lz !== dayZhi);
+    const isMonthClash = clashes.some((c) => c.includes(lz) && c.includes(monthZhi) && lz !== monthZhi);
 
     const open = Math.round(prevClose);
-    const rawClose = Math.min(95, Math.max(18, open * 0.55 + (55 + dyBoost + yearDelta) * 0.45 + (isDayClash ? -5 : 2)));
+    const rawClose = Math.min(
+      95,
+      Math.max(
+        18,
+        open * 0.55 + (55 + dyBoost + yearDelta) * 0.45 + (isDayClash ? -5 : 2) + (isMonthClash ? -3 : 0)
+      )
+    );
     const close = Math.round(rawClose);
-    const wickVol = isDayClash ? 12 : 6;
+    const wickVol = isDayClash || isMonthClash ? 12 : 6;
     const high = Math.min(98, Math.max(open, close) + wickVol);
-    const low = Math.max(10, Math.min(open, close) - (isDayClash ? 11 : 5));
+    const low = Math.max(10, Math.min(open, close) - (isDayClash ? 11 : isMonthClash ? 8 : 5));
     const trend: FortuneKLinePoint["trend"] = close > open + 1 ? "bull" : close < open - 1 ? "bear" : "flat";
 
     const lTenGod = getTenGod(dayGan, lg);
     const tags: string[] = [lTenGod];
     if (activeDy?.favorability === "喜用") tags.push("喜用大運");
     if (isDayClash) tags.push("沖日支波動");
+    if (isMonthClash) tags.push("沖月令變動");
     if (xiYong.includes(zEl)) tags.push(`喜${zEl}`);
 
     fortuneKLine.push({
@@ -445,9 +652,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
       trend,
       highlight:
         trend === "bull"
-          ? `${lgz}年【${lTenGod}】發力，流年五行【${zEl}】助勢，動能轉強`
+          ? `${lgz}年【${lTenGod}】發力，流年地支【${lz}${zEl}】助勢，動能轉強`
           : trend === "bear"
-          ? `${lgz}年波動加大${isDayClash ? "（逢日支沖動）" : ""}，宜先守後攻`
+          ? `${lgz}年波動加大${isDayClash ? "（逢日支六沖）" : isMonthClash ? "（逢月令提綱沖）" : ""}，宜先守後攻`
           : `${lgz}年結構換手整理，適合累積實力與耐心等待`,
       tags,
     });

@@ -1,4 +1,3 @@
-import * as Astronomy from "astronomy-engine";
 import type {
   BirthInput,
   HDActivation,
@@ -8,8 +7,9 @@ import type {
 } from "../types";
 import { birthInputToUtcDate, getGeocentricLongitude, normalizeDeg } from "./natalChartEngine";
 
-// Exact official 64-Gate Rave I-Ching Mandala order starting at 302°00'00" (2° Aquarius)
-// Each gate spans 5.625° (360 / 64), each line 1..6 spans 0.9375°
+// Exact official 64-Gate Rave I-Ching Mandala order (Jovian Archive / Ra Uru Hu)
+// Gate 41 Line 1 begins at EXACTLY 302° 15' 00" (2°15'00" Aquarius = 302.25° tropical longitude)
+// Each gate spans 5.625° (360 / 64), each line 1..6 spans 0.9375° (56'15")
 const RAVE_WHEEL_GATES: number[] = [
   41, 19, 13, 49, 30, 55, 37, 63, 22, 36, 25, 17, 21, 51, 42, 3,
   27, 24, 2, 23, 8, 20, 16, 35, 45, 12, 15, 52, 39, 53, 62, 56,
@@ -17,7 +17,27 @@ const RAVE_WHEEL_GATES: number[] = [
   28, 44, 1, 43, 14, 34, 9, 5, 26, 11, 10, 58, 38, 54, 61, 60,
 ];
 
-const RAVE_START_DEG = 302.0; // Gate 41 Line 1 begins at 302° tropical longitude
+const RAVE_START_DEG = 302.25; // Official 2°15'00" Aquarius (corrected from 302.0°)
+
+// Authentic 64 I-Ching Hexagram Names (King Wen Sequence 1..64)
+const GATE_ICHING_NAME: Record<number, string> = {
+  1: "乾為天・創意", 2: "坤為地・方向", 3: "水雷屯・秩序", 4: "山水蒙・公式",
+  5: "水天需・韻律", 6: "天水訟・摩擦", 7: "地水師・角色", 8: "水地比・貢獻",
+  9: "風天小畜・專注", 10: "天澤履・行為", 11: "地天泰・點子", 12: "天地否・謹慎",
+  13: "天火同人・傾聽", 14: "火天大有・豐盛", 15: "地山謙・極端", 16: "雷地豫・技能",
+  17: "澤雷隨・意見", 18: "山風蠱・修正", 19: "地澤臨・需求", 20: "風地觀・當下",
+  21: "火雷噬嗑・掌控", 22: "山火賁・優雅", 23: "山地剝・同化", 24: "地雷復・回歸",
+  25: "天雷無妄・天真", 26: "山天大畜・說服", 27: "山雷頤・滋養", 28: "澤風大過・玩家",
+  29: "坎為水・承諾", 30: "離為火・感受", 31: "澤山咸・引領", 32: "雷風恆・延續",
+  33: "天山遁・隱退", 34: "雷天大壯・力量", 35: "火地晉・進展", 36: "地火明夷・危機",
+  37: "風火家人・友誼", 38: "火澤睽・戰士", 39: "水山蹇・挑釁", 40: "雷水解・孤獨",
+  41: "山澤損・收縮", 42: "風雷益・增長", 43: "澤天夬・洞見", 44: "天風姤・警覺",
+  45: "澤地萃・聚集", 46: "地風升・決心", 47: "澤水困・領悟", 48: "水風井・深度",
+  49: "澤火革・原則", 50: "火風鼎・價值", 51: "震為雷・震驚", 52: "艮為山・靜止",
+  53: "風山漸・開端", 54: "雷澤歸妹・野心", 55: "雷火豐・豐盈", 56: "火山旅・刺激",
+  57: "巽為風・直覺", 58: "兌為澤・活力", 59: "風水渙・親密", 60: "水澤節・接受",
+  61: "風澤中孚・神秘", 62: "雷山小過・細節", 63: "水火既濟・懷疑", 64: "火水未濟・困惑",
+};
 
 export function longitudeToGateLine(lon: number): { gate: number; line: number } {
   const offset = normalizeDeg(lon - RAVE_START_DEG);
@@ -28,22 +48,26 @@ export function longitudeToGateLine(lon: number): { gate: number; line: number }
 }
 
 /**
- * Finds exact UTC timestamp when the Sun was 88° of solar arc earlier than birth (Design / Red side).
- * Uses iterative Newton-style correction on Astronomy.SunPosition to < 10 second precision.
+ * Finds exact UTC timestamp when the Sun was 88.0000° of solar arc earlier than birth (Design / Red side).
+ * Uses iterative Newton-secant refinement on Astronomy.SunPosition to < 0.00005° (~4 second precision).
  */
 function findDesignDate(birthUtc: Date): Date {
   const birthSunLon = getGeocentricLongitude("Sun", birthUtc);
   const targetLon = normalizeDeg(birthSunLon - 88.0);
-  // Start 88.5 days earlier
   let guessMs = birthUtc.getTime() - 88.5 * 86400 * 1000;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const curLon = getGeocentricLongitude("Sun", new Date(guessMs));
     let diff = targetLon - curLon;
     if (diff > 180) diff -= 360;
     if (diff < -180) diff += 360;
-    if (Math.abs(diff) < 0.0005) break;
-    // Sun moves ~0.9856° per day
-    guessMs += (diff / 0.985647) * 86400 * 1000;
+    if (Math.abs(diff) < 0.00005) break;
+    // Instantaneous solar angular velocity (~0.95° to 1.02°/day)
+    const lonPlus = getGeocentricLongitude("Sun", new Date(guessMs + 3600 * 1000));
+    let dLonPerHr = lonPlus - curLon;
+    if (dLonPerHr > 180) dLonPerHr -= 360;
+    if (dLonPerHr < -180) dLonPerHr += 360;
+    const ratePerDay = Math.max(0.92, Math.min(1.05, dLonPerHr * 24));
+    guessMs += (diff / ratePerDay) * 86400 * 1000;
   }
   return new Date(guessMs);
 }
@@ -94,19 +118,19 @@ const ALL_CENTERS: HDCenterKey[] = [
 
 const MOTORS: HDCenterKey[] = ["sacral", "solarPlexus", "heart", "root"];
 
-const PROFILE_DESC: Record<string, { name: string; explain: string }> = {
-  "1/3": { name: "探究者／烈士", explain: "必須把底層原理研究透徹，並透過親自試錯迭代出最扎實的實戰心法。" },
-  "1/4": { name: "探究者／機會主義者", explain: "靠紮實專業建立安全感，並透過信任人脈圈把影響力與資源放大。" },
-  "2/4": { name: "隱士／機會主義者", explain: "需要獨處充電的天賦型玩家，好機會多半透過熟人引薦主動找上門。" },
-  "2/5": { name: "隱士／異端者", explain: "平日低調自成一格，關鍵時刻總被眾人寄予厚望出來解決棘手難題。" },
-  "3/5": { name: "烈士／異端者", explain: "實戰踩坑王＋解決方案專家！把親身試錯經驗轉化為能拯救眾人的實務方法論。" },
-  "3/6": { name: "烈士／人生典範", explain: "30 歲前大量實戰碰撞、30–50 歲拉高視角沉澱，50 歲後成為穩健典範。" },
-  "4/6": { name: "機會主義者／人生典範", explain: "重視核心人脈與長期信譽，隨年齡增長自然散發顧問與典範影響力。" },
-  "4/1": { name: "機會主義者／探究者", explain: "極少見的固定命運軌跡：深耕單一專業底盤，並用穩固人際網路傳遞價值。" },
-  "5/1": { name: "異端者／探究者", explain: "天生帶解決問題的光環，必須以深厚研究為後盾，才能穩穩承接大眾期待。" },
-  "5/2": { name: "異端者／隱士", explain: "自帶公眾吸引力，但只該在真正符合自己天賦且準備好時才出面出手。" },
-  "6/2": { name: "人生典範／隱士", explain: "擁有高維客觀視野與獨特天賦，需要保留獨處空間，讓真正懂你的人召喚你。" },
-  "6/3": { name: "人生典範／烈士", explain: "一生都在真實世界裡實驗與進化，用最接地氣的真實故事成為別人的燈塔。" },
+const PROFILE_DESC: Record<string, { name: string; angle: "右角度交叉" | "並列交叉" | "左角度交叉"; explain: string }> = {
+  "1/3": { name: "探究者／烈士", angle: "右角度交叉", explain: "必須把底層原理研究透徹，並透過親自試錯迭代出最扎實的實戰心法。" },
+  "1/4": { name: "探究者／機會主義者", angle: "右角度交叉", explain: "靠紮實專業建立安全感，並透過信任人脈圈把影響力與資源放大。" },
+  "2/4": { name: "隱士／機會主義者", angle: "右角度交叉", explain: "需要獨處充電的天賦型玩家，好機會多半透過熟人引薦主動找上門。" },
+  "2/5": { name: "隱士／異端者", angle: "右角度交叉", explain: "平日低調自成一格，關鍵時刻總被眾人寄予厚望出來解決棘手難題。" },
+  "3/5": { name: "烈士／異端者", angle: "右角度交叉", explain: "實戰踩坑王＋解決方案專家！把親身試錯經驗轉化為能拯救眾人的實務方法論。" },
+  "3/6": { name: "烈士／人生典範", angle: "右角度交叉", explain: "30 歲前大量實戰碰撞、30–50 歲拉高視角沉澱，50 歲後成為穩健典範。" },
+  "4/6": { name: "機會主義者／人生典範", angle: "右角度交叉", explain: "重視核心人脈與長期信譽，隨年齡增長自然散發顧問與典範影響力。" },
+  "4/1": { name: "機會主義者／探究者", angle: "並列交叉", explain: "極少見的固定命運軌跡：深耕單一專業底盤，並用穩固人際網路傳遞價值。" },
+  "5/1": { name: "異端者／探究者", angle: "左角度交叉", explain: "天生帶解決問題的光環，必須以深厚研究為後盾，才能穩穩承接大眾期待。" },
+  "5/2": { name: "異端者／隱士", angle: "左角度交叉", explain: "自帶公眾吸引力，但只該在真正符合自己天賦且準備好時才出面出手。" },
+  "6/2": { name: "人生典範／隱士", angle: "左角度交叉", explain: "擁有高維客觀視野與獨特天賦，需要保留獨處空間，讓真正懂你的人召喚你。" },
+  "6/3": { name: "人生典範／烈士", angle: "左角度交叉", explain: "一生都在真實世界裡實驗與進化，用最接地氣的真實故事成為別人的燈塔。" },
 };
 
 function computeActivations(date: Date): HDActivation[] {
@@ -143,7 +167,7 @@ function computeActivations(date: Date): HDActivation[] {
   });
 }
 
-function isMotorConnectedToThroat(channels: HDChannelInfo[]): boolean {
+function buildAdjacency(channels: HDChannelInfo[]): Map<HDCenterKey, Set<HDCenterKey>> {
   const adj = new Map<HDCenterKey, Set<HDCenterKey>>();
   for (const ch of channels) {
     if (!adj.has(ch.centers[0])) adj.set(ch.centers[0], new Set());
@@ -151,12 +175,16 @@ function isMotorConnectedToThroat(channels: HDChannelInfo[]): boolean {
     adj.get(ch.centers[0])!.add(ch.centers[1]);
     adj.get(ch.centers[1])!.add(ch.centers[0]);
   }
-  if (!adj.has("throat")) return false;
-  const visited = new Set<HDCenterKey>(["throat"]);
-  const queue: HDCenterKey[] = ["throat"];
+  return adj;
+}
+
+function isConnected(adj: Map<HDCenterKey, Set<HDCenterKey>>, start: HDCenterKey, targets: HDCenterKey[]): boolean {
+  if (!adj.has(start)) return false;
+  const visited = new Set<HDCenterKey>([start]);
+  const queue: HDCenterKey[] = [start];
   while (queue.length > 0) {
     const cur = queue.shift()!;
-    if (MOTORS.includes(cur)) return true;
+    if (cur !== start && targets.includes(cur)) return true;
     for (const nxt of adj.get(cur) || []) {
       if (!visited.has(nxt)) {
         visited.add(nxt);
@@ -221,8 +249,9 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
   const definedCenters = ALL_CENTERS.filter((c) => definedSet.has(c));
   const undefinedCenters = ALL_CENTERS.filter((c) => !definedSet.has(c));
 
+  const adj = buildAdjacency(channels);
   const hasSacral = definedSet.has("sacral");
-  const motorToThroat = isMotorConnectedToThroat(channels);
+  const motorToThroat = isConnected(adj, "throat", MOTORS);
 
   // Official Human Design Type determination
   let type: HumanDesignResult["type"] = "投射者";
@@ -266,28 +295,34 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
       "天生的破局發起者與開創者！你不需要等別人批准就能啟動新局，但行動前先「告知」關鍵夥伴能大幅減少阻力與誤解。";
   }
 
-  // Official Inner Authority hierarchy
-  let authority = "環境／無內在權威";
-  let authorityExplain = "重大決定適合找信任的人口頭說出來聽聽自己的聲音，並挑選讓你感覺舒服的環境。";
+  // Official Inner Authority hierarchy (with exact Center-to-Throat / G connection verification!)
+  const heartToThroat = isConnected(adj, "heart", ["throat"]);
+  const gToThroat = isConnected(adj, "g", ["throat"]);
+
+  let authority = "環境／無內在權威（Mental Projector）";
+  let authorityExplain = "你的決定不宜靠頭腦獨自硬想，最適合在舒服的環境裡，找信任的對象把想法說出口聽聽自己的共鳴。";
 
   if (definedCenters.length === 0) {
-    authority = "月亮週期權威";
-    authorityExplain = "重大決定給自己 28 天觀察不同情緒面向，不要在當下急著拍板。";
+    authority = "月亮週期權威（Lunar）";
+    authorityExplain = "重大決定給自己一個完整 28 天月亮週期觀察不同情緒與環境面向，切忌當下倉促拍板。";
   } else if (definedSet.has("solarPlexus")) {
     authority = "情緒權威（Emotional）";
     authorityExplain = "切忌在情緒最興奮或最低落當下做決定！睡一覺、等情緒波浪走完呈現清明感再答覆，命中率最高。";
   } else if (definedSet.has("sacral")) {
     authority = "薦骨權威（Sacral）";
-    authorityExplain = "聽從身體第一秒的直覺「嗯哼（想做）」或「嗯嗯（抗拒）」，身體反應比頭腦分析更誠實。";
+    authorityExplain = "聽從身體第一秒的直覺「嗯哼（想做）」或「嗯嗯（抗拒）」，身體薦骨反應比頭腦利弊分析更誠實。";
   } else if (definedSet.has("spleen")) {
     authority = "直覺權威（Splenic）";
-    authorityExplain = "你的生存直覺只在當下低語一次，閃過「這裡怪怪的」或「就是現在」時務必立刻相信。";
-  } else if (definedSet.has("heart")) {
-    authority = "意志力權威（Ego）";
-    authorityExplain = "誠實問自己「這件事我真的想要、且值得我投入心力嗎？」別為了討好別人硬撐承諾。";
-  } else if (definedSet.has("g")) {
+    authorityExplain = "你的生存直覺只在當下低語一次，閃過「這裡怪怪的」或「就是現在」時務必立刻信任。";
+  } else if (definedSet.has("heart") && heartToThroat) {
+    authority = "意志力顯示權威（Ego Manifested）";
+    authorityExplain = "誠實傾聽脫口而出的真實渴望，只承諾自己打從心底想完成且值得投入的事。";
+  } else if (definedSet.has("heart") && definedSet.has("g")) {
+    authority = "意志力投射權威（Ego Projected）";
+    authorityExplain = "重大邀約只問自己「這件事能讓我真心想投入並獲得認可嗎？」，絕不為了迎合他人勉強答應。";
+  } else if (definedSet.has("g") && gToThroat) {
     authority = "自我投射權威（Self-Projected）";
-    authorityExplain = "把想法對信任的朋友說出口，聽聽自己說出來的話是否真心認同與有方向感。";
+    authorityExplain = "把想法對信任的對象說出口，傾聽喉嚨說出的語氣是否讓你覺得「這就是我要去的方向」。";
   }
 
   // Profile (Personality Sun Line / Design Sun Line)
@@ -296,6 +331,7 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
   const profile = `${pSun.line}/${dSun.line}`;
   const profMeta = PROFILE_DESC[profile] || {
     name: `${pSun.line}爻／${dSun.line}爻`,
+    angle: "右角度交叉" as const,
     explain: "結合意識面的外顯行為與潛意識面的天賦特質，形成獨特人生角色。",
   };
 
@@ -304,7 +340,8 @@ export function calculateHumanDesign(input: BirthInput): HumanDesignResult {
   const definition: HumanDesignResult["definition"] =
     comps === 0 ? "無定義" : comps === 1 ? "單一定義" : comps === 2 ? "二分人" : comps === 3 ? "三分人" : "四分人";
 
-  const incarnationCross = `右/左角度交叉（黑日 ${pSun.gate} · 黑地 ${personality[1].gate} ｜ 紅日 ${dSun.gate} · 紅地 ${design[1].gate}）`;
+  const sunGateLabel = GATE_ICHING_NAME[pSun.gate] || `第${pSun.gate}閘門`;
+  const incarnationCross = `${profMeta.angle}之【${pSun.gate}號・${sunGateLabel}】（${pSun.gate}/${personality[1].gate} ｜ ${dSun.gate}/${design[1].gate}）`;
 
   return {
     type,

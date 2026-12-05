@@ -2,7 +2,7 @@ import { Solar } from "lunar-typescript";
 import type { ElementName, LiuYaoLine, LiuYaoResult } from "../types";
 import { ELEMENT_CONTROLLED_BY, ELEMENT_CONTROLS, ELEMENT_PRODUCED_BY, ELEMENT_PRODUCES, ZHI_ELEMENT } from "./baziEngine";
 
-// Trigram binary encoding (bottom-to-top, 1=Yang, 0=Yin)
+// Trigram binary encoding (bottom-to-top, 1=Yang, 0=Yin) — Canonical 京房納甲歌
 interface TrigramDef {
   name: string;
   element: ElementName;
@@ -23,6 +23,12 @@ const TRIGRAMS: Record<string, TrigramDef> = {
   "000": { name: "坤", element: "土", innerStem: "乙", outerStem: "癸", innerBranches: ["未", "巳", "卯"], outerBranches: ["丑", "亥", "酉"] },
 };
 
+const BRANCH_ORDER = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+const CLASH_MAP: Record<string, string> = {
+  子: "午", 午: "子", 丑: "未", 未: "丑", 寅: "申", 申: "寅",
+  卯: "酉", 酉: "卯", 辰: "戌", 戌: "辰", 巳: "亥", 亥: "巳",
+};
+
 // Xiantian Bagua numbers 1..8 -> trigram binary
 const NUMBER_TO_TRIGRAM: Record<number, string> = {
   1: "111", // 乾
@@ -35,7 +41,6 @@ const NUMBER_TO_TRIGRAM: Record<number, string> = {
   8: "000", // 坤
 };
 
-// Exact Jingfang Eight Palaces table: [binary(bottom->top)] -> { name, palace, generation, shi }
 const HEXAGRAM_NAMES: Record<string, string> = {
   // 乾宮
   "111111": "乾為天", "011111": "天風姤", "001111": "天山遁", "000111": "天地否",
@@ -66,6 +71,7 @@ const HEXAGRAM_NAMES: Record<string, string> = {
 interface JingfangMeta {
   name: string;
   palace: string;
+  palaceTriBin: string;
   palaceElement: ElementName;
   generation: string;
   shiPos: number; // 1..6
@@ -76,7 +82,6 @@ function flipBit(s: string, idx: number): string {
   return s.slice(0, idx) + (s[idx] === "1" ? "0" : "1") + s.slice(idx + 1);
 }
 
-// Programmatically derive exact Jingfang 8-palace membership & Shi/Ying positions
 const JINGFANG_TABLE: Record<string, JingfangMeta> = (() => {
   const table: Record<string, JingfangMeta> = {};
   const gens: { label: string; shi: number }[] = [
@@ -92,15 +97,14 @@ const JINGFANG_TABLE: Record<string, JingfangMeta> = (() => {
 
   for (const [triBin, tri] of Object.entries(TRIGRAMS)) {
     const seq: string[] = [];
-    let cur = triBin + triBin; // 本宮 (0)
+    let cur = triBin + triBin;
     seq.push(cur);
-    cur = flipBit(cur, 0); seq.push(cur); // 一世
-    cur = flipBit(cur, 1); seq.push(cur); // 二世
-    cur = flipBit(cur, 2); seq.push(cur); // 三世
-    cur = flipBit(cur, 3); seq.push(cur); // 四世
-    cur = flipBit(cur, 4); seq.push(cur); // 五世
-    cur = flipBit(cur, 3); seq.push(cur); // 游魂 (flip 4th back)
-    // 歸魂 (flip lower trigram bits 0,1,2 back to original)
+    cur = flipBit(cur, 0); seq.push(cur);
+    cur = flipBit(cur, 1); seq.push(cur);
+    cur = flipBit(cur, 2); seq.push(cur);
+    cur = flipBit(cur, 3); seq.push(cur);
+    cur = flipBit(cur, 4); seq.push(cur);
+    cur = flipBit(cur, 3); seq.push(cur);
     cur = triBin + cur.slice(3); seq.push(cur);
 
     seq.forEach((bin, i) => {
@@ -109,6 +113,7 @@ const JINGFANG_TABLE: Record<string, JingfangMeta> = (() => {
       table[bin] = {
         name: HEXAGRAM_NAMES[bin] || `${TRIGRAMS[bin.slice(3)].name}${TRIGRAMS[bin.slice(0, 3)].name}`,
         palace: `${tri.name}宮`,
+        palaceTriBin: triBin,
         palaceElement: tri.element,
         generation: gens[i].label,
         shiPos: shi,
@@ -149,12 +154,51 @@ function getMoveEffect(baseEl: ElementName, chgEl: ElementName, baseBranch: stri
   return "平化轉折";
 }
 
+/**
+ * Evaluates authentic《增刪卜易》Month/Day Strength (月建旺衰、月破、日沖暗動/日破).
+ */
+function evaluateLineStrength(
+  branch: string,
+  el: ElementName,
+  monthBranch: string,
+  dayBranch: string,
+  isMoving: boolean
+): { status: string; delta: number } {
+  const monthEl = ZHI_ELEMENT[monthBranch];
+  const dayEl = ZHI_ELEMENT[dayBranch];
+  const isMonthBroken = CLASH_MAP[monthBranch] === branch;
+  const isDayClashed = CLASH_MAP[dayBranch] === branch;
+
+  const isWangXiang = el === monthEl || ELEMENT_PRODUCED_BY[el] === monthEl;
+  const isDaySupport = el === dayEl || ELEMENT_PRODUCED_BY[el] === dayEl;
+
+  if (isMonthBroken) {
+    return { status: "月破（當月受沖力損）", delta: -2 };
+  }
+  if (isDayClashed && !isMoving) {
+    if (isWangXiang) {
+      return { status: "日沖暗動（旺相逢沖、暗中加速）", delta: 1 };
+    }
+    return { status: "日破（休囚受日沖、力散難成）", delta: -2 };
+  }
+  if (isWangXiang && isDaySupport) {
+    return { status: "月日雙扶（極旺有力）", delta: 2 };
+  }
+  if (isWangXiang || isDaySupport) {
+    return { status: "得月/日生扶（旺相有氣）", delta: 1 };
+  }
+  if (ELEMENT_CONTROLLED_BY[el] === monthEl && ELEMENT_CONTROLLED_BY[el] === dayEl) {
+    return { status: "月日雙克（休囚受制）", delta: -1 };
+  }
+  return { status: "平相", delta: 0 };
+}
+
 export interface LiuYaoInput {
   question: string;
   method: "coins" | "numbers" | "time";
-  coinSums?: (6 | 7 | 8 | 9)[]; // 6 lines bottom to top
-  numbers?: [number, number, number?]; // [lower, upper, moving?]
-  castDate?: string; // ISO optional
+  coinSums?: (6 | 7 | 8 | 9)[];
+  numbers?: [number, number, number?];
+  castDate?: string;
 }
 
 export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
@@ -171,6 +215,7 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
   const ec = lunar.getEightChar();
   const dayGanZhi = ec.getDay();
   const dayStem = ec.getDayGan();
+  const dayBranch = ec.getDayZhi();
   const monthBranch = ec.getMonthZhi();
   const xkStr = ec.getDayXunKong();
   const xunKong: [string, string] = [xkStr[0] || "戌", xkStr[1] || "亥"];
@@ -185,7 +230,7 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
     const n3 = Math.max(1, Math.abs(Math.floor(input.numbers[2] ?? (n1 + n2))));
     const lowerBin = NUMBER_TO_TRIGRAM[((n1 - 1) % 8) + 1];
     const upperBin = NUMBER_TO_TRIGRAM[((n2 - 1) % 8) + 1];
-    const moveIdx = (n3 - 1) % 6; // 0..5
+    const moveIdx = (n3 - 1) % 6;
     const fullBin = lowerBin + upperBin;
     coinSums = Array.from({ length: 6 }, (_, i) => {
       const isYang = fullBin[i] === "1";
@@ -193,8 +238,9 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
       return isYang ? 7 : 8;
     });
   } else {
-    // Time-based casting (Meihua / Jingfang hybrid using year+month+day+hour)
-    const yNum = lunar.getYear();
+    // Authentic Time-based casting (梅花年月日時法: Year Earthly Branch 子=1..亥=12!)
+    const yearZhi = ec.getYearZhi();
+    const yNum = Math.max(1, BRANCH_ORDER.indexOf(yearZhi) + 1);
     const mNum = Math.abs(lunar.getMonth());
     const dNum = lunar.getDay();
     const hNum = Math.floor(((now.getHours() + 1) % 24) / 2) + 1;
@@ -238,6 +284,7 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
 
     const isMoving = sum === 6 || sum === 9;
     const pos = idx + 1;
+    const strength = evaluateLineStrength(branch, el, monthBranch, dayBranch, isMoving);
 
     return {
       position: pos,
@@ -257,22 +304,46 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
       isShi: pos === baseMeta.shiPos,
       isYing: pos === baseMeta.yingPos,
       isKongWang: xunKong.includes(branch),
-      moveEffect: isMoving ? getMoveEffect(el, cEl, branch, cBranch) : "靜爻",
+      moveEffect: isMoving
+        ? getMoveEffect(el, cEl, branch, cBranch)
+        : strength.status !== "平相"
+        ? `靜爻・${strength.status.split("（")[0]}`
+        : "靜爻",
     };
   });
+
+  // Authentic 伏神 (Hidden Spirit) lookup from 本宮首卦 if any Six Relative is missing
+  const presentRelatives = new Set(lines.map((l) => l.sixRelative));
+  const allRelatives = ["父母", "兄弟", "子孫", "妻財", "官鬼"];
+  const missingRelatives = allRelatives.filter((r) => !presentRelatives.has(r));
+  const palaceTri = TRIGRAMS[baseMeta.palaceTriBin];
+  const fuShenNotes: string[] = [];
+  if (missingRelatives.length > 0 && palaceTri) {
+    const pureBranches = [...palaceTri.innerBranches, ...palaceTri.outerBranches];
+    for (const mr of missingRelatives) {
+      const fuIdx = pureBranches.findIndex((b) => getSixRelative(baseMeta.palaceElement, ZHI_ELEMENT[b]) === mr);
+      if (fuIdx >= 0) {
+        const fuBranch = pureBranches[fuIdx];
+        const feiLine = lines[fuIdx];
+        fuShenNotes.push(
+          `卦缺【${mr}】，伏神【${mr}${fuBranch}${ZHI_ELEMENT[fuBranch]}】伏於${feiLine.positionName}飛神【${feiLine.sixRelative}${feiLine.branch}】之下`
+        );
+      }
+    }
+  }
 
   const movingLines = lines.filter((l) => l.isMoving);
   const shiLine = lines.find((l) => l.isShi)!;
   const yingLine = lines.find((l) => l.isYing)!;
+  const shiStrength = evaluateLineStrength(shiLine.branch, shiLine.element, monthBranch, dayBranch, shiLine.isMoving);
 
-  // Deterministic verdict synthesis (traceable to Shi/Ying, KongWang, Moving lines)
   const traceBasis: string[] = [
-    `本卦【${baseMeta.name}】（${baseMeta.palace}·${baseMeta.palaceElement}·${baseMeta.generation}），變卦【${chgMeta.name}】`,
-    `世爻在${shiLine.positionName}（${shiLine.sixRelative}${shiLine.branch}${shiLine.element}·${shiLine.sixGod}）${shiLine.isKongWang ? "逢旬空" : ""}`,
+    `本卦【${baseMeta.name}】（${baseMeta.palace}·${baseMeta.palaceElement}·${baseMeta.generation}），變卦【${chgMeta.name}】｜${monthBranch}月 ${dayGanZhi}日（旬空：${xunKong.join("")}）`,
+    `世爻在${shiLine.positionName}（${shiLine.sixRelative}${shiLine.branch}${shiLine.element}·${shiLine.sixGod}）：${shiStrength.status}${shiLine.isKongWang ? "；且逢旬空" : ""}`,
     `應爻在${yingLine.positionName}（${yingLine.sixRelative}${yingLine.branch}${yingLine.element}）`,
   ];
 
-  let score = 0;
+  let score = shiStrength.delta;
   if (ELEMENT_PRODUCED_BY[shiLine.element] === yingLine.element) {
     score += 2;
     traceBasis.push("應爻生世爻：外部條件或對手盤傾向配合助力");
@@ -282,13 +353,14 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
   }
   if (shiLine.isKongWang) {
     score -= 1;
-    traceBasis.push(`世爻逢旬空（${xunKong.join("")}空）：心態未定或條件尚未落地，宜等出空實化`);
+    traceBasis.push(`世爻逢旬空（${xunKong.join("")}空）：${shiStrength.delta > 0 ? "旺空為假空，出空填實即驗" : "衰空偏虛，宜等條件落地再動"}`);
   }
   for (const ml of movingLines) {
     traceBasis.push(`${ml.positionName}動（${ml.sixRelative}${ml.branch}→${ml.changedBranch}）：${ml.moveEffect}`);
     if (ml.moveEffect.includes("回頭生") || ml.moveEffect.includes("化進神")) score += 2;
     if (ml.moveEffect.includes("回頭克") || ml.moveEffect.includes("化退神")) score -= 2;
   }
+  for (const fn of fuShenNotes) traceBasis.push(fn);
 
   let tendency: LiuYaoResult["verdict"]["tendency"] = "中平偏謹慎";
   if (score >= 2) tendency = "偏吉";
@@ -297,18 +369,18 @@ export function calculateLiuYao(input: LiuYaoInput): LiuYaoResult {
 
   const summary =
     tendency === "偏吉"
-      ? `卦象【${baseMeta.name}】之【${chgMeta.name}】結構偏向有利，世應與動爻形成正向推力，所問之事具備推進條件。`
+      ? `卦象【${baseMeta.name}】之【${chgMeta.name}】得月日氣勢與動爻助益，世爻【${shiStrength.status.split("（")[0]}】，所問之事具備推進條件。`
       : tendency === "阻礙較多"
-      ? `卦象【${baseMeta.name}】阻力訊號明顯（應克世或動爻化克退），建議先守住底線、延後高風險拍板。`
+      ? `卦象【${baseMeta.name}】阻力訊號明顯（世爻${shiStrength.status.split("（")[0]}、應克世或動爻化克退），建議先守住底線、延後高風險拍板。`
       : tendency === "動中求變"
       ? `多爻齊動（共 ${movingLines.length} 動爻），局勢正處快速變化期，需盯緊變卦【${chgMeta.name}】的轉折節點。`
       : `卦象【${baseMeta.name}】整體中平，尚欠臨門一腳，宜補齊籌碼與資訊後再行決斷。`;
 
   const actionAdvice =
     shiLine.isKongWang
-      ? `世爻逢【${xunKong.join("")}】空，短期內先觀望驗證，待條件落實（出空）後再出手更穩妥。`
+      ? `世爻逢【${xunKong.join("")}】空，短期先觀望驗證，待出空填實（逢${xunKong.join("／")}日或沖空之日）再出手更穩妥。`
       : movingLines.length === 0
-      ? "六爻皆靜，現狀短期難以劇烈翻轉，保持紀律按原計畫推進即可。"
+      ? "六爻皆靜，現狀短期難以劇烈翻轉，依月日旺衰節奏穩健推進即可。"
       : `重點盯緊【${movingLines.map((m) => `${m.positionName}${m.sixRelative}`).join("、")}】的變化方向，順勢而為。`;
 
   return {

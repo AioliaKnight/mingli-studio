@@ -45,69 +45,129 @@ export function resolveSolarBirthInput(input: BirthInput): {
   };
 }
 
-// Western Sun Sign + Approx Ascendant by True Solar Hour (xuemian168/bazi-skill integration)
-const SIGNS = [
-  { name: "摩羯座", el: "土象", mod: "開創", trait: "務實控場、重長期結構與紀律" },
-  { name: "水瓶座", el: "風象", mod: "固定", trait: "獨立反共識、重系統創新與前瞻視角" },
-  { name: "雙魚座", el: "水象", mod: "變動", trait: "直覺敏銳、重感知共鳴與彈性應變" },
-  { name: "牡羊座", el: "火象", mod: "開創", trait: "直率果決、行動派與搶占先機" },
-  { name: "金牛座", el: "土象", mod: "固定", trait: "穩健累積、重視價值安全邊際" },
-  { name: "雙子座", el: "風象", mod: "變動", trait: "資訊敏銳、善跨界串聯與敏捷切換" },
-  { name: "巨蟹座", el: "水象", mod: "開創", trait: "防守意識強、重核心圈信任與資產保護" },
-  { name: "獅子座", el: "火象", mod: "固定", trait: "主導氣場強、重舞台表現與品牌影響力" },
-  { name: "處女座", el: "土象", mod: "變動", trait: "極致細節控、重數據校驗與精準執行" },
-  { name: "天秤座", el: "風象", mod: "開創", trait: "重視平衡策略、善資源協商與美感布局" },
-  { name: "天蠍座", el: "水象", mod: "固定", trait: "深度洞察人性、極強抗壓與逆勢狙擊力" },
-  { name: "射手座", el: "火象", mod: "變動", trait: "宏觀視野廣、善把握大週期與跨區趨勢" },
-];
+// Authentic Western Astro Snapshot synced directly to NASA Astronomy Engine Natal Chart
+const SIGN_META: Record<string, { el: string; mod: string; trait: string }> = {
+  摩羯座: { el: "土象", mod: "開創", trait: "務實控場、重長期結構與紀律" },
+  水瓶座: { el: "風象", mod: "固定", trait: "獨立反共識、重系統創新與前瞻視角" },
+  雙魚座: { el: "水象", mod: "變動", trait: "直覺敏銳、重感知共鳴與彈性應變" },
+  牡羊座: { el: "火象", mod: "開創", trait: "直率果決、行動派與搶占先機" },
+  金牛座: { el: "土象", mod: "固定", trait: "穩健累積、重視價值安全邊際" },
+  雙子座: { el: "風象", mod: "變動", trait: "資訊敏銳、善跨界串聯與敏捷切換" },
+  巨蟹座: { el: "水象", mod: "開創", trait: "防守意識強、重核心圈信任與資產保護" },
+  獅子座: { el: "火象", mod: "固定", trait: "主導氣場強、重舞台表現與品牌影響力" },
+  處女座: { el: "土象", mod: "變動", trait: "極致細節控、重數據校驗與精準執行" },
+  天秤座: { el: "風象", mod: "開創", trait: "重視平衡策略、善資源協商與美感布局" },
+  天蠍座: { el: "水象", mod: "固定", trait: "深度洞察人性、極強抗壓與逆勢狙擊力" },
+  射手座: { el: "火象", mod: "變動", trait: "宏觀視野廣、善把握大週期與跨區趨勢" },
+};
 
-export function calculateWesternAstro(input: BirthInput, bazi: BaziResult): WesternAstroSnapshot {
-  const { month, day, hour } = bazi.trueSolar.solarDate;
-  const cutoffs = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
-  const sunIdx = day < cutoffs[month - 1] ? month - 1 : month % 12;
-  const sun = SIGNS[sunIdx];
-  // Ascendant rotates ~1 sign every 2 hours starting near Sun sign at 06:00 sunrise
-  const ascShift = Math.floor((((hour - 6) % 24) + 24) % 24 / 2);
-  const asc = SIGNS[(sunIdx + ascShift) % 12];
-
+export function calculateWesternAstro(
+  input: BirthInput,
+  natalChart: ReturnType<typeof calculateNatalChart>
+): WesternAstroSnapshot {
+  const meta = SIGN_META[natalChart.sunSign] || { el: "火象", mod: "開創", trait: "行動清晰、重長期結構" };
   const targetYear = input.targetYear || new Date().getFullYear();
   return {
-    sunSign: sun.name,
-    sunElement: sun.el,
-    ascendantApprox: `${asc.name}（真太陽時推算）`,
-    modality: sun.mod,
-    keyTrait: sun.trait,
-    transitNote: `${targetYear} 年外行星能量側重結構重組，${sun.el}特質宜結合${asc.name}外顯節奏，放大長期優勢。`,
+    sunSign: natalChart.sunSign,
+    sunElement: meta.el,
+    ascendantApprox: `${natalChart.ascendantSign} ${natalChart.ascendantDegree}°（天文星曆精算）`,
+    modality: meta.mod,
+    keyTrait: meta.trait,
+    transitNote: `${targetYear} 年流年推進宜結合太陽【${natalChart.sunSign}】核心目標與上升【${natalChart.ascendantSign}】外顯節奏，天頂【${natalChart.midheavenSign}】為事業顯化焦點。`,
   };
 }
 
-// Qimen Dunjia Snapshot (時家奇門陽遁/陰遁排局與八門吉凶)
+// Authentic 時家奇門二十四節氣陽遁/陰遁三元定局表 (《奇門遁甲統宗》正宗拆補定局)
+const QIMEN_JIEQI_JU: Record<string, { dun: "陽遁" | "陰遁"; ju: [number, number, number] }> = {
+  冬至: { dun: "陽遁", ju: [1, 7, 4] }, 小寒: { dun: "陽遁", ju: [2, 8, 5] }, 大寒: { dun: "陽遁", ju: [3, 9, 6] },
+  立春: { dun: "陽遁", ju: [8, 5, 2] }, 雨水: { dun: "陽遁", ju: [9, 6, 3] }, 驚蟄: { dun: "陽遁", ju: [1, 7, 4] },
+  惊蛰: { dun: "陽遁", ju: [1, 7, 4] }, 春分: { dun: "陽遁", ju: [3, 9, 6] }, 清明: { dun: "陽遁", ju: [4, 1, 7] },
+  穀雨: { dun: "陽遁", ju: [5, 2, 8] }, 谷雨: { dun: "陽遁", ju: [5, 2, 8] }, 立夏: { dun: "陽遁", ju: [4, 1, 7] },
+  小滿: { dun: "陽遁", ju: [5, 2, 8] }, 小满: { dun: "陽遁", ju: [5, 2, 8] }, 芒種: { dun: "陽遁", ju: [6, 3, 9] },
+  芒种: { dun: "陽遁", ju: [6, 3, 9] },
+  夏至: { dun: "陰遁", ju: [9, 3, 6] }, 小暑: { dun: "陰遁", ju: [8, 2, 5] }, 大暑: { dun: "陰遁", ju: [7, 1, 4] },
+  立秋: { dun: "陰遁", ju: [2, 5, 8] }, 處暑: { dun: "陰遁", ju: [1, 4, 7] }, 处暑: { dun: "陰遁", ju: [1, 4, 7] },
+  白露: { dun: "陰遁", ju: [9, 3, 6] }, 秋分: { dun: "陰遁", ju: [7, 1, 4] }, 寒露: { dun: "陰遁", ju: [6, 9, 3] },
+  霜降: { dun: "陰遁", ju: [5, 8, 2] }, 立冬: { dun: "陰遁", ju: [6, 9, 3] }, 小雪: { dun: "陰遁", ju: [5, 8, 2] },
+  大雪: { dun: "陰遁", ju: [4, 7, 1] },
+};
+
+const PALACE_STAR: Record<number, string> = {
+  1: "天蓬", 2: "天芮", 3: "天沖", 4: "天輔", 5: "天禽（寄坤二）", 6: "天心", 7: "天柱", 8: "天任", 9: "天英",
+};
+const PALACE_DOOR: Record<number, string> = {
+  1: "休門（利休整貴人）", 2: "死門（宜守不宜進）", 3: "傷門（利競逐主動）", 4: "杜門（利技術深耕）",
+  5: "死門（中五寄坤二）", 6: "開門（利開創談判）", 7: "驚門（防口舌變動）", 8: "生門（利求財生發）", 9: "景門（利文案傳播）",
+};
+const PALACE_DIR: Record<number, string> = {
+  1: "正北（坎一宮）", 2: "西南（坤二宮）", 3: "正東（震三宮）", 4: "東南（巽四宮）",
+  5: "西南（中五寄坤）", 6: "西北（乾六宮）", 7: "正西（兌七宮）", 8: "東北（艮八宮）", 9: "正南（離九宮）",
+};
+
+// Calculate exact 符頭 (甲/己日) for 拆補法三元 (子午卯酉上元0, 寅申巳亥中元1, 辰戌丑未下元2)
+function getChaiBuYuanIndex(dayGan: string, dayZhi: string): { yuanIdx: 0 | 1 | 2; yuanName: string } {
+  const stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+  const branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+  const gIdx = stems.indexOf(dayGan);
+  const bIdx = branches.indexOf(dayZhi);
+  // Step back (gIdx % 5) days to reach the nearest preceding 甲 or 己 (符頭)
+  const stepBack = gIdx >= 0 ? gIdx % 5 : 0;
+  const fuTouZhi = branches[(bIdx - stepBack + 12) % 12];
+  if ("子午卯酉".includes(fuTouZhi)) return { yuanIdx: 0, yuanName: "上元" };
+  if ("寅申巳亥".includes(fuTouZhi)) return { yuanIdx: 1, yuanName: "中元" };
+  return { yuanIdx: 2, yuanName: "下元" };
+}
+
 export function calculateQimen(bazi: BaziResult): QimenSnapshot {
-  const { month, day, hour } = bazi.trueSolar.solarDate;
-  // Roughly Winter Solstice (~Dec 22) to Summer Solstice (~Jun 21) = 陽遁, else 陰遁
-  const isYangDun = (month === 12 && day >= 21) || (month >= 1 && month <= 5) || (month === 6 && day < 21);
-  const dunType: "陽遁" | "陰遁" = isYangDun ? "陽遁" : "陰遁";
-  const juNumber = ((month + day + Math.floor(hour / 2)) % 9) + 1;
+  const { year, month, day, hour, minute } = bazi.trueSolar.solarDate;
+  const solar = Solar.fromYmdHms(year, month, day, hour, minute, 0);
+  const lunar = solar.getLunar();
+  const prevJie = lunar.getPrevJieQi(false);
+  const jieName = prevJie?.getName() || "冬至";
+  const cfg = QIMEN_JIEQI_JU[jieName] || { dun: "陽遁" as const, ju: [1, 7, 4] as [number, number, number] };
 
-  const stars = ["天蓬", "天任", "天沖", "天輔", "天英", "天芮", "天柱", "天心", "天禽"];
-  const doors = ["開門（利開創談判）", "休門（利休整貴人）", "生門（利求財生發）", "傷門（利競逐主動）", "杜門（利技術深耕）", "景門（利文案傳播）", "死門（宜守不宜進）", "驚門（防口舌變動）"];
-  const dirs = ["正東（震宮）", "東南（巽宮）", "正南（離宮）", "西南（坤宮）", "正西（兌宮）", "西北（乾宮）", "正北（坎宮）", "東北（艮宮）"];
+  const dayGan = bazi.pillars[2].gan;
+  const dayZhi = bazi.pillars[2].zhi;
+  const { yuanIdx, yuanName } = getChaiBuYuanIndex(dayGan, dayZhi);
+  const juNumber = cfg.ju[yuanIdx];
 
-  const zhiFuStar = stars[(juNumber + hour) % stars.length];
-  const doorIdx = (juNumber + day) % doors.length;
-  const zhiShiDoor = doors[doorIdx];
-  const auspiciousDirection = dirs[(juNumber + 2) % dirs.length];
+  // Authentic 時干支旬首 (甲子戊0..甲寅癸5) -> 地盤旬首落宮 -> 值符星 & 值使門
+  const stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+  const branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+  const timeGanIdx = stems.indexOf(bazi.pillars[3].gan);
+  const timeZhiIdx = branches.indexOf(bazi.pillars[3].zhi);
+  // 旬首地支 index: (timeZhiIdx - timeGanIdx + 12) % 12 -> 子0(戊0), 戌10(己1), 申8(庚2), 午6(辛3), 辰4(壬4), 寅2(癸5)
+  const xunHeadZhiIdx = (timeZhiIdx - timeGanIdx + 12) % 12;
+  const liuYiStepsMap: Record<number, number> = { 0: 0, 10: 1, 8: 2, 6: 3, 4: 4, 2: 5 };
+  const liuYiStep = liuYiStepsMap[xunHeadZhiIdx] ?? 0;
+
+  // 地盤飛布: 陽遁順飛 (+step), 陰遁逆飛 (-step) in 1..9 Lo Shu palaces
+  const xunPalace =
+    cfg.dun === "陽遁"
+      ? ((juNumber - 1 + liuYiStep) % 9) + 1
+      : (((juNumber - 1 - liuYiStep) % 9) + 9) % 9 + 1;
+
+  // 值使門 moves by timeGanIdx steps from xunPalace
+  const zhiShiPalace =
+    cfg.dun === "陽遁"
+      ? ((xunPalace - 1 + timeGanIdx) % 9) + 1
+      : (((xunPalace - 1 - timeGanIdx) % 9) + 9) % 9 + 1;
+
+  const zhiFuStar = PALACE_STAR[xunPalace];
+  const zhiShiDoor = PALACE_DOOR[xunPalace];
+  const auspiciousDirection = PALACE_DIR[zhiShiPalace];
+  const isAuspiciousDoor = [1, 6, 8, 9].includes(xunPalace);
 
   return {
-    dunType,
+    dunType: cfg.dun,
     juNumber,
     zhiFuStar,
     zhiShiDoor,
     auspiciousDirection,
-    strategyNote: `${dunType}${juNumber}局值符【${zhiFuStar}】、值使【${zhiShiDoor.split("（")[0]}】，${
-      doorIdx <= 2 || doorIdx === 5
-        ? "格局偏吉，適合主動出擊、推進合作與公開曝光。"
-        : "格局偏防禦，適合深耕底層系統、嚴守風控與避開無謂紛爭。"
+    strategyNote: `【${jieName}${yuanName}・${cfg.dun}${juNumber}局】（拆補法正宗定局）值符【${zhiFuStar}】、值使【${zhiShiDoor.split("（")[0]}】落${auspiciousDirection}。${
+      isAuspiciousDoor
+        ? "三吉門或景門當令，格局偏吉，利於主動出擊、合作談判與品牌曝光。"
+        : "值使偏守成或競逐，宜深耕系統壁壘、嚴守風險底線並避開無謂消耗。"
     }`,
   };
 }
@@ -255,7 +315,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     bazi.dayMaster.jiShen
   );
   const dailyFortune = calculateDailyXiaoLiuRen();
-  const western = calculateWesternAstro(normalizedInput, bazi);
+  const western = calculateWesternAstro(normalizedInput, natalChart);
   const qimen = calculateQimen(bazi);
   const crossVerification = buildCrossVerification(
     bazi,
@@ -284,7 +344,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v3.5",
+      engineVersion: "MingLi-Studio v4.0 (Precision Classics)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
         ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱、星盤太陽月亮與人類圖設計，紫微命宮與上升星座僅供參考。"

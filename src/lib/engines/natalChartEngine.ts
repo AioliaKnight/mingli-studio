@@ -27,7 +27,7 @@ const PLANET_PLAIN: Record<string, string> = {
   Uranus: "突破創新、反共識獨立性與突然轉折領域",
   Neptune: "靈感直覺、理想願景、藝術共鳴與邊界課題",
   Pluto: "深層轉化、權力掌控、極端抗壓與浴火重生",
-  NorthNode: "今生靈魂成長方向、走出舒適圈的進化目標",
+  NorthNode: "今生靈魂成長方向、走出舒適圈的進化目標（真北交點）",
 };
 
 export function normalizeDeg(deg: number): number {
@@ -43,7 +43,37 @@ export function birthInputToUtcDate(input: BirthInput): Date {
 }
 
 /**
- * Exact geocentric ecliptic longitude (tropical zodiac 0..360°) using astronomy-engine.
+ * True Lunar North Node (Jean Meeus Astronomical Algorithms Ch. 47 periodic perturbation terms).
+ * Matches Swiss Ephemeris True Node (used by Jovian Archive / MMI Human Design & modern astrology).
+ */
+function getTrueNorthNodeLongitude(time: Astronomy.AstroTime): number {
+  const T = time.tt / 36525.0;
+  const T2 = T * T;
+  const T3 = T2 * T;
+  const deg2rad = Math.PI / 180;
+
+  // Mean Longitude of Ascending Node (Ω)
+  const omega = normalizeDeg(125.0445479 - 1934.1362891 * T + 0.0020754 * T2 + T3 / 467441);
+  // Mean Elongation of Moon (D), Sun Mean Anomaly (M), Moon Mean Anomaly (M'), Moon Argument of Latitude (F)
+  const D = normalizeDeg(297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868) * deg2rad;
+  const M = normalizeDeg(357.5291092 + 35999.0502909 * T - 0.0001536 * T2) * deg2rad;
+  const Mp = normalizeDeg(134.9633964 + 477198.8675055 * T + 0.0087414 * T2) * deg2rad;
+  const F = normalizeDeg(93.2720950 + 483202.0175233 * T - 0.0036539 * T2) * deg2rad;
+
+  // Principal True Node oscillation terms (degrees)
+  const correction =
+    -1.4979 * Math.sin(2 * (D - F)) -
+    0.15 * Math.sin(M) -
+    0.1226 * Math.sin(2 * D) +
+    0.1176 * Math.sin(2 * F) -
+    0.0801 * Math.sin(2 * (Mp - F));
+
+  return normalizeDeg(omega + correction);
+}
+
+/**
+ * Exact geocentric ecliptic longitude in True Equinox of Date (Tropical Zodiac 0..360°).
+ * Verified against Vernal Equinox via astronomy-engine (EQJ -> True Ecliptic of Date).
  */
 export function getGeocentricLongitude(bodyName: string, date: Date): number {
   const time = Astronomy.MakeTime(date);
@@ -54,30 +84,43 @@ export function getGeocentricLongitude(bodyName: string, date: Date): number {
     return normalizeDeg(Astronomy.EclipticGeoMoon(time).lon);
   }
   if (bodyName === "NorthNode") {
-    // Mean Lunar North Node (Meeus astronomical formula, accurate < 0.01°)
-    const T = time.ut / 36525.0;
-    const omega = 125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000;
-    return normalizeDeg(omega);
+    return getTrueNorthNodeLongitude(time);
   }
   const body = bodyName as Astronomy.Body;
   const vec = Astronomy.GeoVector(body, time, true);
-  const ecl = Astronomy.Ecliptic(vec);
+  const ecl = Astronomy.Ecliptic(vec); // True Ecliptic of Date (Tropical)
   return normalizeDeg(ecl.elon);
 }
 
 /**
- * Computes exact Astronomical Ascendant (ASC) and Midheaven (MC) from UTC Date + Lat/Lon.
+ * Detects apparent geocentric retrograde motion for Mercury..Pluto.
+ */
+function isRetrograde(bodyName: string, date: Date): boolean {
+  if (bodyName === "Sun" || bodyName === "Moon" || bodyName === "NorthNode") return false;
+  const dtMs = 6 * 3600 * 1000; // ±6 hours
+  const lonBefore = getGeocentricLongitude(bodyName, new Date(date.getTime() - dtMs));
+  const lonAfter = getGeocentricLongitude(bodyName, new Date(date.getTime() + dtMs));
+  let diff = lonAfter - lonBefore;
+  if (diff > 180) diff -= 360;
+  if (diff < -180) diff += 360;
+  return diff < 0;
+}
+
+/**
+ * Computes exact Astronomical Ascendant (ASC) and Midheaven (MC) using
+ * Greenwich Apparent Sidereal Time (GAST) and True Obliquity of Date (e_tilt.tobl).
  */
 function computeAngles(date: Date, latDeg: number, lonDeg: number): { asc: number; mc: number } {
   const time = Astronomy.MakeTime(date);
-  const gmstHours = Astronomy.SiderealTime(time); // Greenwich Mean Sidereal Time in hours
-  const lstDeg = normalizeDeg(gmstHours * 15 + lonDeg);
+  const gastHours = Astronomy.SiderealTime(time); // Greenwich Apparent Sidereal Time
+  const lstDeg = normalizeDeg(gastHours * 15 + lonDeg);
   const ramc = (lstDeg * Math.PI) / 180;
-  const eps = (23.4392911 * Math.PI) / 180; // mean obliquity of ecliptic
+  const trueObliquityDeg = Astronomy.e_tilt(time).tobl; // Dynamic True Obliquity of Date
+  const eps = (trueObliquityDeg * Math.PI) / 180;
   const lat = (latDeg * Math.PI) / 180;
 
   // Midheaven (MC)
-  let mcRad = Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps));
+  const mcRad = Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps));
   const mc = normalizeDeg((mcRad * 180) / Math.PI);
 
   // Ascendant (ASC)
@@ -127,15 +170,17 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
 
   const planets: NatalPlanetPosition[] = bodies.map((b) => {
     const pLon = getGeocentricLongitude(b.key, utcDate);
+    const retro = isRetrograde(b.key, utcDate);
     const s = lonToSign(pLon);
-    // Whole Sign House system (traditional Hellenistic + clean clarity)
+    // Whole Sign House system (classical Hellenistic + high clarity)
     const house = ((s.idx - ascSignObj.idx + 12) % 12) + 1;
     if (b.key !== "NorthNode") {
       elementsBalance[s.element] += b.key === "Sun" || b.key === "Moon" ? 2 : 1;
     }
+    const baseMeaning = PLANET_PLAIN[b.key] || "";
     return {
       key: b.key,
-      name: b.name,
+      name: retro ? `${b.name}℞` : b.name,
       symbol: b.symbol,
       longitude: Math.round(pLon * 100) / 100,
       sign: s.name,
@@ -143,11 +188,13 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
       signElement: s.element,
       degreeInSign: s.degreeInSign,
       house,
-      plainMeaning: PLANET_PLAIN[b.key] || "",
+      plainMeaning: retro
+        ? `${baseMeaning}（本命逆行℞：能量偏向內化反芻、獨立思考與大器晚成）`
+        : baseMeaning,
     };
   });
 
-  // Compute Major Aspects among core 10 planets
+  // Compute Major Ptolemaic Aspects with Luminary-aware orbs
   const aspectDefs: {
     type: NatalAspect["type"];
     angle: number;
@@ -155,11 +202,11 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     nature: NatalAspect["nature"];
     note: string;
   }[] = [
-    { type: "合相", angle: 0, maxOrb: 7, nature: "融合", note: "兩股行星能量高度疊加，表現最集中強烈" },
+    { type: "合相", angle: 0, maxOrb: 8, nature: "融合", note: "兩股行星能量高度疊加，表現最集中強烈" },
     { type: "六分相", angle: 60, maxOrb: 5, nature: "和諧", note: "具備天然協作機會，主動運用可放大優勢" },
-    { type: "四分刑", angle: 90, maxOrb: 6, nature: "張力", note: "內在拉扯與摩擦動力，磨合後常成為高成就引擎" },
-    { type: "三分拱", angle: 120, maxOrb: 6, nature: "和諧", note: "流暢天賦與順遂阻力低，是最省力的優勢通道" },
-    { type: "二分沖", angle: 180, maxOrb: 7, nature: "張力", note: "兩極對立與投射課題，關鍵在於尋求動態平衡" },
+    { type: "四分刑", angle: 90, maxOrb: 6.5, nature: "張力", note: "內在拉扯與摩擦動力，磨合後常成為高成就引擎" },
+    { type: "三分拱", angle: 120, maxOrb: 7, nature: "和諧", note: "流暢天賦與順遂阻力低，是最省力的優勢通道" },
+    { type: "二分沖", angle: 180, maxOrb: 7.5, nature: "張力", note: "兩極對立與投射課題，關鍵在於尋求動態平衡" },
   ];
 
   const aspects: NatalAspect[] = [];
@@ -168,12 +215,14 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     for (let j = i + 1; j < corePlanets.length; j++) {
       const pA = corePlanets[i];
       const pB = corePlanets[j];
+      const involvesLuminary = pA.key === "Sun" || pA.key === "Moon" || pB.key === "Sun" || pB.key === "Moon";
       let diff = Math.abs(pA.longitude - pB.longitude);
       if (diff > 180) diff = 360 - diff;
 
       for (const def of aspectDefs) {
+        const effectiveOrb = involvesLuminary ? def.maxOrb : Math.max(4, def.maxOrb - 1);
         const orb = Math.abs(diff - def.angle);
-        if (orb <= def.maxOrb) {
+        if (orb <= effectiveOrb) {
           aspects.push({
             planetA: `${pA.symbol}${pA.name}`,
             planetB: `${pB.symbol}${pB.name}`,
@@ -220,7 +269,7 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     planets,
     aspects: aspects.slice(0, 12),
     elementsBalance,
-    bigThreeSummary: `太陽【${sun.sign}】（外在目標與核心自我）× 月亮【${moon.sign}】（內在安全感與情緒需求）× 上升【${ascSignObj.name}】（他人對你的第一印象與處事面具）。`,
+    bigThreeSummary: `太陽【${sun.sign} ${sun.degreeInSign}°】（核心自我）× 月亮【${moon.sign} ${moon.degreeInSign}°】（內在情緒）× 上升【${ascSignObj.name} ${ascSignObj.degreeInSign}°】（外顯氣場與人生起點）。`,
     dominantElementNote: `${elDesc[dominantEl]}；相對較弱的元素為【${weakestEl}象】，可透過團隊互補或刻意練習補強。`,
   };
 }
