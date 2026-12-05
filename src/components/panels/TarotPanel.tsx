@@ -21,6 +21,8 @@ import {
   Shuffle,
   Sparkles,
   Wand2,
+  X,
+  ZoomIn,
 } from "lucide-react";
 
 const SAMPLE_TAROT_QUESTIONS = [
@@ -55,6 +57,12 @@ export function TarotPanel({
   const [selectedCardIdx, setSelectedCardIdx] = useState(0);
   const [history, setHistory] = useState<TarotSpreadResult[]>([]);
   const [shuffling, setShuffling] = useState(false);
+  const [lightboxCard, setLightboxCard] = useState<{
+    src: string;
+    title: string;
+    subtitle: string;
+    isReversed?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const saved = readStorage<TarotSpreadResult[]>(STORAGE_KEYS.TAROT_HISTORY, []);
@@ -151,18 +159,32 @@ export function TarotPanel({
       {natalTarot && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
           <div className="lg:col-span-6 antique-frame rounded-2xl p-4 flex items-center gap-4 card-interactive">
-            <div className="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-md shrink-0 relative">
+            <button
+              type="button"
+              onClick={() =>
+                setLightboxCard({
+                  src: getTarotArtworkPath(`major-${natalTarot.soulCard.number}`),
+                  title: `${natalTarot.soulCard.roman}. ${natalTarot.soulCard.name}（${natalTarot.soulCard.nameEn}）`,
+                  subtitle: `本命靈魂牌 · ${natalTarot.soulCard.element}象 · ${natalTarot.soulCard.astro}`,
+                })
+              }
+              className="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-md shrink-0 relative group cursor-pointer"
+              title="點擊放大鑑賞原畫"
+            >
               <img
                 src={getTarotArtworkPath(`major-${natalTarot.soulCard.number}`)}
                 alt={natalTarot.soulCard.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
+              <div className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/55 text-[#fcf4e3] opacity-0 group-hover:opacity-100 transition-opacity">
+                <ZoomIn className="w-3 h-3" />
+              </div>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-1.5 py-1 text-center">
                 <div className="text-[9px] font-serif-editorial text-[#f8ecd4] font-bold tracking-wider">
                   {natalTarot.soulCard.roman}. {natalTarot.soulCard.name}
                 </div>
               </div>
-            </div>
+            </button>
 
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -188,18 +210,32 @@ export function TarotPanel({
           </div>
 
           <div className="lg:col-span-6 surface-card rounded-2xl p-4 flex items-center gap-4 card-interactive">
-            <div className="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-md shrink-0 relative">
+            <button
+              type="button"
+              onClick={() =>
+                setLightboxCard({
+                  src: getTarotArtworkPath(`major-${natalTarot.yearCard.number}`),
+                  title: `${natalTarot.yearCard.roman}. ${natalTarot.yearCard.name}（${natalTarot.yearCard.nameEn}）`,
+                  subtitle: `${targetYear || new Date().getFullYear()} 流年年度牌 · ${natalTarot.yearCard.element}象 · ${natalTarot.yearCard.astro}`,
+                })
+              }
+              className="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden border border-[var(--border-strong)] shadow-md shrink-0 relative group cursor-pointer"
+              title="點擊放大鑑賞原畫"
+            >
               <img
                 src={getTarotArtworkPath(`major-${natalTarot.yearCard.number}`)}
                 alt={natalTarot.yearCard.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
+              <div className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/55 text-[#fcf4e3] opacity-0 group-hover:opacity-100 transition-opacity">
+                <ZoomIn className="w-3 h-3" />
+              </div>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-1.5 py-1 text-center">
                 <div className="text-[9px] font-serif-editorial text-[#f8ecd4] font-bold tracking-wider">
                   {natalTarot.yearCard.roman}. {natalTarot.yearCard.name}
                 </div>
               </div>
-            </div>
+            </button>
 
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -578,12 +614,29 @@ export function TarotPanel({
             <section className="antique-frame rounded-2xl p-5 animate-scroll-reveal">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
                 <div className="md:col-span-3 flex justify-center">
-                  <div className="w-40 md:w-full max-w-[190px] aspect-[2/3] rounded-2xl overflow-hidden border-2 border-[var(--accent-gold)]/70 shadow-xl relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxCard({
+                        src: getTarotArtworkPath(activeCard.cardId),
+                        title: `${activeCard.roman}. ${activeCard.name}（${activeCard.nameEn}）`,
+                        subtitle: `${activeCard.positionLabel} · ${activeCard.isReversed ? "逆位 ↻" : "正位"} · ${activeCard.astro}`,
+                        isReversed: activeCard.isReversed,
+                      })
+                    }
+                    className="w-40 md:w-full max-w-[190px] aspect-[2/3] rounded-2xl overflow-hidden border-2 border-[var(--accent-gold)]/70 shadow-xl relative group cursor-pointer"
+                    title="點擊放大鑑賞原畫"
+                  >
                     <img
                       src={getTarotArtworkPath(activeCard.cardId)}
                       alt={activeCard.name}
-                      className={`w-full h-full object-cover ${activeCard.isReversed ? "rotate-180" : ""}`}
+                      className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${
+                        activeCard.isReversed ? "rotate-180" : ""
+                      }`}
                     />
+                    <div className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-[#fcf4e3] opacity-80 group-hover:opacity-100">
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </div>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19120c]/95 via-[#19120c]/70 to-transparent pt-6 pb-2.5 px-2 text-center">
                       <div className="font-serif-editorial font-bold text-base text-[#fcf4e3]">
                         {activeCard.roman}. {activeCard.name}
@@ -592,7 +645,7 @@ export function TarotPanel({
                         {activeCard.isReversed ? "逆位 ↻" : "正位"} · {activeCard.astro}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 </div>
 
                 <div className="md:col-span-9 space-y-3.5">
@@ -695,6 +748,41 @@ export function TarotPanel({
               </div>
             </section>
           )}
+        </div>
+      )}
+
+      {/* Full-Size Art Appreciation Lightbox */}
+      {lightboxCard && (
+        <div
+          className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-4 animate-scroll-reveal"
+          onClick={() => setLightboxCard(null)}
+        >
+          <div
+            className="relative max-w-sm w-full space-y-3 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxCard(null)}
+              className="absolute -top-11 right-0 p-2 rounded-full bg-white/15 text-[#fcf8ef] hover:bg-white/25 cursor-pointer"
+              aria-label="關閉大圖鑑賞"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="rounded-2xl overflow-hidden border-2 border-[#d6ae60] shadow-2xl bg-[#1a130d]">
+              <img
+                src={lightboxCard.src}
+                alt={lightboxCard.title}
+                className={`w-full aspect-[2/3] object-cover ${lightboxCard.isReversed ? "rotate-180" : ""}`}
+              />
+            </div>
+            <div className="space-y-0.5">
+              <div className="font-serif-editorial font-bold text-lg text-[#fcf4e3] tracking-wider">
+                {lightboxCard.title}
+              </div>
+              <div className="text-xs text-[#e5cfa4]">{lightboxCard.subtitle}</div>
+            </div>
+          </div>
         </div>
       )}
     </div>
