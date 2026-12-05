@@ -755,31 +755,31 @@ export function CompatAndTimingPanel({
       {toolsSubTab === "luopan" ? (
         <div className="space-y-5 animate-tab-enter">
           <InfoExplainer
-            title="實景手機羅盤 × 二十四山八卦 × 玄空九宮飛星使用指南"
-            summary="平握手機點擊「啟動手機實景羅盤」，羅盤將連動手機磁力計即時顯示您正前方的二十四山、後天八卦、年度九宮飛星與個人八宅命卦吉凶。"
+            title="實景手機羅盤 × 即時奇門遁甲 × 當日十二時辰指揮台使用指南"
+            summary="整合「玄空流年飛星 × 個人八宅命卦 × 即時時家轉盤奇門（八門八神九星）× 當日十二時辰青龍黃道」，手機實景與桌面互動雙軌連動。"
             details={[
-              "手機實景定位：支援 iOS Safari（需點擊授權動作與方向存取）與 Android Chrome 磁力計；桌面版或無磁力計裝置會自動切換為「互動模擬轉盤」，支援滑鼠拖曳、360° 滑桿與一鍵對準旺方。",
-              "紅線天心十道：固定於畫面正中，頂端紅箭頭為您目前「朝向（向山）」，正後方為「坐山」；對準雙吉疊旺或九紫大旺方時外環會亮起翡翠光暈並輕微震動提示。",
-              "下方傳統洛書九宮盤與上方實景羅盤雙向同步：點擊任一宮格即可自動將羅盤旋轉對準該方位。",
+              "當日十二時辰互動時程條：即時高亮當下時辰，點選今日任一兩小時時段即可重算該時辰奇門九宮，並自動將羅盤轉向最優吉門方位。",
+              "三種羅盤圖層切換：可隨時在「綜合全盤（飛星×奇門）」「玄空飛星」「奇門八門」間切換；下方九宮格亦支援「即時奇門九宮盤 ⇄ 洛書飛星盤」雙向點擊連動。",
+              "手機實景定位：點擊「啟動手機實景羅盤」彈出校準引導視窗，支援 iOS Safari 與 Android 磁力計；桌面版自動啟用高精拖曳轉盤與方位鎖定。",
             ]}
           />
 
-          {/* Flagship Interactive Mobile Compass + 24 Mountains + Bagua Luopan */}
+          {/* Flagship Interactive Mobile Compass + 24 Mountains + Bagua + Live Qimen + Daily 12-Shichen */}
           {fengShui && (
             <section className="antique-frame rounded-2xl p-4 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                 <div>
                   <h4 className="font-serif-editorial font-extrabold text-base sm:text-lg flex items-center gap-2">
                     <Compass className="w-4 h-4 tone-cinnabar" />
-                    {fengShui.targetYear} 天機實景八卦羅盤 × 玄空飛星
+                    {fengShui.targetYear} 天機實景八卦羅盤 × 即時奇門與當日時程
                   </h4>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
                     本命 <strong className="tone-cinnabar">{fengShui.kuaName}（{fengShui.lifeGroup}・{fengShui.kuaElement}行）</strong>｜
-                    流年 <strong className="tone-gold">{fengShui.centerStarName}</strong> 入中宮｜二十四山 × 後天八卦實時對位
+                    流年 <strong className="tone-gold">{fengShui.centerStarName}</strong> 入中宮｜二十四山 × 奇門八門八神 × 十二時辰實時對位
                   </p>
                 </div>
                 <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-bold">
-                  磁北實景 · 二十四山
+                  實景羅盤 · 奇門即時 · 12時辰
                 </span>
               </div>
 
@@ -787,78 +787,17 @@ export function CompatAndTimingPanel({
                 fengShui={fengShui}
                 selectedDirection={selectedPalaceDir}
                 onSelectDirection={setSelectedPalaceDir}
+                xiYong={data.bazi.dayMaster.xiYong}
+                jiShen={data.bazi.dayMaster.jiShen}
               />
-
-              {/* Synchronized 3x3 Traditional Lo Shu Grid (South-Top) */}
-              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-serif-editorial font-bold flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 tone-gold" />
-                    同步聯動・傳統洛書九宮飛星盤（點擊任一宮位自動轉動羅盤對準）
-                  </div>
-                  <span className="text-[10.5px] text-[var(--text-muted)]">上南下北 · 左東右西</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {fengShui.palaces.map((p) => {
-                    const isSelected = selectedPalaceDir === p.direction;
-                    const naturePill =
-                      p.nature === "大吉旺星"
-                        ? "pill-jade"
-                        : p.nature === "吉星"
-                        ? "pill-gold"
-                        : p.nature === "凶煞須化"
-                        ? "pill-cinnabar"
-                        : "pill-indigo";
-                    return (
-                      <button
-                        key={p.direction}
-                        type="button"
-                        onClick={() => setSelectedPalaceDir(p.direction)}
-                        className={`text-left rounded-xl p-2.5 sm:p-3 transition-all cursor-pointer border active:scale-[0.98] space-y-1 ${
-                          isSelected
-                            ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/25 shadow-sm"
-                            : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-serif-editorial font-extrabold text-xs sm:text-sm">
-                            {p.direction}
-                          </span>
-                          <span className="text-[10px] text-[var(--text-muted)] hidden sm:inline">
-                            {p.palaceName}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-1 flex-wrap">
-                          <span className="text-xs font-bold tone-gold truncate">{p.starName.slice(0, 4)}</span>
-                          <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ${naturePill}`}>
-                            {p.starNumber}星
-                          </span>
-                        </div>
-                        <div className="text-[10px] leading-snug text-[var(--text-muted)] truncate">
-                          {p.personalMatch === "雙吉疊旺（年度首選）"
-                            ? "✦ 雙吉疊旺"
-                            : p.personalMatch === "個人吉方・流年須化煞"
-                            ? "吉方須化煞"
-                            : p.personalMatch === "雙重留意（宜靜守化煞）"
-                            ? "宜靜守化煞"
-                            : p.personalMatch === "中宮總樞"
-                            ? "住宅中樞"
-                            : "可借勢活用"}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </section>
           )}
 
-          {/* Paired Qimen Auspicious Direction Card */}
+          {/* Birth-Hour Natal Qimen Reference Card */}
           <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-2.5">
             <h4 className="font-bold text-sm sm:text-base flex items-center gap-2">
               <Compass className="w-4 h-4 text-[var(--accent-gold)]" />
-              奇門遁甲排局利方策略（可配合上方羅盤對準出行／談判方位）
+              原局出生時家奇門遁甲（終身格局與本命利方參考）
             </h4>
             <div className="flex flex-wrap gap-2 text-xs">
               <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
@@ -866,7 +805,7 @@ export function CompatAndTimingPanel({
               </span>
               <span className="px-2.5 py-1 rounded-lg surface-elevated">值符：{data.qimen.zhiFuStar}</span>
               <span className="px-2.5 py-1 rounded-lg surface-elevated">值使：{data.qimen.zhiShiDoor}</span>
-              <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">利方：{data.qimen.auspiciousDirection}</span>
+              <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">本命利方：{data.qimen.auspiciousDirection}</span>
             </div>
             <p className="text-sm leading-relaxed">{data.qimen.strategyNote}</p>
           </div>

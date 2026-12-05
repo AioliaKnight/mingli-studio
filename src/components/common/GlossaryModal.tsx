@@ -435,7 +435,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                 ["iching", "64卦與閘門", Sparkles],
                 ["jiazi", "六十甲子 (60)", Compass],
                 ["numhd", "81數理・通道・星盤", BookMarked],
-                ["vault", "資料庫管理・20 Skills", Database],
+                ["vault", `資料庫管理・${kbStats.skillCount} Skills`, Database],
               ] as const
             ).map(([k, lbl, Icon]) => (
               <button
@@ -1230,7 +1230,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               {/* 20 Integrated Skills Registry */}
               <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
                 <div className="font-serif-editorial font-bold text-sm tone-indigo">
-                  已整合 20 套開源命理 Skills 與演算法註冊表（v8.5）
+                  已整合 {kbStats.skillCount} 套開源命理 Skills 與演算法註冊表（v9.0）
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {INTEGRATED_SKILLS_REGISTRY.map((sk) => (
