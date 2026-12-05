@@ -6,6 +6,9 @@ import type {
   ElementName,
   NatalTarotSummary,
   TarotCardRelation,
+  TarotChoiceComparison,
+  TarotClarifierCard,
+  TarotClarifierRecommendation,
   TarotNarrativeArc,
   TarotQuintessenceCard,
   TarotSpreadId,
@@ -73,15 +76,15 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
   },
   {
     id: "choice_two",
-    name: "二選一抉擇陣（5張）",
-    subtitle: "比較方案 A 與方案 B 的實際發展與隱藏盲點",
+    name: "二選一抉擇陣（5張＋補牌位）",
+    subtitle: "比較方案 A 與方案 B 走向、A/B 能量勝率對照與專屬破局補牌建議位",
     cardCount: 5,
     positions: [
       { label: "核心現況", role: "你目前的立場、籌碼與心態底色", lens: "鏡子・現況", keyPosition: true },
       { label: "選項 A 走向", role: "選擇方案 A 的發展過程與機會", lens: "門・行動" },
       { label: "選項 B 走向", role: "選擇方案 B 的發展過程與機會", lens: "門・行動" },
       { label: "隱藏變數", role: "你尚未注意到的盲點或外部干擾", lens: "窗戶・盲點" },
-      { label: "最終建議", role: "綜合權衡後最有利於你的決策心法", lens: "錨・根基", keyPosition: true, uprightBias: true },
+      { label: "最終建議", role: "綜合權衡後最有利於你的決策心法（可再抽補牌細探）", lens: "錨・根基", keyPosition: true, uprightBias: true },
     ],
   },
   {
@@ -277,9 +280,9 @@ export function calculateNatalTarot(
 }
 
 /**
- * Golden Dawn Elemental Dignity evaluator for adjacent cards
+ * Golden Dawn Elemental Dignity evaluator for adjacent or clarifier cards
  */
-function evaluateElementalDignity(
+export function evaluateElementalDignity(
   elA: TarotElement,
   elB: TarotElement
 ): {
@@ -511,6 +514,262 @@ function analyzeCardRelations(
   };
 }
 
+const CHALLENGING_OPTION_IDS = new Set([
+  "major-12", "major-13", "major-15", "major-16", "major-18",
+  "swords-3", "swords-5", "swords-7", "swords-8", "swords-9", "swords-10",
+  "cups-5", "cups-7", "pentacles-5", "wands-5", "wands-10",
+]);
+
+const HIGH_MANIFEST_OPTION_IDS = new Set([
+  "major-1", "major-3", "major-7", "major-10", "major-17", "major-19", "major-21",
+  "wands-1", "wands-6", "cups-1", "cups-2", "cups-9", "cups-10",
+  "pentacles-1", "pentacles-9", "pentacles-10",
+]);
+
+function matchesUserXiYong(tarotEl: TarotElement, xiYong?: ElementName[]): boolean {
+  if (!xiYong || xiYong.length === 0) return false;
+  const map: Record<TarotElement, ElementName[]> = {
+    火: ["火", "木"],
+    水: ["水", "金"],
+    風: ["木", "金"],
+    土: ["土", "火"],
+  };
+  return map[tarotEl].some((el) => xiYong.includes(el));
+}
+
+/**
+ * Generates an anti-Barnum Clarifier insight linking a Clarifier card to its target card.
+ */
+export function buildClarifierInsight(
+  clarifier: DrawnTarotCard,
+  targetCard?: DrawnTarotCard,
+  customTargetLabel?: string
+): { targetLabel: string; dignityWithTarget: string; clarifierInsight: string } {
+  const targetLabel =
+    customTargetLabel ||
+    (targetCard ? `第 ${targetCard.positionIndex} 位【${targetCard.positionLabel}】` : "最終破局建議位");
+
+  if (!targetCard) {
+    return {
+      targetLabel,
+      dignityWithTarget: `${clarifier.element}象破局補強`,
+      clarifierInsight: `補牌抽出【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：為整局補上一把具體鑰匙——聚焦「${clarifier.keywords.slice(0, 2).join("、")}」，${clarifier.isReversed && clarifier.remediationKey ? clarifier.remediationKey : clarifier.interpretation}`,
+    };
+  }
+
+  const dig = evaluateElementalDignity(targetCard.element, clarifier.element);
+  const relationAction =
+    dig.dignity === "相生助力"
+      ? `與原牌【${targetCard.name}】形成「${dig.label}」，代表此方向獲得額外順風助力，可放心聚焦「${clarifier.keywords[0]}」推進。`
+      : dig.dignity === "相克張力"
+      ? `與原牌【${targetCard.name}】形成「${dig.label}」，提醒這條路存在隱藏拉扯或代價，必須先處理「${clarifier.keywords[0]}」再加碼投入。`
+      : dig.dignity === "同象強化"
+      ? `與原牌【${targetCard.name}】形成「${dig.label}」，訊號雙倍放大——核心關鍵高度鎖定在「${clarifier.keywords.slice(0, 2).join("、")}」。`
+      : `與原牌【${targetCard.name}】形成「${dig.label}」，建議用「${clarifier.keywords[0]}」作為橋樑，把原本卡住的局面轉化落地。`;
+
+  return {
+    targetLabel,
+    dignityWithTarget: dig.label,
+    clarifierInsight: `針對 ${targetLabel} 補抽【${clarifier.roman}. ${clarifier.name}（${clarifier.isReversed ? "逆位" : "正位"}）】：${relationAction}`,
+  };
+}
+
+/**
+ * Evaluates Option A vs Option B for the Two-Choice Spread (supports dynamic live re-scoring with Clarifiers!)
+ */
+export function evaluateChoiceComparison(
+  cards: DrawnTarotCard[],
+  userXiYong?: ElementName[],
+  clarifiers: TarotClarifierCard[] = []
+): TarotChoiceComparison | undefined {
+  if (cards.length < 5) return undefined;
+  const coreCard = cards[0];
+  const optA = cards[1];
+  const optB = cards[2];
+  const adviceCard = cards[4];
+
+  const scoreOption = (
+    opt: DrawnTarotCard,
+    targetIdx: number
+  ): { score: number; tags: string[]; summary: string } => {
+    let score = 60;
+    const tags: string[] = [];
+    const isChallenging = CHALLENGING_OPTION_IDS.has(opt.cardId);
+    const isStrong = HIGH_MANIFEST_OPTION_IDS.has(opt.cardId);
+    const isReliefRev = opt.isReversed && opt.reversalLens === "解脫翻轉";
+
+    if (isChallenging) {
+      if (opt.isReversed) {
+        score += 6;
+        tags.push("逆位解脫・觸底回升");
+      } else {
+        score -= 16;
+        tags.push("壓力摩擦・須設止損");
+      }
+    } else if (isStrong) {
+      if (!opt.isReversed) {
+        score += 18;
+        tags.push("高顯化動能");
+      } else {
+        score -= 7;
+        tags.push("顯化延遲・先調校");
+      }
+    } else if (!opt.isReversed) {
+      score += 8;
+      tags.push("正位穩健推進");
+    } else {
+      score -= 10;
+      tags.push("能量內耗・須釐清");
+    }
+
+    if (opt.isMajor && !opt.isReversed && !isChallenging) {
+      score += 5;
+      tags.push("大牌長期紅利");
+    }
+
+    const coreDig = evaluateElementalDignity(coreCard.element, opt.element);
+    if (coreDig.dignity === "相生助力") {
+      score += 9;
+      tags.push(`與現況${coreDig.label.split("（")[0]}`);
+    } else if (coreDig.dignity === "同象強化") {
+      score += 5;
+      tags.push(`與現況同象共鳴`);
+    } else if (coreDig.dignity === "相克張力") {
+      score -= 8;
+      tags.push(`與現況${coreDig.label.split("（")[0]}`);
+    }
+
+    const advDig = evaluateElementalDignity(opt.element, adviceCard.element);
+    if (advDig.dignity === "相生助力") score += 6;
+    else if (advDig.dignity === "相克張力") score -= 5;
+
+    if (matchesUserXiYong(opt.element, userXiYong) && (!opt.isReversed || isReliefRev)) {
+      score += 7;
+      tags.push("八字喜用同頻");
+    }
+
+    // Apply any Clarifier cards drawn specifically for this Option!
+    const optClarifiers = clarifiers.filter((cl) => cl.targetPositionIndex === targetIdx);
+    for (const cl of optClarifiers) {
+      const clChallenging = CHALLENGING_OPTION_IDS.has(cl.cardId);
+      const clStrong = HIGH_MANIFEST_OPTION_IDS.has(cl.cardId);
+      const clDig = evaluateElementalDignity(opt.element, cl.element);
+      let delta = 0;
+      if (clChallenging) delta += cl.isReversed ? 4 : -10;
+      else if (clStrong) delta += cl.isReversed ? -3 : 11;
+      else delta += cl.isReversed ? -5 : 5;
+      if (clDig.dignity === "相生助力") delta += 4;
+      else if (clDig.dignity === "相克張力") delta -= 4;
+      score += delta;
+      tags.push(`補牌「${cl.name}${cl.isReversed ? "逆" : "正"}」${delta >= 0 ? "加分" : "示警"}`);
+    }
+
+    const clamped = Math.max(18, Math.min(96, Math.round(score)));
+    const summary = `以【${opt.roman}. ${opt.name}（${opt.isReversed ? "逆位" : "正位"}）】主導，核心關鍵在「${opt.keywords.slice(0, 2).join("、")}」；${
+      optClarifiers.length > 0
+        ? `經補牌【${optClarifiers.map((c) => c.name).join("、")}】細探後，方向輪廓更清晰。`
+        : coreDig.dignity === "相生助力"
+        ? `與你當前處境形成「${coreDig.label.split("（")[0]}」，啟動順手。`
+        : coreDig.dignity === "相克張力"
+        ? `與你當前處境存在「${coreDig.label.split("（")[0]}」，切換成本較高。`
+        : `走勢可控，關鍵在執行節奏與心態紀律。`
+    }`;
+
+    return { score: clamped, tags: tags.slice(0, 3), summary };
+  };
+
+  const aRes = scoreOption(optA, 2);
+  const bRes = scoreOption(optB, 3);
+  const margin = Math.abs(aRes.score - bRes.score);
+
+  let verdict: TarotChoiceComparison["verdict"] = "勢均力敵・建議補牌定調";
+  let tieBreakAdvice =
+    "選項 A 與選項 B 能量勢均力敵（分差小於 8 分），兩者各有利弊——強烈建議點擊下方「＋ 補牌建議位」，針對你心裡最猶豫的選項或最終破局位再補抽 1 張牌，找出決定性砝碼。";
+
+  if (margin >= 8) {
+    if (aRes.score > bRes.score) {
+      verdict = "偏向選項 A";
+      tieBreakAdvice = `目前「選項 A（${optA.name}）」領先 ${margin} 分，整體阻力較低且較貼合你的現況與終局建議；若仍想確認潛在執行細節，可針對「選項 A」或「最終建議」再抽 1 張補牌驗證。`;
+    } else {
+      verdict = "偏向選項 B";
+      tieBreakAdvice = `目前「選項 B（${optB.name}）」領先 ${margin} 分，長期顯化動能與牌性相容度更佔優勢；拍板前可留意第 4 位隱藏變數【${cards[3].name}】，必要時抽 1 張破局補牌確認第一步。`;
+    }
+  }
+
+  return {
+    optionALabel: `選項 A · ${optA.name}${optA.isReversed ? "（逆）" : ""}`,
+    optionBLabel: `選項 B · ${optB.name}${optB.isReversed ? "（逆）" : ""}`,
+    optionAScore: aRes.score,
+    optionBScore: bRes.score,
+    margin,
+    verdict,
+    optionASummary: aRes.summary,
+    optionBSummary: bRes.summary,
+    optionATags: aRes.tags,
+    optionBTags: bRes.tags,
+    tieBreakAdvice,
+  };
+}
+
+function buildClarifierRecommendation(
+  spreadId: TarotSpreadId,
+  cards: DrawnTarotCard[],
+  relations: TarotCardRelation[],
+  majorRatio: number,
+  choiceComparison?: TarotChoiceComparison
+): TarotClarifierRecommendation {
+  const finalCard = cards[cards.length - 1];
+
+  if (spreadId === "choice_two" && choiceComparison && choiceComparison.verdict === "勢均力敵・建議補牌定調") {
+    return {
+      recommended: true,
+      urgency: "強烈建議補牌",
+      suggestedTargetIndex: 0,
+      suggestedTargetLabel: "最終破局建議位",
+      reason: `選項 A（${choiceComparison.optionAScore}分）與選項 B（${choiceComparison.optionBScore}分）勢均力敵，補抽 1 張「最終破局補牌」或針對猶豫選項補牌，能立刻打破膠著。`,
+    };
+  }
+
+  if (finalCard.isReversed && finalCard.reversalLens !== "解脫翻轉") {
+    return {
+      recommended: true,
+      urgency: "強烈建議補牌",
+      suggestedTargetIndex: finalCard.positionIndex,
+      suggestedTargetLabel: `第 ${finalCard.positionIndex} 位【${finalCard.positionLabel}】`,
+      reason: `終局關鍵位【${finalCard.positionLabel}】出現「${finalCard.name}逆位（${finalCard.reversalLens || "能量內化"}）」，建議從剩餘牌堆補抽 1 張釐清解鎖鑰匙。`,
+    };
+  }
+
+  const clashRel = relations.find((r) => r.dignity === "相克張力");
+  if (clashRel) {
+    return {
+      recommended: true,
+      urgency: "建議補牌細探",
+      suggestedTargetIndex: 0,
+      suggestedTargetLabel: "最終破局建議位",
+      reason: `盤面出現黃金黎明高張力相位【${clashRel.cardsLabel}（${clashRel.basis}）】，抽 1 張調和補牌能幫你找到折衷落地路徑。`,
+    };
+  }
+
+  if (majorRatio >= 0.6 && cards.length >= 3) {
+    return {
+      recommended: true,
+      urgency: "建議補牌細探",
+      suggestedTargetIndex: finalCard.positionIndex,
+      suggestedTargetLabel: `第 ${finalCard.positionIndex} 位【${finalCard.positionLabel}】`,
+      reason: "主牌（大阿爾克那）比例超過 60%，代表格局偏宏觀課題——可抽 1 張補牌將高層啟示落地為本週具體行動。",
+    };
+  }
+
+  return {
+    recommended: false,
+    urgency: "能量已明朗・可選補牌",
+    suggestedTargetIndex: 0,
+    suggestedTargetLabel: "最終破局建議位",
+    reason: "目前主牌陣訊號已相當清晰，不需過度補牌；若你對其中某一個牌位仍有特定細節想追問，可限量補抽 1–2 張。",
+  };
+}
+
 export interface DrawTarotInput {
   spreadId: TarotSpreadId;
   question: string;
@@ -603,11 +862,11 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     return { def: card, card: drawnCard };
   });
 
-  // Draw the authentic Bottom-of-Deck Shadow Card (牌底暗牌 — unseen subconscious catalyst)
+  // Draw the authentic Bottom-of-Deck Shadow Card (牌底暗牌 — removed from pool so Clarifiers NEVER duplicate!)
   let shadowCard: DrawnTarotCard | undefined;
   if (pool.length > 0) {
     const shadowIdx = Math.floor(rng() * pool.length);
-    const sDef = pool[shadowIdx];
+    const sDef = pool.splice(shadowIdx, 1)[0];
     const sEsoteric = getTarotEsotericMeta(sDef.id, sDef.suit, sDef.number, sDef.element);
     shadowCard = {
       positionIndex: 0,
@@ -636,6 +895,42 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     };
   }
 
+  // Pre-commit 3 strictly non-repeating Clarifier Cards from the exact remaining shuffled deck (seed-reproducible!)
+  const clarifierPool: TarotClarifierCard[] = [];
+  const maxClarifiers = Math.min(3, pool.length);
+  for (let cIdx = 0; cIdx < maxClarifiers; cIdx++) {
+    const pickIdx = Math.floor(rng() * pool.length);
+    const cDef = pool.splice(pickIdx, 1)[0];
+    const isRev = allowReversed ? rng() < 0.30 : false;
+    const cEsoteric = getTarotEsotericMeta(cDef.id, cDef.suit, cDef.number, cDef.element);
+    clarifierPool.push({
+      clarifierIndex: cIdx + 1,
+      positionIndex: spread.positions.length + cIdx + 1,
+      positionLabel: `補牌建議 #${cIdx + 1}`,
+      positionRole: "從同一副剩餘牌堆直抽的破局補強指引牌，用來細探膠著選項或拆解盲點",
+      cardId: cDef.id,
+      roman: cDef.roman,
+      name: cDef.name,
+      nameEn: cDef.nameEn,
+      suitLabel: cDef.suitLabel,
+      element: cDef.element,
+      astro: cDef.astro,
+      symbol: cDef.symbol,
+      isMajor: cDef.suit === "major",
+      isReversed: isRev,
+      keywords: isRev ? cDef.reversedKeywords : cDef.uprightKeywords,
+      interpretation: isRev ? cDef.reversedMeaning : cDef.uprightMeaning,
+      loveAdvice: cDef.loveAdvice,
+      careerWealthAdvice: cDef.careerWealthAdvice,
+      readingLens: "門・行動",
+      kabbalahOrDecan: cEsoteric.kabbalahOrDecan,
+      goldenDawnTitle: cEsoteric.goldenDawnTitle,
+      reversalLens: cEsoteric.reversalLens,
+      reversalDecode: cEsoteric.reversalDecode,
+      remediationKey: cEsoteric.remediationKey,
+    });
+  }
+
   const cards = drawnPairs.map((x) => x.card);
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
     (el) => elementDistribution[el] === 0
@@ -647,6 +942,19 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
 
   const reversedRatio = reversedCount / cards.length;
   const majorRatio = majorCount / cards.length;
+
+  // Choice-Two A vs B Quantitative Showdown & Smart Clarifier Recommendation
+  const choiceComparison =
+    spread.id === "choice_two"
+      ? evaluateChoiceComparison(cards, input.userXiYong, [])
+      : undefined;
+  const clarifierRecommendation = buildClarifierRecommendation(
+    spread.id,
+    cards,
+    relations,
+    majorRatio,
+    choiceComparison
+  );
   const firstCard = cards[0];
   const midCard = cards[Math.floor(cards.length / 2)];
   const finalCard = cards[cards.length - 1];
@@ -746,6 +1054,9 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     numerologyPatterns,
     quintessenceCard,
     shadowCard,
+    clarifierPool,
+    clarifierRecommendation,
+    choiceComparison,
     narrativeArc,
     reflectionPrompt,
     synthesisVerdict,

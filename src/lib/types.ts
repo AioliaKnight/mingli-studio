@@ -549,6 +549,36 @@ export interface TarotNarrativeArc {
   echo: string;     // 回響
 }
 
+export interface TarotClarifierCard extends DrawnTarotCard {
+  clarifierIndex: number; // 1..3
+  targetPositionIndex?: number; // 0 = overall advice, 1..N = specific spread slot
+  targetLabel?: string;
+  dignityWithTarget?: string;
+  clarifierInsight?: string;
+}
+
+export interface TarotClarifierRecommendation {
+  recommended: boolean;
+  urgency: "強烈建議補牌" | "建議補牌細探" | "能量已明朗・可選補牌";
+  suggestedTargetIndex: number; // 0 = final/overall breakthrough, or 1..N
+  suggestedTargetLabel: string;
+  reason: string;
+}
+
+export interface TarotChoiceComparison {
+  optionALabel: string;
+  optionBLabel: string;
+  optionAScore: number; // 0-100
+  optionBScore: number; // 0-100
+  margin: number;
+  verdict: "偏向選項 A" | "偏向選項 B" | "勢均力敵・建議補牌定調";
+  optionASummary: string;
+  optionBSummary: string;
+  optionATags: string[];
+  optionBTags: string[];
+  tieBreakAdvice: string;
+}
+
 export interface TarotSpreadResult {
   spreadId: TarotSpreadId;
   spreadName: string;
@@ -570,6 +600,9 @@ export interface TarotSpreadResult {
   numerologyPatterns?: string[];
   quintessenceCard?: TarotQuintessenceCard;
   shadowCard?: DrawnTarotCard;
+  clarifierPool?: TarotClarifierCard[];
+  clarifierRecommendation?: TarotClarifierRecommendation;
+  choiceComparison?: TarotChoiceComparison;
   narrativeArc?: TarotNarrativeArc;
   reflectionPrompt?: string;
   synthesisVerdict: string;
