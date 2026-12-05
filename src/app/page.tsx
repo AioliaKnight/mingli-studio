@@ -332,11 +332,11 @@ export default function HomePage() {
                 <h1 className="font-serif-editorial text-base sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.14em] truncate flex items-center gap-2">
                   <span>天機玄樞</span>
                   <span className="hidden sm:inline text-[11px] font-sans tracking-normal px-2 py-0.5 rounded-md pill-gold font-semibold">
-                    東西十脈合參
+                    東西七脈交叉驗證
                   </span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  整體盤勢總論 · 八字九典 · 紫微斗數 · 西洋星盤 · 人類圖 · 偉特塔羅 · 京房六爻
+                  天文精算排盤 · 典籍原義白話解碼 · 未來三年決策藍圖
                 </p>
               </div>
             </div>

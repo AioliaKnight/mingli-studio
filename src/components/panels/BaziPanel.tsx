@@ -6,6 +6,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { TermExplain } from "@/components/common/TermExplain";
 import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
 import {
   ArrowRight,
@@ -629,7 +630,7 @@ export function BaziPanel({
                     className="text-xs px-3 py-1.5 rounded-lg surface-elevated flex items-center justify-between gap-2"
                   >
                     <span className="shrink-0">
-                      <strong className="tone-gold">{s.name}</strong>
+                      <TermExplain term={s.name} className="font-bold tone-gold" />
                       <span className="ml-1 text-[var(--text-muted)]">({s.pillar})</span>
                     </span>
                     <span className="text-[11px] text-[var(--text-muted)] text-right">{s.meaning}</span>
@@ -884,6 +885,12 @@ export function BaziPanel({
                 </div>
                 <p className="text-xs italic text-[var(--text-muted)] leading-relaxed">{c.excerpt}</p>
                 <p className="text-sm leading-relaxed">{c.interpretation}</p>
+                {c.plainTranslation && (
+                  <div className="text-xs px-3 py-2 rounded-lg pill-jade leading-relaxed">
+                    <strong>白話直譯：</strong>
+                    {c.plainTranslation}
+                  </div>
+                )}
                 <div className="text-[11px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)]">
                   溯源依據：{c.basis}
                 </div>
@@ -900,9 +907,11 @@ export function BaziPanel({
             <ShieldAlert className="w-4 h-4 tone-gold" />
             八步十年大運走勢（點擊任一大運查看該十年戰略）
           </h3>
-          <span className="text-[11px] sm:text-xs text-[var(--text-muted)]">
+          <span className="text-[11px] sm:text-xs text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
             <span className="sm:hidden">← 左右滑動點擊十年大運 →</span>
-            <span className="hidden sm:inline">松石「喜用」宜擴張進攻，硃砂「忌神」重風控守成</span>
+            <span className="hidden sm:inline-flex items-center gap-1">
+              松石「<TermExplain term="喜用神" label="喜用" className="tone-jade font-bold" />」宜擴張進攻，硃砂「<TermExplain term="忌神" label="忌神" className="tone-cinnabar font-bold" />」重風控守成
+            </span>
           </span>
         </div>
 

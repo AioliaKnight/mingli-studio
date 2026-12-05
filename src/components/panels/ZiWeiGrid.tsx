@@ -6,6 +6,7 @@ import type { ZiWeiPalaceView, ZiWeiResult } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { TermExplain } from "@/components/common/TermExplain";
 import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
 import { ZIWEI_PALACES_DB, ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "@/lib/data/ziweiStarsDB";
 import {
@@ -603,7 +604,10 @@ export function ZiWeiGrid({
 
         {/* Interactive SanFang SiZheng Quick-Jump Chips */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-[var(--text-muted)] font-semibold">三方四正跳轉：</span>
+          <span className="text-[var(--text-muted)] font-semibold inline-flex items-center gap-1">
+            <TermExplain term="三方四正" className="font-bold tone-gold" />
+            <span>跳轉：</span>
+          </span>
           {sanFangIndices.map((idx, pos) => {
             const target = ziwei.palaces[idx];
             if (!target) return null;

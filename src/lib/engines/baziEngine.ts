@@ -513,13 +513,14 @@ export function calculateBazi(input: BirthInput): BaziResult {
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
   ).slice(0, 8);
 
-  // Authentic Nine-Classics Verbatim Citations (jinchenma94/bazi-skill upgraded)
+  // Authentic Nine-Classics Verbatim Citations + Modern Plain-Language Translations
   const citations: ClassicalCitation[] = [
     {
       book: "《子平真詮》",
       topic: `格局定性：${pattern.name}`,
       excerpt: "「八字用神，專求月令，以日干配月令地支，而生克不同，格局分焉。凡看格局，先觀月令透干。」",
       interpretation: pattern.desc,
+      plainTranslation: `白話來說，你的原廠職涯設定屬於【${pattern.name}】——重點不是跟別人拼全能，而是把這張王牌打在最對的職場或商業舞台上，最容易快速拉開差距。`,
       basis: pattern.basis,
     },
     {
@@ -527,6 +528,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
       topic: `十干調候：${dayGan}${dmEl}生於${monthZhi}月`,
       excerpt: tiaoHou.excerpt,
       interpretation: tiaoHou.text,
+      plainTranslation: `古人把你的生辰比喻成季節氣候：生於${monthZhi}月的${dayGan}${dmEl}最需要【${tiaoHou.yong}】來調節溫度與節奏，日常多親近對應五行環境與人脈，情緒穩定度與貴人運會明顯升級。`,
       basis: `《欄江網》${getSeasonKey(monthZhi)}月${dayGan}日調候法則（主用：${tiaoHou.yong}）`,
     },
     {
@@ -538,6 +540,11 @@ export function calculateBazi(input: BirthInput): BaziResult {
         : isStrong
         ? `命局印比幫身比重達 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱，含藏干加權），氣勢偏旺，宜以【${xiYong.join("、")}】洩秀耗身取貴。`
         : `命局印比幫身比重為 ${strengthScore}%（得令：${deLing ? "是" : "否"}，得地 ${deDiCount} 柱，含藏干加權），宜以【${xiYong.join("、")}】生扶強根，忌再逢【${jiShen.slice(0, 2).join("、")}】過度克洩。`,
+      plainTranslation: isTrueFollow
+        ? `你天生具備極高的環境適應與「借大勢起飛」天賦，關鍵是選對賽道與平台順勢而行，不必硬碰硬跟大趨勢對作。`
+        : isStrong
+        ? `你的內在電池與抗壓度非常充沛！人生加分法是「主動輸出作品、帶團隊、扛大責任」，愈敢把能量往【${xiYong.join("、")}】方向釋放，成就愈高。`
+        : `你屬於「高敏銳度、善借力型」命格，千萬別自己一個人悶頭扛所有壓力——找對貴人導師、好平台與互補夥伴（補【${xiYong.join("、")}】），反而能四兩撥千斤。`,
       basis: `藏干加權五行：木${elements.木.pct}% 火${elements.火.pct}% 土${elements.土.pct}% 金${elements.金.pct}% 水${elements.水.pct}%`,
     },
     {
@@ -549,6 +556,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
           ? `原局地支呈現【${interactions.join("、")}】，對事業節奏與關係互動具顯著牽動。`
           : "原局四支無劇烈六沖，結構相對平穩內斂。"
       }`,
+      plainTranslation: `日柱就是你的「核心個性＋親密關係底色」：你屬於【${jiaziInfo?.archetype || "穩健自主型"}】，伴侶與長期夥伴最看重【${pillars[2].hiddenStems[0]?.tenGod || "比肩"}】式的互動頻率，中晚年則靠【${pillars[3].tenGod}】累積長線回報。`,
       basis: `日柱納音【${pillars[2].naYin}】${jiaziInfo?.specialTags?.length ? `｜日柱特徵：${jiaziInfo.specialTags.join("、")}` : ""}｜旬空【${pillars[2].kongWang}】`,
     },
   ];

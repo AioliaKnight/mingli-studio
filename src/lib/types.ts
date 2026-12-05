@@ -101,6 +101,7 @@ export interface ClassicalCitation {
   topic: string;
   excerpt: string;
   interpretation: string;
+  plainTranslation?: string;
   basis: string;
 }
 

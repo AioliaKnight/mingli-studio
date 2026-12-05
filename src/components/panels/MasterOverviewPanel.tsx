@@ -5,6 +5,7 @@ import type { RadarAxisItem, UnifiedAnalysisResponse } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import type { TabKey } from "@/components/layout/MobileBottomNav";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { TermExplain } from "@/components/common/TermExplain";
 import {
   ArrowUpRight,
   CalendarRange,
@@ -425,7 +426,7 @@ export function MasterOverviewPanel({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold tone-gold flex items-center gap-1.5">
               <Scale className="w-4 h-4" />
-              東西七脈交叉驗證即時共振
+              <TermExplain term="七脈共振" label="東西七脈交叉驗證即時共振" className="font-bold tone-gold" />
             </span>
             <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-jade font-bold">
               強共識 {data.crossVerification.strongSignalsCount}/{data.crossVerification.dimensions.length} 維
@@ -856,6 +857,16 @@ export function MasterOverviewPanel({
           <div className="font-serif-editorial font-bold text-sm flex items-center gap-1.5 tone-gold">
             <Compass className="w-4 h-4" />
             個人五行開運與決策心法
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] flex-wrap">
+            <TermExplain term="喜用神" className="tone-jade font-bold" />
+            <span>：{syn.luckyElementsGuide.xiYong.join("、")}</span>
+            <span>·</span>
+            <TermExplain term="忌神" className="tone-cinnabar font-bold" />
+            <span>：{syn.luckyElementsGuide.jiShen.join("、")}</span>
+            <span>·</span>
+            <TermExplain term="內在權威" className="tone-indigo font-bold" />
+            <span>：{data.humanDesign.authority.split("（")[0]}</span>
           </div>
           <div>
             <strong className="tone-jade">開運色系：</strong>

@@ -1,30 +1,31 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileText, HelpCircle, ShieldCheck, X } from "lucide-react";
 
 export type CommercialTab = "faq" | "privacy" | "terms";
 
 const FAQ_ITEMS = [
   {
-    q: "天機玄樞的排盤準確度如何？和外面一般免費算命網站有什麼不同？",
-    a: "本平台採用真太陽時秒級天文均時差（astronomy-engine）、NASA 級真黃道星曆（精算至 0.1° 上升與天頂並含逆行與真北交點）、官方 302.25° Rave 人類圖 64 閘門、iztro 紫微四化全捕捉、正宗《奇門遁甲統宗》二十四節氣三元拆補定局，並內建六十甲子日柱、周易六十四卦原典與《滴天髓》《窮通寶典》原文庫，每條結論皆可溯源。",
+    q: "天機玄樞與一般算命網站有什麼本質差異？",
+    a: "本平台堅持「確定性天文曆法運算 × 七脈加權交叉驗證 × 古籍原義白話對照」三大原則：結合秒級天文真太陽時、NASA 星曆西洋星盤、官方 302.25° Rave 人類圖、中州與三合紫微四化、正宗奇門拆補定局、78 張偉特塔羅與《滴天髓》《窮通寶典》《三命通會》九典資料庫，拒絕隨機亂數套話，每一句判斷皆可點擊溯源並附帶白話解釋。",
   },
   {
-    q: "如果不知道確切的出生時間（時辰），還可以使用嗎？",
-    a: "可以！在「修改姓名／生日」表單中勾選「不確定時辰」即可。系統會以午時推演並主動提示您優先參考不受時辰影響的「八字年／月／日三柱、日主強弱、流月晴雨表、星盤太陽月亮與人類圖設計」。",
+    q: "看不懂八字十神、紫微化忌、三方四正等專有名詞怎麼辦？",
+    a: "全站已內建「典籍原義 × 現代白話解碼」系統！凡帶有虛線底線與「?」圖示的術語皆可一鍵點擊彈出三層解說（典籍原義 → 現代白話翻譯 → 實戰運用建議），每頁頂端亦備有「白話導覽」彈窗與超過 360 筆詞條的「典籍百科」。",
   },
   {
-    q: "我的姓名、生日等個人資料會被上傳保存或外流嗎？",
-    a: "絕不會。本網站不強制註冊登入，所有您儲存的命盤檔案與方案偏好皆僅存放於您個人裝置的瀏覽器本機空間（localStorage），運算請求完成即釋放，不留存個人生辰於第三方資料庫。",
+    q: "如果不確定確切出生時間（時辰），分析還準確嗎？",
+    a: "可以安心使用！勾選「不確定時辰」後，我們的 v6.0 交叉驗證演算法會自動調降時辰敏感度高的紫微／奇門權重，並動態提升八字年／月／日三柱、星盤太陽月亮、人類圖、姓名學與本命靈魂牌的權重，同步標示排盤精準係數。",
   },
   {
-    q: "升級 Pro / Master 會員如何付款與取消？",
-    a: "本網站已內建 Stripe（信用卡／Apple Pay）、綠界科技（台灣信用卡／LINE Pay）與 Binance Pay（USDT）三通道商業架構。目前為沙盒預覽模式可直接免費體驗完整 Pro/Master 功能；正式開啟收款後皆支援月繳隨時取消與年繳 7 折優惠。",
+    q: "我的姓名與生辰隱私安全嗎？",
+    a: "100% 尊重隱私。本平台不強制註冊登入，所有已儲存的命盤檔案、占卜紀錄與方案設定皆僅存放於您裝置本機瀏覽器（localStorage），運算請求完成即釋放，絕不寫入第三方廣告追蹤庫。",
   },
   {
-    q: "可以把自己的命格報告保存或分享給朋友嗎？",
-    a: "可以！在「全盤總論」頁支援「一鍵複製完整純文字總論」與「列印 / 存 PDF（自動套用古風宣紙排版）」；在「個人剖析」頁更提供一鍵下載 1080×1350 高解析「古風命格印卡 PNG」，適合直接分享到 LINE、IG 或 Threads。",
+    q: "升級 Pro / Master 尊榮會員包含哪些獨家深度內容？",
+    a: "升級後立即解鎖「未來三年戰略藍圖 × 四季五行攻守曆 × 財官攻防矩陣 × 重大決策四步協議」、完整 6 維七脈交叉驗證與分歧調停策略、45 年人生運勢 K 線全圖、九典原文白話詳批、紫微化忌疊沖、雙人合盤／7日擇吉與無限次「天機問事顧問」。支援信用卡 / LINE Pay / Binance Pay，隨時可取消。",
   },
 ];
 
@@ -38,26 +39,45 @@ export function CommercialInfoModal({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<CommercialTab>(initialTab);
+  const [mounted, setMounted] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     setTab(initialTab);
   }, [initialTab, open]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
 
-  return (
+  if (!open || !mounted) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[9999] bg-black/72 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="surface-card w-full sm:max-w-2xl max-h-[86vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl"
+        className="surface-card antique-frame w-full sm:max-w-2xl max-h-[86vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <h3 className="font-serif-editorial font-extrabold text-base flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 tone-jade" />
-            天機玄樞・幫助中心與商家合規條款
+            天機玄樞・專業方法論與隱私合規中心
           </h3>
           <button
             type="button"
@@ -96,29 +116,30 @@ export function CommercialInfoModal({
             FAQ_ITEMS.map((item, idx) => (
               <div key={idx} className="surface-elevated rounded-xl p-4 space-y-1.5">
                 <div className="font-bold text-sm tone-cinnabar">Q{idx + 1}. {item.q}</div>
-                <p className="text-[var(--text-main)]/90 leading-[1.75]">{item.a}</p>
+                <p className="text-[var(--text-main)]/92 leading-[1.8]">{item.a}</p>
               </div>
             ))}
 
           {tab === "privacy" && (
-            <div className="space-y-3 surface-elevated rounded-xl p-4 leading-[1.8]">
+            <div className="space-y-3 surface-elevated rounded-xl p-4 leading-[1.85]">
               <h4 className="font-serif-editorial font-bold text-sm tone-gold">隱私權保護政策（Privacy Policy）</h4>
-              <p>1. <strong>本機優先儲存原則</strong>：您輸入之姓名、出生日期時間與已儲存之常用檔案僅保存於您個人瀏覽器的 <code>localStorage</code>，您隨時可點擊刪除或清除瀏覽器快取徹底移除。</p>
-              <p>2. <strong>最小化資料傳輸</strong>：生辰參數僅於排盤計算瞬間傳送至伺服器運算 API，不寫入永久資料庫、不進行第三方廣告追蹤、亦不向任何第三方出售個人資訊。</p>
-              <p>3. <strong>金流安全</strong>：未來正式啟用付費功能時，信用卡與加密支付均交由符合 PCI-DSS 規範之第三方金流（Stripe / 綠界 / Binance Pay）處理，本站絕不經手或儲存您的完整卡號。</p>
+              <p>1. <strong>本機優先儲存原則</strong>：您輸入之姓名、出生日期時間與常用檔案僅保存於您個人瀏覽器的 <code>localStorage</code>，您可隨時一鍵清除。</p>
+              <p>2. <strong>最小化資料傳輸</strong>：生辰參數僅於排盤瞬間送入運算引擎，不寫入外部資料庫、不植入廣告追蹤器，亦絕不向任何第三方出售資訊。</p>
+              <p>3. <strong>金流加密合規</strong>：所有付費交易皆交由符合 PCI-DSS 國際安全標準之第三方支付機構（Stripe / 綠界科技 / Binance Pay）處理，本站絕不經手或儲存完整卡號。</p>
             </div>
           )}
 
           {tab === "terms" && (
-            <div className="space-y-3 surface-elevated rounded-xl p-4 leading-[1.8]">
+            <div className="space-y-3 surface-elevated rounded-xl p-4 leading-[1.85]">
               <h4 className="font-serif-editorial font-bold text-sm tone-gold">服務條款與免責聲明（Terms of Service）</h4>
-              <p>1. <strong>定位與性質</strong>：天機玄樞（MingLi Studio）提供之八字、紫微斗數、西洋星盤、人類圖、六爻、奇門遁甲與個人剖析內容，屬於傳統文化研究、統計規律視覺化與自我探索輔助工具。</p>
-              <p>2. <strong>非專業意見聲明</strong>：本站一切分析與問事回覆均<strong>不構成醫療診斷、心理諮商、法律意見或金融投資建議</strong>。使用者進行任何重大人生、財務與健康決策前，請獨立評估並諮詢合格專業人士。</p>
-              <p>3. <strong>智慧財產與授權</strong>：本站原創演算法、版面設計與典籍結構化資料受著作權保護；個人用戶可自由列印 PDF 或下載命格分享卡作為個人保存與社群分享使用。</p>
+              <p>1. <strong>定位與性質</strong>：天機玄樞（MingLi Studio）提供之八字、紫微斗數、西洋星盤、人類圖、塔羅、六爻與奇門遁甲分析，屬傳統文化研究、統計規律視覺化與個人自我覺察工具。</p>
+              <p>2. <strong>理性決策聲明</strong>：本站一切命盤解讀與問事建議均<strong>不構成醫療診斷、心理治療、法律意見或金融投資建議</strong>。重大人生與財務決策請獨立審慎評估並諮詢合格專業人士。</p>
+              <p>3. <strong>著作權說明</strong>：本站演算法架構、原典白話譯文與介面設計受智慧財產權保護；個人會員可自由列印 PDF 或下載命格印卡作個人典藏與社群分享。</p>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
