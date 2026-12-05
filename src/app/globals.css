@@ -116,7 +116,12 @@ a,
 .surface-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 250, 240, 0.45);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.theme-ink .surface-card {
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(236, 200, 128, 0.08);
 }
 
 .surface-elevated {
@@ -128,10 +133,14 @@ a,
   position: relative;
   background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 250, 240, 0.65);
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(182, 134, 62, 0.08), transparent 28%),
-    radial-gradient(circle at 100% 100%, rgba(166, 44, 34, 0.06), transparent 28%);
+    radial-gradient(circle at 0% 0%, rgba(196, 150, 74, 0.11), transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(166, 44, 34, 0.07), transparent 32%);
+}
+
+.theme-ink .antique-frame {
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(236, 200, 128, 0.14);
 }
 
 /* Classical Palace / Pillar Active Radiance */
@@ -549,6 +558,44 @@ a,
 .luopan-taiji-orbit {
   transform-origin: center;
   animation: luopanTaijiOrbit 28s linear infinite;
+}
+
+.luopan-stage-bg {
+  background-color: color-mix(in srgb, var(--bg-card-elevated) 78%, var(--bg-page));
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(201, 154, 73, 0.15), transparent 62%),
+    radial-gradient(circle at 50% 100%, rgba(166, 44, 34, 0.06), transparent 55%);
+}
+
+.luopan-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-gold) 45%, var(--bg-track)) 0%,
+    color-mix(in srgb, var(--accent-cinnabar) 45%, var(--bg-track)) 50%,
+    color-mix(in srgb, var(--accent-jade) 45%, var(--bg-track)) 100%
+  );
+  outline: none;
+}
+
+.luopan-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--accent-cinnabar);
+  border: 2.5px solid #fcf4e3;
+  box-shadow: 0 2px 8px rgba(36, 27, 19, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.luopan-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

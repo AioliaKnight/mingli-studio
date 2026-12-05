@@ -1,16 +1,22 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FengShuiAnnualPalace, FengShuiProfile } from "@/lib/types";
 import {
+  CheckCircle2,
   Compass,
   Crosshair,
+  HelpCircle,
   LocateFixed,
+  Lock,
   Navigation,
   RotateCcw,
   ShieldAlert,
   Smartphone,
   Sparkles,
+  Unlock,
+  X,
 } from "lucide-react";
 
 /**
@@ -142,12 +148,34 @@ export function FengShuiLuopan({
   );
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [showCompassModal, setShowCompassModal] = useState(false);
+  const [modalTab, setModalTab] = useState<"sensor" | "guide">("sensor");
+  const [mounted, setMounted] = useState(false);
 
   const dialContainerRef = useRef<HTMLDivElement | null>(null);
   const dragStartRef = useRef<{ pointerAngle: number; startHeading: number } | null>(null);
   const visualAngleRef = useRef<number>(-initialDeg);
   const lastDirRef = useRef<FengShuiAnnualPalace["direction"]>(selectedDirection);
   const sensorReceivedRef = useRef(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!showCompassModal) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowCompassModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showCompassModal]);
 
   // Smooth shortest-arc rotation update (prevents 359° -> 0° spin-around!)
   const applyHeading = useCallback(
@@ -218,10 +246,11 @@ export function FengShuiLuopan({
         nextHeading = normDeg(360 - e.alpha + screenAngle);
       }
 
-      if (nextHeading !== null) {
+      if (nextHeading !== null && !isLocked) {
         if (!sensorReceivedRef.current) {
           sensorReceivedRef.current = true;
           setSensorStatus("live");
+          setShowCompassModal(false);
           setSensorNote("手機實景羅盤已鎖定磁北！平握手機緩慢轉身，頂端紅線即顯示您正前方之八卦方位與流年飛星。");
         }
         // Gentle low-pass smoothing to remove micro-jitter
@@ -250,7 +279,7 @@ export function FengShuiLuopan({
       window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
       window.removeEventListener("deviceorientation", handleOrientation, true);
     };
-  }, [sensorStatus, applyHeading]);
+  }, [sensorStatus, applyHeading, isLocked]);
 
   const requestMobileCompass = async () => {
     if (sensorStatus === "live" || sensorStatus === "calibrating") {
@@ -295,8 +324,19 @@ export function FengShuiLuopan({
     return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI;
   };
 
+  const handleOpenCompassModal = () => {
+    if (sensorStatus === "live" || sensorStatus === "calibrating") {
+      setSensorStatus("idle");
+      setIsLocked(false);
+      setSensorNote("已暫停手機感測器，切換回手動拖曳／一鍵對準模式。");
+      return;
+    }
+    setModalTab("sensor");
+    setShowCompassModal(true);
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (sensorStatus === "live") return;
+    if (sensorStatus === "live" || isLocked) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
     dragStartRef.current = {
@@ -343,6 +383,7 @@ export function FengShuiLuopan({
 
   const quickAim = (dir: FengShuiAnnualPalace["direction"]) => {
     if (sensorStatus === "live") setSensorStatus("idle");
+    setIsLocked(false);
     applyHeading(DIRECTION_TO_DEG[dir], true);
   };
 
@@ -357,7 +398,7 @@ export function FengShuiLuopan({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={requestMobileCompass}
+            onClick={handleOpenCompassModal}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
               sensorStatus === "live"
                 ? "pill-jade shadow-sm"
@@ -378,25 +419,56 @@ export function FengShuiLuopan({
 
           <button
             type="button"
+            onClick={() => setIsLocked((v) => !v)}
+            className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer border transition-all active:scale-95 ${
+              isLocked
+                ? "pill-cinnabar border-[var(--accent-cinnabar)]"
+                : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+            }`}
+            title="鎖定當前朝向讀數方便閱讀化解建議"
+          >
+            {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5 tone-gold" />}
+            {isLocked ? "已鎖定讀數" : "鎖定方位"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => quickAim("正北")}
-            className="px-2.5 py-2 rounded-xl text-xs surface-elevated font-semibold flex items-center gap-1 cursor-pointer hover:border-[var(--border-strong)] border border-[var(--border-subtle)]"
+            className="px-2.5 py-2 rounded-xl text-xs surface-elevated font-semibold flex items-center gap-1 cursor-pointer hover:border-[var(--border-strong)] border border-[var(--border-subtle)] active:scale-95"
             title="歸零正北 0°"
           >
             <RotateCcw className="w-3.5 h-3.5 tone-gold" />
             歸北 0°
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setModalTab("guide");
+              setShowCompassModal(true);
+            }}
+            className="px-2.5 py-2 rounded-xl text-xs surface-elevated font-semibold flex items-center gap-1 cursor-pointer hover:border-[var(--border-strong)] border border-[var(--border-subtle)] active:scale-95"
+            title="查看羅盤五層圖層白話說明"
+          >
+            <HelpCircle className="w-3.5 h-3.5 tone-indigo" />
+            羅盤說明
+          </button>
         </div>
 
         <span
           className={`text-[11px] px-2.5 py-1 rounded-full font-bold ${
-            sensorStatus === "live"
+            isLocked
+              ? "pill-cinnabar"
+              : sensorStatus === "live"
               ? "pill-jade"
               : sensorStatus === "denied"
               ? "pill-cinnabar"
               : "pill-gold"
           }`}
         >
-          {sensorStatus === "live"
+          {isLocked
+            ? `🔒 已鎖定 ${Math.round(heading)}°（${facingMountain.name}山）`
+            : sensorStatus === "live"
             ? `✦ 實時磁北已連線${accuracy !== null ? ` (±${accuracy}°)` : ""}`
             : sensorStatus === "simulated"
             ? "互動模擬轉盤模式（可拖曳旋轉）"
@@ -467,7 +539,7 @@ export function FengShuiLuopan({
 
       {/* Main Imperial Brass Luopan Interactive Stage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        <div className="lg:col-span-7 flex flex-col items-center gap-3">
+        <div className="lg:col-span-7 luopan-stage-bg rounded-2xl p-4 sm:p-5 border border-[var(--border-subtle)] flex flex-col items-center gap-3.5">
           {/* Fixed Top Sighting Pointer Arrow */}
           <div className="flex flex-col items-center -mb-2 z-20 pointer-events-none">
             <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full seal-stamp tracking-widest shadow">
@@ -778,12 +850,28 @@ export function FengShuiLuopan({
             </svg>
           </div>
 
-          {/* 360° Fine Azimuth Scrubber + Sensor Hint */}
-          <div className="w-full max-w-[400px] space-y-1.5">
+          {/* 360° Fine Azimuth Scrubber + Color Legend */}
+          <div className="w-full max-w-[400px] space-y-2.5">
+            {/* Compact Color Ring Legend */}
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1b664f]" />
+                翡翠＝雙吉疊旺
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#c99a49]" />
+                泥金＝九紫／八白旺星
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#a62c22]" />
+                硃砂＝五黃／二黑避煞
+              </span>
+            </div>
+
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
               <span className="flex items-center gap-1 font-semibold">
                 <Crosshair className="w-3 h-3 tone-gold" />
-                手動精調羅盤方位角（0°–359°）
+                精調羅盤方位角（0°–359°）
               </span>
               <span className="font-mono font-bold tone-gold">
                 {Math.round(heading)}° · {facingMountain.name}山
@@ -793,13 +881,14 @@ export function FengShuiLuopan({
               type="range"
               min={0}
               max={359}
+              disabled={isLocked}
               value={Math.round(heading)}
               onChange={(e) => {
                 if (sensorStatus === "live") setSensorStatus("idle");
                 applyHeading(Number(e.target.value), true);
               }}
               aria-label="調整羅盤方位角"
-              className="w-full accent-[var(--accent-cinnabar)] cursor-pointer"
+              className="w-full luopan-slider cursor-pointer disabled:opacity-45"
             />
             <p className="text-[11px] text-[var(--text-muted)] leading-relaxed text-center">
               {sensorNote}
@@ -929,6 +1018,194 @@ export function FengShuiLuopan({
           </div>
         </div>
       </div>
+
+      {/* Portaled Interactive Mobile Compass Activation & Five-Ring Guide Modal */}
+      {mounted &&
+        showCompassModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] bg-black/72 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setShowCompassModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="實景手機羅盤啟動與使用指南"
+          >
+            <div
+              className="surface-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-[var(--border-strong)] animate-sheet-up"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-xl seal-stamp flex items-center justify-center shrink-0">
+                    <Compass className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h4 className="font-serif-editorial font-extrabold text-base">
+                      實景手機羅盤 × 八卦圖層引導
+                    </h4>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      iOS / Android 磁力計實景定坐向・桌面版支援互動模擬
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCompassModal(false)}
+                  className="p-2 rounded-xl surface-elevated cursor-pointer active:scale-95"
+                  aria-label="關閉羅盤引導視窗"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Modal Sub-Tabs */}
+              <div className="px-5 pt-3 flex gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setModalTab("sensor")}
+                  className={`flex-1 py-2 rounded-xl font-bold cursor-pointer transition-all ${
+                    modalTab === "sensor"
+                      ? "btn-imperial"
+                      : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  📱 實景感測啟動步驟
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab("guide")}
+                  className={`flex-1 py-2 rounded-xl font-bold cursor-pointer transition-all ${
+                    modalTab === "guide"
+                      ? "btn-imperial"
+                      : "surface-elevated text-[var(--text-muted)]"
+                  }`}
+                >
+                  🧭 五層羅盤白話圖鑑
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-5 space-y-4 max-h-[68vh] overflow-y-auto text-xs">
+                {modalTab === "sensor" ? (
+                  <>
+                    <div className="space-y-2.5">
+                      {[
+                        {
+                          step: "①",
+                          title: "水平持握手機・遠離磁鐵金屬",
+                          desc: "請將手機螢幕朝上平放掌心，避開磁吸車架、金屬桌面或筆電喇叭，以免磁力計偏移。",
+                        },
+                        {
+                          step: "②",
+                          title: "空中輕畫 ∞ 字型 2 次快速校準",
+                          desc: "啟動後若指針略有跳動，持手機在空中緩慢畫兩次「8」字，即可把磁北誤差校準至 ±5° 內。",
+                        },
+                        {
+                          step: "③",
+                          title: "頂端紅線對準大門／書桌朝向",
+                          desc: "手機頂端紅線所指即為「向山（朝向）」、背後為「坐山」；對準理想位置後可按「鎖定方位」細讀化解建議。",
+                        },
+                      ].map((item) => (
+                        <div
+                          key={item.step}
+                          className="surface-elevated rounded-xl p-3 flex items-start gap-2.5 border border-[var(--border-subtle)]"
+                        >
+                          <span className="font-serif-editorial font-extrabold text-sm tone-cinnabar shrink-0">
+                            {item.step}
+                          </span>
+                          <div className="space-y-0.5">
+                            <div className="font-bold text-[var(--text-main)]">{item.title}</div>
+                            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {(sensorStatus === "simulated" || sensorStatus === "denied") && (
+                      <div className="rounded-xl p-3 pill-gold leading-relaxed font-medium">
+                        {sensorStatus === "denied"
+                          ? "⚠ 未取得裝置方向權限：若使用 iPhone Safari，請至「設定 → Safari → 動作與方向存取」或重新整理後點擊「允許」。"
+                          : "💡 偵測目前為桌面電腦或無磁力計裝置：您可直接關閉本視窗，使用滑鼠拖曳羅盤或點擊「一鍵對準旺方」完整體驗。"}
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={requestMobileCompass}
+                        className="flex-1 py-2.5 px-4 rounded-xl btn-imperial font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98]"
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        {sensorStatus === "calibrating"
+                          ? "正在連接手機磁力計..."
+                          : "立即授權並啟動實景羅盤"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSensorStatus("simulated");
+                          setShowCompassModal(false);
+                        }}
+                        className="py-2.5 px-4 rounded-xl surface-elevated font-bold text-xs cursor-pointer hover:border-[var(--border-strong)] border border-[var(--border-subtle)]"
+                      >
+                        改用模擬轉盤
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2.5">
+                    {[
+                      {
+                        ring: "第一層（外圈）· 360° 黃銅刻度",
+                        meaning: "標準地理磁北度數（0° 正北、90° 正東、180° 正南、270° 正西），精準鎖定建築與辦公桌夾角。",
+                      },
+                      {
+                        ring: "第二層 · 二十四山（每山 15°）",
+                        meaning: "傳統風水將八方再細分為 24 個 15° 山向（如正北為壬子癸、東南為辰巽巳），用來定精細坐向。",
+                      },
+                      {
+                        ring: "第三層 · 後天八卦與吉凶色塊",
+                        meaning: "坎北、離南、震東、兌西等八宮；翡翠色代表「雙吉疊旺首選」、泥金色代表「九紫／八白大旺」、硃砂紅代表「五黃／二黑避煞」。",
+                      },
+                      {
+                        ring: "第四層 · 玄空流年九宮飛星",
+                        meaning: `標示 ${fengShui.targetYear} 年飛入各宮的當令星曜（九紫喜慶、八白正財、四綠文昌、五黃煞方），每年立春自動換星。`,
+                      },
+                      {
+                        ring: "第五層（中央天池）· 中宮與紅線天心十道",
+                        meaning: `中央固定恆正顯示今年中宮星（${fengShui.centerStarName}）與您的本命八宅卦（${fengShui.kuaName}），十字紅線對應您當下的坐山與向山。`,
+                      },
+                    ].map((row) => (
+                      <div
+                        key={row.ring}
+                        className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]"
+                      >
+                        <div className="font-bold tone-gold flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0" />
+                          {row.ring}
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                          {row.meaning}
+                        </p>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setShowCompassModal(false)}
+                      className="w-full py-2.5 rounded-xl btn-imperial font-bold text-xs cursor-pointer"
+                    >
+                      我明白了，返回操作羅盤
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

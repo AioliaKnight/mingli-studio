@@ -322,8 +322,8 @@ export default function HomePage() {
     <div className={inkNightMode ? "theme-ink min-h-screen" : "min-h-screen"}>
       <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-10">
         {/* Classical Antique Scroll Header with Cinnabar Seal */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-strong)] bg-[var(--bg-page)]/94 no-print">
-          <div className="max-w-[1380px] mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-strong)] bg-[var(--bg-page)]/92 shadow-[0_6px_24px_-16px_rgba(36,27,19,0.28)] no-print">
+          <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <button
                 type="button"
@@ -413,14 +413,14 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="max-w-[1380px] mx-auto px-2.5 sm:px-6 py-3 sm:py-6">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-4 sm:py-7">
           {/* PWA Mobile Install Prompt Banner */}
           <div className="mb-4 no-print">
             <PwaInstallBanner />
           </div>
 
           {/* Professional 2-Column Workstation Layout on Desktop (lg+) */}
-          <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6 items-start">
+          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7 items-start">
             {/* Desktop Left Sticky Classical Index Sidebar (典籍卷目) */}
             <aside className="hidden lg:block sticky top-[76px] space-y-4 no-print">
               {/* Compact Dossier Profile Card */}
