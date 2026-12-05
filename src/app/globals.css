@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #090b10;
+  --bg-card: #121620;
+  --bg-card-elevated: #171c28;
+  --border-subtle: rgba(212, 175, 55, 0.22);
+  --text-main: #eef1f6;
+  --text-muted: #939db0;
+  --accent-gold: #e5b84b;
+  --accent-cyan: #2bd9fe;
+}
+
+.theme-classic {
+  --bg-page: #f7f3ea;
+  --bg-card: #fffdf8;
+  --bg-card-elevated: #f3ecdd;
+  --border-subtle: rgba(148, 107, 45, 0.28);
+  --text-main: #231d16;
+  --text-muted: #6b5e4c;
+  --accent-gold: #a66d1b;
+  --accent-cyan: #1f6f78;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-elevated {
+  background-color: var(--bg-card-elevated);
+  border: 1px solid var(--border-subtle);
+}

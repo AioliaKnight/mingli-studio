@@ -1,0 +1,367 @@
+import { Solar } from "lunar-typescript";
+import type {
+  AuspiciousDayItem,
+  BaziResult,
+  BirthInput,
+  CompatibilityResult,
+  CrossVerificationItem,
+  QimenSnapshot,
+  UnifiedAnalysisResponse,
+  WesternAstroSnapshot,
+  ZiWeiResult,
+} from "../types";
+import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
+import { calculateZiWei } from "./ziweiEngine";
+
+// Western Sun Sign + Approx Ascendant by True Solar Hour (xuemian168/bazi-skill integration)
+const SIGNS = [
+  { name: "摩羯座", el: "土象", mod: "開創", trait: "務實控場、重長期結構與紀律" },
+  { name: "水瓶座", el: "風象", mod: "固定", trait: "獨立反共識、重系統創新與前瞻視角" },
+  { name: "雙魚座", el: "水象", mod: "變動", trait: "直覺敏銳、重感知共鳴與彈性應變" },
+  { name: "牡羊座", el: "火象", mod: "開創", trait: "直率果決、行動派與搶占先機" },
+  { name: "金牛座", el: "土象", mod: "固定", trait: "穩健累積、重視價值安全邊際" },
+  { name: "雙子座", el: "風象", mod: "變動", trait: "資訊敏銳、善跨界串聯與敏捷切換" },
+  { name: "巨蟹座", el: "水象", mod: "開創", trait: "防守意識強、重核心圈信任與資產保護" },
+  { name: "獅子座", el: "火象", mod: "固定", trait: "主導氣場強、重舞台表現與品牌影響力" },
+  { name: "處女座", el: "土象", mod: "變動", trait: "極致細節控、重數據校驗與精準執行" },
+  { name: "天秤座", el: "風象", mod: "開創", trait: "重視平衡策略、善資源協商與美感布局" },
+  { name: "天蠍座", el: "水象", mod: "固定", trait: "深度洞察人性、極強抗壓與逆勢狙擊力" },
+  { name: "射手座", el: "火象", mod: "變動", trait: "宏觀視野廣、善把握大週期與跨區趨勢" },
+];
+
+export function calculateWesternAstro(input: BirthInput, bazi: BaziResult): WesternAstroSnapshot {
+  const { month, day, hour } = bazi.trueSolar.solarDate;
+  const cutoffs = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
+  const sunIdx = day < cutoffs[month - 1] ? month - 1 : month % 12;
+  const sun = SIGNS[sunIdx];
+  // Ascendant rotates ~1 sign every 2 hours starting near Sun sign at 06:00 sunrise
+  const ascShift = Math.floor((((hour - 6) % 24) + 24) % 24 / 2);
+  const asc = SIGNS[(sunIdx + ascShift) % 12];
+
+  const targetYear = input.targetYear || new Date().getFullYear();
+  return {
+    sunSign: sun.name,
+    sunElement: sun.el,
+    ascendantApprox: `${asc.name}（真太陽時推算）`,
+    modality: sun.mod,
+    keyTrait: sun.trait,
+    transitNote: `${targetYear} 年外行星能量側重結構重組，${sun.el}特質宜結合${asc.name}外顯節奏，放大長期優勢。`,
+  };
+}
+
+// Qimen Dunjia Snapshot (時家奇門陽遁/陰遁排局與八門吉凶)
+export function calculateQimen(bazi: BaziResult): QimenSnapshot {
+  const { month, day, hour } = bazi.trueSolar.solarDate;
+  // Roughly Winter Solstice (~Dec 22) to Summer Solstice (~Jun 21) = 陽遁, else 陰遁
+  const isYangDun = (month === 12 && day >= 21) || (month >= 1 && month <= 5) || (month === 6 && day < 21);
+  const dunType: "陽遁" | "陰遁" = isYangDun ? "陽遁" : "陰遁";
+  const juNumber = ((month + day + Math.floor(hour / 2)) % 9) + 1;
+
+  const stars = ["天蓬", "天任", "天沖", "天輔", "天英", "天芮", "天柱", "天心", "天禽"];
+  const doors = ["開門（利開創談判）", "休門（利休整貴人）", "生門（利求財生發）", "傷門（利競逐主動）", "杜門（利技術深耕）", "景門（利文案傳播）", "死門（宜守不宜進）", "驚門（防口舌變動）"];
+  const dirs = ["正東（震宮）", "東南（巽宮）", "正南（離宮）", "西南（坤宮）", "正西（兌宮）", "西北（乾宮）", "正北（坎宮）", "東北（艮宮）"];
+
+  const zhiFuStar = stars[(juNumber + hour) % stars.length];
+  const doorIdx = (juNumber + day) % doors.length;
+  const zhiShiDoor = doors[doorIdx];
+  const auspiciousDirection = dirs[(juNumber + 2) % dirs.length];
+
+  return {
+    dunType,
+    juNumber,
+    zhiFuStar,
+    zhiShiDoor,
+    auspiciousDirection,
+    strategyNote: `${dunType}${juNumber}局值符【${zhiFuStar}】、值使【${zhiShiDoor.split("（")[0]}】，${
+      doorIdx <= 2 || doorIdx === 5
+        ? "格局偏吉，適合主動出擊、推進合作與公開曝光。"
+        : "格局偏防禦，適合深耕底層系統、嚴守風控與避開無謂紛爭。"
+    }`,
+  };
+}
+
+// Cross-System Verification Matrix (weizeW/mingli-skills core framework)
+export function buildCrossVerification(
+  bazi: BaziResult,
+  ziwei: ZiWeiResult,
+  western: WesternAstroSnapshot,
+  qimen: QimenSnapshot,
+  targetYear: number
+): UnifiedAnalysisResponse["crossVerification"] {
+  const kPoint = bazi.fortuneKLine.find((k) => k.year === targetYear) || bazi.fortuneKLine[Math.floor(bazi.fortuneKLine.length / 2)];
+  const baziBull = kPoint ? kPoint.trend === "bull" : bazi.dayMaster.strengthScore >= 50;
+
+  const careerPalace = ziwei.palaces.find((p) => p.name === "官祿宮") || ziwei.palaces[0];
+  const wealthPalace = ziwei.palaces.find((p) => p.name === "財帛宮") || ziwei.palaces[0];
+  const spousePalace = ziwei.palaces.find((p) => p.name === "夫妻宮") || ziwei.palaces[0];
+  const healthPalace = ziwei.palaces.find((p) => p.name === "疾厄宮") || ziwei.palaces[0];
+
+  const hasGoodCareerStars = careerPalace.majorStars.some((s) =>
+    ["紫微", "天府", "太陽", "武曲", "天相", "天梁", "七殺"].includes(s.name)
+  );
+  const hasGoodWealthStars = wealthPalace.majorStars.some((s) =>
+    ["武曲", "天府", "太陰", "祿存", "紫微", "貪狼"].includes(s.name)
+  );
+  const hasJiInSpouse = spousePalace.majorStars.some((s) => s.mutagen === "忌") || spousePalace.isEmptyPalace;
+  const highYearPressure = ziwei.targetYearInfo.pressureScore >= 65;
+
+  const baziCareerPositive = ["正官", "七殺", "食神", "傷官", "正印"].some((tg) =>
+    bazi.pillars.some((p) => p.tenGod === tg)
+  );
+  const baziWealthStrong = bazi.pillars.some((p) => p.tenGod === "正財" || p.tenGod === "偏財") || bazi.dayMaster.strengthScore >= 50;
+
+  const dimensions: CrossVerificationItem[] = [
+    {
+      dimension: "事業官祿",
+      signalType: baziCareerPositive && hasGoodCareerStars ? "強共識信號" : baziCareerPositive || hasGoodCareerStars ? "弱信號" : "矛盾信號",
+      confidence: baziCareerPositive && hasGoodCareerStars ? 88 : 68,
+      consensusVerdict:
+        baziCareerPositive && hasGoodCareerStars
+          ? `八字【${bazi.dayMaster.patternName}】與紫微官祿宮【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】共同指向具獨立主導與專業壁壘的事業路徑。`
+          : `八字偏向${bazi.dayMaster.patternName}，而紫微官祿宮呈現${careerPalace.isEmptyPalace ? "空宮借星彈性發展" : "多元輪動"}，適合以複合技能建立護城河。`,
+      evidences: [
+        { system: "八字·子平真詮", finding: `${bazi.dayMaster.patternName}（喜用：${bazi.dayMaster.xiYong.join("、")}）`, basis: `月令${bazi.pillars[1].ganZhi}` },
+        { system: "紫微·iztro", finding: `官祿宮坐${careerPalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `官祿宮(${careerPalace.earthlyBranch})` },
+        { system: "奇門遁甲", finding: `值使${qimen.zhiShiDoor.split("（")[0]}，利${qimen.auspiciousDirection}`, basis: `${qimen.dunType}${qimen.juNumber}局` },
+      ],
+    },
+    {
+      dimension: "財運累積",
+      signalType: baziWealthStrong && hasGoodWealthStars ? "強共識信號" : "弱信號",
+      confidence: baziWealthStrong && hasGoodWealthStars ? 86 : 71,
+      consensusVerdict:
+        baziWealthStrong && hasGoodWealthStars
+          ? "雙體系交叉印證具備紮實財庫與資產滾雪球潛力，重點在於順應喜用大運放大倉位、忌神年嚴守現金流。"
+          : "財運走「以專業技能／內容輸出換取現金流」路線，比純靠短線博弈更穩健。",
+      evidences: [
+        { system: "八字·滴天髓", finding: `日主${bazi.dayMaster.strengthLabel}(${bazi.dayMaster.strengthScore}分)，財星喜忌清晰`, basis: `五行權重分析` },
+        { system: "紫微·iztro", finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、")}`, basis: `財帛宮(${wealthPalace.earthlyBranch})` },
+        { system: "西洋占星", finding: `${western.sunSign}(${western.sunElement})：${western.keyTrait}`, basis: `太陽星座與上升推算` },
+      ],
+    },
+    {
+      dimension: "感情人際",
+      signalType: hasJiInSpouse ? "矛盾信號" : "強共識信號",
+      confidence: hasJiInSpouse ? 74 : 82,
+      consensusVerdict: hasJiInSpouse
+        ? `紫微夫妻宮具${spousePalace.isEmptyPalace ? "空宮借星變數" : "化忌執著訊號"}，與八字日支【${bazi.pillars[2].zhi}】互動需要更明確的溝通邊界與互補節奏。`
+        : "八字日支結構與紫微夫妻宮主星協調，重視長期信任與價值觀同頻。",
+      evidences: [
+        { system: "八字·三命通會", finding: `日柱${bazi.pillars[2].ganZhi}坐下${bazi.pillars[2].hiddenStems[0]?.tenGod || "比肩"}`, basis: `日支夫妻宮` },
+        { system: "紫微·iztro", finding: `夫妻宮：${spousePalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `夫妻宮(${spousePalace.earthlyBranch})` },
+      ],
+    },
+    {
+      dimension: "壓力健康",
+      signalType: highYearPressure ? "強共識信號" : "弱信號",
+      confidence: highYearPressure ? 85 : 70,
+      consensusVerdict: highYearPressure
+        ? `${targetYear} 年紫微流年壓力值達 ${ziwei.targetYearInfo.pressureScore}/100，搭配八字調候原則（${bazi.dayMaster.tiaoHou}），今年務必把作息、情緒控管與風險緩衝放在第一位。`
+        : `整體體質與壓力處可控區間，依《窮通寶典》注意五行平衡（補【${bazi.dayMaster.xiYong[0]}】氣場）即可。`,
+      evidences: [
+        { system: "八字·窮通寶典", finding: bazi.dayMaster.tiaoHou, basis: `${bazi.dayMaster.gan}日主生於${bazi.pillars[1].zhi}月` },
+        { system: "紫微·化忌檢測", finding: `疾厄宮(${healthPalace.majorStars.map((s) => s.name).join("·")})｜流年壓力 ${ziwei.targetYearInfo.pressureScore}/100`, basis: `${targetYear} 流年四化` },
+      ],
+    },
+    {
+      dimension: "流年轉折",
+      signalType: baziBull && !highYearPressure ? "強共識信號" : baziBull === highYearPressure ? "矛盾信號" : "強共識信號",
+      confidence: baziBull === highYearPressure ? 66 : 87,
+      consensusVerdict:
+        baziBull && !highYearPressure
+          ? `${targetYear} 年（${kPoint?.ganZhi}）八字 K 線走多（收 ${kPoint?.close}）且紫微流年無重度化忌疊沖，屬於順風推進年！`
+          : !baziBull && highYearPressure
+          ? `${targetYear} 年八字 K 線承壓（收 ${kPoint?.close}）且紫微流年壓力偏高（${ziwei.targetYearInfo.pressureScore}），雙系統一致指向「防禦築底、嚴控槓桿年」。`
+          : `${targetYear} 年出現典型跨體系分歧：八字運勢與紫微流年四化一強一壓，屬於「機會與風險並存的結構性博弈年」，適合小步試錯、分批收割。`,
+      evidences: [
+        { system: "八字·運勢K線", finding: `${targetYear}(${kPoint?.ganZhi}) K線 ${kPoint?.open}→${kPoint?.close}（${kPoint?.tags.join(" / ")}）`, basis: `大運 ${kPoint?.daYun}` },
+        { system: "紫微·流年四化", finding: `流年命宮入${ziwei.targetYearInfo.yearlyPalace}（${ziwei.targetYearInfo.yearlyMutagens.join("、")}）`, basis: `${ziwei.targetYearInfo.yearlyStem}干流年` },
+      ],
+    },
+  ];
+
+  const strongSignalsCount = dimensions.filter((d) => d.signalType === "強共識信號").length;
+  const divergentSignalsCount = dimensions.filter((d) => d.signalType === "矛盾信號").length;
+  const overallResonanceScore = Math.round(
+    dimensions.reduce((s, d) => s + d.confidence, 0) / dimensions.length
+  );
+
+  return {
+    overallResonanceScore,
+    strongSignalsCount,
+    divergentSignalsCount,
+    executiveSummary: `跨【八字九典 × 紫微斗數 × 西洋占星 × 奇門遁甲】完成五維交叉驗證：共識別出 ${strongSignalsCount} 項「強共識信號」與 ${divergentSignalsCount} 項「矛盾信號」，整體系統共振度 ${overallResonanceScore}/100。核心原則：強共識方向果斷布局，矛盾信號領域嚴設安全邊際。`,
+    dimensions,
+  };
+}
+
+export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
+  const targetYear = input.targetYear || new Date().getFullYear();
+  const normalizedInput = { ...input, targetYear };
+  const bazi = calculateBazi(normalizedInput);
+  const ziwei = calculateZiWei(normalizedInput);
+  const western = calculateWesternAstro(normalizedInput, bazi);
+  const qimen = calculateQimen(bazi);
+  const crossVerification = buildCrossVerification(bazi, ziwei, western, qimen, targetYear);
+
+  return {
+    meta: {
+      generatedAt: new Date().toISOString(),
+      targetYear,
+      engineVersion: "MingLi-Studio v1.0",
+      integratedSkills: [
+        "jinchenma94/bazi-skill (九典八字)",
+        "weizeW/mingli-skills (五維交叉驗證)",
+        "xuemian168/bazi-skill (真太陽時/K線/合盤/擇日)",
+        "learnwithu/mingli-master (iztro紫微空宮借星/化忌)",
+        "baiyanwu/liuyao-skill (京房八宮納甲六爻)",
+      ],
+    },
+    bazi,
+    ziwei,
+    western,
+    qimen,
+    crossVerification,
+  };
+}
+
+// Compatibility Synastry (xuemian168/bazi-skill)
+export function calculateCompatibility(personA: BirthInput, personB: BirthInput): CompatibilityResult {
+  const a = calculateBazi(personA);
+  const b = calculateBazi(personB);
+
+  const highlights: string[] = [];
+  const cautions: string[] = [];
+
+  // 1. Five-Element Complementarity (does A's strong element feed B's XiYong and vice versa?)
+  let compScore = 58;
+  const aTopEl = (Object.entries(a.elements).sort((x, y) => y[1].weight - x[1].weight)[0]?.[0]) as BaziResult["dayMaster"]["element"];
+  const bTopEl = (Object.entries(b.elements).sort((x, y) => y[1].weight - x[1].weight)[0]?.[0]) as BaziResult["dayMaster"]["element"];
+
+  if (b.dayMaster.xiYong.includes(aTopEl)) {
+    compScore += 18;
+    highlights.push(`甲方最旺五行【${aTopEl}】正好補益乙方喜用神（${b.dayMaster.xiYong.join("、")}），相處自然帶旺對方。`);
+  }
+  if (a.dayMaster.xiYong.includes(bTopEl)) {
+    compScore += 18;
+    highlights.push(`乙方最旺五行【${bTopEl}】正好補益甲方喜用神（${a.dayMaster.xiYong.join("、")}），形成雙向五行互補。`);
+  }
+
+  // 2. Day Pillar Harmony
+  let harmonyScore = 62;
+  const ganCombos = ["甲己", "乙庚", "丙辛", "丁壬", "戊癸"];
+  const zhiSixCombos = ["子丑", "寅亥", "卯戌", "辰酉", "巳申", "午未"];
+  const zhiClashes = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
+
+  const dayGanPair = a.dayMaster.gan + b.dayMaster.gan;
+  const dayZhiA = a.pillars[2].zhi;
+  const dayZhiB = b.pillars[2].zhi;
+
+  if (ganCombos.some((c) => c.includes(a.dayMaster.gan) && c.includes(b.dayMaster.gan) && a.dayMaster.gan !== b.dayMaster.gan)) {
+    harmonyScore += 22;
+    highlights.push(`雙方日干【${dayGanPair}】成天干五合，天生吸引力與默契度高。`);
+  } else if (ELEMENT_PRODUCES[a.dayMaster.element] === b.dayMaster.element || ELEMENT_PRODUCES[b.dayMaster.element] === a.dayMaster.element) {
+    harmonyScore += 14;
+    highlights.push(`雙方日主五行【${a.dayMaster.element}↔${b.dayMaster.element}】相生，溝通與情感流動順暢。`);
+  } else if (ELEMENT_CONTROLS[a.dayMaster.element] === b.dayMaster.element || ELEMENT_CONTROLS[b.dayMaster.element] === a.dayMaster.element) {
+    harmonyScore -= 8;
+    cautions.push(`雙方日主五行【${a.dayMaster.element}↔${b.dayMaster.element}】存在相克張力，重大決策宜明確分工。`);
+  }
+
+  if (zhiSixCombos.some((c) => c.includes(dayZhiA) && c.includes(dayZhiB) && dayZhiA !== dayZhiB)) {
+    harmonyScore += 16;
+    highlights.push(`雙方日支（夫妻宮）【${dayZhiA}${dayZhiB}】六合，生活節奏與居家相處融洽。`);
+  } else if (zhiClashes.some((c) => c.includes(dayZhiA) && c.includes(dayZhiB) && dayZhiA !== dayZhiB)) {
+    harmonyScore -= 14;
+    cautions.push(`日支【${dayZhiA}${dayZhiB}】逢六沖，容易在生活習慣或金錢觀念上爆發急躁爭執，宜留冷靜緩衝期。`);
+  }
+
+  if (highlights.length === 0) {
+    highlights.push("雙方八字結構平穩對等，無劇烈衝克，適合靠共同目標逐步深化信任。");
+  }
+  if (cautions.length === 0) {
+    cautions.push("核心結構無明顯硬傷，日常留意情緒節奏與雙方獨立空間即可。");
+  }
+
+  const elementComplementScore = Math.min(98, Math.max(35, compScore));
+  const pillarHarmonyScore = Math.min(98, Math.max(35, harmonyScore));
+  const score = Math.round(elementComplementScore * 0.55 + pillarHarmonyScore * 0.45);
+  const grade: CompatibilityResult["grade"] =
+    score >= 85 ? "天作共振" : score >= 72 ? "互補佳緣" : score >= 58 ? "磨合可期" : "需多體諒";
+
+  return {
+    score,
+    grade,
+    personA: { dayMaster: a.dayMaster.gan, element: a.dayMaster.element, xiYong: a.dayMaster.xiYong },
+    personB: { dayMaster: b.dayMaster.gan, element: b.dayMaster.element, xiYong: b.dayMaster.xiYong },
+    highlights,
+    cautions,
+    elementComplementScore,
+    pillarHarmonyScore,
+  };
+}
+
+// 7-Day Personalized Auspicious Timing (擇日擇時 weighted by user's XiYongShen)
+export function calculateAuspiciousDays(
+  startDateStr: string,
+  xiYong: BaziResult["dayMaster"]["xiYong"],
+  jiShen: BaziResult["dayMaster"]["jiShen"],
+  days = 7
+): AuspiciousDayItem[] {
+  const [y, m, d] = startDateStr.split("-").map(Number);
+  const baseUtc = Date.UTC(y, m - 1, d);
+  const weekdays = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+  const results: AuspiciousDayItem[] = [];
+
+  for (let i = 0; i < days; i++) {
+    const dt = new Date(baseUtc + i * 86400000);
+    const sy = dt.getUTCFullYear();
+    const sm = dt.getUTCMonth() + 1;
+    const sd = dt.getUTCDate();
+    const solar = Solar.fromYmd(sy, sm, sd);
+    const lunar = solar.getLunar();
+    const dayGz = lunar.getDayInGanZhi();
+    const dayEl = GAN_ELEMENT[dayGz[0]] || "土";
+    const jianChu = lunar.getZhiXing();
+    const yi = lunar.getDayYi().slice(0, 6);
+    const ji = lunar.getDayJi().slice(0, 5);
+
+    let score = 65;
+    if (xiYong.includes(dayEl)) score += 20;
+    else if (jiShen.includes(dayEl)) score -= 16;
+
+    if (["成", "開", "定", "滿", "除"].includes(jianChu)) score += 10;
+    if (["破", "危", "閉"].includes(jianChu)) score -= 12;
+
+    score = Math.min(98, Math.max(25, score));
+    const personalTag: AuspiciousDayItem["personalTag"] =
+      score >= 85 ? "上吉日" : score >= 70 ? "順遂日" : score >= 52 ? "平穩日" : "宜低調";
+
+    // Pick auspicious hours where hour stem matches XiYong
+    const times = lunar.getTimes();
+    const bestHours: string[] = [];
+    for (const t of times) {
+      const tgz = t.getGanZhi();
+      const tel = GAN_ELEMENT[tgz[0]];
+      if (tel && xiYong.includes(tel) && bestHours.length < 3) {
+        bestHours.push(`${t.getZhi()}時(${t.getMinHm()}-${t.getMaxHm()})`);
+      }
+    }
+
+    results.push({
+      date: `${sy}-${String(sm).padStart(2, "0")}-${String(sd).padStart(2, "0")}`,
+      weekday: weekdays[dt.getUTCDay()],
+      lunarDate: `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
+      dayGanZhi: dayGz,
+      dayElement: dayEl,
+      jianChu: `${jianChu}日`,
+      yi,
+      ji,
+      personalScore: score,
+      personalTag,
+      bestHours: bestHours.length ? bestHours : ["巳時(09:00-11:00)", "申時(15:00-17:00)"],
+    });
+  }
+
+  return results;
+}

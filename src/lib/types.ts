@@ -1,0 +1,267 @@
+export type Gender = "male" | "female";
+export type ElementName = "木" | "火" | "土" | "金" | "水";
+
+export interface BirthInput {
+  name?: string;
+  date: string; // YYYY-MM-DD (solar)
+  time: string; // HH:mm
+  gender: Gender;
+  city?: string;
+  longitude?: number; // East positive, default 120
+  timezoneOffset?: number; // Hours, default 8
+  targetYear?: number;
+}
+
+export interface TrueSolarTimeResult {
+  civilTime: string;
+  trueSolarTime: string;
+  longitudeOffsetMin: number;
+  equationOfTimeMin: number;
+  totalOffsetMin: number;
+  shichenIndex: number; // 0..12 for iztro / 0..11 for traditional
+  shichenName: string;
+  solarDate: { year: number; month: number; day: number; hour: number; minute: number };
+}
+
+export interface PillarDetail {
+  label: "年柱" | "月柱" | "日柱" | "時柱";
+  gan: string;
+  zhi: string;
+  ganZhi: string;
+  ganElement: ElementName;
+  zhiElement: ElementName;
+  tenGod: string;
+  hiddenStems: { gan: string; element: ElementName; tenGod: string }[];
+  naYin: string;
+  lifeStage: string;
+  kongWang: string;
+}
+
+export interface ClassicalCitation {
+  book: string;
+  topic: string;
+  excerpt: string;
+  interpretation: string;
+  basis: string;
+}
+
+export interface DaYunItem {
+  index: number;
+  startAge: number;
+  endAge: number;
+  startYear: number;
+  endYear: number;
+  ganZhi: string;
+  ganTenGod: string;
+  element: ElementName;
+  favorability: "喜用" | "中性" | "忌神";
+  summary: string;
+}
+
+export interface FortuneKLinePoint {
+  year: number;
+  age: number;
+  ganZhi: string;
+  daYun: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  trend: "bull" | "bear" | "flat";
+  highlight: string;
+  tags: string[];
+}
+
+export interface BaziResult {
+  solarText: string;
+  lunarText: string;
+  zodiac: string;
+  jieQiContext: string;
+  trueSolar: TrueSolarTimeResult;
+  pillars: PillarDetail[];
+  dayMaster: {
+    gan: string;
+    element: ElementName;
+    polarity: "陽" | "陰";
+    strengthScore: number; // 0-100
+    strengthLabel: "身極旺" | "身旺" | "中和偏旺" | "中和" | "中和偏弱" | "身弱" | "從格傾向";
+    deLing: boolean;
+    deDiCount: number;
+    deShiCount: number;
+    patternName: string;
+    xiYong: ElementName[];
+    jiShen: ElementName[];
+    tiaoHou: string;
+  };
+  elements: Record<ElementName, { count: number; weight: number; pct: number }>;
+  shenSha: { name: string; pillar: string; meaning: string }[];
+  citations: ClassicalCitation[];
+  daYun: DaYunItem[];
+  fortuneKLine: FortuneKLinePoint[];
+}
+
+export interface ZiWeiPalaceView {
+  index: number;
+  name: string;
+  heavenlyStem: string;
+  earthlyBranch: string;
+  isBodyPalace: boolean;
+  isOriginalPalace: boolean;
+  isEmptyPalace: boolean;
+  borrowedFrom?: string;
+  majorStars: { name: string; brightness?: string; mutagen?: string; borrowed?: boolean }[];
+  minorStars: { name: string; brightness?: string; mutagen?: string }[];
+  adjectiveStars: string[];
+  decadalRange: [number, number];
+  sanFangIndices: number[]; // [本宮, 對宮, 三合1, 三合2]
+}
+
+export interface ZiWeiResult {
+  solarDate: string;
+  lunarDate: string;
+  chineseDate: string;
+  fiveElementsClass: string;
+  soulMaster: string;
+  bodyMaster: string;
+  mingPalaceBranch: string;
+  shenPalaceName: string;
+  palaces: ZiWeiPalaceView[];
+  emptyPalaces: { palace: string; borrowedFrom: string; stars: string[] }[];
+  siHuaSummary: { mutagen: "祿" | "權" | "科" | "忌"; star: string; palace: string }[];
+  huaJiAlerts: { level: "高壓" | "留意"; description: string; basis: string }[];
+  targetYearInfo: {
+    year: number;
+    yearlyPalace: string;
+    yearlyStem: string;
+    yearlyMutagens: string[];
+    decadalPalace: string;
+    pressureScore: number;
+  };
+  patternBadges: string[];
+}
+
+export interface LiuYaoLine {
+  position: number; // 1 (初爻) to 6 (上爻)
+  positionName: string;
+  coinSum: 6 | 7 | 8 | 9;
+  yinYang: "陽" | "陰";
+  isMoving: boolean;
+  changedYinYang: "陽" | "陰";
+  sixGod: string;
+  sixRelative: string;
+  branch: string;
+  stem: string;
+  element: ElementName;
+  changedBranch: string;
+  changedRelative: string;
+  changedElement: ElementName;
+  isShi: boolean;
+  isYing: boolean;
+  isKongWang: boolean;
+  moveEffect: string;
+}
+
+export interface LiuYaoResult {
+  question: string;
+  method: "coins" | "numbers" | "time";
+  castTime: string;
+  dayGanZhi: string;
+  monthBranch: string;
+  xunKong: [string, string];
+  baseHexagram: {
+    name: string;
+    palace: string;
+    palaceElement: ElementName;
+    generation: string;
+    upperTrigram: string;
+    lowerTrigram: string;
+    binary: string; // bottom-to-top 6 bits
+  };
+  changedHexagram: {
+    name: string;
+    palace: string;
+    palaceElement: ElementName;
+    upperTrigram: string;
+    lowerTrigram: string;
+    binary: string;
+  };
+  lines: LiuYaoLine[];
+  movingPositions: number[];
+  verdict: {
+    tendency: "偏吉" | "中平偏謹慎" | "阻礙較多" | "動中求變";
+    summary: string;
+    actionAdvice: string;
+    traceBasis: string[];
+  };
+}
+
+export interface WesternAstroSnapshot {
+  sunSign: string;
+  sunElement: string;
+  ascendantApprox: string;
+  modality: string;
+  keyTrait: string;
+  transitNote: string;
+}
+
+export interface QimenSnapshot {
+  dunType: "陽遁" | "陰遁";
+  juNumber: number;
+  zhiFuStar: string;
+  zhiShiDoor: string;
+  auspiciousDirection: string;
+  strategyNote: string;
+}
+
+export interface CrossVerificationItem {
+  dimension: "事業官祿" | "財運累積" | "感情人際" | "壓力健康" | "流年轉折";
+  signalType: "強共識信號" | "弱信號" | "矛盾信號";
+  confidence: number; // 0-100
+  consensusVerdict: string;
+  evidences: { system: string; finding: string; basis: string }[];
+}
+
+export interface UnifiedAnalysisResponse {
+  meta: {
+    generatedAt: string;
+    targetYear: number;
+    engineVersion: string;
+    integratedSkills: string[];
+  };
+  bazi: BaziResult;
+  ziwei: ZiWeiResult;
+  western: WesternAstroSnapshot;
+  qimen: QimenSnapshot;
+  crossVerification: {
+    overallResonanceScore: number;
+    strongSignalsCount: number;
+    divergentSignalsCount: number;
+    executiveSummary: string;
+    dimensions: CrossVerificationItem[];
+  };
+}
+
+export interface CompatibilityResult {
+  score: number;
+  grade: "天作共振" | "互補佳緣" | "磨合可期" | "需多體諒";
+  personA: { dayMaster: string; element: ElementName; xiYong: ElementName[] };
+  personB: { dayMaster: string; element: ElementName; xiYong: ElementName[] };
+  highlights: string[];
+  cautions: string[];
+  elementComplementScore: number;
+  pillarHarmonyScore: number;
+}
+
+export interface AuspiciousDayItem {
+  date: string;
+  weekday: string;
+  lunarDate: string;
+  dayGanZhi: string;
+  dayElement: ElementName;
+  jianChu: string;
+  yi: string[];
+  ji: string[];
+  personalScore: number; // weighted by user's XiYongShen
+  personalTag: "上吉日" | "順遂日" | "平穩日" | "宜低調";
+  bestHours: string[];
+}
