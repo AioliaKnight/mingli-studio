@@ -14,6 +14,10 @@ export async function POST(request: Request) {
 
     const result = runUnifiedAnalysis({
       name: body.name || "緣主",
+      formerName: body.formerName || "",
+      calendarType: body.calendarType === "lunar" ? "lunar" : "solar",
+      isLeapMonth: Boolean(body.isLeapMonth),
+      unknownTime: Boolean(body.unknownTime),
       date: body.date,
       time: body.time,
       gender: body.gender === "female" ? "female" : "male",

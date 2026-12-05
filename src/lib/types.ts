@@ -3,13 +3,44 @@ export type ElementName = "木" | "火" | "土" | "金" | "水";
 
 export interface BirthInput {
   name?: string;
-  date: string; // YYYY-MM-DD (solar)
+  formerName?: string;
+  calendarType?: "solar" | "lunar";
+  isLeapMonth?: boolean;
+  unknownTime?: boolean;
+  date: string; // YYYY-MM-DD (solar or lunar depending on calendarType)
   time: string; // HH:mm
   gender: Gender;
   city?: string;
   longitude?: number; // East positive, default 120
   timezoneOffset?: number; // Hours, default 8
   targetYear?: number;
+}
+
+export interface NameologyResult {
+  analyzedName: string;
+  formerName?: string;
+  charBreakdown: { char: string; strokes: number; element: ElementName; note: string }[];
+  fiveGrids: {
+    tianGe: { num: number; element: ElementName; luck: string };
+    renGe: { num: number; element: ElementName; luck: string };
+    diGe: { num: number; element: ElementName; luck: string };
+    waiGe: { num: number; element: ElementName; luck: string };
+    zongGe: { num: number; element: ElementName; luck: string };
+  };
+  sanCai: string;
+  baziMatchScore: number; // 0-100
+  baziMatchSummary: string;
+  namingAdvice: string;
+}
+
+export interface DailyXiaoLiuRen {
+  dateText: string;
+  lunarDateText: string;
+  palace: "大安" | "留連" | "速喜" | "赤口" | "小吉" | "空亡";
+  luckLevel: "大吉" | "中吉" | "平" | "宜慎";
+  score: number;
+  meaning: string;
+  dailyActionTip: string;
 }
 
 export interface TrueSolarTimeResult {
@@ -218,6 +249,7 @@ export interface CrossVerificationItem {
   signalType: "強共識信號" | "弱信號" | "矛盾信號";
   confidence: number; // 0-100
   consensusVerdict: string;
+  counterEvidence: string;
   evidences: { system: string; finding: string; basis: string }[];
 }
 
@@ -226,10 +258,14 @@ export interface UnifiedAnalysisResponse {
     generatedAt: string;
     targetYear: number;
     engineVersion: string;
+    calendarConvertedFrom?: string;
+    unknownTimeNotice?: string;
     integratedSkills: string[];
   };
   bazi: BaziResult;
   ziwei: ZiWeiResult;
+  nameology: NameologyResult;
+  dailyFortune: DailyXiaoLiuRen;
   western: WesternAstroSnapshot;
   qimen: QimenSnapshot;
   crossVerification: {

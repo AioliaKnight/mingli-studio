@@ -53,6 +53,37 @@ export function CrossVerificationPanel({
         ]}
       />
 
+      {/* Daily XiaoLiuRen Quick Fortune Dashboard (hhszzzz/taibu & Brhiza/mingyu) */}
+      <div className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-cyan)]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-[var(--accent-cyan)]">
+              今日小六壬速占 · {data.dailyFortune.dateText}（{data.dailyFortune.lunarDateText}）
+            </span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent-gold)]/20 text-[var(--accent-gold)] font-extrabold">
+              {data.dailyFortune.palace} · {data.dailyFortune.luckLevel}（{data.dailyFortune.score}分）
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm">{data.dailyFortune.meaning}</p>
+          <p className="text-xs text-[var(--accent-gold)]">💡 今日行動錦囊：{data.dailyFortune.dailyActionTip}</p>
+        </div>
+      </div>
+
+      {/* Lunar Conversion or Unknown Time Helpful Notices */}
+      {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
+        <div className="surface-elevated rounded-xl p-3 text-xs space-y-1 border border-[var(--accent-gold)]/30">
+          {data.meta.calendarConvertedFrom && (
+            <div>
+              📅 <strong className="text-[var(--accent-gold)]">農曆自動換算：</strong>
+              {data.meta.calendarConvertedFrom}
+            </div>
+          )}
+          {data.meta.unknownTimeNotice && (
+            <div className="text-amber-300">⚠️ {data.meta.unknownTimeNotice}</div>
+          )}
+        </div>
+      )}
+
       {/* Executive Resonance Summary */}
       <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -116,6 +147,10 @@ export function CrossVerificationPanel({
 
             <p className="text-sm leading-relaxed">{item.consensusVerdict}</p>
 
+            <div className="text-[11px] px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200/90 leading-relaxed">
+              <strong>⚖️ {item.counterEvidence}</strong>
+            </div>
+
             <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
               {item.evidences.map((ev, idx) => (
                 <div key={idx} className="surface-elevated rounded-lg px-3 py-2 text-xs flex flex-col gap-0.5">
@@ -163,6 +198,10 @@ export function CrossVerificationPanel({
               </div>
 
               <p className="text-sm leading-relaxed">{item.consensusVerdict}</p>
+
+              <div className="text-[11px] px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200/90 leading-relaxed">
+                <strong>⚖️ {item.counterEvidence}</strong>
+              </div>
 
               <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
                 {item.evidences.map((ev, idx) => (

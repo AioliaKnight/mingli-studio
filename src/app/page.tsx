@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
-import type { BirthInput, Gender, UnifiedAnalysisResponse } from "@/lib/types";
+import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { BaziPanel } from "@/components/panels/BaziPanel";
 import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
 import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
@@ -11,34 +11,49 @@ import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
 import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
 import { GlossaryModal } from "@/components/common/GlossaryModal";
 import { PricingModal } from "@/components/common/PricingModal";
+import {
+  BirthProfileForm,
+  type BirthFormState,
+  type SavedProfileItem,
+} from "@/components/common/BirthProfileForm";
 import { PwaInstallBanner } from "@/components/layout/PwaInstallBanner";
 import { APP_TABS, MobileBottomNav, type TabKey } from "@/components/layout/MobileBottomNav";
 import {
   BookMarked,
-  BookmarkPlus,
   ChevronDown,
   ChevronUp,
   Crown,
   Moon,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   Sun,
-  Trash2,
   User,
 } from "lucide-react";
 
-interface SavedProfile {
-  id: string;
-  name: string;
-  date: string;
-  time: string;
-  gender: Gender;
-  cityIdx: number;
+const STORAGE_PROFILES_KEY = "mingli_saved_profiles_v2";
+const STORAGE_TIER_KEY = "mingli_demo_tier_v1";
+
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
 }
 
-const STORAGE_PROFILES_KEY = "mingli_saved_profiles_v1";
-const STORAGE_TIER_KEY = "mingli_demo_tier_v1";
+function formStateToBirthInput(s: BirthFormState): BirthInput {
+  const city = CITY_PRESETS[s.cityIdx] || CITY_PRESETS[0];
+  return {
+    name: s.name.trim() || "緣主",
+    formerName: s.formerName.trim() || undefined,
+    calendarType: s.calendarType,
+    isLeapMonth: s.calendarType === "lunar" ? s.isLeapMonth : false,
+    unknownTime: s.unknownTime,
+    date: `${s.year}-${pad2(s.month)}-${pad2(s.day)}`,
+    time: `${pad2(s.hour)}:${pad2(s.minute)}`,
+    gender: s.gender,
+    city: city.name,
+    longitude: city.longitude,
+    timezoneOffset: city.timezoneOffset,
+    targetYear: s.targetYear,
+  };
+}
 
 export default function HomePage() {
   const [classicTheme, setClassicTheme] = useState(false);
@@ -49,30 +64,29 @@ export default function HomePage() {
   const [formExpanded, setFormExpanded] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(true);
 
-  const [name, setName] = useState("緣主");
-  const [date, setDate] = useState("1992-08-18");
-  const [time, setTime] = useState("09:30");
-  const [gender, setGender] = useState<Gender>("male");
-  const [cityIdx, setCityIdx] = useState(0);
-  const [targetYear, setTargetYear] = useState(new Date().getFullYear());
-  const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([]);
+  const [form, setForm] = useState<BirthFormState>({
+    name: "陳宇軒",
+    formerName: "",
+    calendarType: "solar",
+    isLeapMonth: false,
+    year: 1992,
+    month: 8,
+    day: 18,
+    hour: 9,
+    minute: 30,
+    unknownTime: false,
+    gender: "male",
+    cityIdx: 0,
+    targetYear: new Date().getFullYear(),
+  });
 
+  const [savedProfiles, setSavedProfiles] = useState<SavedProfileItem[]>([]);
   const [analysis, setAnalysis] = useState<UnifiedAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedCity = CITY_PRESETS[cityIdx] || CITY_PRESETS[0];
-
-  const currentInput: BirthInput = {
-    name,
-    date,
-    time,
-    gender,
-    city: selectedCity.name,
-    longitude: selectedCity.longitude,
-    timezoneOffset: selectedCity.timezoneOffset,
-    targetYear,
-  };
+  const selectedCity = CITY_PRESETS[form.cityIdx] || CITY_PRESETS[0];
+  const currentInput = formStateToBirthInput(form);
 
   const runAnalysis = async (payload: BirthInput) => {
     setLoading(true);
@@ -94,7 +108,6 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    // Load persisted demo tier and saved profiles
     try {
       const savedTier = localStorage.getItem(STORAGE_TIER_KEY) as PlanTier | null;
       if (savedTier && ["free", "pro", "master"].includes(savedTier)) {
@@ -102,10 +115,8 @@ export default function HomePage() {
       }
       const rawProfiles = localStorage.getItem(STORAGE_PROFILES_KEY);
       if (rawProfiles) {
-        const parsed = JSON.parse(rawProfiles) as SavedProfile[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setSavedProfiles(parsed);
-        }
+        const parsed = JSON.parse(rawProfiles) as SavedProfileItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) setSavedProfiles(parsed);
       }
       if (localStorage.getItem("mingli_onboarding_hidden") === "1") {
         setShowOnboarding(false);
@@ -114,21 +125,27 @@ export default function HomePage() {
       // ignore storage errors
     }
 
-    // Expand birth form by default on desktop (>= 768px), keep compact on mobile for immediate chart visibility
     if (typeof window !== "undefined" && window.innerWidth >= 768) {
       setFormExpanded(true);
     }
 
-    runAnalysis({
-      name: "緣主",
-      date: "1992-08-18",
-      time: "09:30",
-      gender: "male",
-      city: CITY_PRESETS[0].name,
-      longitude: CITY_PRESETS[0].longitude,
-      timezoneOffset: CITY_PRESETS[0].timezoneOffset,
-      targetYear: new Date().getFullYear(),
-    });
+    runAnalysis(
+      formStateToBirthInput({
+        name: "陳宇軒",
+        formerName: "",
+        calendarType: "solar",
+        isLeapMonth: false,
+        year: 1992,
+        month: 8,
+        day: 18,
+        hour: 9,
+        minute: 30,
+        unknownTime: false,
+        gender: "male",
+        cityIdx: 0,
+        targetYear: new Date().getFullYear(),
+      })
+    );
   }, []);
 
   const handleSelectTier = (nextTier: PlanTier) => {
@@ -140,21 +157,29 @@ export default function HomePage() {
     }
   };
 
+  const handlePatchForm = (patch: Partial<BirthFormState>) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
+
   const handleSaveProfile = () => {
     const unlimited = hasFeatureAccess(tier, "unlimited_profiles");
     if (!unlimited && savedProfiles.length >= 2) {
       setShowPricing(true);
       return;
     }
-    const newProfile: SavedProfile = {
+    const item: SavedProfileItem = {
       id: `${Date.now()}`,
-      name: name.trim() || "未命名",
-      date,
-      time,
-      gender,
-      cityIdx,
+      name: form.name.trim() || "緣主",
+      formerName: form.formerName.trim() || undefined,
+      calendarType: form.calendarType,
+      isLeapMonth: form.isLeapMonth,
+      date: `${form.year}-${pad2(form.month)}-${pad2(form.day)}`,
+      time: `${pad2(form.hour)}:${pad2(form.minute)}`,
+      unknownTime: form.unknownTime,
+      gender: form.gender,
+      cityIdx: form.cityIdx,
     };
-    const next = [newProfile, ...savedProfiles.filter((p) => !(p.name === newProfile.name && p.date === newProfile.date))];
+    const next = [item, ...savedProfiles.filter((p) => !(p.name === item.name && p.date === item.date))];
     setSavedProfiles(next);
     try {
       localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(next));
@@ -163,23 +188,26 @@ export default function HomePage() {
     }
   };
 
-  const handleLoadProfile = (p: SavedProfile) => {
-    setName(p.name);
-    setDate(p.date);
-    setTime(p.time);
-    setGender(p.gender);
-    setCityIdx(p.cityIdx);
-    const city = CITY_PRESETS[p.cityIdx] || CITY_PRESETS[0];
-    runAnalysis({
+  const handleLoadProfile = (p: SavedProfileItem) => {
+    const [y, m, d] = p.date.split("-").map(Number);
+    const [hh, mm] = p.time.split(":").map(Number);
+    const nextForm: BirthFormState = {
       name: p.name,
-      date: p.date,
-      time: p.time,
+      formerName: p.formerName || "",
+      calendarType: p.calendarType || "solar",
+      isLeapMonth: Boolean(p.isLeapMonth),
+      year: y || 1992,
+      month: m || 8,
+      day: d || 18,
+      hour: Number.isFinite(hh) ? hh : 9,
+      minute: Number.isFinite(mm) ? mm : 30,
+      unknownTime: Boolean(p.unknownTime),
       gender: p.gender,
-      city: city.name,
-      longitude: city.longitude,
-      timezoneOffset: city.timezoneOffset,
-      targetYear,
-    });
+      cityIdx: p.cityIdx || 0,
+      targetYear: form.targetYear,
+    };
+    setForm(nextForm);
+    runAnalysis(formStateToBirthInput(nextForm));
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setFormExpanded(false);
     }
@@ -220,7 +248,7 @@ export default function HomePage() {
                   天機玄樞 <span className="text-[var(--accent-gold)]">MingLi</span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
-                  五大命理體系交叉驗證 · 手機 App 化支援 · 商業會員架構
+                  七大開源命理框架整合 · 農陽曆真太陽時 · 姓名八字補益 · PWA 行動應用
                 </p>
               </div>
             </div>
@@ -233,7 +261,7 @@ export default function HomePage() {
                 title="命理白話小百科"
               >
                 <BookMarked className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-                <span className="hidden xs:inline sm:inline">百科</span>
+                <span>百科</span>
               </button>
 
               <button
@@ -275,12 +303,12 @@ export default function HomePage() {
             <div className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[var(--accent-gold)]/30">
               <div className="space-y-1">
                 <div className="text-xs font-bold text-[var(--accent-gold)]">
-                  第一次使用？3 步驟看懂你的多維命盤
+                  第一次使用？3 步驟快速讀懂你的多維命盤
                 </div>
                 <div className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  <strong className="text-[var(--text-main)]">① 設定生辰與出生地</strong>（自動校正真太陽時）→{" "}
-                  <strong className="text-[var(--text-main)]">② 先看「交叉驗證總覽」</strong>（找強共識與矛盾提醒）→{" "}
-                  <strong className="text-[var(--text-main)]">③ 點下方分頁看八字／K線／紫微／六爻</strong>（看不懂名詞隨時點右上「百科」）。
+                  <strong className="text-[var(--text-main)]">① 填寫姓名與生日</strong>（支援陽曆／農曆自動換算、民國年對照、十二時辰與不確定時辰）→{" "}
+                  <strong className="text-[var(--text-main)]">② 先看「交叉驗證總覽」</strong>（含今日小六壬速占與假設反證）→{" "}
+                  <strong className="text-[var(--text-main)]">③ 點下方分頁看八字姓名／K線／紫微／六爻</strong>（每頁皆附白話詳解）。
                 </div>
               </div>
               <button
@@ -300,9 +328,8 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Collapsible Mobile-First Birth Profile Bar */}
+          {/* Collapsible Mobile-First Birth & Name Profile Section */}
           <section className="surface-card rounded-2xl overflow-hidden">
-            {/* Compact Summary Header (always visible, toggles form cleanly on mobile) */}
             <div className="px-4 py-3 flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -314,10 +341,14 @@ export default function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-sm font-bold truncate">
-                    {name} · {gender === "male" ? "乾造(男)" : "坤造(女)"} · {date} {time}
+                    {form.name || "緣主"} · {form.gender === "male" ? "乾造(男)" : "坤造(女)"} ·{" "}
+                    {form.calendarType === "lunar" ? `農曆${form.isLeapMonth ? "閏" : ""}` : "陽曆"}{" "}
+                    {form.year}-{pad2(form.month)}-{pad2(form.day)}{" "}
+                    {form.unknownTime ? "（時辰待定）" : `${pad2(form.hour)}:${pad2(form.minute)}`}
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {selectedCity.name} ｜ 推算 {targetYear} 流年
+                    {selectedCity.name} ｜ 推算 {form.targetYear} 流年
+                    {form.formerName ? ` ｜ 曾用名：${form.formerName}` : ""}
                   </div>
                 </div>
               </button>
@@ -327,137 +358,22 @@ export default function HomePage() {
                 onClick={() => setFormExpanded((v) => !v)}
                 className="text-xs px-3 py-1.5 rounded-xl surface-elevated flex items-center gap-1 shrink-0 cursor-pointer font-semibold text-[var(--accent-gold)]"
               >
-                {formExpanded ? "收合" : "修改生辰"}
+                {formExpanded ? "收合表單" : "修改姓名/生日"}
                 {formExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
             </div>
 
             {formExpanded && (
-              <form
+              <BirthProfileForm
+                state={form}
+                onChange={handlePatchForm}
                 onSubmit={handleSubmit}
-                className="px-4 pb-4 pt-2 border-t border-[var(--border-subtle)] space-y-3.5"
-              >
-                {/* Saved Profiles Chips */}
-                {savedProfiles.length > 0 && (
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
-                    <span className="text-[var(--text-muted)] shrink-0">常用檔案：</span>
-                    {savedProfiles.map((p) => (
-                      <div
-                        key={p.id}
-                        className="inline-flex items-center gap-1 rounded-full surface-elevated pl-3 pr-1.5 py-1 shrink-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleLoadProfile(p)}
-                          className="font-semibold hover:text-[var(--accent-gold)] cursor-pointer"
-                        >
-                          {p.name} ({p.date.slice(0, 4)})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProfile(p.id)}
-                          className="p-0.5 text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
-                          aria-label="刪除檔案"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 items-end">
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">稱呼</label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">陽曆出生日期</label>
-                    <input
-                      type="date"
-                      required
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">出生時間</label>
-                    <input
-                      type="time"
-                      required
-                      value={time}
-                      onChange={(e) => setTime(e.target.value)}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">性別</label>
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value as Gender)}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
-                    >
-                      <option value="male">男命（乾造）</option>
-                      <option value="female">女命（坤造）</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">出生地（真太陽時）</label>
-                    <select
-                      value={cityIdx}
-                      onChange={(e) => setCityIdx(Number(e.target.value))}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated"
-                    >
-                      {CITY_PRESETS.map((c, idx) => (
-                        <option key={c.name} value={idx}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">推算流年</label>
-                    <input
-                      type="number"
-                      min={1950}
-                      max={2080}
-                      value={targetYear}
-                      onChange={(e) => setTargetYear(Number(e.target.value))}
-                      className="w-full rounded-xl px-3 py-2 text-sm surface-elevated font-mono"
-                    />
-                  </div>
-
-                  <div className="col-span-2 sm:col-span-3 lg:col-span-1 flex gap-2">
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="flex-1 py-2.5 px-3 rounded-xl bg-[var(--accent-gold)] text-black font-extrabold text-sm flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer disabled:opacity-50"
-                    >
-                      {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                      立即排盤
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveProfile}
-                      title="儲存此命盤檔案至本機"
-                      className="p-2.5 rounded-xl surface-elevated hover:border-[var(--accent-gold)] cursor-pointer"
-                    >
-                      <BookmarkPlus className="w-4 h-4 text-[var(--accent-gold)]" />
-                    </button>
-                  </div>
-                </div>
-              </form>
+                onSaveProfile={handleSaveProfile}
+                savedProfiles={savedProfiles}
+                onLoadProfile={handleLoadProfile}
+                onDeleteProfile={handleDeleteProfile}
+                loading={loading}
+              />
             )}
           </section>
 
@@ -467,7 +383,7 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Desktop Tab Switcher (hidden on mobile; mobile uses fixed bottom app bar) */}
+          {/* Desktop Tab Switcher */}
           <nav className="hidden md:flex flex-wrap gap-2" aria-label="桌面功能分頁">
             {APP_TABS.map(({ key, label, icon: Icon }) => {
               const active = activeTab === key;
@@ -504,6 +420,7 @@ export default function HomePage() {
               {activeTab === "bazi" && (
                 <BaziPanel
                   bazi={analysis.bazi}
+                  nameology={analysis.nameology}
                   tier={tier}
                   onUpgradeClick={() => setShowPricing(true)}
                 />
@@ -534,7 +451,7 @@ export default function HomePage() {
             </>
           ) : (
             <div className="surface-card rounded-2xl p-12 text-center text-sm text-[var(--text-muted)]">
-              正在計算真太陽時、四柱八字、紫微十二宮與跨體系交叉驗證矩陣...
+              正在計算真太陽時、四柱八字、姓名五行補益、紫微十二宮與跨體系交叉驗證矩陣...
             </div>
           )}
         </main>
@@ -545,7 +462,7 @@ export default function HomePage() {
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <span>
               <strong>隱私保護與免責聲明：</strong>
-              你的生辰檔案僅儲存於本機瀏覽器。命盤顯示機率結構，行動決定現實（僅供文化研究與自我探索，不構成醫療、法律或投資建議）。
+              你的姓名與生辰檔案僅儲存於本機瀏覽器。命盤顯示機率結構，行動決定現實（僅供文化研究與自我探索，不構成醫療、法律或投資建議）。
             </span>
           </div>
           <div className="flex items-center gap-3 shrink-0">

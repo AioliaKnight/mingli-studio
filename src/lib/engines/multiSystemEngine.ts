@@ -1,4 +1,4 @@
-import { Solar } from "lunar-typescript";
+import { Lunar, Solar } from "lunar-typescript";
 import type {
   AuspiciousDayItem,
   BaziResult,
@@ -11,7 +11,36 @@ import type {
   ZiWeiResult,
 } from "../types";
 import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
+import { analyzeNameology, calculateDailyXiaoLiuRen } from "./nameologyEngine";
 import { calculateZiWei } from "./ziweiEngine";
+
+/**
+ * Converts Lunar YYYY-MM-DD (optional leap month) to Solar YYYY-MM-DD using lunar-typescript.
+ */
+export function resolveSolarBirthInput(input: BirthInput): {
+  resolved: BirthInput;
+  convertedFrom?: string;
+} {
+  if (input.calendarType !== "lunar") {
+    return { resolved: input };
+  }
+  const [y, m, d] = input.date.split("-").map(Number);
+  const lunarMonth = input.isLeapMonth ? -Math.abs(m) : Math.abs(m);
+  let lunar: Lunar;
+  try {
+    lunar = Lunar.fromYmd(y, lunarMonth, d);
+  } catch {
+    // Fallback to non-leap month if selected year doesn't have that leap month
+    lunar = Lunar.fromYmd(y, Math.abs(m), Math.min(29, d));
+  }
+  const solar = lunar.getSolar();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const solarStr = `${solar.getYear()}-${pad(solar.getMonth())}-${pad(solar.getDay())}`;
+  return {
+    resolved: { ...input, calendarType: "solar", date: solarStr },
+    convertedFrom: `農曆 ${y} 年${input.isLeapMonth ? "閏" : ""}${m} 月 ${d} 日 → 陽曆 ${solarStr}`,
+  };
+}
 
 // Western Sun Sign + Approx Ascendant by True Solar Hour (xuemian168/bazi-skill integration)
 const SIGNS = [
@@ -119,6 +148,7 @@ export function buildCrossVerification(
         baziCareerPositive && hasGoodCareerStars
           ? `八字【${bazi.dayMaster.patternName}】與紫微官祿宮【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】共同指向具獨立主導與專業壁壘的事業路徑。`
           : `八字偏向${bazi.dayMaster.patternName}，而紫微官祿宮呈現${careerPalace.isEmptyPalace ? "空宮借星彈性發展" : "多元輪動"}，適合以複合技能建立護城河。`,
+      counterEvidence: `反證檢核（躍淵框架）：若當年大運或流年恰好沖克月令格局，切忌因原局事業強勢就過度加槓桿，仍須以實際現金流驗證。`,
       evidences: [
         { system: "八字·子平真詮", finding: `${bazi.dayMaster.patternName}（喜用：${bazi.dayMaster.xiYong.join("、")}）`, basis: `月令${bazi.pillars[1].ganZhi}` },
         { system: "紫微·iztro", finding: `官祿宮坐${careerPalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `官祿宮(${careerPalace.earthlyBranch})` },
@@ -133,6 +163,7 @@ export function buildCrossVerification(
         baziWealthStrong && hasGoodWealthStars
           ? "雙體系交叉印證具備紮實財庫與資產滾雪球潛力，重點在於順應喜用大運放大倉位、忌神年嚴守現金流。"
           : "財運走「以專業技能／內容輸出換取現金流」路線，比純靠短線博弈更穩健。",
+      counterEvidence: `反證檢核：財星旺不等於隨時適合重倉；若流年進入忌神【${bazi.dayMaster.jiShen[0]}】且紫微財帛逢忌，須防帳面獲利回吐。`,
       evidences: [
         { system: "八字·滴天髓", finding: `日主${bazi.dayMaster.strengthLabel}(${bazi.dayMaster.strengthScore}分)，財星喜忌清晰`, basis: `五行權重分析` },
         { system: "紫微·iztro", finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、")}`, basis: `財帛宮(${wealthPalace.earthlyBranch})` },
@@ -146,6 +177,7 @@ export function buildCrossVerification(
       consensusVerdict: hasJiInSpouse
         ? `紫微夫妻宮具${spousePalace.isEmptyPalace ? "空宮借星變數" : "化忌執著訊號"}，與八字日支【${bazi.pillars[2].zhi}】互動需要更明確的溝通邊界與互補節奏。`
         : "八字日支結構與紫微夫妻宮主星協調，重視長期信任與價值觀同頻。",
+      counterEvidence: "反證檢核：單看本命夫妻宮不能斷定單一對象成敗，真實互動仍須透過「合盤配對」比對對方五行是否互補。",
       evidences: [
         { system: "八字·三命通會", finding: `日柱${bazi.pillars[2].ganZhi}坐下${bazi.pillars[2].hiddenStems[0]?.tenGod || "比肩"}`, basis: `日支夫妻宮` },
         { system: "紫微·iztro", finding: `夫妻宮：${spousePalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("、")}`, basis: `夫妻宮(${spousePalace.earthlyBranch})` },
@@ -158,6 +190,7 @@ export function buildCrossVerification(
       consensusVerdict: highYearPressure
         ? `${targetYear} 年紫微流年壓力值達 ${ziwei.targetYearInfo.pressureScore}/100，搭配八字調候原則（${bazi.dayMaster.tiaoHou}），今年務必把作息、情緒控管與風險緩衝放在第一位。`
         : `整體體質與壓力處可控區間，依《窮通寶典》注意五行平衡（補【${bazi.dayMaster.xiYong[0]}】氣場）即可。`,
+      counterEvidence: "反證檢核：命盤壓力指標反映的是「能量負荷與情緒易耗期」，透過規律作息與減法日程可大幅化解，並非必然生病。",
       evidences: [
         { system: "八字·窮通寶典", finding: bazi.dayMaster.tiaoHou, basis: `${bazi.dayMaster.gan}日主生於${bazi.pillars[1].zhi}月` },
         { system: "紫微·化忌檢測", finding: `疾厄宮(${healthPalace.majorStars.map((s) => s.name).join("·")})｜流年壓力 ${ziwei.targetYearInfo.pressureScore}/100`, basis: `${targetYear} 流年四化` },
@@ -173,6 +206,7 @@ export function buildCrossVerification(
           : !baziBull && highYearPressure
           ? `${targetYear} 年八字 K 線承壓（收 ${kPoint?.close}）且紫微流年壓力偏高（${ziwei.targetYearInfo.pressureScore}），雙系統一致指向「防禦築底、嚴控槓桿年」。`
           : `${targetYear} 年出現典型跨體系分歧：八字運勢與紫微流年四化一強一壓，屬於「機會與風險並存的結構性博弈年」，適合小步試錯、分批收割。`,
+      counterEvidence: "反證檢核：若出生時辰不確定，流年紫微落宮與八字時柱會有偏移；此時請以八字「年／月／日三柱」與流年干支為主參考。",
       evidences: [
         { system: "八字·運勢K線", finding: `${targetYear}(${kPoint?.ganZhi}) K線 ${kPoint?.open}→${kPoint?.close}（${kPoint?.tags.join(" / ")}）`, basis: `大運 ${kPoint?.daYun}` },
         { system: "紫微·流年四化", finding: `流年命宮入${ziwei.targetYearInfo.yearlyPalace}（${ziwei.targetYearInfo.yearlyMutagens.join("、")}）`, basis: `${ziwei.targetYearInfo.yearlyStem}干流年` },
@@ -197,9 +231,21 @@ export function buildCrossVerification(
 
 export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
   const targetYear = input.targetYear || new Date().getFullYear();
-  const normalizedInput = { ...input, targetYear };
+  const { resolved, convertedFrom } = resolveSolarBirthInput(input);
+  const normalizedInput: BirthInput = {
+    ...resolved,
+    time: resolved.unknownTime ? "12:00" : resolved.time,
+    targetYear,
+  };
   const bazi = calculateBazi(normalizedInput);
   const ziwei = calculateZiWei(normalizedInput);
+  const nameology = analyzeNameology(
+    input.name,
+    input.formerName,
+    bazi.dayMaster.xiYong,
+    bazi.dayMaster.jiShen
+  );
+  const dailyFortune = calculateDailyXiaoLiuRen();
   const western = calculateWesternAstro(normalizedInput, bazi);
   const qimen = calculateQimen(bazi);
   const crossVerification = buildCrossVerification(bazi, ziwei, western, qimen, targetYear);
@@ -208,17 +254,25 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     meta: {
       generatedAt: new Date().toISOString(),
       targetYear,
-      engineVersion: "MingLi-Studio v1.0",
+      engineVersion: "MingLi-Studio v2.0",
+      calendarConvertedFrom: convertedFrom,
+      unknownTimeNotice: resolved.unknownTime
+        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；建議優先參考八字年／月／日三柱與五行喜忌，紫微命宮僅供參考。"
+        : undefined,
       integratedSkills: [
         "jinchenma94/bazi-skill (九典八字)",
         "weizeW/mingli-skills (五維交叉驗證)",
         "xuemian168/bazi-skill (真太陽時/K線/合盤/擇日)",
         "learnwithu/mingli-master (iztro紫微空宮借星/化忌)",
         "baiyanwu/liuyao-skill (京房八宮納甲六爻)",
+        "qianye-wuyu/yueyuan-bazi (假設-證據-反證檢核)",
+        "hhszzzz/taibu & Brhiza/mingyu (小六壬速占/每日運勢)",
       ],
     },
     bazi,
     ziwei,
+    nameology,
+    dailyFortune,
     western,
     qimen,
     crossVerification,
@@ -227,8 +281,8 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
 
 // Compatibility Synastry (xuemian168/bazi-skill)
 export function calculateCompatibility(personA: BirthInput, personB: BirthInput): CompatibilityResult {
-  const a = calculateBazi(personA);
-  const b = calculateBazi(personB);
+  const a = calculateBazi(resolveSolarBirthInput(personA).resolved);
+  const b = calculateBazi(resolveSolarBirthInput(personB).resolved);
 
   const highlights: string[] = [];
   const cautions: string[] = [];

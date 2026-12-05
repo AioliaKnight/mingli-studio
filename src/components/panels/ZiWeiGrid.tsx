@@ -5,6 +5,7 @@ import type { ZiWeiPalaceView, ZiWeiResult } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
 import { AlertTriangle, Grid2x2, Layers, List, Sparkles } from "lucide-react";
 
 const PALACE_MEANING: Record<string, string> = {
@@ -216,6 +217,19 @@ export function ZiWeiGrid({
               <span className="text-[var(--text-muted)]">｜輔雜曜：{activePalace.adjectiveStars.join("、")}</span>
             )}
           </p>
+        )}
+        {activePalace.majorStars.length > 0 && (
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1">
+            {activePalace.majorStars.map((st) => (
+              <div key={st.name} className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
+                <strong className="text-[var(--accent-gold)]">
+                  ★ {st.name}
+                  {st.borrowed ? "（對宮借星）" : ""}：
+                </strong>
+                {ZIWEI_STAR_PLAIN[st.name] || "核心主星能量進駐，主導本宮特質。"}
+              </div>
+            ))}
+          </div>
         )}
       </div>
 

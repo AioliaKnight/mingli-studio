@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import type { BaziResult, ElementName } from "@/lib/types";
+import type { BaziResult, ElementName, NameologyResult } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
+import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
-import { BookOpen, Clock, Compass, Flame, ShieldAlert, Sparkles } from "lucide-react";
+import { BookOpen, Clock, Compass, Flame, ShieldAlert, Sparkles, Type } from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
   木: "text-emerald-400 border-emerald-500/40 bg-emerald-500/10",
@@ -25,10 +26,12 @@ const EL_BAR: Record<ElementName, string> = {
 
 export function BaziPanel({
   bazi,
+  nameology,
   tier,
   onUpgradeClick,
 }: {
   bazi: BaziResult;
+  nameology: NameologyResult;
   tier: PlanTier;
   onUpgradeClick: () => void;
 }) {
@@ -94,10 +97,19 @@ export function BaziPanel({
         {bazi.pillars.map((p) => (
           <div key={p.label} className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">{p.label}</span>
+              <div>
+                <span className="text-xs font-bold">{p.label}</span>
+                <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
+                  {PILLAR_LIFE_STAGE[p.label]?.age}
+                </span>
+              </div>
               <span className="text-[11px] px-2 py-0.5 rounded-md surface-elevated font-semibold text-[var(--accent-gold)]">
                 {p.tenGod}
               </span>
+            </div>
+
+            <div className="text-[10px] text-[var(--text-muted)] leading-snug">
+              {PILLAR_LIFE_STAGE[p.label]?.represents}
             </div>
 
             <div className="flex items-center justify-center gap-2.5 py-1.5">
@@ -127,6 +139,10 @@ export function BaziPanel({
               <div className="flex justify-between">
                 <span className="text-[var(--text-muted)]">旬空</span>
                 <span className="font-mono">{p.kongWang}</span>
+              </div>
+              <div className="pt-1.5 border-t border-[var(--border-subtle)]/60 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                <strong className="text-[var(--accent-gold)]">{p.tenGod}白話：</strong>
+                {TEN_GOD_PLAIN[p.tenGod] || "主導此階段互動能量"}
               </div>
             </div>
           </div>
@@ -245,6 +261,65 @@ export function BaziPanel({
                 <span className="text-xs text-[var(--text-muted)]">命局清純，以正格十神論斷為主</span>
               )}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Nameology × BaZi XiYong Integration Panel */}
+      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+            <Type className="w-4 h-4 text-[var(--accent-gold)]" />
+            五格姓名學 × 八字喜用補益分析（{nameology.analyzedName}）
+          </h3>
+          <span className="text-xs px-3 py-1 rounded-full bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] font-bold">
+            姓名×八字契合度 {nameology.baziMatchScore}/100 · 三才【{nameology.sanCai}】
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+          <div className="md:col-span-5 surface-elevated rounded-xl p-3.5 space-y-2">
+            <div className="text-xs font-bold text-[var(--text-muted)]">逐字五行結構與筆畫</div>
+            <div className="space-y-1.5">
+              {nameology.charBreakdown.map((c, idx) => (
+                <div key={`${c.char}-${idx}`} className="flex items-center justify-between text-xs surface-card rounded-lg px-3 py-1.5">
+                  <span className="text-base font-extrabold">{c.char}</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">{c.note}</span>
+                  <span className={`text-[11px] px-2 py-0.5 rounded border font-bold ${EL_COLOR[c.element]}`}>
+                    {c.element}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:col-span-7 space-y-2.5">
+            <div className="grid grid-cols-5 gap-1.5 text-center text-xs">
+              {(
+                [
+                  ["天格", nameology.fiveGrids.tianGe],
+                  ["人格", nameology.fiveGrids.renGe],
+                  ["地格", nameology.fiveGrids.diGe],
+                  ["外格", nameology.fiveGrids.waiGe],
+                  ["總格", nameology.fiveGrids.zongGe],
+                ] as const
+              ).map(([label, g]) => (
+                <div key={label} className="surface-elevated rounded-xl p-2 space-y-0.5">
+                  <div className="text-[10px] text-[var(--text-muted)]">{label}</div>
+                  <div className="text-sm font-extrabold font-mono">{g.num}</div>
+                  <div className="text-[10px] text-[var(--accent-gold)] font-bold">{g.element}</div>
+                  <div className="text-[9.5px] text-[var(--text-muted)] leading-tight">{g.luck.split("（")[0]}</div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs leading-relaxed surface-elevated rounded-xl p-3">
+              <strong className="text-[var(--accent-gold)]">白話契合評語：</strong>
+              {nameology.baziMatchSummary}
+            </p>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)] px-1">
+              💡 <strong>補運命名／字號方向：</strong>
+              {nameology.namingAdvice}
+            </p>
           </div>
         </div>
       </div>

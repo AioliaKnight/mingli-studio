@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { LiuYaoResult } from "@/lib/types";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
+import { LIUYAO_GODS_GUIDE, LIUYAO_RELATIVES_GUIDE } from "@/lib/plainGuides";
 import { Coins, Dices, RefreshCw, Sparkles } from "lucide-react";
 
 const SAMPLE_QUESTIONS = [
@@ -272,6 +273,32 @@ export function LiuYaoPanel() {
           心中默念想問的事情，點擊上方「立即起卦排盤」，系統將免費為你排出完整京房八宮納甲卦盤。
         </div>
       )}
+
+      {/* Six Relatives & Six Gods Quick Reference Guide */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="surface-card rounded-2xl p-4 space-y-2.5">
+          <h4 className="text-xs font-bold text-[var(--accent-gold)]">六親用神白話速查（問什麼事看哪個六親？）</h4>
+          <div className="space-y-1.5 text-xs">
+            {LIUYAO_RELATIVES_GUIDE.map((item) => (
+              <div key={item.name} className="surface-elevated rounded-lg px-3 py-2">
+                <strong className="text-[var(--accent-gold)] mr-1.5">{item.name}：</strong>
+                <span className="text-[var(--text-muted)]">{item.meaning}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="surface-card rounded-2xl p-4 space-y-2.5">
+          <h4 className="text-xs font-bold text-[var(--accent-gold)]">六神象義白話速查（判斷事情發生的風格與心態）</h4>
+          <div className="space-y-1.5 text-xs">
+            {LIUYAO_GODS_GUIDE.map((item) => (
+              <div key={item.name} className="surface-elevated rounded-lg px-3 py-2">
+                <strong className="text-[var(--accent-cyan)] mr-1.5">{item.name}：</strong>
+                <span className="text-[var(--text-muted)]">{item.meaning}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
