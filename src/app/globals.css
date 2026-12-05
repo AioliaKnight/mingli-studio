@@ -516,7 +516,45 @@ a,
   animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 
+/* === Imperial Brass Luopan (Feng Shui Real-Time Compass) Animations === */
+@keyframes luopanLockPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(27, 102, 79, 0.34), 0 12px 32px -12px rgba(24, 18, 12, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(27, 102, 79, 0.04), 0 16px 38px -10px rgba(27, 102, 79, 0.35);
+  }
+}
+
+@keyframes luopanWarnPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(166, 44, 34, 0.38), 0 12px 32px -12px rgba(24, 18, 12, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(166, 44, 34, 0.04), 0 16px 38px -10px rgba(166, 44, 34, 0.35);
+  }
+}
+
+@keyframes luopanTaijiOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.luopan-stage-auspicious {
+  animation: luopanLockPulse 2.4s ease-in-out infinite;
+}
+.luopan-stage-warning {
+  animation: luopanWarnPulse 2.1s ease-in-out infinite;
+}
+.luopan-taiji-orbit {
+  transform-origin: center;
+  animation: luopanTaijiOrbit 28s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .luopan-stage-auspicious,
+  .luopan-stage-warning,
+  .luopan-taiji-orbit,
   .animate-scroll-reveal,
   .animate-tab-enter,
   .animate-gauge-draw,
