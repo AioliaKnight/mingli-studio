@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Serif_TC } from "next/font/google";
 import { Toaster } from "sonner";
+import { AppMotionProvider } from "@/components/common/MotionPrimitives";
 import "./globals.css";
 
 const inter = Inter({
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-Hant" className={`${inter.variable} ${notoSerif.variable}`}>
       <body className="antialiased min-h-screen">
-        {children}
+        <AppMotionProvider>{children}</AppMotionProvider>
         <Toaster
           position="top-center"
           richColors

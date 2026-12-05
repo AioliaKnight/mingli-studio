@@ -1,13 +1,32 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { RadarAxisItem, UnifiedAnalysisResponse } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import type { TabKey } from "@/components/layout/MobileBottomNav";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
+import { AppDialog } from "@/components/common/AppDialog";
+import { AnimatedNumber, MotionCard } from "@/components/common/MotionPrimitives";
 import {
   ArrowUpRight,
+  BarChart3,
+  BookOpen,
   CalendarRange,
   Check,
   Compass,
@@ -28,6 +47,9 @@ import {
   Wand2,
 } from "lucide-react";
 
+/**
+ * Interactive Recharts 6-Dimension Energy Radar Chart with Animated Hover Tooltips & Clickable Axis Pills
+ */
 function SixDimRadarChart({
   axes,
   selectedKey,
@@ -37,139 +59,81 @@ function SixDimRadarChart({
   selectedKey: RadarAxisItem["key"];
   onSelect: (key: RadarAxisItem["key"]) => void;
 }) {
-  const size = 270;
-  const cx = size / 2;
-  const cy = size / 2;
-  const maxR = 88;
-  const levels = [25, 50, 75, 100];
-
-  const getPoint = (idx: number, pct: number) => {
-    const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
-    const r = (pct / 100) * maxR;
-    return {
-      x: cx + r * Math.cos(angle),
-      y: cy + r * Math.sin(angle),
-    };
-  };
-
-  const dataPolygon = axes
-    .map((ax, i) => {
-      const p = getPoint(i, ax.score);
-      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    })
-    .join(" ");
+  const chartData = axes.map((ax) => ({
+    key: ax.key,
+    subject: ax.shortLabel,
+    fullLabel: ax.label,
+    score: ax.score,
+    tag: ax.tag,
+  }));
 
   return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      className="w-full max-w-[260px] mx-auto h-auto select-none"
-      role="img"
-      aria-label="六維盤勢能量雷達圖"
-    >
-      {/* Concentric Hexagonal Rings */}
-      {levels.map((lv) => {
-        const pts = axes
-          .map((_, i) => {
-            const p = getPoint(i, lv);
-            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-          })
-          .join(" ");
-        return (
-          <polygon
-            key={lv}
-            points={pts}
-            fill={lv === 100 ? "var(--bg-elevated)" : "none"}
-            fillOpacity={lv === 100 ? 0.55 : 0}
-            stroke="var(--border-strong)"
-            strokeOpacity={lv === 100 ? 0.75 : 0.45}
-            strokeWidth={lv === 100 ? 1.2 : 0.9}
-            strokeDasharray={lv === 50 ? "3 3" : undefined}
-          />
-        );
-      })}
-
-      {/* Spokes */}
-      {axes.map((ax, i) => {
-        const outer = getPoint(i, 100);
-        return (
-          <line
-            key={ax.key}
-            x1={cx}
-            y1={cy}
-            x2={outer.x}
-            y2={outer.y}
-            stroke="var(--border-strong)"
-            strokeOpacity={0.5}
-            strokeWidth={0.9}
-          />
-        );
-      })}
-
-      {/* Filled Energy Polygon */}
-      <polygon
-        points={dataPolygon}
-        fill="var(--accent-cinnabar)"
-        fillOpacity={0.18}
-        stroke="var(--accent-cinnabar)"
-        strokeWidth={2}
-        strokeLinejoin="round"
-        className="animate-radar-draw"
-      />
-
-      {/* Vertices & Interactive Labels */}
-      {axes.map((ax, i) => {
-        const pt = getPoint(i, ax.score);
-        const lbl = getPoint(i, 125);
-        const active = ax.key === selectedKey;
-        return (
-          <g
-            key={ax.key}
-            className="cursor-pointer"
-            onClick={() => onSelect(ax.key)}
-            onMouseEnter={() => onSelect(ax.key)}
-          >
-            {active && (
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={10}
-                fill="var(--accent-cinnabar)"
-                className="radar-pulse"
-              />
-            )}
-            <circle
-              cx={pt.x}
-              cy={pt.y}
-              r={active ? 5.5 : 3.8}
-              fill={active ? "var(--accent-cinnabar)" : "var(--accent-gold)"}
-              stroke="var(--bg-card)"
-              strokeWidth={1.6}
+    <div className="space-y-2">
+      <div className="w-full h-[238px]" role="img" aria-label="六維盤勢能量互動雷達圖">
+        <ResponsiveContainer width="100%" height="100%">
+          <RadarChart cx="50%" cy="50%" outerRadius="74%" data={chartData}>
+            <PolarGrid stroke="var(--border-strong)" strokeOpacity={0.5} />
+            <PolarAngleAxis
+              dataKey="subject"
+              tick={{ fill: "var(--text-main)", fontSize: 11.5, fontWeight: 700 }}
             />
-            <text
-              x={lbl.x}
-              y={lbl.y - 3}
-              textAnchor="middle"
-              fontSize="11"
-              fontWeight={active ? "bold" : "600"}
-              fill={active ? "var(--accent-cinnabar)" : "var(--text-main)"}
+            <PolarRadiusAxis
+              angle={30}
+              domain={[0, 100]}
+              tick={false}
+              axisLine={false}
+            />
+            <Tooltip
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const row = payload[0].payload as (typeof chartData)[number];
+                return (
+                  <div className="surface-card rounded-xl px-3 py-2 border border-[var(--border-strong)] shadow-lg text-xs">
+                    <div className="font-serif-editorial font-bold">{row.fullLabel}</div>
+                    <div className="font-mono font-extrabold tone-cinnabar mt-0.5">
+                      {row.score} 分 · {row.tag}
+                    </div>
+                  </div>
+                );
+              }}
+            />
+            <Radar
+              name="能量評分"
+              dataKey="score"
+              stroke="var(--accent-cinnabar)"
+              strokeWidth={2.2}
+              fill="var(--accent-cinnabar)"
+              fillOpacity={0.22}
+              animationDuration={680}
+              dot={{ r: 3.5, fill: "var(--accent-gold)", stroke: "var(--bg-card)", strokeWidth: 1.5 }}
+              activeDot={{ r: 5.5, fill: "var(--accent-cinnabar)", stroke: "var(--bg-card)", strokeWidth: 2 }}
+            />
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Tactile Axis Selector Pills */}
+      <div className="grid grid-cols-3 gap-1.5">
+        {axes.map((ax) => {
+          const active = ax.key === selectedKey;
+          return (
+            <button
+              key={ax.key}
+              type="button"
+              onClick={() => onSelect(ax.key)}
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold flex items-center justify-between gap-1 cursor-pointer transition-all active:scale-95 ${
+                active
+                  ? "btn-imperial shadow-xs"
+                  : "surface-card border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
             >
-              {ax.shortLabel}
-            </text>
-            <text
-              x={lbl.x}
-              y={lbl.y + 10}
-              textAnchor="middle"
-              fontSize="9.5"
-              fontFamily="monospace"
-              fontWeight="bold"
-              fill={active ? "var(--accent-cinnabar)" : "var(--accent-gold)"}
-            >
-              {ax.score}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+              <span className="truncate">{ax.shortLabel}</span>
+              <span className="font-mono">{ax.score}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -194,17 +158,28 @@ export function MasterOverviewPanel({
   const [selectedAxisKey, setSelectedAxisKey] = useState<RadarAxisItem["key"]>("timing");
   const [proTab, setProTab] = useState<"roadmap" | "quarters" | "wealth" | "protocol">("roadmap");
   const [copied, setCopied] = useState(false);
+  const [activeChapterIdx, setActiveChapterIdx] = useState<number | null>(null);
+  const [showCompareChart, setShowCompareChart] = useState(false);
 
   const activeAxis =
     syn.radarAxes.find((a) => a.key === selectedAxisKey) || syn.radarAxes[0];
+  const activeChapter = activeChapterIdx !== null ? syn.chapters[activeChapterIdx] : null;
+
+  const eastWestChartData = data.crossVerification.dimensions.map((dim) => ({
+    name: dim.dimension,
+    fullName: `${dim.dimension}（${dim.eastWestStatus ?? dim.signalType}）`,
+    東方五脈: dim.eastAvg ?? dim.weightedScore ?? dim.confidence,
+    西方五脈: dim.westAvg ?? dim.weightedScore ?? dim.confidence,
+  }));
 
   const handleCopyReport = async () => {
     try {
       await navigator.clipboard.writeText(syn.plainTextBrief);
       setCopied(true);
+      toast.success("已複製完整十脈命造總論至剪貼簿");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // ignore clipboard errors
+      toast.error("複製失敗，請手動選取內容");
     }
   };
 
@@ -233,7 +208,7 @@ export function MasterOverviewPanel({
             </span>
             <div>
               <div className="text-[11px] font-semibold tracking-widest text-[var(--text-muted)]">
-                九脈合參 · 整體盤勢批示（{data.meta.targetYear} 流年卷）
+                十脈合參 · 整體盤勢批示（{data.meta.targetYear} 流年卷）
               </div>
               <div className="text-xs text-[var(--text-muted)]">
                 命造：<strong className="text-[var(--text-main)]">{userName}</strong> ｜ {syn.currentDaYunBrief}
@@ -289,7 +264,7 @@ export function MasterOverviewPanel({
                 當前盤勢：{syn.currentPhaseTag}
               </span>
               <span className="text-xs px-2.5 py-0.5 rounded-full pill-gold font-mono font-bold">
-                全盤綜合氣場 {syn.overallScore} / 100
+                全盤綜合氣場 <AnimatedNumber value={syn.overallScore} /> / 100
               </span>
             </div>
 
@@ -383,7 +358,7 @@ export function MasterOverviewPanel({
                 </p>
               </div>
               <span className="text-xs font-mono font-bold pill-gold px-2 py-0.5 rounded-md">
-                共振 {data.crossVerification.overallResonanceScore}%
+                共振 <AnimatedNumber value={data.crossVerification.overallResonanceScore} suffix="%" />
               </span>
             </div>
 
@@ -422,13 +397,13 @@ export function MasterOverviewPanel({
         </div>
       </section>
 
-      {/* 1B. East-West 7-System Live Resonance Strip (Direct Gateway to Cross-Verification Matrix) */}
+      {/* 1B. East-West 10-System Live Resonance Strip + Interactive Recharts Comparison Modal */}
       <section className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 card-interactive">
         <div className="space-y-1.5 flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold tone-gold flex items-center gap-1.5">
               <Scale className="w-4 h-4" />
-              <TermExplain term="七脈共振" label="東西七脈交叉驗證即時共振" className="font-bold tone-gold" />
+              <TermExplain term="十脈共振" label="東西十脈交叉驗證即時共振" className="font-bold tone-gold" />
             </span>
             <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-jade font-bold">
               強共識 {data.crossVerification.strongSignalsCount}/{data.crossVerification.dimensions.length} 維
@@ -441,23 +416,33 @@ export function MasterOverviewPanel({
           </div>
           <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] flex-wrap">
             <span>
-              東方四脈（八字・紫微・姓名・奇門）<strong className="font-mono tone-cinnabar ml-1">{data.crossVerification.eastAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
+              東方五脈（八字・紫微・姓名・奇門・風水）<strong className="font-mono tone-cinnabar ml-1">{data.crossVerification.eastAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
             </span>
             <span>×</span>
             <span>
-              西方三脈（星盤・人類圖・塔羅）<strong className="font-mono tone-indigo ml-1">{data.crossVerification.westAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
+              西方全球五脈（星盤歲運・人類圖・塔羅・印度月宿・靈數盧恩）<strong className="font-mono tone-indigo ml-1">{data.crossVerification.westAvgScore ?? data.crossVerification.overallResonanceScore}</strong>
             </span>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("cross")}
-          className="px-4 py-2 rounded-xl btn-imperial text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-sm active:scale-95"
-        >
-          查看 6×7 投票熱力矩陣
-          <ArrowUpRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowCompareChart(true)}
+            className="px-3.5 py-2 rounded-xl surface-elevated hover:border-[var(--border-strong)] text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95"
+          >
+            <BarChart3 className="w-3.5 h-3.5 tone-gold" />
+            東西對比圖
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("cross")}
+            className="px-4 py-2 rounded-xl btn-imperial text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+          >
+            6×10 熱力矩陣
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </section>
 
       {/* Notices if Lunar converted or unknown time */}
@@ -475,75 +460,70 @@ export function MasterOverviewPanel({
         </div>
       )}
 
-      {/* 2. Four-Chapter Master Editorial Commentary (壹、貳、參、肆) */}
+      {/* 2. Four-Chapter Master Editorial Cards (Clean Preview -> Modal Full Reader!) */}
       <section className="space-y-3.5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h3 className="font-serif-editorial text-lg sm:text-xl font-bold tracking-wider flex items-center gap-2">
               <Sparkles className="w-4 h-4 tone-cinnabar" />
-              大師四章・整體盤勢深度綜合評論
+              大師四章・核心批示總覽
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              將九大命理體系融會貫通為可讀、可查證、可執行的結構化總評，不再需要自己拼湊零散資訊。
+              以極簡摘要速覽東西十脈結論，點擊任一章節即開啟沉浸式閱讀彈窗。
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("cross")}
-            className="text-xs px-3 py-1.5 rounded-lg surface-card hover:border-[var(--border-strong)] font-semibold flex items-center gap-1 cursor-pointer no-print"
-          >
-            <Scale className="w-3.5 h-3.5 tone-gold" />
-            查看六維七脈熱力矩陣
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {syn.chapters.map((ch) => (
-            <article
-              key={ch.numeral}
-              className="surface-card rounded-2xl p-5 space-y-3.5 flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg seal-stamp flex items-center justify-center font-serif-editorial text-base font-bold shrink-0 mt-0.5">
-                    {ch.numeral}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[11px] text-[var(--text-muted)] font-semibold tracking-wider">
-                      {ch.subtitle}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {syn.chapters.map((ch, idx) => (
+            <MotionCard key={ch.numeral} delay={idx * 0.05}>
+              <button
+                type="button"
+                onClick={() => setActiveChapterIdx(idx)}
+                className="w-full h-full text-left surface-card rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between card-interactive cursor-pointer group border border-[var(--border-subtle)] hover:border-[var(--accent-gold)]"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center font-serif-editorial text-sm font-bold shrink-0">
+                        {ch.numeral}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[10.5px] text-[var(--text-muted)] font-semibold truncate">
+                          {ch.subtitle}
+                        </div>
+                        <h4 className="font-serif-editorial text-base font-bold text-[var(--text-main)] truncate">
+                          {ch.title}
+                        </h4>
+                      </div>
                     </div>
-                    <h4 className="font-serif-editorial text-base sm:text-lg font-bold text-[var(--text-main)]">
-                      {ch.title}
-                    </h4>
+                    <span className="text-[11px] px-2.5 py-1 rounded-full surface-elevated font-semibold tone-gold shrink-0 inline-flex items-center gap-1 group-hover:bg-[var(--accent-gold-bg)]">
+                      <BookOpen className="w-3 h-3" />
+                      全文
+                    </span>
                   </div>
+
+                  <p className="text-xs font-bold tone-cinnabar leading-relaxed line-clamp-2">
+                    {ch.headline}
+                  </p>
+
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
+                    {ch.keyTakeaway}
+                  </p>
                 </div>
 
-                <div className="text-xs sm:text-[13px] font-bold tone-cinnabar bg-[var(--accent-cinnabar-bg)] px-3 py-2 rounded-lg leading-relaxed">
-                  {ch.headline}
-                </div>
-
-                <p className="text-sm leading-[1.85] text-[var(--text-main)]/92">
-                  {ch.body}
-                </p>
-              </div>
-
-              <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
-                <div className="text-xs leading-relaxed px-3 py-2 rounded-lg surface-elevated">
-                  <strong className="tone-gold">▸ 核心批註：</strong>
-                  {ch.keyTakeaway}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {ch.sources.map((src) => (
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]/70">
+                  {ch.sources.slice(0, 3).map((src) => (
                     <span
                       key={src}
-                      className="text-[10.5px] px-2 py-0.5 rounded-md pill-gold font-medium"
+                      className="text-[10px] px-2 py-0.5 rounded-md pill-gold font-medium"
                     >
                       {src}
                     </span>
                   ))}
                 </div>
-              </div>
-            </article>
+              </button>
+            </MotionCard>
           ))}
         </div>
       </section>
@@ -1010,6 +990,99 @@ export function MasterOverviewPanel({
           </div>
         </div>
       </section>
+      {/* Immersive Radix Reader Modal for Master 4 Chapters */}
+      <AppDialog
+        open={activeChapter !== null}
+        onOpenChange={(o) => {
+          if (!o) setActiveChapterIdx(null);
+        }}
+        title={activeChapter ? `${activeChapter.numeral} · ${activeChapter.title}` : "大師章節批示"}
+        description={activeChapter?.subtitle}
+        icon={<BookOpen className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-xl"
+      >
+        {activeChapter && (
+          <div className="p-5 space-y-4 text-sm leading-relaxed">
+            <div className="text-xs sm:text-sm font-bold tone-cinnabar bg-[var(--accent-cinnabar-bg)] px-4 py-3 rounded-xl leading-relaxed">
+              {activeChapter.headline}
+            </div>
+            <p className="text-[14.5px] leading-[1.9] text-[var(--text-main)]/94">
+              {activeChapter.body}
+            </p>
+            <div className="rounded-xl p-3.5 surface-elevated text-xs sm:text-[13px] leading-relaxed border-l-3 border-[var(--accent-gold)]">
+              <strong className="tone-gold">▸ 核心批註：</strong>
+              {activeChapter.keyTakeaway}
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {activeChapter.sources.map((src) => (
+                <span key={src} className="text-[10.5px] px-2.5 py-0.5 rounded-md pill-gold font-medium">
+                  {src}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </AppDialog>
+
+      {/* Interactive Recharts East-vs-West 10-System Comparison Modal */}
+      <AppDialog
+        open={showCompareChart}
+        onOpenChange={setShowCompareChart}
+        title="東西十脈・六維共振對比圖"
+        description={`東方五脈均分 ${data.crossVerification.eastAvgScore ?? "--"} × 西方全球五脈均分 ${data.crossVerification.westAvgScore ?? "--"} · 同頻率 ${data.crossVerification.eastWestSyncScore ?? "--"}%`}
+        icon={<BarChart3 className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-2xl"
+      >
+        <div className="p-5 space-y-4">
+          <div className="w-full h-[270px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={eastWestChartData} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                <XAxis dataKey="name" tick={{ fill: "var(--text-main)", fontSize: 12, fontWeight: 600 }} />
+                <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const row = payload[0].payload as (typeof eastWestChartData)[number];
+                    return (
+                      <div className="surface-card rounded-xl px-3 py-2 border border-[var(--border-strong)] shadow-lg text-xs space-y-1">
+                        <div className="font-serif-editorial font-bold">{row.fullName}</div>
+                        <div className="tone-cinnabar font-mono font-bold">東方五脈：{row.東方五脈} 分</div>
+                        <div className="tone-indigo font-mono font-bold">西方五脈：{row.西方五脈} 分</div>
+                      </div>
+                    );
+                  }}
+                />
+                <Bar dataKey="東方五脈" fill="#9e2a22" radius={[6, 6, 0, 0]} animationDuration={650} />
+                <Bar dataKey="西方五脈" fill="#3a5c8f" radius={[6, 6, 0, 0]} animationDuration={750} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex items-center justify-center gap-5 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-sm bg-[#9e2a22]" />
+              東方五脈（八字・紫微・姓名・奇門・風水）
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-sm bg-[#3a5c8f]" />
+              西方全球五脈（星盤・人類圖・塔羅・月宿・盧恩）
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+            <span>柱狀越接近代表東西十脈結論高度一致，差距大處請優先採小步試錯。</span>
+            <button
+              type="button"
+              onClick={() => {
+                setShowCompareChart(false);
+                onNavigate("cross");
+              }}
+              className="px-3 py-1.5 rounded-lg btn-imperial font-bold shrink-0 cursor-pointer"
+            >
+              前往 6×10 矩陣
+            </button>
+          </div>
+        </div>
+      </AppDialog>
     </div>
   );
 }

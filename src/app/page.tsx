@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
+import { MotionTabStage } from "@/components/common/MotionPrimitives";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
 import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import {
@@ -467,18 +469,25 @@ export default function HomePage() {
                           key={key}
                           type="button"
                           onClick={() => handleNavigate(key)}
-                          className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 transition-all cursor-pointer ${
+                          className={`relative w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer ${
                             active
-                              ? "btn-imperial shadow-xs"
+                              ? "text-[var(--btn-primary-text)]"
                               : "hover:bg-[var(--bg-elevated)] text-[var(--text-main)]"
                           }`}
                         >
+                          {active && (
+                            <motion.span
+                              layoutId="sidebar-active-pill"
+                              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                              className="absolute inset-0 rounded-xl btn-imperial shadow-xs"
+                            />
+                          )}
                           <Icon
-                            className={`w-4 h-4 shrink-0 ${
+                            className={`relative z-10 w-4 h-4 shrink-0 ${
                               active ? "text-[var(--btn-primary-text)]" : "tone-gold"
                             }`}
                           />
-                          <span className="font-serif-editorial text-[13px] font-bold tracking-wide truncate">
+                          <span className="relative z-10 font-serif-editorial text-[13px] font-bold tracking-wide truncate">
                             {label}
                           </span>
                         </button>
@@ -609,8 +618,9 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Active Module Content with Smooth Classical Scroll Reveal Transition */}
-              <div key={activeTab} className="animate-tab-enter">
+              {/* Active Module Content with Framer Motion Spring Choreography */}
+              <AnimatePresence mode="wait">
+                <MotionTabStage tabKey={activeTab}>
               {activeTab === "liuyao" ? (
                 <LiuYaoPanel />
               ) : activeTab === "tarot" ? (
@@ -753,12 +763,13 @@ export default function HomePage() {
                       <div className="md:col-span-5 h-56 rounded-2xl skeleton-shimmer" />
                     </div>
                     <div className="text-center text-xs text-[var(--text-muted)] font-serif-editorial tracking-widest pt-1">
-                      ✦ 正在同步推演東西七脈命盤、6×7 共振熱力矩陣與六維盤勢雷達...
+                      ✦ 正在同步推演東西十脈命盤、6×10 共振熱力矩陣與六維盤勢雷達...
                     </div>
                   </div>
                 </div>
               )}
-              </div>
+                </MotionTabStage>
+              </AnimatePresence>
 
               {/* Compact Commercial Trust & Privacy Footer (Detailed Legal in Modal) */}
               <footer className="pt-4 border-t border-[var(--border-subtle)] mt-6 text-[11.5px] text-[var(--text-muted)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
