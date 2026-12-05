@@ -366,6 +366,45 @@ a,
   animation: sanFangDash 1.8s linear infinite;
 }
 
+/* Astrolabe Natal Chart & Human Design BodyGraph Living Animations */
+@keyframes astrolabeSlowSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.astro-compass-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: astrolabeSlowSpin 120s linear infinite;
+}
+
+@keyframes aspectFlowDash {
+  0% { stroke-dashoffset: 28; }
+  100% { stroke-dashoffset: 0; }
+}
+.aspect-flow {
+  stroke-dasharray: 6 5;
+  animation: aspectFlowDash 2.1s linear infinite;
+}
+
+@keyframes hdChannelPulse {
+  0% { stroke-dashoffset: 32; }
+  100% { stroke-dashoffset: 0; }
+}
+.hd-channel-flow {
+  stroke-dasharray: 4 12;
+  animation: hdChannelPulse 2.4s linear infinite;
+}
+
+@keyframes centerAuraPulse {
+  0%, 100% { opacity: 0.18; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.14); }
+}
+.hd-center-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: centerAuraPulse 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scroll-reveal,
   .animate-shuffle-left,
@@ -376,7 +415,11 @@ a,
   .wuxing-xi-halo,
   .animate-bar-reveal,
   .animate-sheet-up,
-  .sanfang-line {
+  .sanfang-line,
+  .astro-compass-spin,
+  .aspect-flow,
+  .hd-channel-flow,
+  .hd-center-halo {
     animation: none !important;
   }
   .tarot-flip-inner,
