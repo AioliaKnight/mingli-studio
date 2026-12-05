@@ -247,7 +247,7 @@ export default function HomePage() {
               </div>
               <div className="min-w-0">
                 <h1 className="font-serif-editorial text-base sm:text-xl font-bold tracking-wide truncate">
-                  天機玄樞 <span className="text-[var(--accent-gold)] font-sans text-xs sm:text-sm font-semibold ml-1">MingLi Studio</span>
+                  天機玄樞 <span className="hidden sm:inline text-[var(--accent-gold)] font-sans text-xs sm:text-sm font-semibold ml-1">MingLi Studio</span>
                 </h1>
                 <p className="text-[11px] text-[var(--text-muted)] hidden sm:block">
                   東西方九大命理引擎 · 八字 × 紫微 × 西洋星盤 × 人類圖 × 京房六爻
@@ -355,68 +355,68 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("bazi")}
-                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer group"
+                className="surface-card rounded-2xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer group min-w-0 overflow-hidden"
               >
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
-                  <span>八字四柱 · 日主</span>
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1">
+                  <span className="truncate">八字四柱 · 日主</span>
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
                 </div>
-                <div className="font-serif-editorial text-base sm:text-lg font-bold text-[var(--accent-gold)] mt-1">
+                <div className="font-serif-editorial text-sm sm:text-lg font-bold text-[var(--accent-gold)] mt-1 truncate">
                   {analysis.bazi.dayMaster.gan}{analysis.bazi.dayMaster.element} · {analysis.bazi.dayMaster.patternName}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.bazi.dayMaster.strengthLabel} · 喜{analysis.bazi.dayMaster.xiYong.join("")} ｜ 姓名契合 {analysis.nameology.baziMatchScore}分
+                <div className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.bazi.dayMaster.strengthLabel} · 喜{analysis.bazi.dayMaster.xiYong.join("")} ｜ 姓名 {analysis.nameology.baziMatchScore}分
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("ziwei")}
-                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer"
+                className="surface-card rounded-2xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-gold)] transition-all cursor-pointer min-w-0 overflow-hidden"
               >
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
-                  <span>紫微斗數 · 格局</span>
-                  <Layers className="w-3.5 h-3.5 text-rose-400" />
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1">
+                  <span className="truncate">紫微斗數 · 格局</span>
+                  <Layers className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                 </div>
-                <div className="font-serif-editorial text-base sm:text-lg font-bold mt-1 truncate">
+                <div className="font-serif-editorial text-sm sm:text-lg font-bold mt-1 truncate">
                   {analysis.ziwei.patternBadges[0]}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.ziwei.fiveElementsClass} · 流年壓力 {analysis.ziwei.targetYearInfo.pressureScore}/100
+                <div className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.ziwei.fiveElementsClass} · 壓力 {analysis.ziwei.targetYearInfo.pressureScore}/100
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("natal")}
-                className="surface-card rounded-2xl p-3.5 text-left hover:border-[var(--accent-cyan)] transition-all cursor-pointer"
+                className="surface-card rounded-2xl p-3 sm:p-3.5 text-left hover:border-[var(--accent-cyan)] transition-all cursor-pointer min-w-0 overflow-hidden"
               >
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
-                  <span>西洋星盤 · 三大主軸</span>
-                  <Orbit className="w-3.5 h-3.5 text-[var(--accent-cyan)]" />
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1">
+                  <span className="truncate">西洋星盤 · 三大主軸</span>
+                  <Orbit className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
                 </div>
-                <div className="font-serif-editorial text-base sm:text-lg font-bold text-[var(--accent-cyan)] mt-1 truncate">
+                <div className="font-serif-editorial text-sm sm:text-lg font-bold text-[var(--accent-cyan)] mt-1 truncate">
                   ☉{analysis.natalChart.sunSign.slice(0, 2)} · ☽{analysis.natalChart.moonSign.slice(0, 2)} · ↑{analysis.natalChart.ascendantSign.slice(0, 2)}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  天頂 MC {analysis.natalChart.midheavenSign} · {analysis.natalChart.aspects.length} 組核心相位
+                <div className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  天頂 {analysis.natalChart.midheavenSign} · {analysis.natalChart.aspects.length} 組相位
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("humandesign")}
-                className="surface-card rounded-2xl p-3.5 text-left hover:border-emerald-400 transition-all cursor-pointer"
+                className="surface-card rounded-2xl p-3 sm:p-3.5 text-left hover:border-emerald-400 transition-all cursor-pointer min-w-0 overflow-hidden"
               >
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
-                  <span>人類圖 · 原廠設計</span>
-                  <Fingerprint className="w-3.5 h-3.5 text-emerald-400" />
+                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between gap-1">
+                  <span className="truncate">人類圖 · 原廠設計</span>
+                  <Fingerprint className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 </div>
-                <div className="font-serif-editorial text-base sm:text-lg font-bold text-emerald-400 mt-1 truncate">
+                <div className="font-serif-editorial text-sm sm:text-lg font-bold text-emerald-400 mt-1 truncate">
                   {analysis.humanDesign.type} {analysis.humanDesign.profile}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {analysis.humanDesign.authority.split("（")[0]} · {analysis.humanDesign.channels.length} 條天賦通道
+                <div className="text-[10.5px] sm:text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                  {analysis.humanDesign.authority.split("（")[0]} · {analysis.humanDesign.channels.length} 條通道
                 </div>
               </button>
             </section>

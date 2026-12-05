@@ -37,6 +37,12 @@
   --shadow-card: 0 10px 30px -14px rgba(74, 52, 24, 0.14);
 }
 
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;

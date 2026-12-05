@@ -68,37 +68,37 @@ export function PwaInstallBanner() {
 
   return (
     <div className="surface-card rounded-2xl p-3.5 border border-[var(--accent-gold)]/40 flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold)]/15 flex items-center justify-center shrink-0">
-            <Smartphone className="w-4 h-4 text-[var(--accent-gold)]" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold truncate">安裝「天機玄樞」到手機主畫面</div>
-            <div className="text-[11px] text-[var(--text-muted)] truncate">
-              全螢幕無網址列，像原生 App 一樣隨時查盤起卦
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-[var(--accent-gold)]/15 flex items-center justify-center shrink-0">
+              <Smartphone className="w-4 h-4 text-[var(--accent-gold)]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold truncate">安裝到手機主畫面</div>
+              <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                全螢幕 App 模式隨時查盤起卦
+              </div>
             </div>
           </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleInstall}
+              className="text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--accent-gold)] text-[#090b10] font-bold flex items-center gap-1 cursor-pointer"
+            >
+              {isIos ? <Share className="w-3 h-3" /> : <Download className="w-3 h-3" />}
+              {isIos ? "安裝步驟" : "安裝"}
+            </button>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="p-1.5 rounded-lg surface-elevated cursor-pointer"
+              aria-label="關閉提示"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleInstall}
-            className="text-xs px-3 py-1.5 rounded-lg bg-[var(--accent-gold)] text-black font-bold flex items-center gap-1 cursor-pointer"
-          >
-            {isIos ? <Share className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-            {isIos ? "安裝步驟" : "安裝 App"}
-          </button>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            className="p-1.5 rounded-lg surface-elevated cursor-pointer"
-            aria-label="關閉提示"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
 
       {showIosGuide && (
         <div className="text-[11px] surface-elevated rounded-xl p-2.5 text-[var(--text-muted)] leading-relaxed">
