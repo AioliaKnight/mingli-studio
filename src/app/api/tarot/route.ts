@@ -10,6 +10,13 @@ export async function POST(request: Request) {
       deckMode: body.deckMode === "major22" ? "major22" : "full78",
       allowReversed: body.allowReversed !== false,
       userXiYong: Array.isArray(body.userXiYong) ? body.userXiYong : undefined,
+      seed: typeof body.seed === "string" && body.seed.trim() ? body.seed.trim() : undefined,
+      timeFactor:
+        body.timeFactor === "morning" ||
+        body.timeFactor === "afternoon" ||
+        body.timeFactor === "night"
+          ? body.timeFactor
+          : undefined,
     });
     return NextResponse.json(result);
   } catch (err) {

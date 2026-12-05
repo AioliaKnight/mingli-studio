@@ -503,19 +503,66 @@ export interface DrawnTarotCard {
   careerWealthAdvice: string;
 }
 
-export type TarotSpreadId = "single" | "three_time" | "choice_two" | "career_wealth" | "love_bond";
+export type TarotSpreadId =
+  | "single"
+  | "three_time"
+  | "choice_two"
+  | "career_wealth"
+  | "love_bond"
+  | "horseshoe"
+  | "celtic_cross";
+
+export interface TarotCardRelation {
+  pairLabel: string; // e.g. "過去因由 → 現在核心"
+  cardsLabel: string; // e.g. "死神 → 星星"
+  relationType: "因果" | "對話" | "遞進" | "轉折" | "鏡像" | "經典組合";
+  basis: string; // e.g. "元素牌性（火風相助）" / "愚人之旅" / "經典名組合"
+  dignity: "相生助力" | "相克張力" | "同象強化" | "結構轉化";
+  insight: string;
+}
+
+export interface TarotQuintessenceCard {
+  number: number;
+  roman: string;
+  cardId: string;
+  name: string;
+  nameEn: string;
+  element: "火" | "水" | "風" | "土";
+  astro: string;
+  meaning: string;
+  sumTotal: number;
+}
+
+export interface TarotNarrativeArc {
+  origin: string;   // 起點
+  tension: string;  // 張力
+  turning: string;  // 轉折
+  exit: string;     // 出口（具體行動）
+  echo: string;     // 回響
+}
 
 export interface TarotSpreadResult {
   spreadId: TarotSpreadId;
   spreadName: string;
   question: string;
   castTime: string;
+  seed?: string;
+  timeFactor?: "morning" | "afternoon" | "night";
+  timeFactorLabel?: string;
   deckMode: "full78" | "major22";
   cards: DrawnTarotCard[];
   elementDistribution: Record<"火" | "水" | "風" | "土", number>;
+  missingElements?: ("火" | "水" | "風" | "土")[];
   majorCount: number;
   reversedCount: number;
+  courtCount?: number;
   overallTendency: "順風顯化" | "轉折契機" | "沉澱調整" | "防風控險";
+  energyMotto?: string; // 4-char classical verdict motto
+  cardRelations?: TarotCardRelation[];
+  numerologyPatterns?: string[];
+  quintessenceCard?: TarotQuintessenceCard;
+  narrativeArc?: TarotNarrativeArc;
+  reflectionPrompt?: string;
   synthesisVerdict: string;
   eastWestLinkNote: string;
   actionChecklist: string[];

@@ -91,6 +91,34 @@ function SpreadMiniDiagram({ count, id, active }: { count: number; id: TarotSpre
       </div>
     );
   }
+  if (count === 7) {
+    return (
+      <div className="flex items-end justify-center gap-[2px] h-6">
+        {[0, -2, -4, -5, -4, -2, 0].map((y, i) => (
+          <span
+            key={i}
+            style={{ transform: `translateY(${y}px)` }}
+            className={`w-1.5 h-3 ${cardCls}`}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (count === 10) {
+    return (
+      <div className="flex items-center justify-center gap-1.5 h-6">
+        <div className="relative w-5 h-5 flex items-center justify-center">
+          <span className={`w-2 h-3.5 ${cardCls}`} />
+          <span className={`w-3.5 h-2 absolute ${cardCls}`} />
+        </div>
+        <div className="flex flex-col gap-[1px]">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className={`w-2 h-1 ${cardCls}`} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center justify-center gap-0.5 h-6">
       {Array.from({ length: 5 }).map((_, i) => (
@@ -483,8 +511,8 @@ export function TarotPanel({
             </div>
           </div>
 
-          {/* 5 Visual Spread Selector Cards with Mini Layout Diagrams */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {/* 7 Visual Spread Selector Cards with Mini Layout Diagrams (Single -> 10-Card Celtic Cross!) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
             {TAROT_SPREADS.map((sp) => {
               const active = sp.id === spreadId;
               return (
@@ -739,11 +767,15 @@ export function TarotPanel({
               已入陣牌位（完成全部選牌後立即進入 3D 翻牌解讀）
             </div>
             <div
-              className={`grid gap-2.5 mx-auto ${
+              className={`grid gap-2 mx-auto ${
                 pendingResult.cards.length === 1
                   ? "grid-cols-1 max-w-[110px]"
                   : pendingResult.cards.length === 3
                   ? "grid-cols-3 max-w-sm"
+                  : pendingResult.cards.length === 7
+                  ? "grid-cols-4 sm:grid-cols-7 max-w-2xl"
+                  : pendingResult.cards.length === 10
+                  ? "grid-cols-5 max-w-xl"
                   : "grid-cols-5 max-w-lg"
               }`}
             >
@@ -794,13 +826,25 @@ export function TarotPanel({
                 <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2 flex-wrap">
                   <span>{result.spreadName}</span>
                   {allFlipped && (
-                    <span className={`text-[11px] font-sans px-2.5 py-0.5 rounded-full font-bold ${tendencyPill}`}>
-                      總勢：{result.overallTendency}
-                    </span>
+                    <>
+                      <span className={`text-[11px] font-sans px-2.5 py-0.5 rounded-full font-bold ${tendencyPill}`}>
+                        總勢：{result.overallTendency}
+                      </span>
+                      {result.energyMotto && (
+                        <span className="text-[11px] font-serif-editorial px-2.5 py-0.5 rounded-full seal-stamp font-bold tracking-widest">
+                          {result.energyMotto}
+                        </span>
+                      )}
+                    </>
                   )}
                 </h4>
                 <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
                   問事：{result.question} ｜ {result.castTime}
+                  {result.seed && (
+                    <span className="ml-1.5 font-mono text-[10.5px] opacity-80">
+                      · Seed #{result.seed}
+                    </span>
+                  )}
                 </p>
               </div>
 
@@ -829,11 +873,13 @@ export function TarotPanel({
 
             {/* Spread-Aware 3D Flip Card Formation */}
             <div
-              className={`grid gap-3.5 sm:gap-4 ${
+              className={`grid gap-3 sm:gap-4 ${
                 result.cards.length === 1
                   ? "grid-cols-1 max-w-[230px] mx-auto"
                   : result.cards.length === 3
                   ? "grid-cols-3 max-w-2xl mx-auto"
+                  : result.cards.length >= 7
+                  ? "grid-cols-2 sm:grid-cols-4 lg:grid-cols-5"
                   : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
               }`}
             >
@@ -1022,25 +1068,156 @@ export function TarotPanel({
             </section>
           )}
 
-          {/* Overall Spread Synthesis & East-West Cross-Link */}
+          {/* Overall Spread Synthesis, Quintessence Card, Elemental Dignities & 5-Stage Narrative Arc */}
           {allFlipped && (
-            <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-4 animate-scroll-reveal">
+            <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-5 animate-scroll-reveal">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-serif-editorial font-bold text-base flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 tone-gold" />
-                  塔羅全陣綜合總判 × 東西元素合參
-                </h4>
-                <div className="flex items-center gap-2 text-xs">
+                <div>
+                  <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 tone-gold" />
+                    塔羅全陣綜合總判 × 黃金黎明牌性 × 東西合參
+                  </h4>
+                  {result.timeFactorLabel && (
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      抽牌演算：CSPRNG Seed <span className="font-mono font-bold tone-gold">#{result.seed}</span> ｜ {result.timeFactorLabel}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="px-2.5 py-0.5 rounded-full pill-gold font-semibold">
                     大主牌 {result.majorCount}/{result.cards.length}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-semibold">
                     逆位 {result.reversedCount}/{result.cards.length}
                   </span>
+                  {result.energyMotto && (
+                    <span className="px-2.5 py-0.5 rounded-full seal-stamp font-serif-editorial font-bold tracking-widest">
+                      {result.energyMotto}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <p className="text-sm leading-[1.8]">{result.synthesisVerdict}</p>
+              {/* Mary K. Greer Quintessence Card + Core Verdict */}
+              {result.quintessenceCard ? (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center surface-elevated rounded-2xl p-4 border border-[var(--accent-gold)]/45">
+                  <div className="md:col-span-3 flex items-center gap-3 md:flex-col md:text-center">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxCard({
+                          src: getTarotArtworkPath(result.quintessenceCard!.cardId),
+                          title: `${result.quintessenceCard!.roman}. ${result.quintessenceCard!.name}（${result.quintessenceCard!.nameEn}）`,
+                          subtitle: `本陣精髓指引牌（總數 ${result.quintessenceCard!.sumTotal} 縮算）· ${result.quintessenceCard!.element}象`,
+                        })
+                      }
+                      className="w-18 md:w-24 aspect-[2/3] rounded-xl overflow-hidden border-2 border-[var(--accent-gold)] shadow-md shrink-0 relative group cursor-pointer focus:outline-none"
+                    >
+                      <img
+                        src={getTarotArtworkPath(result.quintessenceCard.cardId)}
+                        alt={result.quintessenceCard.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </button>
+                    <div className="space-y-0.5">
+                      <div className="text-[10px] font-bold tone-cinnabar tracking-wider">
+                        五元素精髓指引牌（Quintessence）
+                      </div>
+                      <div className="font-serif-editorial font-bold text-sm sm:text-base tone-gold">
+                        {result.quintessenceCard.roman}. {result.quintessenceCard.name}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)]">
+                        牌組總和 {result.quintessenceCard.sumTotal} 縮算 · {result.quintessenceCard.astro}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="md:col-span-9 space-y-2.5">
+                    <p className="text-xs sm:text-sm leading-[1.85] text-[var(--text-main)]/95">
+                      {result.synthesisVerdict}
+                    </p>
+                    <div className="text-xs px-3 py-2 rounded-xl surface-card border-l-3 border-[var(--accent-gold)] leading-relaxed">
+                      <strong className="tone-gold">精髓心法：</strong>
+                      {result.quintessenceCard.meaning}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm leading-[1.8]">{result.synthesisVerdict}</p>
+              )}
+
+              {/* Five-Stage Narrative Arc (起點 -> 張力 -> 轉折 -> 出口 -> 回響) */}
+              {result.narrativeArc && (
+                <div className="space-y-2">
+                  <div className="text-xs font-bold tone-cinnabar">五段式故事弧線精評（起點 → 張力 → 轉折 → 出口 → 回響）</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+                    {(
+                      [
+                        ["① 起點", result.narrativeArc.origin, "pill-gold"],
+                        ["② 張力", result.narrativeArc.tension, "pill-cinnabar"],
+                        ["③ 轉折", result.narrativeArc.turning, "pill-indigo"],
+                        ["④ 出口", result.narrativeArc.exit, "pill-jade"],
+                        ["⑤ 回響", result.narrativeArc.echo, "pill-gold"],
+                      ] as const
+                    ).map(([title, body, badge]) => (
+                      <div key={title} className="surface-elevated rounded-xl p-3 space-y-1.5">
+                        <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badge}`}>
+                          {title}
+                        </span>
+                        <p className="text-[11px] leading-relaxed text-[var(--text-main)]/90">{body}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Golden Dawn Elemental Dignities & Card Relations */}
+              {result.cardRelations && result.cardRelations.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-bold tone-indigo">
+                    黃金黎明元素牌性 × 牌間關係診斷（愚人之旅・對位鏡像・經典組合）
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                    {result.cardRelations.map((rel, rIdx) => {
+                      const digClass =
+                        rel.dignity === "相生助力"
+                          ? "pill-jade"
+                          : rel.dignity === "相克張力"
+                          ? "pill-cinnabar"
+                          : rel.dignity === "同象強化"
+                          ? "pill-gold"
+                          : "pill-indigo";
+                      return (
+                        <div key={rIdx} className="surface-elevated rounded-xl p-3 space-y-1">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="font-bold text-[var(--text-main)]">
+                              {rel.cardsLabel}
+                              <span className="text-[10px] font-normal text-[var(--text-muted)] ml-1.5">
+                                ({rel.pairLabel})
+                              </span>
+                            </span>
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${digClass}`}>
+                              {rel.relationType} · {rel.dignity}
+                            </span>
+                          </div>
+                          <div className="text-[10.5px] tone-gold font-semibold">依據：{rel.basis}</div>
+                          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{rel.insight}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Numerology Clusters & Court Density Alerts */}
+              {result.numerologyPatterns && result.numerologyPatterns.length > 0 && (
+                <div className="space-y-1.5">
+                  {result.numerologyPatterns.map((pat, i) => (
+                    <div key={i} className="rounded-xl px-3.5 py-2 pill-gold text-xs leading-relaxed font-medium">
+                      ✦ {pat}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="rounded-xl px-3.5 py-2.5 pill-indigo text-xs leading-relaxed font-medium">
                 {result.eastWestLinkNote}
@@ -1071,7 +1248,7 @@ export function TarotPanel({
               </div>
 
               <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                <div className="text-xs font-bold tone-jade">實戰行動建議</div>
+                <div className="text-xs font-bold tone-jade">實戰行動建議（48 小時可驗證步驟）</div>
                 <div className="space-y-1.5">
                   {result.actionChecklist.map((tip, idx) => (
                     <div key={idx} className="text-xs leading-relaxed flex items-start gap-2">
@@ -1081,6 +1258,16 @@ export function TarotPanel({
                   ))}
                 </div>
               </div>
+
+              {result.reflectionPrompt && (
+                <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-strong)]/60 text-xs leading-relaxed space-y-1">
+                  <div className="font-serif-editorial font-bold tone-cinnabar">▸ 歸還主權・給自己的深度提問</div>
+                  <p className="text-[var(--text-main)]/90">{result.reflectionPrompt}</p>
+                  <p className="text-[10.5px] text-[var(--text-muted)]">
+                    塔羅映照的是當下能量軌跡，你的下一個具體選擇隨時可以改寫未來走向。
+                  </p>
+                </div>
+              )}
             </section>
           )}
         </div>
