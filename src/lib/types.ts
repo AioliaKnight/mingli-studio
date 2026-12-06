@@ -878,10 +878,20 @@ export type TarotPictorialGaze =
   | "down"
   | "dual";
 
+export type TarotPictorialItemSide = "right" | "left" | "both" | "up" | "down" | "center";
+
 export interface TarotPictorialCardMeta {
   gaze: TarotPictorialGaze;
   effectiveGaze: TarotPictorialGaze;
   gazeLabel: string;
+  bodyFacing: "right" | "left" | "front" | "away" | "still";
+  effectiveBodyFacing: "right" | "left" | "front" | "away" | "still";
+  bodyFacingLabel: string;
+  isSplitVector: boolean;
+  itemSide: TarotPictorialItemSide;
+  effectiveItemSide: TarotPictorialItemSide;
+  itemSideLabel: string;
+  keyItems: string[];
   actionVector: string;
   sceneTone: "golden_dawn" | "storm_night" | "water_mist" | "earth_garden" | "stone_throne";
   sceneToneLabel: string;
@@ -910,6 +920,9 @@ export interface TarotPictorialPairLink {
   tone: "synergy" | "tension" | "neutral";
   headline: string;
   narrative: string;
+  itemInteractionBadge?: string;
+  itemInteractionNote?: string;
+  splitVectorAlert?: string;
   atmosphereShift?: string;
   practicalTakeaway: string;
 }

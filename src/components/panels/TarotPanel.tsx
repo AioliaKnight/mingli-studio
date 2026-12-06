@@ -278,6 +278,7 @@ export function TarotPanel({
   const [readingTab, setReadingTab] = useState<
     "summary" | "pictorial" | "kabbalah" | "elements" | "narrative" | "hidden"
   >("summary");
+  const [cardInspectorTab, setCardInspectorTab] = useState<"meaning" | "pictorial" | "esoteric">("meaning");
   const [showLineageDialog, setShowLineageDialog] = useState(false);
   const [showPhysicalModal, setShowPhysicalModal] = useState(false);
   const [manualSlots, setManualSlots] = useState<{ cardId: string; isReversed: boolean }[]>([]);
@@ -1898,274 +1899,310 @@ export function TarotPanel({
                     </div>
                   )}
 
-                  {/* Kabbalah Path / Golden Dawn 36 Decan Strip + Lurianic Tikkun */}
+                  {/* Clean 3-Tab Focused Card Micro-Inspector (Zero Vertical Wall of Text!) */}
                   {(() => {
+                    const pMeta =
+                      activeCard.pictorialMeta ||
+                      getCardPictorialMeta(activeCard.cardId, activeCard.isReversed);
                     const kb = getCardKabbalahProfile({
                       cardId: activeCard.cardId,
                       element: activeCard.element,
                       isReversed: activeCard.isReversed,
                     });
+
                     return (
-                      <div className="rounded-xl p-2.5 sm:p-3 surface-elevated border border-[var(--border-subtle)] space-y-1.5 text-[11px]">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <span className="tone-gold font-bold">
-                            ✦ {activeCard.kabbalahOrDecan || kb.title}
-                          </span>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
-                              {kb.world.zhName} · {kb.pillarLabel}
-                            </span>
-                            {activeCard.goldenDawnTitle && (
-                              <span className="text-[var(--text-muted)]">
-                                黃金黎明：{activeCard.goldenDawnTitle}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="text-[10.5px] leading-relaxed text-[var(--text-main)]/88">
-                          <strong className="tone-jade">盧里亞修復（Tikkun）：</strong>
-                          {kb.lurianicTikkun}
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="text-xs text-[var(--text-muted)]">
-                    <strong>牌位意義：</strong>
-                    {activeCard.positionRole}
-                  </div>
-
-                  {/* Structured Card Verdict & Live Pictorial Gaze Clues */}
-                  {(() => {
-                    const pMeta =
-                      activeCard.pictorialMeta ||
-                      getCardPictorialMeta(activeCard.cardId, activeCard.isReversed);
-                    return (
-                      <div className="space-y-2.5">
-                        <div className="rounded-xl px-3.5 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] space-y-1.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold tone-cinnabar">
-                              ▸ {activeCard.isReversed ? "逆位直斷解讀" : "正位直斷解讀"}
-                            </span>
-                            <div className="flex flex-wrap gap-1">
-                              {activeCard.keywords.slice(0, 3).map((kw) => (
-                                <span
-                                  key={kw}
-                                  className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold"
-                                >
-                                  #{kw}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                          <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
-                            {activeCard.interpretation}
-                          </p>
-                        </div>
-
-                        {/* Pictorial Interaction Cue Strip right inside Card Inspector */}
-                        <div className="rounded-xl px-3.5 py-2.5 surface-elevated border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                          <div className="space-y-0.5 min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold tone-gold inline-flex items-center gap-1">
-                                <Film className="w-3.5 h-3.5" />
-                                牌面互動線索：
-                              </span>
-                              <span className="px-2 py-0.2 rounded-full pill-jade font-bold text-[10px]">
-                                視線：{pMeta.gazeLabel}
-                              </span>
-                              <span className="px-2 py-0.2 rounded-full pill-indigo font-bold text-[10px]">
-                                氛圍：{pMeta.sceneToneLabel.split("（")[0]}
-                              </span>
-                              <span className="px-2 py-0.2 rounded-full pill-gold font-bold text-[10px]">
-                                {pMeta.figureCountLabel}
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                              畫面動作：{pMeta.actionVector}
-                            </div>
-                          </div>
-                          {allFlipped && (
+                      <div className="space-y-3">
+                        {/* 3-Tab Switcher */}
+                        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[11px] sm:text-xs">
+                          {(
+                            [
+                              ["meaning", "牌義與直斷"],
+                              ["pictorial", "方向・物品・視線"],
+                              ["esoteric", "古籍・卡巴拉"],
+                            ] as const
+                          ).map(([tk, tLabel]) => (
                             <button
+                              key={tk}
                               type="button"
-                              onClick={() => setReadingTab("pictorial")}
-                              className="text-[11px] px-2.5 py-1 rounded-lg pill-cinnabar font-bold cursor-pointer hover:opacity-90 shrink-0"
+                              onClick={() => setCardInspectorTab(tk)}
+                              className={`py-1.5 px-2 rounded-lg font-bold cursor-pointer transition-all truncate ${
+                                cardInspectorTab === tk
+                                  ? "btn-imperial shadow-xs"
+                                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                              }`}
                             >
-                              看跨牌互動分鏡 →
+                              {tLabel}
                             </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Court Card 4-Tier Gender-Neutral Role Decoder (Page/Knight/Queen/King) */}
-                  {activeCard.courtProfile && (
-                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <strong className="tone-gold">
-                          ♛ 宮廷牌四階角色解碼（性別無關）· {activeCard.courtProfile.rankLabel}
-                        </strong>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
-                          {activeCard.courtProfile.elementCombo}
-                        </span>
-                      </div>
-                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
-                        <strong>內在姿態（若指自己）：</strong>
-                        {activeCard.courtProfile.internalState}
-                      </p>
-                      <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
-                        <strong>外在人物（若指對象）：</strong>
-                        {activeCard.courtProfile.externalPerson}
-                      </p>
-                      <p className="text-[11px] tone-jade font-semibold">
-                        ▸ 階位策略：{activeCard.courtProfile.stageRole}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Major Arcana Meta-Thinking Bias Breaker (inspired by sidtheone/tarot-skills) */}
-                  {activeCard.metaThinking && (
-                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cyan)] space-y-1 text-xs">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <strong className="tone-indigo">
-                          ✦ 元思維視角：{activeCard.metaThinking.biasBroken}
-                        </strong>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
-                          破除認知慣性
-                        </span>
-                      </div>
-                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
-                        {activeCard.metaThinking.sharpPrompt}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Four-Lens Reversal Decoder (when reversed!) */}
-                  {activeCard.isReversed && activeCard.reversalDecode && (
-                    <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cinnabar)] space-y-1 text-xs">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <strong className="tone-cinnabar flex items-center gap-1">
-                          <RotateCw className="w-3.5 h-3.5" />
-                          逆位四維解碼（非宿命凶牌）
-                        </strong>
-                        {activeCard.reversalLens && (
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                              activeCard.reversalLens === "解脫翻轉" ? "pill-jade" : "pill-cinnabar"
-                            }`}
-                          >
-                            逆位型態：{activeCard.reversalLens}
-                          </span>
-                        )}
-                      </div>
-                      <p className="leading-relaxed text-[var(--text-main)]/92">
-                        {activeCard.reversalDecode}
-                      </p>
-                      {activeCard.remediationKey && (
-                        <div className="text-[11px] tone-jade font-semibold pt-0.5">
-                          ▸ 轉化鑰匙：{activeCard.remediationKey}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* RWS 1910 Visual Iconography, Structured Symbol Chips & Carl Jung Light/Shadow Archetype Mirror */}
-                  {activeCard.visualSymbolism && (
-                    <div className="rounded-xl p-3.5 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <strong className="tone-gold flex items-center gap-1">
-                          <Compass className="w-3.5 h-3.5" />
-                          偉特圖像密碼 × 榮格心理原型
-                        </strong>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {activeCard.visualSymbolism.jungianFamily && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
-                              {activeCard.visualSymbolism.jungianFamily}
-                            </span>
-                          )}
-                          <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
-                            {activeCard.visualSymbolism.jungianArchetype}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[var(--text-main)]/90">
-                        <div>
-                          <span className="font-bold text-[var(--text-muted)]">畫面色調：</span>
-                          {activeCard.visualSymbolism.palette}
-                        </div>
-                        {activeCard.numerologyStage && (
-                          <div>
-                            <span className="font-bold text-[var(--text-muted)]">數字階段：</span>
-                            <span className="tone-indigo font-semibold">{activeCard.numerologyStage.stageTitle}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {activeCard.visualSymbolism.gazeAndPosture && (
-                        <div className="text-[11px] leading-relaxed text-[var(--text-main)]/90">
-                          <span className="font-bold text-[var(--text-muted)]">構圖與視線：</span>
-                          {activeCard.visualSymbolism.gazeAndPosture}
-                        </div>
-                      )}
-
-                      {activeCard.visualSymbolism.symbolicElements &&
-                      activeCard.visualSymbolism.symbolicElements.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                          {activeCard.visualSymbolism.symbolicElements.map((el) => (
-                            <div
-                              key={el.symbol}
-                              className="surface-card rounded-lg px-2.5 py-2 border border-[var(--border-subtle)] space-y-0.5"
-                            >
-                              <div className="text-[10.5px] font-bold tone-cinnabar">✦ {el.symbol}</div>
-                              <div className="text-[10.5px] leading-snug text-[var(--text-muted)]">
-                                {el.meaning}
-                              </div>
-                            </div>
                           ))}
                         </div>
-                      ) : (
-                        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                          <strong className="text-[var(--text-main)]">畫面關鍵意象：</strong>
-                          {activeCard.visualSymbolism.keyMotifs}
-                        </p>
-                      )}
 
-                      {(activeCard.visualSymbolism.lightExpression ||
-                        activeCard.visualSymbolism.shadowExpression) && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                          {activeCard.visualSymbolism.lightExpression && (
-                            <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-jade)] text-[11px] leading-relaxed">
-                              <span className="font-bold tone-jade block mb-0.5">榮格光明面（成熟顯化）</span>
-                              <span className="text-[var(--text-main)]/90">
-                                {activeCard.visualSymbolism.lightExpression}
-                              </span>
+                        {/* TAB A: CORE MEANING, REVERSAL DECODER & PRACTICAL ADVICE */}
+                        {cardInspectorTab === "meaning" && (
+                          <div className="space-y-3 animate-tab-enter">
+                            <div className="text-xs text-[var(--text-muted)]">
+                              <strong>牌位意義：</strong>
+                              {activeCard.positionRole}
                             </div>
-                          )}
-                          {activeCard.visualSymbolism.shadowExpression && (
-                            <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-cinnabar)] text-[11px] leading-relaxed">
-                              <span className="font-bold tone-cinnabar block mb-0.5">榮格陰影面（失衡覺察）</span>
-                              <span className="text-[var(--text-muted)]">
-                                {activeCard.visualSymbolism.shadowExpression}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-                    <div className="surface-elevated rounded-xl p-3 space-y-1">
-                      <div className="font-bold tone-gold">事業與財富啟示</div>
-                      <p className="text-[var(--text-muted)] leading-relaxed">{activeCard.careerWealthAdvice}</p>
-                    </div>
-                    <div className="surface-elevated rounded-xl p-3 space-y-1">
-                      <div className="font-bold tone-cinnabar">感情與人際啟示</div>
-                      <p className="text-[var(--text-muted)] leading-relaxed">{activeCard.loveAdvice}</p>
-                    </div>
-                  </div>
+                            <div className="rounded-xl px-3.5 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <span className="font-bold tone-cinnabar">
+                                  ▸ {activeCard.isReversed ? "逆位直斷解讀" : "正位直斷解讀"}
+                                </span>
+                                <div className="flex flex-wrap gap-1">
+                                  {activeCard.keywords.slice(0, 3).map((kw) => (
+                                    <span
+                                      key={kw}
+                                      className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold"
+                                    >
+                                      #{kw}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                              <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
+                                {activeCard.interpretation}
+                              </p>
+                            </div>
+
+                            {/* Four-Lens Reversal Decoder (when reversed!) */}
+                            {activeCard.isReversed && activeCard.reversalDecode && (
+                              <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cinnabar)] space-y-1 text-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <strong className="tone-cinnabar flex items-center gap-1">
+                                    <RotateCw className="w-3.5 h-3.5" />
+                                    逆位四維解碼（非宿命凶牌）
+                                  </strong>
+                                  {activeCard.reversalLens && (
+                                    <span
+                                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                        activeCard.reversalLens === "解脫翻轉" ? "pill-jade" : "pill-cinnabar"
+                                      }`}
+                                    >
+                                      逆位型態：{activeCard.reversalLens}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="leading-relaxed text-[var(--text-main)]/92">
+                                  {activeCard.reversalDecode}
+                                </p>
+                                {activeCard.remediationKey && (
+                                  <div className="text-[11px] tone-jade font-semibold pt-0.5">
+                                    ▸ 轉化鑰匙：{activeCard.remediationKey}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                              <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                                <div className="font-bold tone-gold">事業與財富啟示</div>
+                                <p className="text-[var(--text-muted)] leading-relaxed">
+                                  {activeCard.careerWealthAdvice}
+                                </p>
+                              </div>
+                              <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                                <div className="font-bold tone-cinnabar">感情與人際啟示</div>
+                                <p className="text-[var(--text-muted)] leading-relaxed">
+                                  {activeCard.loveAdvice}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* TAB B: VERIFIED DIRECTION, ITEMS, GAZE & JUNGIAN SYMBOLISM */}
+                        {cardInspectorTab === "pictorial" && (
+                          <div className="space-y-3 animate-tab-enter">
+                            <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-subtle)] space-y-2.5 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="px-2 py-0.5 rounded-full pill-jade font-bold text-[10.5px]">
+                                    視線：{pMeta.gazeLabel}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full pill-indigo font-bold text-[10.5px]">
+                                    身向：{pMeta.bodyFacingLabel}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full pill-gold font-bold text-[10.5px]">
+                                    {pMeta.itemSideLabel}
+                                  </span>
+                                  {pMeta.isSplitVector && (
+                                    <span className="px-2 py-0.5 rounded-full pill-cinnabar font-bold text-[10.5px]">
+                                      ⚡ 身眼分離
+                                    </span>
+                                  )}
+                                </div>
+                                {allFlipped && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setReadingTab("pictorial")}
+                                    className="text-[11px] px-2.5 py-1 rounded-lg pill-cinnabar font-bold cursor-pointer hover:opacity-90 shrink-0"
+                                  >
+                                    看跨牌互動分鏡 →
+                                  </button>
+                                )}
+                              </div>
+
+                              <p className="text-xs leading-relaxed text-[var(--text-main)]/93">
+                                <strong className="tone-gold">實圖動作解析：</strong>
+                                {pMeta.actionVector}
+                              </p>
+
+                              <div className="space-y-1">
+                                <div className="text-[11px] font-bold text-[var(--text-muted)]">
+                                  畫面關鍵物品與所在側邊：
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {pMeta.keyItems.map((item) => (
+                                    <span
+                                      key={item}
+                                      className="text-[11px] px-2.5 py-1 rounded-lg surface-card border border-[var(--border-subtle)] font-medium text-[var(--text-main)]"
+                                    >
+                                      ✦ {item}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* RWS Visual Iconography & Jungian Mirror */}
+                            {activeCard.visualSymbolism && (
+                              <div className="rounded-xl p-3.5 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-2.5 text-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <strong className="tone-gold flex items-center gap-1">
+                                    <Compass className="w-3.5 h-3.5" />
+                                    偉特符號密碼 × 榮格原型
+                                  </strong>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                                    {activeCard.visualSymbolism.jungianArchetype}
+                                  </span>
+                                </div>
+
+                                {activeCard.visualSymbolism.symbolicElements &&
+                                  activeCard.visualSymbolism.symbolicElements.length > 0 && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                                      {activeCard.visualSymbolism.symbolicElements.map((el) => (
+                                        <div
+                                          key={el.symbol}
+                                          className="surface-card rounded-lg px-2.5 py-2 border border-[var(--border-subtle)] space-y-0.5"
+                                        >
+                                          <div className="text-[10.5px] font-bold tone-cinnabar">
+                                            ✦ {el.symbol}
+                                          </div>
+                                          <div className="text-[10.5px] leading-snug text-[var(--text-muted)]">
+                                            {el.meaning}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                {(activeCard.visualSymbolism.lightExpression ||
+                                  activeCard.visualSymbolism.shadowExpression) && (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {activeCard.visualSymbolism.lightExpression && (
+                                      <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-jade)] text-[11px] leading-relaxed">
+                                        <span className="font-bold tone-jade block mb-0.5">
+                                          榮格光明面（成熟顯化）
+                                        </span>
+                                        <span className="text-[var(--text-main)]/90">
+                                          {activeCard.visualSymbolism.lightExpression}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {activeCard.visualSymbolism.shadowExpression && (
+                                      <div className="surface-card rounded-lg px-2.5 py-2 border-l-2 border-[var(--accent-cinnabar)] text-[11px] leading-relaxed">
+                                        <span className="font-bold tone-cinnabar block mb-0.5">
+                                          榮格陰影面（失衡覺察）
+                                        </span>
+                                        <span className="text-[var(--text-muted)]">
+                                          {activeCard.visualSymbolism.shadowExpression}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* TAB C: GOLDEN DAWN, KABBALAH, COURT & META-THINKING */}
+                        {cardInspectorTab === "esoteric" && (
+                          <div className="space-y-3 animate-tab-enter">
+                            <div className="rounded-xl p-3 surface-elevated border border-[var(--border-subtle)] space-y-1.5 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="tone-gold font-bold">
+                                  ✦ {activeCard.kabbalahOrDecan || kb.title}
+                                </span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                                    {kb.world.zhName} · {kb.pillarLabel}
+                                  </span>
+                                  {activeCard.goldenDawnTitle && (
+                                    <span className="text-[11px] text-[var(--text-muted)]">
+                                      黃金黎明：{activeCard.goldenDawnTitle}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                                <strong className="tone-jade">盧里亞修復（Tikkun）：</strong>
+                                {kb.lurianicTikkun}
+                              </div>
+                              {activeCard.numerologyStage && (
+                                <div className="text-[11px] text-[var(--text-muted)]">
+                                  <strong className="tone-indigo">1–10 數字生命週期：</strong>
+                                  {activeCard.numerologyStage.stageTitle} —{" "}
+                                  {activeCard.numerologyStage.lifecycleNote}
+                                </div>
+                              )}
+                            </div>
+
+                            {activeCard.courtProfile && (
+                              <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] space-y-1.5 text-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <strong className="tone-gold">
+                                    ♛ 宮廷牌四階角色解碼 · {activeCard.courtProfile.rankLabel}
+                                  </strong>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold">
+                                    {activeCard.courtProfile.elementCombo}
+                                  </span>
+                                </div>
+                                <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                                  <strong>內在姿態（若指自己）：</strong>
+                                  {activeCard.courtProfile.internalState}
+                                </p>
+                                <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                                  <strong>外在人物（若指對象）：</strong>
+                                  {activeCard.courtProfile.externalPerson}
+                                </p>
+                                <p className="text-[11px] tone-jade font-semibold">
+                                  ▸ 階位策略：{activeCard.courtProfile.stageRole}
+                                </p>
+                              </div>
+                            )}
+
+                            {activeCard.metaThinking && (
+                              <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-cyan)] space-y-1 text-xs">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <strong className="tone-indigo">
+                                    ✦ 元思維視角：{activeCard.metaThinking.biasBroken}
+                                  </strong>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                                    破除認知慣性
+                                  </span>
+                                </div>
+                                <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                                  {activeCard.metaThinking.sharpPrompt}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
                 </motion.div>
               </AnimatePresence>
