@@ -42,6 +42,7 @@ export {
   ZIWEI_DUAL_STAR_COMBOS,
   formatZiWeiPalaceName,
   findZiWeiPalace,
+  explainBrightnessPlain,
   getStarContextualReading,
   matchDualStarCombo,
   synthesizePalaceReading,

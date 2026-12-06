@@ -427,6 +427,40 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
   const syn = synthesizePalaceReading(zw.palaces, 0);
   assert.ok(syn.strengths.length >= 1 && syn.watchouts.length >= 1 && syn.actionCue.length > 8, "Must output balanced evidence-weighted synthesis");
 
+  // CRITICAL: Verify classical 安星法 placement of all 14 auxiliary & malefic stars on 1992-08-18 09:32 (壬申年 七月 巳時)
+  const branchOf = (starName) =>
+    zw.palaces.find((p) => p.minorStars.some((s) => s.name === starName))?.earthlyBranch;
+  assert.equal(branchOf("祿存"), "亥", "壬年祿存必居亥");
+  assert.equal(branchOf("擎羊"), "子", "壬年擎羊必居子");
+  assert.equal(branchOf("陀羅"), "戌", "壬年陀羅必居戌");
+  assert.equal(branchOf("天魁"), "卯", "壬年天魁必居卯");
+  assert.equal(branchOf("天鉞"), "巳", "壬年天鉞必居巳");
+  assert.equal(branchOf("天馬"), "寅", "申年天馬必居寅");
+  assert.equal(branchOf("左輔"), "戌", "七月左輔必居戌");
+  assert.equal(branchOf("右弼"), "辰", "七月右弼必居辰");
+  assert.equal(branchOf("文昌"), "巳", "巳時文昌必居巳");
+  assert.equal(branchOf("文曲"), "酉", "巳時文曲必居酉");
+  assert.equal(branchOf("火星"), "未", "申年巳時火星必居未");
+  assert.equal(branchOf("鈴星"), "卯", "申年巳時鈴星必居卯");
+  assert.equal(branchOf("地劫"), "辰", "巳時地劫必居辰");
+  assert.equal(branchOf("地空"), "午", "巳時地空必居午");
+
+  // CRITICAL: Verify ZERO adjective star truncation & 100% DB coverage across all 12 palaces
+  const brotherP = findZiWeiPalace(zw.palaces, "兄弟宮");
+  assert.ok(brotherP.adjectiveStars.length >= 7, "兄弟宮 must preserve all 7 adjective stars without truncation");
+  for (const p of zw.palaces) {
+    for (const s of [...p.majorStars, ...p.minorStars]) {
+      assert.ok(Boolean(ZIWEI_STARS_DB[s.name]), `Star ${s.name} must exist in ZIWEI_STARS_DB`);
+    }
+    for (const adj of p.adjectiveStars) {
+      assert.ok(Boolean(ZIWEI_STARS_DB[adj]), `Adjective star ${adj} must exist in ZIWEI_STARS_DB`);
+    }
+  }
+
+  // Verify all 12 palaces produce unique plain-language summaries
+  const plainSet = new Set(zw.palaces.map((_, i) => synthesizePalaceReading(zw.palaces, i).plainSummary));
+  assert.equal(plainSet.size, 12, "All 12 palaces must produce unique plain-language summaries");
+
   const six = buildZiWeiSixDomains(zw);
   assert.equal(six.length, 6, "Must build 6 thematic life arena dossiers");
   assert.equal(new Set(six.map((d) => d.summary)).size, 6, "All 6 life domain summaries must be unique");

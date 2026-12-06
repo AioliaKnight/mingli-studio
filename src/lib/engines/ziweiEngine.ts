@@ -96,7 +96,7 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
       borrowedFrom,
       majorStars,
       minorStars,
-      adjectiveStars: (p.adjectiveStars || []).slice(0, 4).map((s) => s.name),
+      adjectiveStars: (p.adjectiveStars || []).map((s) => s.name),
       decadalRange: p.decadal?.range || [0, 0],
       sanFangIndices: [idx, oppIdx, triA, triB],
     };

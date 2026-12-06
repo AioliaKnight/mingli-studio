@@ -216,20 +216,174 @@ export function matchDualStarCombo(majorStarNames: string[]): DualStarComboCanon
   return null;
 }
 
+export interface BrightnessPlainInfo {
+  short: string;
+  plain: string;
+  tone: "jade" | "gold" | "cinnabar";
+}
+
+/** 7-tier ZiWei Star Brightness Plain Translator (廟旺得利平不陷白話對照) */
+export function explainBrightnessPlain(brightness?: string): BrightnessPlainInfo | null {
+  switch (brightness) {
+    case "廟":
+      return { short: "最強主場", plain: "處於能量最飽滿的「廟」位，優點自然發揮、貴人與舞台感最強", tone: "jade" };
+    case "旺":
+      return { short: "順風發揮", plain: "處於「旺」位，表現亮眼順手，推進大事容易見成效", tone: "jade" };
+    case "得":
+      return { short: "穩健適得", plain: "處於「得」位，實力紮實穩健、細水長流不浮誇", tone: "gold" };
+    case "利":
+      return { short: "平實耐用", plain: "處於「利」位，正常發揮具實用價值，靠累積越磨越亮", tone: "gold" };
+    case "平":
+      return { short: "中性待發", plain: "處於「平」位，表現看三方輔星與大運引動，可塑性高", tone: "gold" };
+    case "不":
+      return { short: "先磨後亮", plain: "處於「不得地」位，前期較需要花心力摸索，靠經驗累積後照樣能做出成績", tone: "cinnabar" };
+    case "陷":
+      return { short: "修煉轉化", plain: "處於「落陷」位，不是不好而是考驗較多——切忌硬拚，用制度、方法與借力最容易反敗為勝", tone: "cinnabar" };
+    default:
+      return null;
+  }
+}
+
+const PALACE_PLAIN_LEAD: Record<string, string> = {
+  命宮: "講到你天生的底層個性與處事風格：",
+  兄弟宮: "看你手邊的現金安全墊，以及和手足、平輩核心夥伴的合作默契：",
+  夫妻宮: "在親密關係、伴侶相處與深度合作模式上：",
+  子女宮: "面對晚輩、帶團隊、創意輸出與外部合夥投資：",
+  財帛宮: "說到你的賺錢打法、理財習慣與現金流節奏：",
+  疾厄宮: "從你的身體訊號、抗壓體質與隱性疲勞點來看：",
+  遷移宮: "你給外界的第一印象、出外發展與跨界遇貴人的機緣：",
+  僕役宮: "在朋友圈層、客戶受眾與人脈社群互動上：",
+  官祿宮: "放到職場定位、事業賽道與工作發揮方式來看：",
+  田宅宮: "看你的資產存量（守財庫）、居住環境與家庭根基：",
+  福德宮: "走進你的內心世界、情緒恢復力與精神幸福感：",
+  父母宮: "在面對主管長輩、官方規則與重要文書合約時：",
+};
+
+const PALACE_ACTION_MATRIX: Record<string, { steady: string; caution: string }> = {
+  命宮: {
+    steady: "善用本命核心主星的鮮明辨識度，鎖定一條能長期複利的賽道累積代表作，不必迎合所有人的期待。",
+    caution: "先把作息與情緒邊界顧穩，遇壓力把大問題拆成小步驟驗證，別拿別人的時區逼迫自己。",
+  },
+  兄弟宮: {
+    steady: "多經營實力相當的平輩盟友與同業圈，這批人脈未來很容易幫你串起實質資金與專案資源。",
+    caution: "與親友或同輩涉及金錢週轉、合夥分帳時務必白紙黑字，留好個人獨立備用金最安心。",
+  },
+  夫妻宮: {
+    steady: "把重心放在「日常高品質對話與彼此欣賞」，穩定的伴侶或核心合夥人會直接幫你拉高事業專注度。",
+    caution: "意見不合時先安撫情緒再談對錯，避免把工作壓力或急躁語氣帶進親密互動裡。",
+  },
+  子女宮: {
+    steady: "適合投入創意作品、教學傳承、帶小團隊或輕資產副業合作，把你的經驗轉化成會自己成長的成果。",
+    caution: "凡涉及合夥出資或外部專案，先採小額試水溫並設好退出機制，別一次投入過高比例資金。",
+  },
+  財帛宮: {
+    steady: "把最擅長的賺錢方式「產品化與固定流程化」，讓專業口碑替你帶來穩定現金流與複利。",
+    caution: "採「先存下安全墊、再配成長資金」雙帳戶紀律，避開一時衝動加碼或資訊不透明的高波動標的。",
+  },
+  疾厄宮: {
+    steady: "維持規律運動與穩定睡眠節奏，把好體力當作長期專注力與決策清晰度的底盤投資。",
+    caution: "這宮已亮起疲勞提醒——把健檢、減法日程與真正放空的休息排進行事曆，別硬撐到身體抗議。",
+  },
+  遷移宮: {
+    steady: "別悶在熟悉小圈子裡！多參與外部交流、跨區合作或公開分享作品，你的大貴人常藏在外面。",
+    caution: "出差、換環境或公開發表前多做一次細節備案，低調準備充足、臨場就能穩穩得分。",
+  },
+  僕役宮: {
+    steady: "用心深耕對你有高度信任的核心客戶與優質人脈名單，長期轉介紹與口碑紅利會越滾越大。",
+    caution: "交友與商業合作採取「寧缺勿濫」原則，重要承諾一律留書面紀錄，別單靠人情口頭拍胸脯。",
+  },
+  官祿宮: {
+    steady: "主動爭取能展現核心優勢的主導型專案，結合三方資源把階段成果放大成業界看得見的實績。",
+    caution: "職場推進重在留存交付證據、講清權責與階段驗收，用硬實力化解競爭與流言干擾。",
+  },
+  田宅宮: {
+    steady: "重視居家空間質感與長期存量累積，把階段盈餘逐步轉成穩健資產與讓家人安心的生活根基。",
+    caution: "涉及房產、裝修、大額固定支出或家庭財務安排時，先拉高安全邊際並多與家人充分溝通。",
+  },
+  福德宮: {
+    steady: "保留固定的閱讀、旅行或獨處充電時間，你的好靈感與關鍵財富直覺往往在心境放鬆時冒出來。",
+    caution: "發現腦袋開始反覆內耗時，把擔憂寫下來挑一件 10 分鐘能做完的小事立刻行動，切斷空轉焦慮。",
+  },
+  父母宮: {
+    steady: "善用正式管道、前輩經驗與專業證照背書，定期向關鍵導師或主管請益能幫你少走幾年彎路。",
+    caution: "處理合約條款、法規申報或對上匯報時務必逐條複核，溝通只講事實與方案不帶情緒。",
+  },
+};
+
+export interface PalaceAuxStarItem {
+  name: string;
+  brightness?: string;
+  mutagen?: string;
+  group: "benefic" | "malefic" | "adjective";
+  plainNote: string;
+}
+
 export interface PalaceSynthesisReport {
   headline: string;
   tone: "jade" | "gold" | "cinnabar" | "indigo";
+  plainSummary: string;
   dualStar: DualStarComboCanon | null;
   clamps: { label: string; isPositive: boolean }[];
   beneficList: string[];
   maleficList: string[];
+  nativeBenefics: PalaceAuxStarItem[];
+  nativeMalefics: PalaceAuxStarItem[];
+  nativeAdjectives: PalaceAuxStarItem[];
   strengths: string[];
   watchouts: string[];
   actionCue: string;
 }
 
+function describeAuxStarPlain(name: string, brightness?: string): string {
+  const isBright = brightness === "廟" || brightness === "旺";
+  switch (name) {
+    case "左輔":
+      return "平輩助力星：容易遇到務實好隊友一起把事扛起來";
+    case "右弼":
+      return "協調助力星：擅長人脈牽線、幕後溝通與關鍵解圍";
+    case "文昌":
+      return isBright
+        ? "文昌入廟旺：邏輯條理與文書合約加分極明顯，利考證專業"
+        : "邏輯文書星：思維條理清晰，留意合約細節即可發揮所長";
+    case "文曲":
+      return isBright
+        ? "文曲入廟旺：口才感染力、審美與創意表達非常出彩"
+        : "才藝口才星：具溝通與藝術感，遇化忌時須防口頭承諾生變";
+    case "天魁":
+      return "明貴人星：容易得到主管、長輩或大平台公開提攜";
+    case "天鉞":
+      return "暗貴人星：常在卡關時有私下引薦或關鍵提醒幫你解套";
+    case "祿存":
+      return "天然財庫星：天生重安全感與守財，能緩衝風險（左右必夾羊陀宜留彈性）";
+    case "天馬":
+      return "驛馬動能星：越外拓、跨界或動態推進越容易撞見好機會";
+    case "擎羊":
+      return isBright
+        ? "擎羊入廟：化衝動為果決狠勁，擅長攻堅突破難題（仍忌口角）"
+        : "剛猛突擊煞：行動快但性子急，切忌一時衝動硬碰硬或操勞外傷";
+    case "陀羅":
+      return isBright
+        ? "陀羅入廟：把拖延轉化為深度耐力，適合啃下高門檻硬功夫"
+        : "暗滯磨煉煞：容易反覆猶豫或卡關內耗，設好截止日果斷推進最有效";
+    case "火星":
+      return isBright
+        ? "火星廟旺：爆發力與執行速度驚人，遇對風口能迅速打開局面"
+        : "瞬發急躁煞：做事快但火氣來得急，重大決定先冷靜一晚更穩妥";
+    case "鈴星":
+      return isBright
+        ? "鈴星廟旺：韌性與沉著爆發力強，懂得忍耐等待最佳出手機會"
+        : "深沉悶火煞：容易把壓力與委屈往心裡吞，找到固定舒壓出口很關鍵";
+    case "地空":
+      return "創意空曜：想法獨特跳脫框架，理財與合作記得保留安全備用金";
+    case "地劫":
+      return "波動革新曜：抗壓轉型力強但易有突發花費，事前控好風險上限最省心";
+    default:
+      return "";
+  }
+}
+
 /**
- * Evidence-Weighted Palace Synthesizer (同宮 × 亮度 × 三方四正吉煞 × 前後夾宮 × 四化)
+ * Evidence-Weighted Palace Synthesizer (同宮 × 亮度 × 三方四正吉煞 × 前後夾宮 × 四化 × 12宮白話直譯)
  */
 export function synthesizePalaceReading(
   palaces: ZiWeiPalaceView[],
@@ -238,22 +392,55 @@ export function synthesizePalaceReading(
   const p = palaces[palaceIndex] || palaces[0];
   const prevP = palaces[(p.index + 11) % 12];
   const nextP = palaces[(p.index + 1) % 12];
-  const domain = palaceToDomain(p.name);
+  const palFull = formatZiWeiPalaceName(p.name);
 
   const majorNames = p.majorStars.map((s) => s.name);
   const dualStar = matchDualStarCombo(majorNames);
 
+  // Classify THIS palace's native auxiliary, malefic & adjective stars accurately
+  const nativeBenefics: PalaceAuxStarItem[] = [];
+  const nativeMalefics: PalaceAuxStarItem[] = [];
+  const nativeAdjectives: PalaceAuxStarItem[] = [];
+
+  for (const ms of p.minorStars) {
+    if (BENEFIC_STARS.has(ms.name)) {
+      nativeBenefics.push({
+        name: ms.name,
+        brightness: ms.brightness,
+        mutagen: ms.mutagen,
+        group: "benefic",
+        plainNote: describeAuxStarPlain(ms.name, ms.brightness),
+      });
+    } else if (MALEFIC_STARS.has(ms.name)) {
+      nativeMalefics.push({
+        name: ms.name,
+        brightness: ms.brightness,
+        mutagen: ms.mutagen,
+        group: "malefic",
+        plainNote: describeAuxStarPlain(ms.name, ms.brightness),
+      });
+    }
+  }
+  const seenAdj = new Set<string>();
+  for (const adj of p.adjectiveStars) {
+    if (seenAdj.has(adj)) continue;
+    seenAdj.add(adj);
+    nativeAdjectives.push({
+      name: adj,
+      group: "adjective",
+      plainNote: describeAuxStarPlain(adj),
+    });
+  }
+
   // Collect 三方四正吉煞與四化
   const beneficSet = new Set<string>();
   const maleficSet = new Set<string>();
-  const sfMutagens: string[] = [];
   for (const idx of p.sanFangIndices) {
     const sp = palaces[idx];
     if (!sp) continue;
     for (const s of [...sp.majorStars.filter((m) => !m.borrowed), ...sp.minorStars]) {
       if (BENEFIC_STARS.has(s.name)) beneficSet.add(s.name);
       if (MALEFIC_STARS.has(s.name)) maleficSet.add(s.name);
-      if (s.mutagen) sfMutagens.push(`${s.name}化${s.mutagen}`);
     }
     for (const adj of sp.adjectiveStars) {
       if (BENEFIC_STARS.has(adj)) beneficSet.add(adj);
@@ -285,12 +472,48 @@ export function synthesizePalaceReading(
 
   const brightStars = p.majorStars.filter((s) => s.brightness === "廟" || s.brightness === "旺");
   const dimStars = p.majorStars.filter((s) => s.brightness === "不" || s.brightness === "陷");
+  const brightMalefics = nativeMalefics.filter((s) => s.brightness === "廟" || s.brightness === "旺");
+  const harshMalefics = nativeMalefics.filter((s) => s.brightness !== "廟" && s.brightness !== "旺");
   const nativeJi = [...p.majorStars.filter((s) => !s.borrowed), ...p.minorStars].find(
     (s) => s.mutagen === "忌"
   );
   const nativeLu = [...p.majorStars.filter((s) => !s.borrowed), ...p.minorStars].find(
     (s) => s.mutagen === "祿"
   );
+
+  // Build Warm Plain-Language One-Paragraph Takeaway (12-palace tailored!)
+  const lead = PALACE_PLAIN_LEAD[palFull] || `就${palFull}的整體表現來看：`;
+  const starPlainClause = p.isEmptyPalace
+    ? `這宮沒有原生主星（俗稱空宮），會借對宮【${formatZiWeiPalaceName(p.borrowedFrom || "對宮")}】的「${majorNames.join("、")}」約七成特質來運作，最大特色是彈性極大、非常吃環境與同行夥伴。`
+    : brightStars.length > 0
+    ? `由【${majorNames.join("＋")}】坐鎮且主星落在廟旺好位置，代表你在這塊天生順手、底氣足。`
+    : dimStars.length > 0
+    ? `由【${majorNames.join("＋")}】坐鎮，主星亮度偏柔，屬於「前期多磨練、越熟練越能倒吃甘蔗」的成長型結構。`
+    : `由【${majorNames.join("＋")}】穩定坐鎮，整體表現紮實耐跑，只要方向對就能穩穩累積成果。`;
+
+  const auxClauses: string[] = [];
+  if (nativeBenefics.length > 0) {
+    auxClauses.push(
+      `本宮自帶【${nativeBenefics.map((b) => b.name).join("、")}】加分，關鍵時刻特別容易有貴人、好方法或資源幫襯`
+    );
+  }
+  if (brightMalefics.length > 0) {
+    auxClauses.push(
+      `雖然見【${brightMalefics.map((m) => `${m.name}(${m.brightness})`).join("、")}】，但落在廟旺位反而能化阻力為魄力與抗壓狠勁`
+    );
+  } else if (harshMalefics.length > 0) {
+    auxClauses.push(
+      `本宮同見【${harshMalefics.map((m) => m.name).join("、")}】，白話提醒就是「這裡節奏容易起伏或暗耗，慢半拍確認細節比硬衝省事」`
+    );
+  }
+  if (nativeLu) {
+    auxClauses.push(`加上生年【${nativeLu.name}化祿】坐守，投入努力較容易看到正向回報`);
+  }
+  if (nativeJi) {
+    auxClauses.push(`加上生年【${nativeJi.name}化忌】落在這宮，代表你對這件事特別上心放不下，學會適度鬆手反而更順`);
+  }
+
+  const plainSummary = `${lead}${starPlainClause}${auxClauses.length > 0 ? auxClauses.join("；") + "。" : ""}`;
 
   // Build balanced Strengths & Watchouts (never generic boilerplate!)
   const strengths: string[] = [];
@@ -313,6 +536,11 @@ export function synthesizePalaceReading(
   if (dualStar && p.isEmptyPalace) {
     strengths.push(`借入對宮【${dualStar.title}】七成特質：${dualStar.synergy}`);
   }
+  if (brightMalefics.length > 0) {
+    strengths.push(
+      `本宮煞曜【${brightMalefics.map((m) => `${m.name}(${m.brightness})`).join("、")}】處於廟旺受控狀態，在競爭與高壓環境反能激發攻堅韌性。`
+    );
+  }
   if (nativeLu) {
     strengths.push(`本宮直坐生年【${nativeLu.name}化祿】，自帶資源磁場與正向回報循環。`);
   }
@@ -322,22 +550,22 @@ export function synthesizePalaceReading(
 
   if (p.isEmptyPalace) {
     watchouts.push(
-      `本宮無正曜（借對宮【${p.borrowedFrom}】星群 70% 能量），受環境、同行者與運限流年牽動幅度大，宜慎選圈層。`
+      `本宮無正曜（借對宮【${formatZiWeiPalaceName(p.borrowedFrom || "對宮")}】星群 70% 能量），受環境、同行者與運限流年牽動幅度大，宜慎選圈層。`
     );
   }
   if (dimStars.length > 0 && !p.isEmptyPalace) {
     watchouts.push(
-      `${dimStars.map((s) => `${s.name}(${s.brightness})`).join("、")} 亮度偏弱，本領域前期容易事倍功半，需靠後天方法與耐心累積轉化。`
+      `${dimStars.map((s) => `${s.name}(${s.brightness})`).join("、")} 亮度偏弱，前期較需要花心力打底，用對方法與耐心就能倒吃甘蔗。`
     );
   }
   if (maleficSet.size > 0) {
     watchouts.push(
-      `三方四正見煞曜【${[...maleficSet].join("、")}】，推動過程較易有突發阻滯、競爭摩擦或情緒起伏，切忌硬碰硬。`
+      `三方四正見煞曜【${[...maleficSet].join("、")}】，推動過程較易有突發插曲、競爭摩擦或情緒起伏，切忌一時衝動硬碰硬。`
     );
   }
   if (nativeJi) {
     watchouts.push(
-      `本宮見生年【${nativeJi.name}化忌】，對此領域極為執著在意，愈怕失去愈容易用力過猛，宜設停損線並學會適度放手。`
+      `本宮見生年【${nativeJi.name}化忌】，對此領域極為在意執著，愈怕失去愈容易用力過猛，宜設停損線並學會適度放手。`
     );
   }
   for (const cl of clamps.filter((c) => !c.isPositive)) {
@@ -351,15 +579,17 @@ export function synthesizePalaceReading(
     watchouts.push("本宮三方煞忌牽制較輕，留意在大限或流年煞忌疊入時再同步提高風控標準即可。");
   }
 
-  // Tone & Headline
+  // Tone & Headline (counting bright malefics more gently than harsh malefics!)
   const posScore =
     brightStars.length * 2 +
     beneficSet.size +
     (nativeLu ? 2 : 0) +
+    (brightMalefics.length > 0 ? 1 : 0) +
     clamps.filter((c) => c.isPositive).length * 2;
   const negScore =
     dimStars.length * 2 +
-    maleficSet.size +
+    harshMalefics.length * 1.5 +
+    Math.max(0, maleficSet.size - brightMalefics.length) +
     (nativeJi ? 2 : 0) +
     (p.isEmptyPalace ? 1 : 0) +
     clamps.filter((c) => !c.isPositive).length * 2;
@@ -367,10 +597,10 @@ export function synthesizePalaceReading(
   let headline = "星性平衡・穩健深耕";
   let tone: "jade" | "gold" | "cinnabar" | "indigo" = "gold";
   if (posScore >= negScore + 3) {
-    headline = dualStar ? `${dualStar.title}・吉輔相拱` : "星旺會吉・順勢放大";
+    headline = dualStar && !p.isEmptyPalace ? `${dualStar.title}・吉輔相拱` : "星旺會吉・順勢放大";
     tone = "jade";
   } else if (negScore >= posScore + 3) {
-    headline = nativeJi || maleficSet.size >= 2 ? "煞忌考驗・先守後攻" : "借力修煉・穩步轉化";
+    headline = nativeJi || harshMalefics.length >= 1 || maleficSet.size >= 2 ? "煞忌考驗・先守後攻" : "借力修煉・穩步轉化";
     tone = "cinnabar";
   } else if (p.isEmptyPalace) {
     headline = "空宮借星・以境造局";
@@ -380,39 +610,23 @@ export function synthesizePalaceReading(
     tone = "gold";
   }
 
-  const actionByDomain: Record<ZiWeiDomainKey, string> = {
-    self:
-      negScore > posScore
-        ? "先穩住作息與情緒邊界，把焦慮拆成小步驟驗證，不跟別人的節奏攀比。"
-        : "發揮本命核心主星的辨識度，挑一條最具複利的賽道長期累積代表作。",
-    career:
-      maleficSet.size >= 2
-        ? "職場推進重在白紙黑字、留存交付證據與階段驗證，以實力化解競爭雜音。"
-        : "主動承接能展現核心主星特質的關鍵專案，透過三方資源串聯放大影響力。",
-    wealth:
-      nativeJi || maleficSet.has("地空") || maleficSet.has("地劫")
-        ? "現金流採取「先強制存下安全墊、再配置成長部位」策略，嚴控高波動槓桿。"
-        : "把賺錢方式產品化與制度化，讓專業價值與長期資產配置形成正向複利。",
-    relation:
-      maleficSet.size >= 2 || nativeJi
-        ? "互動先處理情緒再談對錯，合夥與重要關係務必事先對齊分工與底線共識。"
-        : "善用本宮主星的真誠特質經營深度信任圈，優質夥伴將成為關鍵助推器。",
-    moveHealth:
-      p.name.includes("疾")
-        ? "留意主星對應之身心耗損點，把規律睡眠、健檢與減壓當作高優先投資。"
-        : "跨出熟悉舒適圈、善用跨區／線上舞台曝光，貴人機緣多藏在外部連結中。",
-  };
+  const palActions = PALACE_ACTION_MATRIX[palFull] || PALACE_ACTION_MATRIX["命宮"];
+  const actionCue = negScore > posScore || nativeJi || harshMalefics.length > 0 ? palActions.caution : palActions.steady;
 
   return {
     headline,
     tone,
+    plainSummary,
     dualStar,
     clamps,
     beneficList: [...beneficSet],
     maleficList: [...maleficSet],
+    nativeBenefics,
+    nativeMalefics,
+    nativeAdjectives,
     strengths: strengths.slice(0, 3),
     watchouts: watchouts.slice(0, 3),
-    actionCue: actionByDomain[domain],
+    actionCue,
   };
 }
 
