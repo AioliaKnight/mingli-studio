@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import type {
   HellenisticProfection,
   NatalAspect,
@@ -9,8 +10,26 @@ import type {
   VedicNakshatraInfo,
 } from "@/lib/types";
 import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
+import {
+  buildAstroDeepAnalysis,
+  findPairAspect,
+  PLANET_SYMBOL,
+  PLANET_ZH_NAME,
+} from "@/lib/engines/astroDeepAnalysisEngine";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
-import { Compass, Filter, Orbit, Sparkles, Star } from "lucide-react";
+import {
+  Award,
+  Clock,
+  Compass,
+  Filter,
+  Grid3X3,
+  Layers,
+  Moon,
+  Orbit,
+  Sparkles,
+  Star,
+  Sun,
+} from "lucide-react";
 
 const ZODIAC_RING = [
   { name: "牡羊座", short: "牡羊", symbol: "♈\uFE0E", element: "火" as const, modality: "開創" as const, color: "#a62c22", tint: "rgba(166, 44, 34, 0.08)" },
@@ -42,6 +61,15 @@ const EL_PILL: Record<"火" | "土" | "風" | "水", string> = {
 };
 
 type AspectFilter = "all" | "focused" | "harmony" | "tension";
+type AstroDeskTab = "commentary" | "dignities" | "patterns" | "lots_firdaria" | "timing";
+
+const ASPECT_SHORT_GLYPH: Record<NatalAspect["type"], { glyph: string; tone: string }> = {
+  合相: { glyph: "☌", tone: "tone-gold" },
+  六分相: { glyph: "⚹", tone: "tone-jade" },
+  四分刑: { glyph: "□", tone: "tone-cinnabar" },
+  三分拱: { glyph: "△", tone: "tone-jade" },
+  二分沖: { glyph: "☍", tone: "tone-cinnabar" },
+};
 
 function describeArcSector(
   cx: number,
@@ -74,6 +102,14 @@ export function NatalChartPanel({
   const [selectedPlanet, setSelectedPlanet] = useState<NatalPlanetPosition>(chart.planets[0]);
   const [aspectFilter, setAspectFilter] = useState<AspectFilter>("all");
   const [focusedAspectIdx, setFocusedAspectIdx] = useState<number | null>(null);
+  const [deskTab, setDeskTab] = useState<AstroDeskTab>("commentary");
+  const [showLotsOnWheel, setShowLotsOnWheel] = useState(true);
+
+  const deep = useMemo(
+    () => buildAstroDeepAnalysis(chart, annualProfection?.age ?? 30),
+    [chart, annualProfection?.age]
+  );
+  const selectedDignity = deep.dignityMap[selectedPlanet.key];
 
   // Astrolabe Wheel Geometry (460 x 460)
   const size = 460;
@@ -215,9 +251,18 @@ export function NatalChartPanel({
             <Orbit className="w-5 h-5 tone-indigo" />
             西洋本命星盤 · Celestial Astrolabe
           </h3>
-          <span className="text-[11px] px-2.5 py-1 rounded-full glass-pill font-semibold">
-            VSOP87 / 真黃道交角 · 整宮制 12 宮
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold inline-flex items-center gap-1">
+              {deep.sect.type === "diurnal" ? <Sun className="w-3 h-3" /> : <Moon className="w-3 h-3" />}
+              {deep.sect.type === "diurnal" ? "日生盤 Diurnal" : "夜生盤 Nocturnal"}
+            </span>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-semibold">
+              {deep.lunarPhase.name.split("（")[0]} · {deep.lunarPhase.archetype}
+            </span>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full glass-pill font-semibold">
+              命主 {deep.chartRuler.planetName}（{deep.chartRuler.house}宮・{deep.chartRuler.dignityTag}）
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
@@ -239,6 +284,7 @@ export function NatalChartPanel({
         </div>
 
         <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3.5 border-l-3 border-[var(--accent-cyan)]">
+          <strong className="tone-gold mr-1.5">【{deep.masterCommentary.archetypeHeadline}】</strong>
           {chart.bigThreeSummary}
         </p>
       </div>
@@ -253,7 +299,7 @@ export function NatalChartPanel({
               <Filter className="w-3 h-3 tone-gold" />
               相位濾鏡
             </span>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1 items-center">
               {(
                 [
                   ["all", "全部"],
@@ -278,6 +324,18 @@ export function NatalChartPanel({
                   {lbl}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setShowLotsOnWheel((v) => !v)}
+                className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer active:scale-95 border ${
+                  showLotsOnWheel
+                    ? "pill-gold border-[var(--accent-gold)]/50"
+                    : "surface-elevated border-transparent text-[var(--text-muted)]"
+                }`}
+                title="於星盤標記希臘福點 ⊗ 與精神點 ⊙"
+              >
+                ⊗ 希臘點
+              </button>
             </div>
           </div>
 
@@ -607,6 +665,52 @@ export function NatalChartPanel({
                 </g>
               );
             })}
+
+            {/* Optional Hellenistic Lots (Fortune ⊗ & Spirit ⊙) on Outer Rim */}
+            {showLotsOnWheel &&
+              deep.lots.slice(0, 2).map((lot) => {
+                const lPos = polar(rHouseInner - 6, lot.longitude);
+                const lRim = polar(rHouseInner, lot.longitude);
+                return (
+                  <g
+                    key={lot.key}
+                    className="cursor-pointer"
+                    onClick={() => setDeskTab("lots_firdaria")}
+                  >
+                    <title>
+                      {lot.name} · {lot.sign} {lot.degree}°（第 {lot.house} 宮）
+                    </title>
+                    <line
+                      x1={lRim.x}
+                      y1={lRim.y}
+                      x2={lPos.x}
+                      y2={lPos.y}
+                      stroke="var(--accent-gold)"
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                    />
+                    <circle
+                      cx={lPos.x}
+                      cy={lPos.y}
+                      r={8.5}
+                      fill="var(--bg-card)"
+                      stroke="var(--accent-gold)"
+                      strokeWidth="1.2"
+                      strokeDasharray="2 1.5"
+                    />
+                    <text
+                      x={lPos.x}
+                      y={lPos.y + 3.5}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight="bold"
+                      fill="var(--accent-gold)"
+                    >
+                      {lot.symbol}
+                    </text>
+                  </g>
+                );
+              })}
           </svg>
 
           {/* Compact Legend */}
@@ -653,10 +757,15 @@ export function NatalChartPanel({
 
         {/* Right: Focused Planet Deep Inspector + Planetary Placement Matrix */}
         <div className="lg:col-span-6 space-y-4">
-          <div
-            key={selectedPlanet.key}
-            className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-cyan)]/50 space-y-3 animate-scroll-reveal"
-          >
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedPlanet.key}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="surface-card rounded-2xl p-4 sm:p-5 border border-[var(--accent-cyan)]/50 space-y-3"
+            >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="w-11 h-11 rounded-xl surface-elevated border border-[var(--border-strong)] flex items-center justify-center text-2xl tone-cinnabar shrink-0">
@@ -672,9 +781,28 @@ export function NatalChartPanel({
                         ℞ 逆行內化
                       </span>
                     )}
+                    {selectedDignity && (
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                          selectedDignity.score >= 3
+                            ? "pill-jade"
+                            : selectedDignity.score < 0
+                            ? "pill-cinnabar"
+                            : "pill-gold"
+                        }`}
+                      >
+                        {selectedDignity.statusTag} {selectedDignity.score >= 0 ? `+${selectedDignity.score}` : selectedDignity.score}
+                      </span>
+                    )}
+                    {selectedDignity?.inJoy && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                        ✦ 行星喜樂宮
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-[var(--text-muted)]">
                     第 {selectedPlanet.house} 宮（{ASTRO_HOUSES_DB[selectedPlanet.house]?.axis || "生命宮位"}）· {selectedPlanet.signElement}象能量
+                    {selectedDignity ? ` · ${selectedDignity.sectLabel} · 定位星：${PLANET_SYMBOL[selectedDignity.dispositor]}${PLANET_ZH_NAME[selectedDignity.dispositor]}` : ""}
                   </div>
                 </div>
               </div>
@@ -682,6 +810,13 @@ export function NatalChartPanel({
                 {selectedPlanet.signSymbol} {selectedPlanet.sign}
               </span>
             </div>
+
+            {selectedDignity && (
+              <div className="text-[11.5px] leading-relaxed surface-elevated rounded-xl px-3 py-2 border-l-2 border-[var(--accent-gold)]">
+                <strong className="tone-gold">古典尊貴判讀：</strong>
+                {selectedDignity.plainComment}
+              </div>
+            )}
 
             <p className="text-xs sm:text-sm leading-relaxed">
               <strong className="tone-gold">行星掌管：</strong>
@@ -737,7 +872,8 @@ export function NatalChartPanel({
                 </div>
               </div>
             )}
-          </div>
+            </motion.div>
+          </AnimatePresence>
 
           {/* All 11 Planetary Chips */}
           <div className="surface-card rounded-2xl p-4 space-y-2.5">
@@ -781,177 +917,580 @@ export function NatalChartPanel({
         </div>
       </div>
 
-      {/* Four Elements + Three Modalities & Interactive Major Aspects */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 surface-card rounded-2xl p-4 sm:p-5 space-y-4">
-          <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
-            <Sparkles className="w-4 h-4 tone-gold" />
-            占星四元素 × 三模式能量分佈
-          </h4>
-
-          <div className="space-y-2.5">
-            {(["火", "土", "風", "水"] as const).map((el, idx) => {
-              const pct = Math.round((chart.elementsBalance[el] / totalEl) * 100);
-              return (
-                <div key={el} className="space-y-1 text-xs">
-                  <div className="flex justify-between">
-                    <span className="font-semibold">{el}象能量</span>
-                    <span className="font-mono font-bold">{pct}%</span>
-                  </div>
-                  <div className="h-2 rounded-full bar-track overflow-hidden">
-                    <div
-                      className={`h-full rounded-full animate-bar-reveal stagger-${idx + 1} ${EL_BAR[el]}`}
-                      style={{ width: `${Math.max(4, pct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Three Modalities Strip */}
-          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-            <div className="text-xs font-bold flex items-center gap-1.5 text-[var(--text-muted)]">
-              <Compass className="w-3.5 h-3.5 tone-indigo" />
-              三模式行動節奏（開創・固定・變動）
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {(
-                [
-                  ["開創", modalityBalance.開創, "啟動破局"],
-                  ["固定", modalityBalance.固定, "深耕堅守"],
-                  ["變動", modalityBalance.變動, "靈活轉向"],
-                ] as const
-              ).map(([m, pct, desc]) => (
-                <div key={m} className="surface-elevated rounded-xl p-2">
-                  <div className="text-[11px] font-bold tone-gold">{m}星座</div>
-                  <div className="text-sm font-mono font-extrabold">{pct}%</div>
-                  <div className="text-[10px] text-[var(--text-muted)]">{desc}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed pt-1">{chart.dominantElementNote}</p>
-        </div>
-
-        <div className="lg:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
-              <Star className="w-4 h-4 tone-indigo" />
-              核心行星相位（點擊卡片即時高亮圓盤弦線）
+      {/* 5-Tab Comprehensive Astrology Deep Analysis & Commentary Desk */}
+      <section className="surface-card rounded-2xl p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <div>
+            <h4 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+              <Sparkles className="w-4 h-4 tone-gold" />
+              西洋星盤全面深度分析與大師總評
             </h4>
-            <span className="text-[11px] text-[var(--text-muted)]">依容許度精準度排序</span>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              融合古典希臘占星（宗派・尊貴・互容・希臘點・法達星限）與現代心理占星（月相・半球重心・相位幾何格局）
+            </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {chart.aspects.slice(0, 10).map((asp: NatalAspect, i: number) => {
-              const isHighlighted = focusedAspectIdx === i;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => {
-                    setAspectFilter("all");
-                    setFocusedAspectIdx(isHighlighted ? null : i);
-                    const pA = chart.planets.find((p) => `${p.symbol}${p.name}` === asp.planetA);
-                    if (pA) setSelectedPlanet(pA);
-                  }}
-                  className={`text-left rounded-xl p-3 text-xs space-y-1 transition-all cursor-pointer border active:scale-[0.99] ${
-                    isHighlighted
-                      ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
-                      : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">
-                      {asp.planetA} <span className="tone-gold">{asp.type}</span> {asp.planetB}
-                    </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                        asp.nature === "和諧"
-                          ? "pill-jade"
-                          : asp.nature === "張力"
-                          ? "pill-cinnabar"
-                          : "pill-gold"
-                      }`}
-                    >
-                      {asp.nature} · {asp.orb}°
+          <span className="text-[10.5px] px-2.5 py-1 rounded-full pill-indigo font-semibold">
+            五大模組分頁精讀
+          </span>
+        </div>
+
+        {/* Clean 5-Tab Switcher */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
+          {(
+            [
+              ["commentary", "全盤深度總評", Sparkles],
+              ["dignities", "尊貴評分・互容", Award],
+              ["patterns", "相位格局・矩陣", Grid3X3],
+              ["lots_firdaria", "希臘點・法達星限", Clock],
+              ["timing", "歲運・印度月宿", Layers],
+            ] as const
+          ).map(([k, lbl, Icon]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setDeskTab(k)}
+              className={`min-h-[38px] px-2.5 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                deskTab === k
+                  ? "btn-imperial shadow-xs"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{lbl}</span>
+            </button>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={deskTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            {/* TAB 1: Comprehensive 4-Dimension Master Commentary + Elements / Modalities / Hemispheres */}
+            {deskTab === "commentary" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-[13px]">
+                  <div className="antique-frame rounded-2xl p-4 space-y-1.5">
+                    <div className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                      壹 · 命盤定調與核心人格架構
+                    </div>
+                    <p className="leading-[1.85] text-[var(--text-main)]/92">
+                      {deep.masterCommentary.coreIdentity}
+                    </p>
+                  </div>
+                  <div className="antique-frame rounded-2xl p-4 space-y-1.5">
+                    <div className="font-serif-editorial font-bold text-sm tone-gold">
+                      貳 · 事業變現與福點天賦賽道
+                    </div>
+                    <p className="leading-[1.85] text-[var(--text-main)]/92">
+                      {deep.masterCommentary.careerAndWealth}
+                    </p>
+                  </div>
+                  <div className="antique-frame rounded-2xl p-4 space-y-1.5">
+                    <div className="font-serif-editorial font-bold text-sm tone-indigo">
+                      參 · 內在張力與破局防禦開關
+                    </div>
+                    <p className="leading-[1.85] text-[var(--text-main)]/92">
+                      {deep.masterCommentary.tensionAndBreakthrough}
+                    </p>
+                  </div>
+                  <div className="antique-frame rounded-2xl p-4 space-y-1.5">
+                    <div className="font-serif-editorial font-bold text-sm tone-jade">
+                      肆 · 當前法達星限 × 流年運勢校準
+                    </div>
+                    <p className="leading-[1.85] text-[var(--text-main)]/92">
+                      {deep.masterCommentary.timingGuidance}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Elements + Modalities + Hemisphere Emphasis */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-6 surface-elevated rounded-2xl p-4 space-y-3.5">
+                    <div className="font-serif-editorial font-bold text-sm flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 tone-gold" />
+                      占星四元素 × 三模式能量分佈
+                    </div>
+                    <div className="space-y-2">
+                      {(["火", "土", "風", "水"] as const).map((el, idx) => {
+                        const pct = Math.round((chart.elementsBalance[el] / totalEl) * 100);
+                        return (
+                          <div key={el} className="space-y-1 text-xs">
+                            <div className="flex justify-between">
+                              <span className="font-semibold">{el}象能量</span>
+                              <span className="font-mono font-bold">{pct}%</span>
+                            </div>
+                            <div className="h-2 rounded-full bar-track overflow-hidden">
+                              <div
+                                className={`h-full rounded-full animate-bar-reveal stagger-${idx + 1} ${EL_BAR[el]}`}
+                                style={{ width: `${Math.max(4, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                      {(
+                        [
+                          ["開創", modalityBalance.開創, "啟動破局"],
+                          ["固定", modalityBalance.固定, "深耕堅守"],
+                          ["變動", modalityBalance.變動, "靈活轉向"],
+                        ] as const
+                      ).map(([m, pct, desc]) => (
+                        <div key={m} className="surface-card rounded-xl p-2 border border-[var(--border-subtle)]">
+                          <div className="text-[11px] font-bold tone-gold">{m}星座</div>
+                          <div className="text-sm font-mono font-extrabold">{pct}%</div>
+                          <div className="text-[10px] text-[var(--text-muted)]">{desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">{chart.dominantElementNote}</p>
+                  </div>
+
+                  <div className="lg:col-span-6 surface-elevated rounded-2xl p-4 space-y-3.5">
+                    <div className="font-serif-editorial font-bold text-sm flex items-center gap-2">
+                      <Compass className="w-4 h-4 tone-indigo" />
+                      晝夜宗派・本命月相・半球重心
+                    </div>
+                    <div className="surface-card rounded-xl p-3 space-y-1 text-xs border border-[var(--border-subtle)]">
+                      <div className="font-bold tone-gold">{deep.sect.label}</div>
+                      <div className="flex flex-wrap gap-1.5 text-[10.5px] py-0.5">
+                        <span className="px-2 py-0.5 rounded-full pill-gold font-semibold">{deep.sect.sectLight}</span>
+                        <span className="px-2 py-0.5 rounded-full pill-jade font-semibold">{deep.sect.beneficOfSect}</span>
+                        <span className="px-2 py-0.5 rounded-full pill-cinnabar font-semibold">{deep.sect.maleficContrary}</span>
+                      </div>
+                      <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">{deep.sect.summary}</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="surface-card rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)]">
+                        <div className="flex justify-between text-[11px] font-bold">
+                          <span className="tone-cinnabar">東半球 {deep.hemispheres.eastPct}%</span>
+                          <span className="tone-indigo">西半球 {deep.hemispheres.westPct}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bar-track overflow-hidden flex">
+                          <div className="bg-[#a62c22] h-full" style={{ width: `${deep.hemispheres.eastPct}%` }} />
+                          <div className="bg-[#254f7a] h-full" style={{ width: `${deep.hemispheres.westPct}%` }} />
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)]">自主掌舵 vs 合作借力</div>
+                      </div>
+                      <div className="surface-card rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)]">
+                        <div className="flex justify-between text-[11px] font-bold">
+                          <span className="tone-gold">南半球 {deep.hemispheres.southPct}%</span>
+                          <span className="tone-jade">北半球 {deep.hemispheres.northPct}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bar-track overflow-hidden flex">
+                          <div className="bg-[#8c5a14] h-full" style={{ width: `${deep.hemispheres.southPct}%` }} />
+                          <div className="bg-[#1b664f] h-full" style={{ width: `${deep.hemispheres.northPct}%` }} />
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)]">公眾舞台 vs 底層深耕</div>
+                      </div>
+                    </div>
+                    <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                      {deep.hemispheres.verdict}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: Classical Essential Dignities, Planetary Joys & Mutual Receptions */}
+            {deskTab === "dignities" && (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-gold)]">
+                    <div className="font-bold tone-gold">命主星（Chart Ruler）與最終定位核心</div>
+                    <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                      {deep.chartRuler.summary}
+                      {deep.finalDispositor
+                        ? ` 全盤最終定位星為【${deep.finalDispositor}】，掌握整張星盤的資源調度權。`
+                        : " 全盤無單一入廟主星，屬於多核心分散運作、重視靈活整合的星盤結構。"}
+                    </p>
+                  </div>
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1 border-l-3 border-[var(--accent-jade)]">
+                    <div className="font-bold tone-jade">
+                      古典行星互容（Mutual Reception · {deep.mutualReceptions.length} 組）
+                    </div>
+                    {deep.mutualReceptions.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {deep.mutualReceptions.map((mr) => (
+                          <div key={mr.label} className="text-[11.5px] leading-relaxed">
+                            <span className="font-bold tone-cinnabar">{mr.label}：</span>
+                            {mr.insight}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                        本命七大古典行星間無入廟互容，各行星按其定位星鏈依序運作；可優先放大下方尊貴分數為正值（+3 以上）的優勢星體。
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {deep.dignities.map((d) => {
+                    const pObj = chart.planets.find((p) => p.key === d.key);
+                    return (
+                      <button
+                        key={d.key}
+                        type="button"
+                        onClick={() => {
+                          if (pObj) setSelectedPlanet(pObj);
+                        }}
+                        className="text-left surface-elevated rounded-xl p-3 space-y-1.5 border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-serif-editorial font-bold text-sm">
+                            {d.symbol} {d.name} · {d.sign.replace("座", "")}（{d.house}宮）
+                          </span>
+                          <span
+                            className={`text-[10.5px] px-2 py-0.5 rounded-full font-bold ${
+                              d.score >= 3
+                                ? "pill-jade"
+                                : d.score < 0
+                                ? "pill-cinnabar"
+                                : "pill-gold"
+                            }`}
+                          >
+                            {d.statusTag} {d.score >= 0 ? `+${d.score}` : d.score}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 text-[10px]">
+                          <span className={`px-1.5 py-0.5 rounded font-semibold ${d.inSect ? "pill-indigo" : "surface-card text-[var(--text-muted)]"}`}>
+                            {d.sectLabel}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded surface-card text-[var(--text-muted)]">
+                            定位星：{PLANET_SYMBOL[d.dispositor]}{PLANET_ZH_NAME[d.dispositor]}
+                          </span>
+                          {d.inJoy && (
+                            <span className="px-1.5 py-0.5 rounded pill-gold font-bold">✦ 喜樂宮</span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{d.plainComment}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: Aspect Patterns + Interactive Ptolemaic Aspect Matrix Grid + Aspect List */}
+            {deskTab === "patterns" && (
+              <div className="space-y-4 text-xs">
+                {/* Detected Chart Patterns (Grand Trine, T-Square, Stellium) */}
+                {deep.patterns.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {deep.patterns.map((pat, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-2xl p-3.5 space-y-1.5 border ${
+                          pat.tone === "harmony"
+                            ? "surface-elevated border-[var(--accent-jade)]/45"
+                            : pat.tone === "tension"
+                            ? "surface-elevated border-[var(--accent-cinnabar)]/45"
+                            : "antique-frame border-[var(--accent-gold)]/50"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="font-serif-editorial font-bold text-sm tone-gold">
+                            ✦ {pat.type}
+                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {pat.planets.map((pl) => (
+                              <span key={pl} className="text-[10px] px-1.5 py-0.5 rounded-full pill-indigo font-bold">
+                                {pl}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="font-bold text-[var(--text-main)]">{pat.headline}</div>
+                        <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">{pat.advice}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Classical Ptolemaic Triangular Aspect Matrix Grid */}
+                <div className="surface-elevated rounded-2xl p-3.5 sm:p-4 space-y-2.5 overflow-x-auto">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="font-serif-editorial font-bold text-sm flex items-center gap-1.5">
+                      <Grid3X3 className="w-4 h-4 tone-indigo" />
+                      古典占星相位矩陣表（點擊相位符號即時高亮天文儀弦線）
+                    </div>
+                    <span className="text-[10.5px] text-[var(--text-muted)]">
+                      ☌合 · △拱 · ⚹六分 · □刑 · ☍沖
                     </span>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{asp.note}</p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+                  <div className="min-w-[440px]">
+                    <table className="w-full border-collapse text-center text-[11px]">
+                      <tbody>
+                        {chart.planets.slice(0, 10).map((rowP, rIdx) => (
+                          <tr key={rowP.key}>
+                            <td className="p-1 font-bold text-left whitespace-nowrap w-14 text-[var(--text-main)]">
+                              {rowP.symbol} {rowP.name.replace("℞", "")}
+                            </td>
+                            {chart.planets.slice(0, 10).map((colP, cIdx) => {
+                              if (cIdx > rIdx) {
+                                return <td key={colP.key} className="p-1" />;
+                              }
+                              if (cIdx === rIdx) {
+                                return (
+                                  <td
+                                    key={colP.key}
+                                    className="p-1 rounded bg-[var(--accent-gold-bg)] font-bold tone-gold"
+                                  >
+                                    {rowP.symbol}
+                                  </td>
+                                );
+                              }
+                              const asp = findPairAspect(chart.aspects, rowP, colP);
+                              const aspIdx = asp ? chart.aspects.indexOf(asp) : -1;
+                              const meta = asp ? ASPECT_SHORT_GLYPH[asp.type] : null;
+                              const isActive = aspIdx >= 0 && focusedAspectIdx === aspIdx;
+                              return (
+                                <td key={colP.key} className="p-0.5">
+                                  {asp && meta ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAspectFilter("all");
+                                        setFocusedAspectIdx(isActive ? null : aspIdx);
+                                        setSelectedPlanet(rowP);
+                                      }}
+                                      title={`${asp.planetA} ${asp.type} ${asp.planetB}（容許度 ${asp.orb}°）`}
+                                      className={`w-full py-1 rounded-md font-bold cursor-pointer transition-all border ${
+                                        isActive
+                                          ? "btn-imperial border-transparent scale-105"
+                                          : "surface-card border-[var(--border-subtle)] hover:border-[var(--accent-gold)]"
+                                      }`}
+                                    >
+                                      <span className={isActive ? "" : meta.tone}>{meta.glyph}</span>
+                                      <span className="block text-[8.5px] opacity-75 leading-none">{asp.orb}°</span>
+                                    </button>
+                                  ) : (
+                                    <div className="h-7 rounded-md bg-[var(--bg-card)]/40 border border-[var(--border-subtle)]/35" />
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
-      {/* Classical Hellenistic Annual Profections & Vedic 27 Nakshatra (Lahiri Sidereal) */}
-      {(annualProfection || vedicNakshatra) && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {annualProfection && (
-            <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 tone-gold" />
-                  古典希臘歲運推進法 · Annual Profections
-                </h4>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
-                  第 {annualProfection.activatedHouse} 宮主年
-                </span>
+                {/* Clickable Aspect Detail Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {chart.aspects.slice(0, 12).map((asp: NatalAspect, i: number) => {
+                    const isHighlighted = focusedAspectIdx === i;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setAspectFilter("all");
+                          setFocusedAspectIdx(isHighlighted ? null : i);
+                          const pA = chart.planets.find((p) => `${p.symbol}${p.name}` === asp.planetA);
+                          if (pA) setSelectedPlanet(pA);
+                        }}
+                        className={`text-left rounded-xl p-3 text-xs space-y-1 transition-all cursor-pointer border active:scale-[0.99] ${
+                          isHighlighted
+                            ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
+                            : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold">
+                            {asp.planetA} <span className="tone-gold">{asp.type}</span> {asp.planetB}
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                              asp.nature === "和諧"
+                                ? "pill-jade"
+                                : asp.nature === "張力"
+                                ? "pill-cinnabar"
+                                : "pill-gold"
+                            }`}
+                          >
+                            {asp.nature} · {asp.orb}°
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{asp.note}</p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-lg surface-elevated font-semibold">
-                  實歲 {annualProfection.age} 歲
-                </span>
-                <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
-                  啟動星座：{annualProfection.profectedSign}
-                </span>
-                <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
-                  年度主星：{annualProfection.timeLord}
-                </span>
-              </div>
-              <div className="text-sm font-serif-editorial font-bold tone-cinnabar">
-                年度主軸：{annualProfection.theme}
-              </div>
-              <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
-                {annualProfection.plainGuide}
-              </p>
-            </div>
-          )}
+            )}
 
-          {vedicNakshatra && (
-            <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
-                  <Orbit className="w-4 h-4 tone-indigo" />
-                  印度占星 27 月宿 · Vedic Nakshatra
-                </h4>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
-                  Lahiri 恆星歲差
-                </span>
+            {/* TAB 4: Hellenistic Lots (Arabic Parts) + Persian 75-Year Firdaria Timeline */}
+            {deskTab === "lots_firdaria" && (
+              <div className="space-y-5 text-xs">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="font-serif-editorial font-bold text-sm tone-gold">
+                      希臘古典阿拉伯點（Hellenistic Lots · 依晝夜宗派自動校正公式）
+                    </div>
+                    <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-semibold">
+                      {deep.sect.type === "diurnal" ? "日生盤公式" : "夜生盤反轉公式"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {deep.lots.map((lot) => (
+                      <div key={lot.key} className="antique-frame rounded-2xl p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                            {lot.symbol} {lot.name}
+                          </span>
+                          <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                            {lot.signSymbol} {lot.sign} {lot.degree}° · 第 {lot.house} 宮
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-mono text-[var(--text-muted)]">公式：{lot.formula}</div>
+                        <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">{lot.meaning}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 75-Year Firdaria Planetary Periods Timeline */}
+                <div className="surface-elevated rounded-2xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-serif-editorial font-bold text-sm flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 tone-indigo" />
+                        波斯古典法達星限大運（Firdaria · 75 年行星輪值週期）
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                        {deep.firdaria.sectLabel}｜當前主限：
+                        <strong className="tone-cinnabar">
+                          {deep.firdaria.currentMajor.symbol} {deep.firdaria.currentMajor.zhName}（{deep.firdaria.currentMajor.startAge}–{deep.firdaria.currentMajor.endAge} 歲）
+                        </strong>
+                        {deep.firdaria.currentSub && (
+                          <>
+                            {" "}× 次限：
+                            <strong className="tone-gold">
+                              {deep.firdaria.currentSub.symbol} {deep.firdaria.currentSub.zhName}
+                            </strong>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {deep.firdaria.timeline.map((item) => (
+                      <div
+                        key={`${item.planet}-${item.startAge}`}
+                        className={`rounded-xl p-2.5 space-y-1 border transition-all ${
+                          item.isCurrent
+                            ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
+                            : "surface-card border-[var(--border-subtle)] opacity-85"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-bold text-xs">
+                            {item.symbol} {item.zhName}大限（{item.years}年）
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
+                              item.isCurrent ? "pill-cinnabar" : "surface-elevated text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {item.startAge}–{item.endAge} 歲
+                          </span>
+                        </div>
+                        <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">{item.theme}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
-                  第 {vedicNakshatra.index} 宿・{vedicNakshatra.nameZh} ({vedicNakshatra.nameEn})
-                </span>
-                <span className="px-2.5 py-1 rounded-lg surface-elevated font-mono font-semibold">
-                  第 {vedicNakshatra.pada} 區 · {vedicNakshatra.siderealMoonDeg}°
-                </span>
-                <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">
-                  主宰星：{vedicNakshatra.ruler}
-                </span>
+            )}
+
+            {/* TAB 5: Classical Hellenistic Annual Profections & Vedic 27 Nakshatra */}
+            {deskTab === "timing" && (
+              <div className="space-y-4">
+                {(annualProfection || vedicNakshatra) ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {annualProfection && (
+                      <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
+                            <Sparkles className="w-4 h-4 tone-gold" />
+                            古典希臘歲運推進法 · Annual Profections
+                          </h4>
+                          <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                            第 {annualProfection.activatedHouse} 宮主年
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className="px-2.5 py-1 rounded-lg surface-elevated font-semibold">
+                            實歲 {annualProfection.age} 歲
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
+                            啟動星座：{annualProfection.profectedSign}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg pill-indigo font-bold">
+                            年度主星：{annualProfection.timeLord}
+                          </span>
+                        </div>
+                        <div className="text-sm font-serif-editorial font-bold tone-cinnabar">
+                          年度主軸：{annualProfection.theme}
+                        </div>
+                        <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
+                          {annualProfection.plainGuide}
+                        </p>
+                      </div>
+                    )}
+
+                    {vedicNakshatra && (
+                      <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5">
+                            <Orbit className="w-4 h-4 tone-indigo" />
+                            印度占星 27 月宿 · Vedic Nakshatra
+                          </h4>
+                          <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                            Lahiri 恆星歲差
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className="px-2.5 py-1 rounded-lg pill-gold font-bold">
+                            第 {vedicNakshatra.index} 宿・{vedicNakshatra.nameZh} ({vedicNakshatra.nameEn})
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg surface-elevated font-mono font-semibold">
+                            第 {vedicNakshatra.pada} 區 · {vedicNakshatra.siderealMoonDeg}°
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg pill-jade font-bold">
+                            主宰星：{vedicNakshatra.ruler}
+                          </span>
+                        </div>
+                        <div className="text-sm font-serif-editorial font-bold tone-indigo">
+                          靈魂潛能與天賦底色
+                        </div>
+                        <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
+                          {vedicNakshatra.gift}（印度古占以「恆星黃道月亮落宿」觀察一個人的內心本能、潛意識情緒與人際磁場，與西洋回歸黃道星盤形成跨維度互補。）
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-xs text-[var(--text-muted)]">
+                    完成完整生辰排盤後將顯示希臘歲運與印度月宿詳解
+                  </div>
+                )}
               </div>
-              <div className="text-sm font-serif-editorial font-bold tone-indigo">
-                靈魂潛能與天賦底色
-              </div>
-              <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3 text-[var(--text-main)]/92">
-                {vedicNakshatra.gift}（印度古占以「恆星黃道月亮落宿」觀察一個人的內心本能、潛意識情緒與人際磁場，與西洋回歸黃道星盤形成跨維度互補。）
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </section>
     </div>
   );
 }
