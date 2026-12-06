@@ -404,12 +404,13 @@ export function getPalacePureStrengthWatchout(
   }
 
   if (id === "friends") {
+    const friendsMainNames = allMajor.map((s) => s.name).join("・") || "借對宮主星";
     const strength =
       nativeLu || nativeKe || nativeBen.length > 0
-        ? `僕役宮見【${nativeLu ? `${nativeLu.name}化祿` : nativeKe ? `${nativeKe.name}化科` : nativeBen.map((b) => b.name).join("、")}】，客戶受眾與朋友圈層品質佳，口碑轉介紹與貴人引薦力強。`
+        ? `僕役宮（${friendsMainNames}）見【${nativeLu ? `${nativeLu.name}化祿` : nativeKe ? `${nativeKe.name}化科` : nativeBen.map((b) => b.name).join("、")}】，客戶受眾與朋友圈層品質佳，口碑轉介紹與貴人引薦力強。`
         : brightMajor.length > 0 && !p.isEmptyPalace
         ? `僕役主星【${brightMajor.map((s) => `${s.name}(${s.brightness})`).join("、")}】旺亮，容易吸引能力強、有資源的同業友人與高價值客戶群。`
-        : `朋友圈與團隊互動真實自然，透過長期穩定專業交付最能累積一批死忠支持者。`;
+        : `僕役宮以【${friendsMainNames}】為核心互動氣場，朋友圈與團隊關係重實質默契，靠長期穩定交付最能累積一批死忠支持者。`;
 
     const watchout =
       nativeJi || nativeMal.length > 0

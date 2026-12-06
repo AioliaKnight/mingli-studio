@@ -2,6 +2,9 @@ import { Solar } from "lunar-typescript";
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import { ZIWEI_STARS_DB } from "../data/ziweiStarsDB";
 import { findZiWeiPalace, formatZiWeiPalaceName } from "../data/ziweiSynthesisDB";
+import { buildZiWeiSixDomainsV2 } from "../data/ziweiSixDomainsDB";
+import { getPalacePureStrengthWatchout, getPureStarInPalaceReading } from "../data/ziweiTwelvePalacesDB";
+import { describeMarsStressPattern } from "../data/astroLotsAndHousesDB";
 import type {
   BaziResult,
   ElementName,
@@ -306,6 +309,21 @@ export function buildPersonalDeepProfile(params: {
   const venusEd = getZodiacEditorial(venus?.sign || natalChart.sunSign);
   const spouseHasJi = spousePalace.majorStars.some((s) => s.mutagen === "忌");
 
+  // Integrate upgraded 168-cell ZiWei pure domain & palace readings + Mars stress archetype
+  const zwSix = buildZiWeiSixDomainsV2(ziwei);
+  const zwCareer = zwSix.find((d) => d.id === "career");
+  const zwWealth = zwSix.find((d) => d.id === "wealth");
+  const zwLove = zwSix.find((d) => d.id === "love");
+  const zwMigration = zwSix.find((d) => d.id === "migration");
+  const zwAssets = zwSix.find((d) => d.id === "assets");
+  const zwMingSW = getPalacePureStrengthWatchout(ziwei, mingPalace.index);
+  const zwHealthSW = getPalacePureStrengthWatchout(ziwei, healthPalace.index);
+  const zwFriendsSW = getPalacePureStrengthWatchout(ziwei, friendsPalace.index);
+  const healthMainStar = healthPalace.majorStars[0]?.name || "天府";
+  const healthPureStarTxt = getPureStarInPalaceReading(healthMainStar, "疾厄宮");
+  const marsStressNote = describeMarsStressPattern(mars?.sign || natalChart.sunSign, mars?.house || 6);
+  const dayBranchTg = dayPillar.hiddenStems[0]?.tenGod || "比肩";
+
   // 6 Comprehensive, Candid, Balanced (Pros + Cons + Clear Verdict) Personal Life Topics
   const topics: PersonalTopicReading[] = [
     {
@@ -315,8 +333,8 @@ export function buildPersonalDeepProfile(params: {
       score: clampScore(72 + (humanDesign.channels.length >= 2 ? 10 : 4)),
       archetypeBadge: `${dmEd.archetype} · ${humanDesign.type}`,
       summary: `${userName}外顯是【上升${natalChart.ascendantSign}】配【${mingMainStar}坐命】的鮮明個性，骨子裡則是標準的【${dm.gan}${dm.element}・${dmEd.archetype}】——你不是吃不了苦，而是對沒有主導權、看不見意義的消耗幾乎零容忍。`,
-      pros: `${dmEd.gift} 搭配紫微命宮【${mingMainStar}】與人類圖 ${humanDesign.channels.length} 條貫通通道，獨立成事的氣場與抗打擊底盤明顯優於同儕。`,
-      cons: `${dmEd.shadow} 且月亮落【${natalChart.moonSign}】：${moonEd.moonTruth}`,
+      pros: `${dmEd.gift} ${zwMingSW.strength} 搭配人類圖 ${humanDesign.channels.length} 條貫通通道，獨立成事與抗壓底盤相當鮮明。`,
+      cons: `${dmEd.shadow} 且月亮落【${natalChart.moonSign}】：${moonEd.moonTruth} ${zwMingSW.watchout}`,
       verdict: `直斷：${dmEd.bottomLine} 只要把『情緒反應』和『事實判斷』分開處理，你的實力會立刻放大兩倍。`,
       deepParagraphs: [
         `八字底盤上，【${dayPillar.ganZhi}】日柱於《三命通會》評為「${jiazi?.archetype || "本命根基"}」：${(jiazi?.classicalNote || "重誠信與自身原則").replace(/。+$/, "")}。結合【${dm.gan}${dm.element}】本元特質，${dmEd.gift} 配合紫微命宮【${mingMainStar}】（${mingStarInfo?.huaQi || "核心主星"}），${(mingStarInfo?.mingTrait || "對個人定位具明確要求").replace(/。+$/, "")}。`,
@@ -348,7 +366,7 @@ export function buildPersonalDeepProfile(params: {
       verdict: `${patEd.verdict} 今年把談薪、跳槽或新品發表鎖死在【${topMonths.map((m) => m.monthLabel).join("、")}】，其餘月份專心攢戰績。`,
       deepParagraphs: [
         `八字格局定為【${dm.patternName}】，勝率最高的職業定位在「${PATTERN_CAREER_TRACK[dm.patternName] || "複合專業壁壘與策略顧問"}」。順勢紅利最大的黃金產業落在：${ELEMENT_INDUSTRY[primaryXi]}；次選延伸戰場為：${ELEMENT_INDUSTRY[secondaryXi]}。`,
-        `紫微官祿宮坐【${careerStars}】${careerPalace.isEmptyPalace ? "（空宮借星，好處是跨界整合彈性極高，壞處是早期容易職涯定位飄移、換軌成本偏高）" : "（主星直接坐鎮，好處是專業話語權強，壞處是容易跟無能上司或僵化制度正面摩擦）"}；星盤天頂【${natalChart.midheavenSign}】說明你的真正護城河是個人品牌與作品集，而不是年資。`,
+        `紫微官祿宮坐【${careerStars}】：${zwCareer?.summary || "以三方會照定事業節奏。"} ${zwCareer?.watchout || ""} 西洋天頂落【${natalChart.midheavenSign}】，說明你的長期護城河在於代表作與專業口碑，而不是單純累積工時。`,
         `工作節拍上，人類圖【${humanDesign.type}】提醒你：${humanDesign.typePlainGuide.split("。")[0]}。`,
       ],
       practicalScenario: `談薪、調職或對客戶報價前，先把過去 6 個月「替團隊省下多少成本／帶來多少業績」整理成 1 頁數據戰績表，選在【${topMonths.map((m) => m.monthLabel).join("或")}】主動提出；談條件時給出「標準方案＋高階顧問方案」雙選項，放大你的專業議價權。`,
@@ -375,12 +393,12 @@ export function buildPersonalDeepProfile(params: {
       ),
       archetypeBadge: `財帛${wealthStars} × 田宅${propertyStars}`,
       summary: `直言不諱：賺得到錢和留得住錢是兩回事。你的財帛宮【${wealthStars}】決定流量上限，兄弟宮管手邊週轉，田宅宮【${propertyStars}】才是最後淨資產——【${dm.gan}${dm.element}】的真實金錢課題就是「${dmEd.moneyTruth}」`,
-      pros: `${dm.strengthScore >= 52 ? "身強能承財，具備吃下較大商業波段與高單價專案的底氣；" : "擅長精算風險與借勢平台分潤，走長期系統複利其實很穩；"}田宅宮【${propertyStars}】提供長期資產沉澱潛力。`,
-      cons: `${ziwei.huaJiAlerts.length > 0 ? `紫微四化已亮警示：${ziwei.huaJiAlerts[0].description}` : `最易漏財的破口在於「${dmEd.moneyTruth}」`} 若在忌神月（${lowMonths.map((m) => m.monthLabel).join("／")}）情緒加倉或替人扛風險，一年獲利可能一次吐光。`,
-      verdict: `直斷：你的致富公式是『主業高毛利現金流＋強制自動分帳』，絕不靠聽明牌、單押高槓桿翻身。`,
+      pros: `${dm.strengthScore >= 52 ? "八字身強能承財，具備吃下較大商業波段與高單價專案的底氣；" : "八字擅長借勢平台與系統分潤，走長期複利最穩；"}${zwWealth?.strength || `田宅宮【${propertyStars}】提供長期資產沉澱潛力。`}`,
+      cons: `${zwWealth?.watchout || (ziwei.huaJiAlerts.length > 0 ? `紫微四化已亮警示：${ziwei.huaJiAlerts[0].description}` : `最易漏財的破口在於「${dmEd.moneyTruth}」`)} 若在忌神月（${lowMonths.map((m) => m.monthLabel).join("／")}）情緒加倉或替人扛風險，一年獲利很容易回吐。`,
+      verdict: `直斷：${zwWealth?.action || "你的致富公式是『主業高毛利現金流＋強制自動分帳』，絕不靠聽明牌單押高槓桿。"}`,
       deepParagraphs: [
         `八字層面，你屬【${dm.strengthLabel}】結構：${dm.strengthScore >= 52 ? "身強能任財，具備主動開拓與把握波段紅利的承載力，最適合『高毛利主業現金流＋順勢波段配置』雙引擎；但順風年極易因過度自信放大倉位" : "身偏弱須借力成勢，最忌單打獨鬥高槓桿硬扛；一旦負債或週轉太緊，壓力會立刻拖垮判斷力，改採『團隊分潤＋自動化定投＋硬資產底倉』勝率高出許多"}。`,
-        `紫微三財宮合參：財帛宮【${wealthStars}】主生財手段，兄弟宮【${brotherPalace.majorStars.map((s) => s.name).join("・") || "借星"}】掌流動資金，田宅宮【${propertyStars}】管最終留存。金錢不是靠省出來的，但也絕對經不起一次無底線的衝動破口。`,
+        `紫微三財宮實算：財帛宮【${wealthStars}】—${zwWealth?.summary || "重專業穩定進帳。"} 田宅宮【${propertyStars}】—${zwAssets?.strength || "重視長期資產守庫。"}（兄弟宮【${brotherPalace.majorStars.map((s) => s.name).join("・") || "借星"}】同步把關流動週轉資金。）`,
         `星盤金星落【${venus?.sign || "處女座"}第${venus?.house || 12}宮】：${venusEd.venusTruth} 套用在投資與消費上，你在深研過的標的眼光精準，卻要防為維持體面或一時 FOMO 買單。`,
       ],
       practicalScenario: `建議採用「60 / 25 / 15 現金流鐵律」：60% 放入低波動長期複利資產與不動產／指數底倉，25% 作為 6 個月以上高流動緊急預備金，僅以不超過 15% 資金在旺月（${topMonths.slice(0, 2).map((m) => m.monthLabel).join("、")}）操作高彈性波段；每次買入前先寫下出場價位。`,
@@ -405,11 +423,11 @@ export function buildPersonalDeepProfile(params: {
       ),
       archetypeBadge: `夫妻宮${spouseStars} × 金星${venus?.sign || natalChart.sunSign}`,
       summary: `把感情真相講透：你並不是不需要愛，而是極度挑剔「對等尊重與情緒安全感」——【${dm.gan}${dm.element}】的戀愛性格加上【夫妻宮${spouseStars}】，意味著找錯人會比單身更折磨，找對【${primaryXi}】行互補對象則能彼此成就。`,
-      pros: `認定關係後忠誠度與現實扛事能力高，願意陪伴侶一起規劃未來、解決真實問題，並非只會畫大餅的類型。`,
-      cons: `${dmEd.loveTruth} 加上金星【${venus?.sign || natalChart.sunSign}】盲區：${venusEd.venusTruth}${spouseHasJi ? " 紫微夫妻宮又帶化忌，代表感情執念與磨合成本天生高於常人。" : ""}`,
-      verdict: `直斷：寧可慢熱篩選，也別為了填補寂寞將就；真正適合你的是「情緒穩定、三觀同頻、能理性談錢談分工」的戰友型伴侶。`,
+      pros: `日支坐【${dayBranchTg}】配紫微夫妻宮【${spouseStars}】：${zwLove?.strength || "認定關係後重視承諾與實際共同經營。"}`,
+      cons: `${dmEd.loveTruth} ${zwLove?.watchout || ""} 且金星落【${venus?.sign || natalChart.sunSign}】：${venusEd.venusTruth}`,
+      verdict: `直斷：${zwLove?.action || "寧可慢熱篩選也別為填補寂寞將就，找情緒穩定、三觀同頻的戰友型伴侶最長久。"}`,
       deepParagraphs: [
-        `八字夫妻宮落在日支【${dayPillar.zhi}】（藏干主氣【${dayPillar.hiddenStems[0]?.tenGod || "比肩"}】），配紫微夫妻宮【${spouseStars}】${spousePalace.isEmptyPalace ? "（空宮借星，好處是適應與彈性大，壞處是標準會隨人生階段劇烈變化，早年太快定下來反而容易後悔）" : ""}。${dmEd.loveTruth}`,
+        `八字夫妻宮落在日支【${dayPillar.zhi}】（藏干主氣【${dayBranchTg}】），配紫微夫妻宮【${spouseStars}】：${zwLove?.summary || dmEd.loveTruth}`,
         `星盤顯示你的心動與愛意表達由【金星${venus?.sign || "處女座"}】引導，而真正決定關係會不會崩盤的是【月亮${natalChart.moonSign}】：${moonEd.moonTruth}`,
         `從五行互補實務來看，對方命局若帶有充足【${dm.xiYong.join("或")}】氣場（可至「風水擇吉 → 雙人合盤」實測），相處時能自然緩衝你的剛硬或焦慮，避免陷入互相消耗。`,
       ],
@@ -433,12 +451,12 @@ export function buildPersonalDeepProfile(params: {
       score: clampScore(84 - ziwei.targetYearInfo.pressureScore * 0.28 + (bazi.elements[primaryXi]?.pct >= 12 ? 6 : 0)),
       archetypeBadge: `重護${watchEl}（${watchTcm.organ.split("、")[0]}） × 補${weakestEl}`,
       summary: `講句實在話：這張盤最常把運勢拖下水的往往不是外敵，而是「精力透支後的判斷變形」。體質上必須優先防護過勞的【${watchEl}行（${watchTcm.organ}）】，並溫補偏弱的【${weakestEl}行（${weakTcm.organ}）】。`,
-      pros: `先天恢復底盤並不差，只要把睡眠與規律有氧拉回軌道，體力與專注力通常在 2–3 週內就有感反彈。`,
-      cons: `原局【${strongestEl}（${bazi.elements[strongestEl]?.pct ?? 20}%）】偏亢而【${weakestEl}（${bazi.elements[weakestEl]?.pct ?? 10}%）】偏弱，且 ${targetYear} 年壓力達 ${ziwei.targetYearInfo.pressureScore}/100；一忙起來就容易出現「${watchTcm.symptom}」，硬扛只會換來突發病倒。`,
-      verdict: `直斷：你的體力就是現金流本金——與其忙到住院花大錢，不如每天強制守住 7 小時睡眠與 20 分鐘流汗活動。`,
+      pros: `${zwHealthSW.strength} 搭配原局喜用【${primaryXi}】調候節律，只要穩住睡眠與規律活動，復原速度相當有感。`,
+      cons: `原局【${strongestEl}（${bazi.elements[strongestEl]?.pct ?? 20}%）】偏亢而【${weakestEl}（${bazi.elements[weakestEl]?.pct ?? 10}%）】偏弱，且 ${targetYear} 年壓力達 ${ziwei.targetYearInfo.pressureScore}/100（易出現「${watchTcm.symptom}」）。${zwHealthSW.watchout}`,
+      verdict: `直斷：顧好【${watchTcm.organ}】與【${healthMainStar}】對應系統就是守住現金流本金——別把疲勞訊號當成可硬撐的小事。`,
       deepParagraphs: [
         `八字五行能量分佈顯示，你原局以【${strongestEl}（${bazi.elements[strongestEl]?.pct ?? 20}%）】最旺、而【${weakestEl}（${bazi.elements[weakestEl]?.pct ?? 10}%）】最薄弱；依《黃帝內經》「過亢傷其所克、不足則本臟虛」法則，壓力高峰時特別容易出現「${watchTcm.symptom}」。`,
-        `紫微疾厄宮坐【${healthStars}】且 ${targetYear} 年流年壓力指數為 ${ziwei.targetYearInfo.pressureScore}/100；搭配星盤火星落【${mars?.sign || "金牛座"}第${mars?.house || 6}宮】，代表你的疲勞屬於「大腦還很興奮、身體其實已超載」的隱性透支。`,
+        `紫微疾厄宮坐【${healthStars}】（${targetYear} 壓力 ${ziwei.targetYearInfo.pressureScore}/100）：${healthPureStarTxt || "留意長期緊繃引發的身心訊號。"} 搭配${marsStressNote}`,
         `人類圖提醒：當你長時間違背【${hdAuthShort}】硬撐，身體會用淺眠、肩頸鎖死或「${humanDesign.notSelf}」強制亮紅燈——提早修復睡眠與節律，本身就是回報率最高的開運工程。`,
       ],
       practicalScenario: `建立「90 分鐘高專注＋10 分鐘離屏活動」的工作節拍；每天睡前 45 分鐘把手機放到臥室門外充電，改做 5 分鐘伸展或溫水泡腳。只要連續兩晚睡眠低於 6 小時，隔天嚴禁做重大財務或人事拍板。`,
@@ -461,11 +479,11 @@ export function buildPersonalDeepProfile(params: {
       score: clampScore(70 + (friendsPalace.majorStars.length > 0 ? 8 : 4) + (travelPalace.majorStars.length > 0 ? 6 : 2)),
       archetypeBadge: `遷移${travelStars} × 交友${friendsStars}`,
       summary: `客觀來說，你天生就不適合靠討好所有人換資源——紫微遷移宮【${travelStars}】配交友宮【${friendsStars}】顯示，你的貴人幾乎都來自「看得懂你專業分量的少數強者」，無效社交對你純粹是浪費生命。`,
-      pros: `在外專業識別度高，容易吸引實力派前輩、客戶或跨界強者主動伸出橄欖枝，走「高質少量」人脈路線極有效率。`,
-      cons: `因【${dm.gan}${dm.element}】本元特質，容易在職場或合作裡遇上兩類坑：一是只想白嫖你專業的消耗型熟人，二是因界線未寫清而事後反目的口頭合夥。`,
-      verdict: `直斷：果斷砍掉 70% 無效應酬，把全部社交時間濃縮給能互通資源、信用透明的 5 位核心戰友。`,
+      pros: `${zwMigration?.strength || `遷移宮【${travelStars}】出外專業識別度高。`} ${zwFriendsSW.strength} 結合喜用【${primaryXi}／${secondaryXi}】磁場與木星第 ${jupiter?.house || 10} 宮，容易在專業圈層靠實力引來高質量引薦。`,
+      cons: `${zwMigration?.watchout || ""} ${zwFriendsSW.watchout}`,
+      verdict: `直斷：${zwMigration?.action || "把社交時間濃縮給信用透明、資源互補的核心戰友，果斷遠離無效消耗圈。"}`,
       deepParagraphs: [
-        `紫微交友宮坐【${friendsStars}】、遷移宮坐【${travelStars}】：在外給人的第一印象具專業分量，吸引來的往往是看重實力與信用的合作夥伴；但若無篩選機制，也容易吸引想免費借光或情緒依賴你的人。`,
+        `紫微遷移宮坐【${travelStars}】：${zwMigration?.summary || "出外發展重實力與信用。"} 搭配僕役宮【${friendsStars}】：${zwFriendsSW.strength}`,
         `八字結構上，凡是命局或行業屬性帶【${primaryXi}】與【${secondaryXi}】特質的人（務實互補、資源型或專業型領袖），最容易成為你關鍵時刻推你一把的實戰貴人；反之，過度浮誇、愛催促決策、界線模糊的人往往對應忌神【${primaryJi}】消耗磁場。`,
         `結合星盤木星（第${jupiter?.house || 10}宮）與人類圖【${humanDesign.profile} ${humanDesign.profileName}】特質：你最有效的人脈經營法不是群發問候，而是「持續輸出專業觀點＋主動給核心夥伴介紹精準資源」。`,
       ],

@@ -1,6 +1,7 @@
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import { ZIWEI_STARS_DB } from "../data/ziweiStarsDB";
 import { findZiWeiPalace } from "../data/ziweiSynthesisDB";
+import { buildZiWeiSixDomainsV2 } from "../data/ziweiSixDomainsDB";
 import {
   checkBranchPair,
   computePersonalYearNum,
@@ -396,6 +397,12 @@ export function buildMasterSynthesis(params: {
   const moonEd = getZodiacEditorial(natalChart.moonSign);
   const dmStrong = dm.strengthScore >= 52;
   const divergentCount = crossDimensions.filter((d) => d.signalType === "矛盾信號").length;
+  const zwSixOverview = buildZiWeiSixDomainsV2(ziwei);
+  const zwWealthOv = zwSixOverview.find((d) => d.id === "wealth");
+  const zwLoveOv = zwSixOverview.find((d) => d.id === "love");
+  const zwCareerOv = zwSixOverview.find((d) => d.id === "career");
+  const weakestCrossDim = [...crossDimensions].sort((a, b) => (a.weightedScore ?? 65) - (b.weightedScore ?? 65))[0];
+  const strongestCrossDim = [...crossDimensions].sort((a, b) => (b.weightedScore ?? 65) - (a.weightedScore ?? 65))[0];
 
   const honestVerdict = {
     stanceLabel:
@@ -480,8 +487,8 @@ export function buildMasterSynthesis(params: {
           ? "本名結構紮實，反倒要防「名大於實」的虛榮包袱"
           : "名局補益力道偏弱，對外事業名、英文名或品牌字號值得系統性補入喜用五行"
       }。`,
-      brightSide: `你的風險多屬「可預見、可透過制度防堵的行為風險」，而非無法化解的絕境，只要事前立規就能避開八成坑。`,
-      hardTruth: `你最容易翻船的瞬間，幾乎都是「明明直覺覺得不對勁，卻因面子、貪快或人情硬著頭皮簽下去」。`,
+      brightSide: `十脈交叉最高分落在【${strongestCrossDim?.dimension || "天賦決策"}（${strongestCrossDim?.weightedScore ?? overallScore} 分）】，且你的主要風險屬可透過事前規則管控的結構變數，只要對照【${dm.xiYong.join("／")}】節奏布防就能守住主局。`,
+      hardTruth: `目前跨系統分數最吃緊的維度在【${weakestCrossDim?.dimension || "流年轉折"}（${weakestCrossDim?.weightedScore ?? 58} 分）】：${primaryTension ? `星盤【${primaryTension.planetA}${primaryTension.type}${primaryTension.planetB}】` : `忌神【${dm.jiShen[0]}】`}一旦疊加「${humanDesign.notSelf}」，最容易在急躁或礙於情面時簽下吃虧條件。`,
       keyTakeaway: `總斷結論：凡出現「${humanDesign.notSelf}」且逢【${cautionMonths.map((m) => m.monthName).join("／") || "忌神月"}】，所有簽約、加倉與大額承諾強制冷靜 48 小時。`,
       sources: ["十脈反證檢核", "紫微化忌", "星盤刑沖", "康熙五格四維核帳"],
     },
@@ -499,8 +506,8 @@ export function buildMasterSynthesis(params: {
           ? `放大星盤【${primaryHarmony.planetA} ${primaryHarmony.type} ${primaryHarmony.planetB}】的順風長板；`
           : ""
       }切記：改運不是等天掉餡餅，而是把每週微習慣與停損紀律執行到位。`,
-      brightSide: `東西十脈對你的破局路徑指向一致（共振 ${overallResonanceScore}%），不必左右搖擺，照著喜用與旺窗執行就能見效。`,
-      hardTruth: `如果你看完分析依然不改作息、不立財務分帳、不設社交邊界，再準的流年窗口也只是擦肩而過。`,
+      brightSide: `東西十脈對你的破局路徑高度聚焦（共振 ${overallResonanceScore}%）：主攻【${strongestCrossDim?.dimension || "事業官祿"}】，搭配紫微官祿【${zwCareerOv?.headline || careerStarsText}】與喜用旺月能迅速放大成果。`,
+      hardTruth: `實話直說：若在【${cautionMonths[0]?.monthName || "忌神守月"}】仍放任【${weakestCrossDim?.dimension || "壓力健康"}】破口擴大，且不落實【${dm.xiYong[0]}】行調候與財務分帳，再好的流年窗口也會被無效耗損稀釋。`,
       keyTakeaway: `總斷結論：補【${dm.xiYong.join("／")}】主賽道＋守【${humanDesign.authority.split("（")[0]}】拍板＋抓【${peakMonths[0]?.monthName || targetYear}】旺窗＝今年最高勝率解方。`,
       sources: ["《窮通寶典》調候", "玄空飛星八宅", "人類圖策略", "奇門與小六壬"],
     },
@@ -564,15 +571,15 @@ export function buildMasterSynthesis(params: {
       domain: "財富佈局",
       doAction: `依今年地支【${annualZhiTenGod}】節律：${zhiTgProfile.wealthFocus}；重點在【${peakMonths.slice(0, 2).map((m) => m.monthName).join("、") || "旺運月"}】鎖定高勝率現金流與核心資產定投。`,
       avoidAction: `嚴忌在忌神【${dm.jiShen[0]}】旺月（${cautionMonths.map((m) => m.monthName).join("、") || "守月"}）或壓力高檔（${pressureScore}/100）追高加槓桿、替人作保或口頭合夥出資。`,
-      weeklyHabit: `落實「三帳戶分流」：收到現金流先撥 20% 進不可動用底倉，每月底對帳檢視非必要固定支出。`,
-      decisionTrigger: `停損紅線：凡單筆投資超過可支配資產 15%，或對方催促「今天內必須決定」，一律直接拒絕或強制冷靜 72 小時。`,
+      weeklyHabit: `${zwWealthOv?.action || "落實三帳戶分流：收到現金流先撥 20% 進不可動用底倉，每月底對帳檢視非必要固定支出。"}`,
+      decisionTrigger: `停損紅線：凡落入忌神【${dm.jiShen[0]}】守月（${cautionMonths[0]?.monthName || "波動月"}）或觸及「${zwWealthOv?.headline || "現金流風控"}」警訊時，大額投入強制冷靜 72 小時。`,
       mantra: "順風鎖利，逆風守庫。",
     },
     {
       domain: "關係經營",
-      doAction: `今年【${annualGanTenGod}】人際心法：${ganTgProfile.relationFocus}；重要合夥或伴侶長期決策前，把分工、金錢與底線寫成白紙黑字共識。`,
-      avoidAction: `避免讓夫妻宮【${spouseStarsText}】與月亮【${natalChart.moonSign}】的情緒預設發酵成冷戰或過度承擔他人課題，${natalTriggers.some((t) => t.includes("日柱")) ? "今年流年觸動日支，更須主動傾聽、忌賭氣下結論。" : "有話直說、立明規則最護緣。"}`,
-      weeklyHabit: `每週主動向 1 位高頻貴人或核心夥伴提供「不求即時回報的實質幫助」，同時溫和拒絕 1 件消耗心力的無效社交。`,
+      doAction: `今年【${annualGanTenGod}】人際心法：${ganTgProfile.relationFocus}；${zwLoveOv?.action || "重要合夥或伴侶長期決策前，把分工、金錢與底線寫成白紙黑字共識。"}`,
+      avoidAction: `留意夫妻宮【${spouseStarsText}】提醒（${zwLoveOv?.watchout.slice(0, 48) || "忌情緒預設發酵成冷戰"}），${natalTriggers.some((t) => t.includes("日柱")) ? "今年流年觸動日支，更須主動傾聽、忌賭氣下結論。" : "有話直說、立明規則最護緣。"}`,
+      weeklyHabit: `每週主動連結 1 位【${dm.xiYong[0]}】行互補屬性的核心貴人或夥伴，並為月亮【${natalChart.moonSign}】留出不被打擾的情緒溝通時間。`,
       decisionTrigger: `關係警訊：若互動反覆觸發人類圖「${humanDesign.notSelf}」超過兩週，立刻安排 30 分鐘理性復盤，不要冷處理。`,
       mantra: "清晰邊界，長久滋養。",
     },

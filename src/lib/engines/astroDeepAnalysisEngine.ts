@@ -11,6 +11,7 @@
 
 import type { NatalAspect, NatalChartResult, NatalPlanetPosition } from "../types";
 import { getZodiacEditorial } from "../data/editorialCommentaryDB";
+import { CHART_RULER_HOUSE_DESC, describeArabicLotDetailed } from "../data/astroLotsAndHousesDB";
 
 export type TraditionalPlanetKey =
   | "Sun"
@@ -501,13 +502,14 @@ export function buildAstroDeepAnalysis(
   // 4. Chart Ruler (Ascendant Traditional Ruler)
   const chartRulerKey = TRADITIONAL_RULER_BY_SIGN[chart.ascendantSign] || "Mars";
   const crRep = dignityMap[chartRulerKey];
+  const chartRulerHouse = crRep?.house || 1;
   const chartRuler = {
     planetKey: chartRulerKey,
     planetName: `${PLANET_SYMBOL[chartRulerKey]}${PLANET_ZH_NAME[chartRulerKey]}`,
     sign: crRep?.sign || chart.ascendantSign,
-    house: crRep?.house || 1,
+    house: chartRulerHouse,
     dignityTag: crRep?.statusTag || "遊走",
-    summary: `上升${chart.ascendantSign}的古典命主星為【${PLANET_ZH_NAME[chartRulerKey]}】，落於【${crRep?.sign}・第 ${crRep?.house} 宮】（${crRep?.statusTag}／${crRep?.sectLabel}），代表你一生最核心的操盤引擎與能量投放主舞台。`,
+    summary: `上升${chart.ascendantSign}的古典命主星為【${PLANET_ZH_NAME[chartRulerKey]}】（${crRep?.sign}・${crRep?.statusTag}／${crRep?.sectLabel}）。${CHART_RULER_HOUSE_DESC[chartRulerHouse] || ""}`,
   };
 
   // 5. Hellenistic Lots / Arabic Parts (mdnm/kaabalah lots.ts + stellium)
@@ -542,7 +544,7 @@ export function buildAstroDeepAnalysis(
       signSymbol: fData.symbol,
       degree: fData.degree,
       house: fData.house,
-      meaning: `落於【${fData.sign}・第 ${fData.house} 宮】：代表最容易順手聚財、身體安泰與自然好運匯聚的物質領域。`,
+      meaning: describeArabicLotDetailed("fortune", fData.sign, fData.element, fData.house),
     },
     {
       key: "spirit",
@@ -554,7 +556,7 @@ export function buildAstroDeepAnalysis(
       signSymbol: sData.symbol,
       degree: sData.degree,
       house: sData.house,
-      meaning: `落於【${sData.sign}・第 ${sData.house} 宮】：揭示你主動選擇的志業方向、長期影響力與靈魂成就感來源。`,
+      meaning: describeArabicLotDetailed("spirit", sData.sign, sData.element, sData.house),
     },
     {
       key: "eros",
@@ -566,7 +568,7 @@ export function buildAstroDeepAnalysis(
       signSymbol: eData.symbol,
       degree: eData.degree,
       house: eData.house,
-      meaning: `落於【${eData.sign}・第 ${eData.house} 宮】：呈現最令你心動著迷的創作熱情、親密共鳴與審美追求。`,
+      meaning: describeArabicLotDetailed("eros", eData.sign, eData.element, eData.house),
     },
     {
       key: "necessity",
@@ -578,7 +580,7 @@ export function buildAstroDeepAnalysis(
       signSymbol: nData.symbol,
       degree: nData.degree,
       house: nData.house,
-      meaning: `落於【${nData.sign}・第 ${nData.house} 宮】：標記生命中必須正面承擔與跨越的結構性功課，化解後即轉為深厚底氣。`,
+      meaning: describeArabicLotDetailed("necessity", nData.sign, nData.element, nData.house),
     },
   ];
 

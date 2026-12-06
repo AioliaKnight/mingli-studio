@@ -430,16 +430,17 @@ export function buildZiWeiSixDomainsV2(ziwei: ZiWeiResult): ZiWeiLifeArenaDossie
       if (nativeBen.length > 0) signalBadges.push(`坐${nativeBen.map((b) => b.name).join("")}・口碑加分`);
       if (p.isEmptyPalace) signalBadges.push("借命宮星・表裡一致");
 
+      const migMainNames = allMajor.map((s) => s.name).join("・") || "命宮借星";
       if (hasGuiRen && (nativeBen.length > 0 || brightMajor.length > 0)) {
-        strength = `遷移線得【天魁／天鉞】與吉輔加持，出外打拚、跨界交流或公開場合特別容易遇見願意點撥拉你一把的貴人。`;
+        strength = `遷移宮【${migMainNames}】得【天魁／天鉞】與吉輔加持，出外打拚、跨界交流或公開場合特別容易遇見願意點撥拉你一把的貴人。`;
       } else if (nativeBen.length > 0) {
-        strength = `遷移宮直坐【${nativeBen.map((b) => `${b.name}${b.brightness ? `(${b.brightness})` : ""}`).join("、")}】，你在外界眼中的第一印象與表達口碑極佳，很適合靠公開作品與社群聲量擴大影響圈。`;
+        strength = `遷移宮【${migMainNames}】直坐【${nativeBen.map((b) => `${b.name}${b.brightness ? `(${b.brightness})` : ""}`).join("、")}】，你在外界眼中的第一印象與表達口碑極佳，很適合靠公開作品與社群聲量擴大影響圈。`;
       } else if (hasTianMa) {
-        strength = `命遷三方見【天馬】，屬於標準「越走出去越旺」的外拓結構，出差、海外合作或異地市場常藏著關鍵翻身機會。`;
+        strength = `遷移宮【${migMainNames}】三方見【天馬】，屬於標準「越走出去越旺」的外拓結構，出差、海外合作或異地市場常藏著關鍵翻身機會。`;
       } else if (brightMajor.length > 0 && !p.isEmptyPalace) {
         strength = `遷移主星【${brightMajor.map((s) => `${s.name}(${s.brightness})`).join("、")}】旺亮，站上外部舞台時氣場鮮明、辨識度高，容易快速贏得陌生客戶與業界信任。`;
       } else {
-        strength = `命遷互動平實自然，在外給人真實好親近的印象，靠長期穩定交付最容易把陌生人脈轉成長期盟友。`;
+        strength = `遷移宮以【${migMainNames}】定調外部氣場，在外給人真實好親近的印象，靠長期穩定交付最容易把陌生人脈轉成長期盟友。`;
       }
 
       if (nativeJi || jiTr?.isSelfTransform) {

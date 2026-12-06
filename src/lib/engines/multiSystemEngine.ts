@@ -283,7 +283,11 @@ export function buildCrossVerification(
   const careerHasJi = careerPalace.majorStars.some((s) => s.mutagen === "忌");
 
   const hasGoodWealthStars = wealthPalace.majorStars.some((s) =>
-    ["武曲", "天府", "太陰", "祿存", "紫微", "貪狼"].includes(s.name)
+    ["武曲", "天府", "太陰", "紫微", "貪狼"].includes(s.name)
+  );
+  const wealthHasLuCun = wealthPalace.minorStars.some((s) => s.name === "祿存");
+  const wealthHasKongJie = wealthPalace.minorStars.some(
+    (s) => s.name === "地空" || s.name === "地劫"
   );
   const wealthHasLu = wealthPalace.majorStars.some((s) => s.mutagen === "祿");
   const wealthHasJi = wealthPalace.majorStars.some((s) => s.mutagen === "忌");
@@ -324,6 +328,8 @@ export function buildCrossVerification(
       eastAvg: number;
       westAvg: number;
       eastWestStatus: NonNullable<CrossVerificationItem["eastWestStatus"]>;
+      topVote: CrossSystemVote;
+      bottomVote: CrossSystemVote;
     }) => { consensusVerdict: string; counterEvidence: string }
   ): CrossVerificationItem => {
     const totalBaseW = rawVotes.reduce((s, v) => s + baseWeights[v.systemKey], 0) || 1;
@@ -396,12 +402,18 @@ export function buildCrossVerification(
       96
     );
 
+    const sortedVotes = [...votes].sort((a, b) => b.score - a.score);
+    const topVote = sortedVotes[0];
+    const bottomVote = sortedVotes[sortedVotes.length - 1];
+
     const { consensusVerdict, counterEvidence } = makeVerdict({
       signalType,
       weightedScore,
       eastAvg,
       westAvg,
       eastWestStatus,
+      topVote,
+      bottomVote,
     });
 
     return {
@@ -528,14 +540,14 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ signalType, weightedScore, eastWestStatus }) => ({
+    ({ signalType, weightedScore, eastWestStatus, topVote, bottomVote }) => ({
       consensusVerdict:
         signalType === "強共識信號" && weightedScore >= 65
-          ? `東西十脈高度共鳴（加權 ${weightedScore} 分・${eastWestStatus}）：八字【${bazi.dayMaster.patternName}】、紫微官祿【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】與西洋天頂【${natalChart?.midheavenSign || western.sunSign}】一致指向具獨立壁壘的事業主場。`
+          ? `東西十脈高度共鳴（加權 ${weightedScore} 分・${eastWestStatus}），最強推力來自「${topVote.system}（${topVote.score}分）」：八字【${bazi.dayMaster.patternName}】、紫微官祿【${careerPalace.majorStars.map((s) => s.name).join("·") || "借星"}】與西洋天頂【${natalChart?.midheavenSign || western.sunSign}】同步指向具專業護城河的事業主場。`
           : signalType === "矛盾信號"
-          ? `事業呈現跨體系張力（加權 ${weightedScore} 分・${eastWestStatus}）：原局有表現舞台，但部分系統提示資源分散或阻力考核，宜聚焦單一核心賽道、避免多線作戰。`
-          : `事業加權 ${weightedScore} 分（${eastWestStatus}）：適合以複合專業技能與長期口碑穩步建立護城河。`,
-      counterEvidence: `反證檢核（躍淵框架）：若當年大運或流年恰好沖克月令格局，切忌因原局事業強勢就盲目擴張槓桿，仍須以實際簽約與回款週期驗證。`,
+          ? `事業呈現跨體系拉鋸（加權 ${weightedScore} 分・${eastWestStatus}）：「${topVote.system}（${topVote.score}分）」亮出推進舞台，但「${bottomVote.system}（${bottomVote.score}分）」同步示警阻力考核，宜集中火力打單一主戰場。`
+          : `事業加權 ${weightedScore} 分（${eastWestStatus}），由「${topVote.system}（${topVote.score}分）」領銜，適合靠長期專業作品與穩定交付累積不可替代性。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——推進重要職涯異動前，先針對此系統提醒的短板預留備案與現金緩衝。`,
     })
   );
 
@@ -559,11 +571,13 @@ export function buildCrossVerification(
         system: "紫微·財帛宮",
         camp: "東方",
         score:
-          58 +
-          (hasGoodWealthStars ? 14 : 4) +
-          (wealthHasLu ? 12 : 0) -
-          (wealthHasJi ? 16 : 0),
-        finding: `財帛宮主星：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、") || "借星理財"}`,
+          56 +
+          (hasGoodWealthStars ? 12 : 4) +
+          (wealthHasLuCun ? 8 : 0) +
+          (wealthHasLu ? 10 : 0) -
+          (wealthHasJi ? 16 : 0) -
+          (wealthHasKongJie ? 8 : 0),
+        finding: `財帛宮：${wealthPalace.majorStars.map((s) => s.name + (s.mutagen ? `[化${s.mutagen}]` : "")).join("、") || "借星理財"}${wealthHasLuCun ? "＋祿存" : ""}${wealthHasKongJie ? "（見空劫）" : ""}`,
         basis: `財帛宮(${wealthPalace.earthlyBranch})`,
       },
       {
@@ -633,14 +647,14 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ signalType, weightedScore, eastWestStatus }) => ({
+    ({ signalType, weightedScore, eastWestStatus, topVote, bottomVote }) => ({
       consensusVerdict:
         signalType === "強共識信號" && weightedScore >= 66
-          ? `多體系交叉印證財庫蓄能紮實（加權 ${weightedScore} 分・${eastWestStatus}），順應喜用大運放大核心配置、長期複利勝率高。`
+          ? `多體系交叉印證財庫蓄能紮實（加權 ${weightedScore} 分・${eastWestStatus}），核心優勢落在「${topVote.system}（${topVote.score}分）」；順應喜用【${bazi.dayMaster.xiYong[0]}】大運佈局長期複利勝率高。`
           : signalType === "矛盾信號"
-          ? `財運訊號呈現「有財源但須防漏財」的結構分歧（加權 ${weightedScore} 分・${eastWestStatus}）：適合先鎖定穩定現金流，嚴控高波動投機倉位。`
-          : `財運加權 ${weightedScore} 分（${eastWestStatus}）：走「專業技能與口碑變現」路線比純靠短線博弈更穩健。`,
-      counterEvidence: `反證檢核：財星旺不等於隨時適合重倉；若流年進入忌神【${bazi.dayMaster.jiShen[0]}】且紫微財帛逢忌，須防帳面獲利回吐。`,
+          ? `財運呈現「有進帳管道但須防波動破口」（加權 ${weightedScore} 分・${eastWestStatus}）：「${topVote.system}（${topVote.score}分）」利好開源，但「${bottomVote.system}（${bottomVote.score}分）」拉響風控提醒，宜嚴控槓桿倉位。`
+          : `財運加權 ${weightedScore} 分（${eastWestStatus}），以「${topVote.system}（${topVote.score}分）」為首，走專業現金流與分帳儲蓄最能留住淨利。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——若逢忌神【${bazi.dayMaster.jiShen[0]}】流月切忌追高或重壓單一標的。`,
     })
   );
 
@@ -711,12 +725,12 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ signalType, weightedScore, eastWestStatus }) => ({
+    ({ signalType, weightedScore, eastWestStatus, topVote, bottomVote }) => ({
       consensusVerdict:
         signalType === "矛盾信號" || spouseHasJi
-          ? `感情人際呈現張力與期待並存（加權 ${weightedScore} 分・${eastWestStatus}）：紫微夫妻宮具${spouseHasJi ? "化忌執著訊號" : "互動磨合點"}，搭配月亮【${natalChart?.moonSign || western.sunSign}】與人類圖權威，宜建立清晰溝通邊界。`
-          : `八字日支、紫微夫妻宮與西洋月亮相位協調（加權 ${weightedScore} 分・${eastWestStatus}），重視長期信任與價值觀同頻。`,
-      counterEvidence: "反證檢核：單看本命夫妻宮不能斷定單一對象成敗，真實互動仍須透過「合盤配對」比對雙方五行是否互補。",
+          ? `感情人際呈現張力與期待並存（加權 ${weightedScore} 分・${eastWestStatus}）：「${topVote.system}（${topVote.score}分）」提供吸引與共鳴，但「${bottomVote.system}（${bottomVote.score}分）」提醒互動磨合點，宜立清溝通邊界。`
+          : `八字日支【${bazi.pillars[2].zhi}】、紫微夫妻宮與西洋月亮【${natalChart?.moonSign || western.sunSign}】互動協調（加權 ${weightedScore} 分・${eastWestStatus}），以「${topVote.system}（${topVote.score}分）」最加分。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——重要關係或合夥前建議同步用「雙人合盤」實測雙方五行互補度。`,
     })
   );
 
@@ -802,11 +816,11 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ weightedScore, eastWestStatus }) => ({
+    ({ weightedScore, eastWestStatus, topVote, bottomVote }) => ({
       consensusVerdict: highYearPressure
-        ? `多系統聯合提醒今年能量負荷偏高（健康餘裕 ${weightedScore} 分・${eastWestStatus}）：紫微流年壓力達 ${ziwei.targetYearInfo.pressureScore}/100，務必將規律作息、減法日程與情緒緩衝置於第一位。`
-        : `整體身心抗壓餘裕穩健（${weightedScore} 分・${eastWestStatus}），依《窮通寶典》維持補【${bazi.dayMaster.xiYong[0]}】作息節奏即可。`,
-      counterEvidence: "反證檢核：命盤壓力指標反映的是「能量負荷與情緒易耗期」，透過規律睡眠、運動與減法日程可大幅化解，並非必然生病。",
+        ? `多系統聯合提醒今年能量負荷偏高（健康餘裕 ${weightedScore} 分・${eastWestStatus}）：壓力源集中在「${bottomVote.system}（${bottomVote.score}分）」，務必把睡眠、減法日程與情緒緩衝排第一。`
+        : `整體身心抗壓餘裕穩健（${weightedScore} 分・${eastWestStatus}），「${topVote.system}（${topVote.score}分）」提供良好修復底盤，順應補【${bazi.dayMaster.xiYong[0]}】作息即可。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——此為今年最容易消耗精神的隱性破口，提早調整作息就能大幅化解。`,
     })
   );
 
@@ -893,14 +907,14 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ signalType, weightedScore, eastWestStatus }) => ({
+    ({ signalType, weightedScore, eastWestStatus, topVote, bottomVote }) => ({
       consensusVerdict:
         signalType === "強共識信號" && weightedScore >= 66
-          ? `${targetYear} 年（${kPoint?.ganZhi}）東西多體系同步看多（加權 ${weightedScore} 分・${eastWestStatus}）：八字 K 線走強且紫微無重度疊沖，屬於順風推進年！`
+          ? `${targetYear} 年（${kPoint?.ganZhi}）東西多體系同步看多（加權 ${weightedScore} 分・${eastWestStatus}），由「${topVote.system}（${topVote.score}分）」領銜點火，屬於順風推進年！`
           : signalType === "強共識信號" && weightedScore < 56
-          ? `${targetYear} 年多體系一致提示「防禦築底年」（加權 ${weightedScore} 分・${eastWestStatus}），今年最大勝率來自嚴控槓桿與蓄積實力。`
-          : `${targetYear} 年呈現「機會與壓力並存的結構性博弈」（加權 ${weightedScore} 分・${eastWestStatus}），適合小步試錯、驗證有效後再分批加碼。`,
-      counterEvidence: "反證檢核：若出生時辰不確定，流年紫微落宮與八字時柱會有偏移；此時請以八字「年／月／日三柱」與年度塔羅為主參考。",
+          ? `${targetYear} 年多體系一致提示防禦築底（加權 ${weightedScore} 分・${eastWestStatus}），「${bottomVote.system}（${bottomVote.score}分）」壓力顯著，今年最大勝率來自嚴控槓桿與蓄積底盤。`
+          : `${targetYear} 年呈現機會與考驗並存（加權 ${weightedScore} 分・${eastWestStatus}）：「${topVote.system}（${topVote.score}分）」帶來突破口，同時「${bottomVote.system}（${bottomVote.score}分）」提醒先試點驗證再加碼。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——今年推進重大計畫時務必以這項最低分訊號作為風控煞車線。`,
     })
   );
 
@@ -1002,9 +1016,9 @@ export function buildCrossVerification(
           ]
         : []),
     ],
-    ({ weightedScore, eastWestStatus }) => ({
-      consensusVerdict: `東西十脈匯聚你的天賦決策底盤（加權 ${weightedScore} 分・${eastWestStatus}）：以八字【${bazi.dayMaster.patternName}】立骨架、人類圖【${humanDesign?.authority.split("（")[0] || "內在直覺"}】把關拍板，並結合${vedicNakshatra ? `印度月宿【${vedicNakshatra.nameZh}】與` : ""}${birthRune ? `北歐本命盧恩【${birthRune.rune.glyph} ${birthRune.rune.nameZh.split("（")[0]}】` : "靈魂牌原型"}放大長期複利。`,
-      counterEvidence: "反證檢核：天賦原型是「出廠預設槓桿」，真正決定成就高度的是刻意練習與環境選擇；切忌陷入標籤自我設限。",
+    ({ weightedScore, eastWestStatus, topVote, bottomVote }) => ({
+      consensusVerdict: `東西十脈匯聚你的天賦決策底盤（加權 ${weightedScore} 分・${eastWestStatus}），最強亮點在「${topVote.system}（${topVote.score}分）」：以八字【${bazi.dayMaster.patternName}】立骨架、人類圖【${humanDesign?.authority.split("（")[0] || "內在直覺"}】把關拍板，結合${vedicNakshatra ? `印度月宿【${vedicNakshatra.nameZh}】與` : ""}${birthRune ? `本命盧恩【${birthRune.rune.glyph} ${birthRune.rune.nameZh.split("（")[0]}】` : "靈魂牌原型"}放大長期複利。`,
+      counterEvidence: `實盤反證（「${bottomVote.system}」${bottomVote.score}分）：${bottomVote.finding}——天賦需要對應環境與紀律承接，補強此最弱環節即可讓全盤實力完整釋放。`,
     })
   );
 

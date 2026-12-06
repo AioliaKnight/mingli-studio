@@ -508,6 +508,68 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
   assert.equal(new Set(all12SW.map((x) => x.watchout)).size, 12, "All 12 palaces must have unique topic-pure watchouts");
 });
 
+await test("16. Cross-Chart Anti-Boilerplate Audit: Astro 48 Lots, Personal 6 Topics, Cross-Verification & Master Overview", async () => {
+  const { runUnifiedAnalysis } = await import("@/lib/engines/multiSystemEngine");
+  const { buildAstroDeepAnalysis } = await import("@/lib/engines/astroDeepAnalysisEngine");
+
+  const chartA = runUnifiedAnalysis({
+    ...sampleInput,
+    name: "林承翰",
+    date: "1992-08-18",
+    time: "09:32",
+    gender: "male",
+  });
+  const chartB = runUnifiedAnalysis({
+    ...sampleInput,
+    name: "周書妍",
+    date: "1988-03-04",
+    time: "21:40",
+    gender: "female",
+  });
+
+  // 1. Astro 4 Arabic Lots & Chart Ruler must differ across different birth charts (zero generic Lot copy!)
+  const astroA = buildAstroDeepAnalysis(chartA.natalChart, 34);
+  const astroB = buildAstroDeepAnalysis(chartB.natalChart, 38);
+  assert.notEqual(astroA.chartRuler.summary, astroB.chartRuler.summary, "Chart Ruler summary must be house-specific");
+  const distinctLotDiffs = astroA.lots.filter((l, i) => l.meaning !== astroB.lots[i].meaning).length;
+  assert.ok(distinctLotDiffs >= 3, "At least 3/4 Arabic Lots must have distinct house/sign interpretations across different charts");
+
+  // 2. Personal Profile 6 topics must NOT reuse static hardcoded pros/cons!
+  for (let i = 0; i < 6; i++) {
+    assert.notEqual(
+      chartA.personalProfile.topics[i].pros,
+      chartB.personalProfile.topics[i].pros,
+      `Personal topic ${chartA.personalProfile.topics[i].key} pros must be chart-specific, not static boilerplate`
+    );
+    assert.notEqual(
+      chartA.personalProfile.topics[i].cons,
+      chartB.personalProfile.topics[i].cons,
+      `Personal topic ${chartA.personalProfile.topics[i].key} cons must be chart-specific, not static boilerplate`
+    );
+  }
+
+  // 3. Cross-Verification counterEvidence must cite real lowest-scoring system votes (zero static boilerplate!)
+  for (const dim of chartA.crossVerification.dimensions) {
+    assert.ok(dim.counterEvidence.includes("實盤反證"), `Cross dim ${dim.dimension} must cite live counter-evidence`);
+  }
+  const distinctCounter = chartA.crossVerification.dimensions.filter(
+    (d, i) => d.counterEvidence !== chartB.crossVerification.dimensions[i].counterEvidence
+  ).length;
+  assert.ok(distinctCounter >= 5, "At least 5/6 Cross-Verification counterEvidence strings must differ across charts");
+
+  // 4. Master Overview Chapters 3 & 4 brightSide/hardTruth must be chart-specific
+  assert.notEqual(
+    chartA.masterSynthesis.chapters[2].hardTruth,
+    chartB.masterSynthesis.chapters[2].hardTruth,
+    "Overview Chapter 3 hardTruth must be chart-specific"
+  );
+  assert.notEqual(
+    chartA.masterSynthesis.chapters[3].hardTruth,
+    chartB.masterSynthesis.chapters[3].hardTruth,
+    "Overview Chapter 4 hardTruth must be chart-specific"
+  );
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ENGINE TESTS COMPLETE: ${results.length - failed.length}/${results.length} passed ===`);
 if (failed.length > 0) process.exit(1);

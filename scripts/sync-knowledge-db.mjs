@@ -196,6 +196,7 @@ async function auditLocalDatabases() {
     "baziShenShaCanonDB.ts",
     "astroClassicsCanonDB.ts",
     "astroDignitySectDB.ts",
+    "astroLotsAndHousesDB.ts",
     "ichingTransformDB.ts",
     "humanDesignBridgingDB.ts",
     "qimen81PatternsDB.ts",
