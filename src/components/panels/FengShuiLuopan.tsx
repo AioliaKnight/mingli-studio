@@ -19,6 +19,9 @@ import {
 } from "@/lib/data/fengShuiXuanKongDB";
 import { AppDialog } from "@/components/common/AppDialog";
 import {
+  Ban,
+  BedDouble,
+  Briefcase,
   CalendarClock,
   CheckCircle2,
   Clock,
@@ -29,6 +32,8 @@ import {
   LocateFixed,
   Lock,
   Navigation,
+  Pause,
+  Play,
   RotateCcw,
   ShieldAlert,
   Smartphone,
@@ -52,6 +57,13 @@ const BAGUA_SECTORS: {
   { dir: "正西", shortDir: "西", centerDeg: 270, gua: "兌", trigram: "☱" },
   { dir: "西北", shortDir: "西北", centerDeg: 315, gua: "乾", trigram: "☰" },
 ];
+
+const CARDINAL_BEZEL_MARKS = [
+  { deg: 0, label: "北", sub: "0°" },
+  { deg: 90, label: "東", sub: "90°" },
+  { deg: 180, label: "南", sub: "180°" },
+  { deg: 270, label: "西", sub: "270°" },
+] as const;
 
 export const DIRECTION_TO_DEG: Record<FengShuiAnnualPalace["direction"], number> = {
   正北: 0,
@@ -116,6 +128,27 @@ interface DeviceOrientationConstructorWithPermission {
 
 const SSR_FALLBACK_DATE = new Date(2026, 11, 6, 10, 30, 0);
 
+function computeSpatialScore(
+  palace: FengShuiAnnualPalace | undefined,
+  comboTier: string,
+  isPersonalBest: boolean
+): number {
+  let score = 64;
+  if (palace?.starNumber === 9 || palace?.starNumber === 8) score += 18;
+  else if (palace?.starNumber === 1 || palace?.starNumber === 4 || palace?.starNumber === 6) score += 10;
+  else if (palace?.starNumber === 5) score -= 28;
+  else if (palace?.starNumber === 2 || palace?.starNumber === 3 || palace?.starNumber === 7) score -= 14;
+
+  if (comboTier === "大吉疊旺") score += 10;
+  else if (comboTier === "中吉順遂") score += 5;
+  else if (comboTier === "煞疊須化") score -= 12;
+
+  if (isPersonalBest) score += 8;
+  else if (palace?.personalMatch.includes("避")) score -= 6;
+
+  return Math.max(22, Math.min(98, score));
+}
+
 export function FengShuiLuopan({
   fengShui,
   selectedDirection,
@@ -140,9 +173,9 @@ export function FengShuiLuopan({
     isLevel: true,
   });
   const [isDragging, setIsDragging] = useState(false);
-  const [isSliding, setIsSliding] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [lockFlashActive, setLockFlashActive] = useState(false);
+  const [motionEnabled, setMotionEnabled] = useState(true);
   const [layerMode, setLayerMode] = useState<LuopanLayerMode>("hybrid");
   const [rotationMode, setRotationMode] = useState<RotationMode>("needle");
   const [insightTab, setInsightTab] = useState<InsightTab>("detail");
@@ -158,6 +191,27 @@ export function FengShuiLuopan({
   const svgDialRef = useRef<SVGSVGElement | null>(null);
   const needleSvgRef = useRef<SVGSVGElement | null>(null);
   const rotationModeRef = useRef<RotationMode>("needle");
+  const motionEnabledRef = useRef<boolean>(true);
+  const isDraggingRef = useRef<boolean>(false);
+  const isLockedRef = useRef<boolean>(false);
+
+  // Harmonic oil-damped spring state for lifelike magnetic needle physics (60/120fps)
+  const springRef = useRef<{
+    pos: number;
+    target: number;
+    vel: number;
+    rafId: number;
+    lastTs: number;
+    active: boolean;
+  }>({
+    pos: initialDeg,
+    target: initialDeg,
+    vel: 0,
+    rafId: 0,
+    lastTs: 0,
+    active: false,
+  });
+
   const dragSessionRef = useRef<{
     active: boolean;
     startedDragging: boolean;
@@ -171,52 +225,163 @@ export function FengShuiLuopan({
   const sensorRingRef = useRef<number[]>([]);
   const rawTiltRef = useRef<{ beta: number; gamma: number }>({ beta: 0, gamma: 0 });
   const lastHapticDirRef = useRef<string>("");
-  const isLockedRef = useRef<boolean>(false);
 
   /**
-   * Direct GPU transform helper — drives BOTH the brass Luopan dial & sculpted Tianchi magnetic needle at 60/120fps.
-   * - "needle" (定盤動針): Brass dial stays crisp & upright (0°); sculpted crimson-gold pointer sweeps smoothly to +deg.
-   * - "dial"   (定針動盤): Brass dial turns to -deg aligning facing mountain to top; Tianchi magnetic needle floats with
-   *                        realistic oil-damped inertia pointing to true North (-deg).
+   * Direct GPU transform helper — drives BOTH the sculpted brass dial & oil-immersed Tianchi needle at 60/120fps.
+   * Zero CSS transition fights: physics rAF loop handles spring overshoot & settle directly!
    */
-  const applyDialTransform = useCallback((deg: number, instant: boolean, modeOverride?: RotationMode) => {
+  const applyTransformsDirect = useCallback((deg: number, modeOverride?: RotationMode) => {
     const mode = modeOverride ?? rotationModeRef.current;
     const svg = svgDialRef.current;
     const needle = needleSvgRef.current;
 
     if (svg) {
-      svg.style.transition = instant ? "none" : "transform 580ms cubic-bezier(0.22, 1, 0.36, 1)";
+      svg.style.transition = "none";
       svg.style.transform =
-        mode === "dial" ? `rotate3d(0, 0, 1, ${-deg.toFixed(2)}deg)` : "rotate3d(0, 0, 1, 0deg)";
+        mode === "dial" ? `rotate3d(0, 0, 1, ${-deg.toFixed(3)}deg)` : "rotate3d(0, 0, 1, 0deg)";
     }
     if (needle) {
-      // Oil-damped magnetic settling curve: subtle authentic spring settle when released/clicked
-      needle.style.transition = instant
-        ? "none"
-        : mode === "needle"
-        ? "transform 680ms cubic-bezier(0.22, 1.14, 0.36, 1)"
-        : "transform 760ms cubic-bezier(0.2, 1.18, 0.32, 1)";
+      needle.style.transition = "none";
       const needleDeg = mode === "needle" ? deg : -deg;
-      needle.style.transform = `rotate3d(0, 0, 1, ${needleDeg.toFixed(2)}deg)`;
+      needle.style.transform = `rotate3d(0, 0, 1, ${needleDeg.toFixed(3)}deg)`;
     }
   }, []);
 
+  const stopSpring = useCallback(() => {
+    const sp = springRef.current;
+    if (sp.rafId) {
+      window.cancelAnimationFrame(sp.rafId);
+      sp.rafId = 0;
+    }
+    sp.active = false;
+    sp.vel = 0;
+  }, []);
+
+  const animateSpringTo = useCallback(
+    (targetVisualDeg: number) => {
+      const sp = springRef.current;
+      sp.target = targetVisualDeg;
+      sp.lastTs = 0;
+
+      if (!motionEnabledRef.current) {
+        stopSpring();
+        sp.pos = targetVisualDeg;
+        visualDegRef.current = targetVisualDeg;
+        applyTransformsDirect(targetVisualDeg);
+        setVisualDeg(targetVisualDeg);
+        setHeading(normDeg(targetVisualDeg));
+        return;
+      }
+
+      if (sp.active) return;
+      sp.active = true;
+
+      let lastCommittedInt = Math.round(normDeg(sp.pos));
+
+      const stepFrame = (nowTs: number) => {
+        const dt = sp.lastTs ? Math.min(0.04, Math.max(0.004, (nowTs - sp.lastTs) / 1000)) : 0.016;
+        sp.lastTs = nowTs;
+
+        // Underdamped oil-compass harmonic spring (natural slight magnetic overshoot & velvety settle)
+        const stiffness = 112;
+        const damping = 13.8;
+        const displacement = sp.pos - sp.target;
+        const force = -stiffness * displacement - damping * sp.vel;
+        sp.vel += force * dt;
+        sp.pos += sp.vel * dt;
+
+        visualDegRef.current = sp.pos;
+        applyTransformsDirect(sp.pos);
+
+        const nextNorm = normDeg(sp.pos);
+        const nextInt = Math.round(nextNorm) % 360;
+        if (nextInt !== lastCommittedInt) {
+          lastCommittedInt = nextInt;
+          setVisualDeg(sp.pos);
+          setHeading(nextNorm);
+        }
+
+        if (Math.abs(sp.pos - sp.target) < 0.06 && Math.abs(sp.vel) < 0.15) {
+          sp.pos = sp.target;
+          sp.vel = 0;
+          sp.active = false;
+          sp.rafId = 0;
+          visualDegRef.current = sp.target;
+          applyTransformsDirect(sp.target);
+          setVisualDeg(sp.target);
+          setHeading(normDeg(sp.target));
+          return;
+        }
+
+        sp.rafId = window.requestAnimationFrame(stepFrame);
+      };
+
+      sp.rafId = window.requestAnimationFrame(stepFrame);
+    },
+    [applyTransformsDirect, stopSpring]
+  );
+
+  // Subtle ambient oil-float micro-oscillation when idle in sim mode (gives authentic living magnetic needle feel)
+  useEffect(() => {
+    motionEnabledRef.current = motionEnabled;
+    if (!mounted || !motionEnabled || sensorMode === "live" || isLocked) return;
+
+    let rafId = 0;
+    const startTs = performance.now();
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const breathe = (now: number) => {
+      if (!springRef.current.active && !isDraggingRef.current && !isLockedRef.current) {
+        const t = (now - startTs) / 1000;
+        // Organic dual-harmonic subtle magnetic drift (±0.85°)
+        const microOffset = Math.sin(t * 1.45) * 0.58 + Math.sin(t * 2.7 + 1.1) * 0.27;
+        const base = visualDegRef.current;
+        const needle = needleSvgRef.current;
+        if (needle) {
+          const mode = rotationModeRef.current;
+          const deg = (mode === "needle" ? base : -base) + microOffset;
+          needle.style.transform = `rotate3d(0, 0, 1, ${deg.toFixed(3)}deg)`;
+        }
+      }
+      rafId = window.requestAnimationFrame(breathe);
+    };
+    rafId = window.requestAnimationFrame(breathe);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mounted, motionEnabled, sensorMode, isLocked]);
+
+  useEffect(() => {
+    return () => stopSpring();
+  }, [stopSpring]);
+
   useEffect(() => {
     rotationModeRef.current = rotationMode;
-    applyDialTransform(visualDegRef.current, false, rotationMode);
-  }, [rotationMode, applyDialTransform]);
+    applyTransformsDirect(visualDegRef.current, rotationMode);
+  }, [rotationMode, applyTransformsDirect]);
 
   const moveToTargetDeg = useCallback(
     (targetRawDeg: number, instant = false) => {
       const nextNorm = normDeg(targetRawDeg);
-      const delta = shortestDeltaDeg(normDeg(visualDegRef.current), nextNorm);
-      const nextVisual = visualDegRef.current + delta;
-      visualDegRef.current = nextVisual;
-      applyDialTransform(nextVisual, instant);
-      setVisualDeg(nextVisual);
-      setHeading(nextNorm);
+      const basePos = springRef.current.active ? springRef.current.pos : visualDegRef.current;
+      const delta = shortestDeltaDeg(normDeg(basePos), nextNorm);
+      const nextVisual = basePos + delta;
+
+      if (instant) {
+        stopSpring();
+        springRef.current.pos = nextVisual;
+        springRef.current.target = nextVisual;
+        visualDegRef.current = nextVisual;
+        applyTransformsDirect(nextVisual);
+        setVisualDeg(nextVisual);
+        setHeading(nextNorm);
+      } else {
+        animateSpringTo(nextVisual);
+      }
     },
-    [applyDialTransform]
+    [animateSpringTo, applyTransformsDirect, stopSpring]
   );
 
   useEffect(() => {
@@ -259,7 +424,6 @@ export function FengShuiLuopan({
     return map;
   }, [fengShui.palaces]);
 
-  // ONLY react to truly EXTERNAL selectedDirection changes (NEVER bounce back our own drag/slider updates!)
   useEffect(() => {
     if (
       sensorMode !== "live" &&
@@ -281,7 +445,6 @@ export function FengShuiLuopan({
     [activeQimenPalace]
   );
 
-  // 下元九運二十四山、即時流月飛星、雙星交會與分金兼度精算
   const monthlyChart = useMemo(() => calculateMonthlyFlyingStar(nowDate), [nowDate]);
   const activeMonthlyPalace = monthlyChart.byDirection[facingMountain.dir as Direction8] || monthlyChart.palaces[0];
   const activeStarCombo = useMemo(
@@ -311,30 +474,10 @@ export function FengShuiLuopan({
     }
   }, [facingMountain.dir, onSelectDirection]);
 
-  useEffect(() => {
-    if (sensorMode === "live" && facingMountain.dir !== lastHapticDirRef.current) {
-      lastHapticDirRef.current = facingMountain.dir;
-      if (
-        (activePalace?.personalMatch === "雙吉疊旺（年度首選）" ||
-          activePalace?.starNumber === 9 ||
-          activeQimenPalace?.rating === "大吉奇門") &&
-        typeof navigator !== "undefined" &&
-        "vibrate" in navigator
-      ) {
-        try {
-          navigator.vibrate(15);
-        } catch {}
-      }
-    }
-  }, [sensorMode, facingMountain.dir, activePalace, activeQimenPalace]);
-
-  // Fluid-Damped Oil-Compass Sensor Loop v3.0:
-  // - Rejects invalid iOS uncalibrated spikes (webkitCompassAccuracy < 0)
-  // - 5-sample circular outlier median filter erases single-frame magnetometer jumps
-  // - Frame-rate-independent dt exponential damping (1 - e^-k*dt) works identically at 60Hz/90Hz/120Hz
-  // - Mutates SVG transform directly in rAF; throttles React text state to integer degree changes!
+  // Real-time magnetometer sensor loop
   useEffect(() => {
     if (sensorMode !== "live") return;
+    stopSpring();
     let receivedAnyReading = false;
     let rafId = 0;
     let lastFrameTs = 0;
@@ -345,7 +488,6 @@ export function FengShuiLuopan({
     const circularMedianDeg = (samples: number[]): number => {
       if (samples.length === 0) return 0;
       if (samples.length <= 2) return samples[samples.length - 1];
-      // Compute unit-vector circular mean, then pick median of signed offsets from mean
       let sinSum = 0;
       let cosSum = 0;
       for (const d of samples) {
@@ -364,10 +506,7 @@ export function FengShuiLuopan({
       const e = ev as DeviceOrientationEventiOS;
       let rawDeg: number | null = null;
       if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
-        // Ignore uncalibrated negative accuracy frames on iOS Safari
-        if (typeof e.webkitCompassAccuracy === "number" && e.webkitCompassAccuracy < 0) {
-          return;
-        }
+        if (typeof e.webkitCompassAccuracy === "number" && e.webkitCompassAccuracy < 0) return;
         rawDeg = normDeg(e.webkitCompassHeading);
         if (typeof e.webkitCompassAccuracy === "number") {
           setCompassAccuracy(Math.round(e.webkitCompassAccuracy));
@@ -382,7 +521,6 @@ export function FengShuiLuopan({
       if (rawDeg === null) return;
       receivedAnyReading = true;
 
-      // Push into 5-sample circular ring buffer to eliminate single-frame magnetic spikes
       const ring = sensorRingRef.current;
       ring.push(rawDeg);
       if (ring.length > 5) ring.shift();
@@ -402,14 +540,13 @@ export function FengShuiLuopan({
         const currentNorm = normDeg(visualDegRef.current);
         const delta = shortestDeltaDeg(currentNorm, rawSensorDegRef.current);
         const absDelta = Math.abs(delta);
-        // 0.6° deadband absorbs hand micro-tremor completely
         if (absDelta >= 0.6) {
-          // Adaptive oil-compass angular stiffness (slow for small jitter, responsive for intentional turns)
           const stiffness = absDelta < 5 ? 5.5 : absDelta < 25 ? 9.5 : 14.5;
           const factor = 1 - Math.exp(-stiffness * dtSec);
           visualDegRef.current += delta * factor;
-          // Direct 60/120fps GPU transform (zero React re-render stutter!)
-          applyDialTransform(visualDegRef.current, true);
+          springRef.current.pos = visualDegRef.current;
+          springRef.current.target = visualDegRef.current;
+          applyTransformsDirect(visualDegRef.current);
 
           const nextNorm = normDeg(visualDegRef.current);
           const nextInt = Math.round(nextNorm) % 360;
@@ -450,7 +587,7 @@ export function FengShuiLuopan({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener(evtName, handleOrientation, true);
     };
-  }, [sensorMode, applyDialTransform]);
+  }, [sensorMode, applyTransformsDirect, stopSpring]);
 
   const requestMobileCompass = useCallback(async () => {
     if (typeof window === "undefined") return;
@@ -520,11 +657,12 @@ export function FengShuiLuopan({
     const sess = dragSessionRef.current;
     if (!sess.active) return;
 
-    // 4px deadzone so clean taps on Bagua sectors NEVER trigger drag micro-jumps!
     if (!sess.startedDragging) {
       const dist = Math.hypot(e.clientX - sess.startX, e.clientY - sess.startY);
       if (dist < 4) return;
       sess.startedDragging = true;
+      isDraggingRef.current = true;
+      stopSpring();
       if (sensorMode === "live") setSensorMode("sim");
       setIsDragging(true);
     }
@@ -532,9 +670,10 @@ export function FengShuiLuopan({
     const cur = getPointerAngle(e.clientX, e.clientY);
     const step = shortestDeltaDeg(sess.lastAngle, cur);
     sess.lastAngle = cur;
-    // In 定盤動針 mode dragging clockwise turns the pointer clockwise (+step); in 定針動盤 mode dragging clockwise rotates dial so heading decreases (-step).
     visualDegRef.current += rotationModeRef.current === "needle" ? step : -step;
-    applyDialTransform(visualDegRef.current, true);
+    springRef.current.pos = visualDegRef.current;
+    springRef.current.target = visualDegRef.current;
+    applyTransformsDirect(visualDegRef.current);
     setVisualDeg(visualDegRef.current);
     setHeading(normDeg(visualDegRef.current));
   };
@@ -548,6 +687,7 @@ export function FengShuiLuopan({
     sess.active = false;
     if (sess.startedDragging) {
       sess.startedDragging = false;
+      isDraggingRef.current = false;
       setIsDragging(false);
     }
   };
@@ -572,7 +712,7 @@ export function FengShuiLuopan({
       if (slot) {
         aimAtDirection(
           slot.bestDirection,
-          `已切換 ${slot.label} (${slot.range})｜羅盤對準 ${slot.bestDoor}・${slot.bestDirection}`
+          `已切換 ${slot.label} (${slot.range})｜羅盤轉向 ${slot.bestDoor}・${slot.bestDirection}`
         );
       }
     },
@@ -586,11 +726,6 @@ export function FengShuiLuopan({
         setLockFlashActive(true);
         window.setTimeout(() => setLockFlashActive(false), 680);
         toast.success(`已鎖定讀數：${Math.round(heading)}° ${facingMountain.dir}（${facingMountain.name}山）`);
-        if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-          try {
-            navigator.vibrate(12);
-          } catch {}
-        }
       } else {
         toast.info("已解除方位鎖定");
       }
@@ -598,44 +733,163 @@ export function FengShuiLuopan({
     });
   }, [heading, facingMountain.dir, facingMountain.name]);
 
-  const isTopAuspicious =
-    layerMode === "qimen"
-      ? activeQimenPalace?.rating === "大吉奇門"
-      : layerMode === "fengshui"
-      ? activePalace?.personalMatch === "雙吉疊旺（年度首選）" || activePalace?.starNumber === 9
-      : activePalace?.personalMatch === "雙吉疊旺（年度首選）" ||
-        activeQimenPalace?.rating === "大吉奇門" ||
-        activePalace?.starNumber === 9;
+  // Practical 4-Scenario Goal Cards (immediately answers "What do I use the Luopan for right now?")
+  const scenarioCards = useMemo(() => {
+    const nineDir = fengShui.palaces.find((p) => p.starNumber === 9)?.direction || "東南";
+    const fiveDir = fengShui.palaces.find((p) => p.starNumber === 5)?.direction || "正南";
+    const twoDir = fengShui.palaces.find((p) => p.starNumber === 2)?.direction || "西北";
+    // Pick best sleeping/personal direction that avoids 5-Yellow and 2-Black
+    const sleepChoice =
+      fengShui.bestDirections.find((b) => b.direction !== fiveDir && b.direction !== twoDir) ||
+      fengShui.bestDirections[0];
+    const sleepDir = (sleepChoice?.direction || "西南") as FengShuiAnnualPalace["direction"];
 
-  const isWarning =
-    layerMode === "qimen"
-      ? activeQimenPalace?.rating === "凶門宜守"
-      : activePalace?.nature === "凶煞須化";
+    return [
+      {
+        id: "wealth",
+        title: "辦公・催旺財位",
+        subtitle: "擺書桌／常駐工作區",
+        dir: nineDir,
+        badge: "九紫當旺",
+        tone: "jade" as const,
+        icon: Briefcase,
+        layer: "fengshui" as LuopanLayerMode,
+      },
+      {
+        id: "sleep",
+        title: "睡眠・床頭安神",
+        subtitle: `本命${sleepChoice?.label.slice(0, 2) || "天醫"}且避煞`,
+        dir: sleepDir,
+        badge: `${fengShui.kuaName}吉位`,
+        tone: "gold" as const,
+        icon: BedDouble,
+        layer: "hybrid" as LuopanLayerMode,
+      },
+      {
+        id: "qimen",
+        title: "此刻奇門出門",
+        subtitle: `${activeSlot.label}最佳談判／辦事方`,
+        dir: liveQimen.bestDoorDirection,
+        badge: activeSlot.bestDoor,
+        tone: "indigo" as const,
+        icon: Navigation,
+        layer: "qimen" as LuopanLayerMode,
+      },
+      {
+        id: "avoid",
+        title: "年度避煞紅區",
+        subtitle: "忌動土敲打／宜靜置",
+        dir: fiveDir,
+        badge: "五黃避煞",
+        tone: "cinnabar" as const,
+        icon: Ban,
+        layer: "fengshui" as LuopanLayerMode,
+      },
+    ];
+  }, [fengShui.palaces, fengShui.bestDirections, fengShui.kuaName, liveQimen.bestDoorDirection, activeSlot.label, activeSlot.bestDoor]);
 
+  // Unified Plain-Language Verdict reconciling Long-Term Space vs Short-Term Qimen (Zero confusion!)
+  const isPersonalBest = useMemo(
+    () => fengShui.bestDirections.some((b) => b.direction === facingMountain.dir),
+    [fengShui.bestDirections, facingMountain.dir]
+  );
+
+  const spatialScore = useMemo(
+    () => computeSpatialScore(activePalace, activeStarCombo.tier, isPersonalBest),
+    [activePalace, activeStarCombo.tier, isPersonalBest]
+  );
+  const qimenScore = activeQimenPalace?.score ?? 65;
+
+  const plainVerdict = useMemo(() => {
+    const spaceGood = spatialScore >= 72;
+    const spaceBad = spatialScore <= 52 || activePalace?.nature === "凶煞須化";
+    const timeGood = qimenScore >= 72;
+    const timeBad = qimenScore <= 52 || activeQimenPalace?.rating === "凶門宜守";
+
+    let headline = "方位平穩・順勢微調可用";
+    let tone: "jade" | "gold" | "cinnabar" = "gold";
+    let explanation = "";
+    let bestFor = "日常起居、閱讀整理、保持採光通風";
+    let avoidAction = "避免堆放雜物或陰暗潮濕";
+
+    if (spaceGood && timeGood) {
+      headline = "時空雙旺・長期擺設與此刻行動皆上選";
+      tone = "jade";
+      explanation = `【${facingMountain.dir}（${facingMountain.name}山）】今年飛星「${activePalace.starName.slice(0, 4)}」配九運旺氣，且此刻${activeSlot.label}正值奇門「${activeQimenPalace.door}」，無論長期設為書桌財位，或現在朝此方位簽約拜訪都十分加分。`;
+      bestFor = "設為主要辦公桌／財位／重要會客與即刻出發";
+      avoidAction = "別讓大型雜物擋住動線與自然光";
+    } else if (spaceGood && timeBad) {
+      headline = "長期空間極佳・此刻出門先緩一緩";
+      tone = "jade";
+      explanation = `分開看最清楚：論【長期空間擺設】，${facingMountain.dir}坐擁「${activePalace.starName.slice(0, 4)}」非常適合當作固定辦公或聚氣位；但論【此時此刻（${activeSlot.label}）】，奇門逢「${activeQimenPalace.door}（${qimenScore}分）」，若現在要出門談判，建議改走「${liveQimen.bestDoorDirection}・${activeSlot.bestDoor}」。`;
+      bestFor = "長期固定放書桌、會客茶几或常綠開運植栽";
+      avoidAction = `此${activeSlot.label}先別朝這方向急簽大合約或硬碰硬爭執`;
+    } else if (spaceBad && timeGood) {
+      headline = "短期出門可用・長期勿作主臥或重裝修";
+      tone = "gold";
+      explanation = `【${facingMountain.dir}】今年流年逢「${activePalace.starName.slice(0, 4)}」，長期居家空間建議保持安靜、少敲打裝修；不過此刻${activeSlot.label}奇門有「${activeQimenPalace.door}（${qimenScore}分）」短時護持，臨時朝這方向跑業務或辦事仍可借力。`;
+      bestFor = `僅於此${activeSlot.label}短時出行辦事、臨時聯絡`;
+      avoidAction = "全年忌在此方位動土裝修、擺放紅色高熱電器或音響";
+    } else if (!spaceBad && timeGood) {
+      headline = `此刻奇門大吉（${activeQimenPalace.door}）・把握當下順勢出擊`;
+      tone = "jade";
+      explanation = `現在（${activeSlot.label}）正值【${facingMountain.dir}】奇門「${activeQimenPalace.door}・${activeQimenPalace.deity}（${qimenScore}分）」，非常利於當下外出洽談、拜訪貴人、發表提案或重要通話；長期空間則屬平穩可用（${spatialScore}分），日常維持整潔明亮即可。`;
+      bestFor = `把握本${activeSlot.label}（${activeSlot.range}）外出洽談、簽約或啟動新任務`;
+      avoidAction = "勿拖延錯過黃金時辰；長期擺設保持俐落不堆雜物";
+    } else if (spaceBad) {
+      headline = "煞氣疊加・以靜制動並先擺化煞物";
+      tone = "cinnabar";
+      explanation = `【${facingMountain.dir}】今年落入流年「${activePalace.starName.slice(0, 4)}」且流月雙星偏壓，此區最忌吵雜、紅紫燈光或敲牆動工；平常保持乾淨留白並擺放銅金屬／白瓷小物即可大幅卸煞。`;
+      bestFor = "作為收納過道、靜態儲物區（保持清爽無異味）";
+      avoidAction = "避開長期久坐辦公、床頭緊靠或裝修鑽牆";
+    } else {
+      headline = "氣場平順・搭配簡單佈置即可加分";
+      tone = "gold";
+      explanation = `【${facingMountain.dir}（${facingMountain.name}山）】整體沒有明顯凶煞，結合流年「${activePalace.starName.slice(0, 4)}」與此刻奇門「${activeQimenPalace.door}」，適合日常穩定使用；若想追求最強財位或睡位，可點上方場景卡片一鍵定位。`;
+      bestFor = "一般生活起居、彈性工作與收納整理";
+      avoidAction = "避免長期昏暗積灰或擺放尖銳枯萎植栽";
+    }
+
+    return {
+      headline,
+      tone,
+      explanation,
+      bestFor,
+      avoidAction,
+      decorTip: activeStarCombo.remedy || activePalace.remedy,
+    };
+  }, [
+    spatialScore,
+    qimenScore,
+    activePalace,
+    activeQimenPalace,
+    facingMountain.dir,
+    facingMountain.name,
+    activeSlot.label,
+    activeSlot.bestDoor,
+    liveQimen.bestDoorDirection,
+    activeStarCombo.remedy,
+  ]);
+
+  const top3Shichen = useMemo(
+    () => [...dailySchedule.slots].sort((a, b) => b.score - a.score).slice(0, 3),
+    [dailySchedule.slots]
+  );
+
+  const isTopAuspicious = plainVerdict.tone === "jade";
+  const isWarning = plainVerdict.tone === "cinnabar";
   const auraClass = isWarning
     ? "luopan-aura-cinnabar"
     : isTopAuspicious
     ? "luopan-aura-jade"
     : "luopan-aura-gold";
 
-  const quickTargets = useMemo(() => {
-    const nineDir = fengShui.palaces.find((p) => p.starNumber === 9)?.direction || "東南";
-    const eightDir = fengShui.palaces.find((p) => p.starNumber === 8)?.direction || "正東";
-    const fiveDir = fengShui.palaces.find((p) => p.starNumber === 5)?.direction || "正南";
-    return [
-      { label: `奇門${activeSlot.bestDoor}`, dir: liveQimen.bestDoorDirection, tone: "pill-indigo" },
-      { label: "九紫大旺", dir: nineDir, tone: "pill-jade" },
-      { label: "八白正財", dir: eightDir, tone: "pill-gold" },
-      { label: "五黃避煞", dir: fiveDir, tone: "pill-cinnabar" },
-    ];
-  }, [fengShui.palaces, liveQimen.bestDoorDirection, activeSlot.bestDoor]);
-
   const cx = 200;
   const cy = 200;
 
   const signalHealthLabel =
     sensorMode !== "live"
-      ? "模擬轉盤"
+      ? "互動模擬"
       : !tiltState.isLevel
       ? "請放平手機"
       : compassAccuracy !== null && compassAccuracy > 20
@@ -646,20 +900,23 @@ export function FengShuiLuopan({
 
   return (
     <div className="space-y-5">
-      {/* Clean Single Top Header & Compact Action Bar */}
+      {/* 1. Streamlined Top Identity Header & Action Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-serif-editorial font-extrabold text-base sm:text-lg">
-              {fengShui.targetYear} 實景八卦羅盤
+            <h3 className="font-serif-editorial font-extrabold text-base sm:text-lg tracking-tight">
+              {fengShui.targetYear} 實景八卦奇門羅盤
             </h3>
-            <span className="text-[11px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
               {liveQimen.dunType}{liveQimen.juNumber}局 · {activeSlot.label}
             </span>
             {mounted && isLiveNow && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full pill-jade font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                即時
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] px-2 py-0.5 rounded-full pill-jade font-bold">
+                <span className="relative flex h-2 w-2">
+                  <span className="live-beacon-ring absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+                </span>
+                即時連動
               </span>
             )}
           </div>
@@ -678,7 +935,6 @@ export function FengShuiLuopan({
           </p>
         </div>
 
-        {/* Clean 4-Action Toolbar (Touch-Friendly >=44px on Mobile) */}
         <div className="grid grid-cols-2 sm:flex items-center gap-2">
           <button
             type="button"
@@ -690,19 +946,19 @@ export function FengShuiLuopan({
                 setShowCompassModal(true);
               }
             }}
-            className={`col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
+            className={`col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
               sensorMode === "live" ? "pill-jade ring-1 ring-[var(--accent-jade)]/45" : "btn-imperial"
             }`}
           >
             {sensorMode === "live" ? (
               <>
                 <LocateFixed className="w-3.5 h-3.5 animate-pulse" />
-                實景運行中
+                實景感測中
               </>
             ) : (
               <>
                 <Smartphone className="w-3.5 h-3.5" />
-                啟動手機實景羅盤
+                手機實景測向
               </>
             )}
           </button>
@@ -710,7 +966,7 @@ export function FengShuiLuopan({
           <button
             type="button"
             onClick={toggleLock}
-            className={`min-h-[42px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
+            className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
               isLocked ? "pill-cinnabar font-bold" : "surface-elevated hover:border-[var(--border-strong)]"
             }`}
           >
@@ -724,10 +980,10 @@ export function FengShuiLuopan({
               onClick={() => {
                 setIsLocked(false);
                 if (sensorMode === "live") setSensorMode("sim");
-                moveToTargetDeg(0);
+                moveToTargetDeg(0, false);
                 toast.info("羅盤已歸北 0°（正北・子山）");
               }}
-              className="min-h-[42px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer hover:border-[var(--border-strong)] active:scale-[0.97]"
+              className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer hover:border-[var(--border-strong)] active:scale-[0.97]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               歸北
@@ -739,7 +995,7 @@ export function FengShuiLuopan({
                 setModalTab("guide");
                 setShowCompassModal(true);
               }}
-              className="min-h-[42px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer hover:border-[var(--border-strong)] active:scale-[0.97]"
+              className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer hover:border-[var(--border-strong)] active:scale-[0.97]"
             >
               <HelpCircle className="w-3.5 h-3.5 tone-indigo" />
               圖鑑
@@ -748,11 +1004,72 @@ export function FengShuiLuopan({
         </div>
       </div>
 
-      {/* Serene Balanced 2-Column Command Stage */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN (6 cols): Pure Sculpted Brass Compass Stage */}
-        <div className="lg:col-span-6 flex flex-col items-center space-y-3.5 luopan-stage-bg rounded-2xl p-4 sm:p-5 border border-[var(--border-subtle)] relative overflow-hidden">
-          {/* Top Stage Row: Layer Switcher + Dual Pointer/Dial Mode Switcher + Spirit-Level */}
+      {/* 2. Practical One-Click Scenario Bar (Answers "What do I want to find right now?") */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+          <span className="font-semibold">一鍵實用場景（點選想找的位置，羅盤磁針自動轉向定位）</span>
+          <span className="hidden sm:inline">支援滑鼠／手指直接轉動盤面，或拖曳下方度數尺</span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {scenarioCards.map((sc) => {
+            const Icon = sc.icon;
+            const isActive = facingMountain.dir === sc.dir;
+            const pillCls =
+              sc.tone === "jade"
+                ? "pill-jade"
+                : sc.tone === "cinnabar"
+                ? "pill-cinnabar"
+                : sc.tone === "indigo"
+                ? "pill-indigo"
+                : "pill-gold";
+            const activeBorder =
+              sc.tone === "jade"
+                ? "border-[var(--accent-jade)] ring-2 ring-[var(--accent-jade)]/18 bg-[var(--accent-jade)]/6"
+                : sc.tone === "cinnabar"
+                ? "border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/18 bg-[var(--accent-cinnabar)]/6"
+                : sc.tone === "indigo"
+                ? "border-[var(--accent-cyan)] ring-2 ring-[var(--accent-cyan)]/18 bg-[var(--accent-cyan)]/6"
+                : "border-[var(--accent-gold)] ring-2 ring-[var(--accent-gold)]/18 bg-[var(--accent-gold)]/6";
+
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  setLayerMode(sc.layer);
+                  setInsightTab("detail");
+                  aimAtDirection(sc.dir, `已轉向【${sc.title}】：${sc.dir}（${sc.badge}）`);
+                }}
+                className={`text-left rounded-xl p-3 border transition-all cursor-pointer active:scale-[0.98] space-y-1.5 ${
+                  isActive
+                    ? activeBorder
+                    : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-serif-editorial font-extrabold text-xs sm:text-[13px] text-[var(--text-main)]">
+                    <Icon className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                    {sc.title}
+                  </span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold shrink-0 ${pillCls}`}>
+                    {sc.dir}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-1 text-[10.5px] text-[var(--text-muted)]">
+                  <span className="truncate">{sc.subtitle}</span>
+                  <span className="font-semibold shrink-0 opacity-90">{sc.badge}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Main 12-Col Split-Screen Command Deck (5 cols Sticky Compass + 7 cols Practical Insight Deck) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN (5 cols): Horological Brass Compass Stage */}
+        <div className="xl:col-span-5 xl:sticky xl:top-20 flex flex-col items-center space-y-3.5 luopan-stage-bg rounded-2xl p-4 sm:p-5 border border-[var(--border-subtle)] relative overflow-hidden">
+          {/* Compact Stage Toolbar */}
           <div className="w-full flex items-center justify-between gap-1.5 flex-wrap z-10">
             <div className="inline-flex p-0.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[11px]">
               {(
@@ -767,7 +1084,7 @@ export function FengShuiLuopan({
                   type="button"
                   onClick={() => setLayerMode(mode)}
                   className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all ${
-                    layerMode === mode ? "btn-imperial" : "text-[var(--text-muted)]"
+                    layerMode === mode ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
                   }`}
                 >
                   {lbl}
@@ -775,44 +1092,72 @@ export function FengShuiLuopan({
               ))}
             </div>
 
-            {/* Dual Mode Switcher: 定盤動針 (Animated Pointer) ⇄ 定針動盤 (Traditional Rotating Plate) */}
-            <div
-              className="inline-flex p-0.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[11px]"
-              role="group"
-              aria-label="羅盤轉動模式切換"
-            >
+            <div className="inline-flex items-center gap-1.5">
+              <div
+                className="inline-flex p-0.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[11px]"
+                role="group"
+                aria-label="羅盤轉動模式切換"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRotationMode("needle");
+                    toast.info("定盤動針：盤面固定朝北好辨識，紅金磁針指向目標方位");
+                  }}
+                  className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
+                    rotationMode === "needle" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  <Navigation className="w-3 h-3" />
+                  動針
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRotationMode("dial");
+                    toast.info("定針動盤：正宗實地轉盤，紅線居頂、天池磁針定北");
+                  }}
+                  className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
+                    rotationMode === "dial" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  <Compass className="w-3 h-3" />
+                  動盤
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => {
-                  setRotationMode("needle");
-                  toast.info("已切換「定盤動針」：盤面恆正易讀，磁針實時轉向目標方位");
-                }}
-                className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
-                  rotationMode === "needle" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                }`}
-                title="盤面固定朝北、紅金磁針自由旋轉追蹤方位"
+                onClick={() => setMotionEnabled((v) => !v)}
+                className="p-1.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer transition-colors"
+                title={motionEnabled ? "暫停羅盤光暈與微浮動效" : "開啟羅盤光暈與微浮動效"}
+                aria-label={motionEnabled ? "暫停動效" : "開啟動效"}
               >
-                <Navigation className="w-3 h-3" />
-                動針
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRotationMode("dial");
-                  toast.info("已切換「定針動盤」：正宗實地轉盤，天池磁針油浸定北");
-                }}
-                className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
-                  rotationMode === "dial" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                }`}
-                title="正宗實地立極轉盤，天池磁針同步指北"
-              >
-                <Compass className="w-3 h-3" />
-                動盤
+                {motionEnabled ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
             </div>
+          </div>
 
-            {/* Miniature Spirit-Level + Signal Pill */}
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full surface-card border border-[var(--border-subtle)]">
+          {/* Crisp Telemetry Readout Crest (No misleading North-pointing arrow in 動針 mode!) */}
+          <div className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-card border border-[var(--border-subtle)] text-xs z-10">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isWarning ? "bg-[#a62c22]" : isTopAuspicious ? "bg-[#1b664f]" : "bg-[#8c5a14]"
+                }`}
+              />
+              <span className="font-mono font-extrabold text-sm text-[var(--text-main)]">
+                {String(Math.round(heading)).padStart(3, "0")}°
+              </span>
+              <span className="font-serif-editorial font-extrabold text-[var(--text-main)] truncate">
+                {facingMountain.dir}・{facingMountain.name}山
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
+                （坐{sittingMountain.name}向{facingMountain.name}）
+              </span>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 shrink-0">
               <div
                 className={`relative w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
                   tiltState.isLevel
@@ -828,88 +1173,113 @@ export function FengShuiLuopan({
                   style={{ transform: `translate(${tiltState.x * 0.4}px, ${tiltState.y * 0.4}px)` }}
                 />
               </div>
-              <span
-                className={`text-[10px] font-bold ${
-                  sensorMode === "live" && !tiltState.isLevel
-                    ? "tone-cinnabar"
-                    : sensorMode === "live"
-                    ? "tone-jade"
-                    : "text-[var(--text-muted)]"
-                }`}
-              >
+              <span className="text-[10.5px] font-semibold text-[var(--text-muted)]">
                 {signalHealthLabel}
               </span>
             </div>
           </div>
 
-          {/* Interactive 6-Ring Brass Luopan (NEVER unmounted on lock!) */}
+          {/* Interactive Horological Brass Luopan Dial */}
           <div
             ref={dialRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`relative w-full max-w-[332px] sm:max-w-[360px] aspect-square select-none touch-none rounded-full p-2 ${
+            className={`relative w-full max-w-[336px] sm:max-w-[368px] aspect-square select-none touch-none rounded-full p-2 ${
               lockFlashActive ? "luopan-lock-flash" : ""
             } ${isLocked ? "cursor-not-allowed" : isDragging ? "cursor-grabbing" : "cursor-grab"}`}
             aria-label="互動式天機八卦奇門實景羅盤"
           >
-            <div className={`absolute -inset-2 rounded-full pointer-events-none ${auraClass}`} />
-            <div className="absolute inset-2 rounded-full overflow-hidden pointer-events-none opacity-55">
-              <div className="w-full h-full luopan-radar-sweep" />
-            </div>
+            {/* Dynamic Energy Aura & Specular Brass Sheen */}
+            {motionEnabled && (
+              <>
+                <div className={`absolute -inset-2 rounded-full pointer-events-none ${auraClass}`} />
+                <div className="absolute inset-1.5 rounded-full overflow-hidden pointer-events-none opacity-60">
+                  <div className="w-full h-full luopan-bezel-sheen" />
+                </div>
+                <div className="absolute inset-3 rounded-full overflow-hidden pointer-events-none opacity-45">
+                  <div className="w-full h-full luopan-radar-sweep" />
+                </div>
+              </>
+            )}
 
-            {/* Top Floating Sighting Pill */}
-            <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
-              <div className="px-3 py-0.5 rounded-full btn-imperial text-[10.5px] font-bold shadow-md whitespace-nowrap">
-                {Math.round(heading)}° {facingMountain.dir} · {facingMountain.name}山 · {activeQimenPalace.door}
+            {/* Top Sighting Caret ONLY in 定針動盤 (Dial) mode where 12 o'clock IS the active reading */}
+            {rotationMode === "dial" && (
+              <div className="absolute -top-1 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none">
+                <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[10px] border-l-transparent border-r-transparent border-t-[var(--accent-cinnabar)] drop-shadow-sm" />
               </div>
-              <div className="w-0 h-0 border-l-[6px] border-r-[6px] border-t-[8px] border-l-transparent border-r-transparent border-t-[var(--accent-cinnabar)]" />
-            </div>
+            )}
 
-            {/* GPU-Composited Brass Luopan Dial SVG (rotates in 定針動盤 mode, stays upright in 定盤動針 mode) */}
+            {/* Layer 1: GPU-Composited Brass Luopan Dial SVG */}
             <svg
               ref={svgDialRef}
               viewBox="0 0 400 400"
-              className="w-full h-full relative z-10 luopan-dial-gpu drop-shadow-[0_14px_26px_rgba(36,27,19,0.26)]"
+              className="w-full h-full relative z-10 luopan-dial-gpu drop-shadow-[0_16px_28px_rgba(36,27,19,0.28)]"
               style={{
                 transform:
                   rotationMode === "dial"
-                    ? `rotate3d(0, 0, 1, ${-visualDeg.toFixed(2)}deg)`
+                    ? `rotate3d(0, 0, 1, ${-visualDeg.toFixed(3)}deg)`
                     : "rotate3d(0, 0, 1, 0deg)",
-                transition:
-                  isDragging || isSliding || sensorMode === "live"
-                    ? "none"
-                    : "transform 580ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
               <defs>
-                <radialGradient id="luopanObsidianV10" cx="50%" cy="46%" r="54%">
-                  <stop offset="0%" stopColor="#2c221a" />
-                  <stop offset="68%" stopColor="#1c150f" />
-                  <stop offset="100%" stopColor="#120d09" />
+                <radialGradient id="luopanObsidianV11" cx="50%" cy="44%" r="56%">
+                  <stop offset="0%" stopColor="#31251c" />
+                  <stop offset="65%" stopColor="#1c150f" />
+                  <stop offset="100%" stopColor="#110c08" />
                 </radialGradient>
-                <linearGradient id="luopanBrassBezelV10" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#f3db9a" />
-                  <stop offset="35%" stopColor="#c4943e" />
-                  <stop offset="70%" stopColor="#8a5f1f" />
-                  <stop offset="100%" stopColor="#eccf86" />
+                <linearGradient id="luopanBrassBezelV11" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#f6e1a7" />
+                  <stop offset="28%" stopColor="#c89a45" />
+                  <stop offset="56%" stopColor="#855a1c" />
+                  <stop offset="82%" stopColor="#e2be70" />
+                  <stop offset="100%" stopColor="#f7e3aa" />
                 </linearGradient>
-                <radialGradient id="tianChiPoolV10" cx="50%" cy="40%" r="58%">
-                  <stop offset="0%" stopColor="#35281c" />
-                  <stop offset="100%" stopColor="#17110c" />
+                <radialGradient id="tianChiPoolV11" cx="50%" cy="38%" r="60%">
+                  <stop offset="0%" stopColor="#3a2b1e" />
+                  <stop offset="100%" stopColor="#150f0a" />
+                </radialGradient>
+                <radialGradient id="activeSectorBeam" cx="50%" cy="50%" r="50%">
+                  <stop offset="25%" stopColor="#f5d78e" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#f5d78e" stopOpacity="0.06" />
                 </radialGradient>
               </defs>
 
-              <circle cx={cx} cy={cy} r={198} fill="url(#luopanBrassBezelV10)" />
-              <circle cx={cx} cy={cy} r={192} fill="url(#luopanObsidianV10)" stroke="#d9b263" strokeWidth="1.2" />
+              {/* Sculpted Outer Bezel & Cardinal Orientation Ring */}
+              <circle cx={cx} cy={cy} r={198} fill="url(#luopanBrassBezelV11)" />
+              <circle cx={cx} cy={cy} r={193} fill="#18110c" stroke="#ecd189" strokeWidth="1" strokeOpacity="0.85" />
+              <circle cx={cx} cy={cy} r={178} fill="url(#luopanObsidianV11)" stroke="#c89e52" strokeWidth="1.1" />
 
+              {/* Outer Engraved Cardinal Labels (北 0° / 東 90° / 南 180° / 西 270°) */}
+              {CARDINAL_BEZEL_MARKS.map((cm) => {
+                const pos = polarToXY(cx, cy, 185.5, cm.deg);
+                return (
+                  <g key={cm.label}>
+                    <text
+                      x={pos.x}
+                      y={pos.y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      transform={`rotate(${cm.deg}, ${pos.x}, ${pos.y})`}
+                      fill={cm.deg === 0 ? "#f48a7a" : "#f3db9a"}
+                      fontSize="9.2"
+                      fontWeight="900"
+                    >
+                      {cm.label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Fine 360° Vernier Ticks */}
               {Array.from({ length: 72 }, (_, idx) => {
                 const deg = idx * 5;
+                if (deg % 90 === 0) return null; // leave clean breathing room for 北東南西
                 const rad = ((deg - 90) * Math.PI) / 180;
                 const isMajor = deg % 45 === 0;
                 const isMed = deg % 15 === 0;
-                const r1 = isMajor ? 182 : isMed ? 186 : 189;
+                const r1 = isMajor ? 178 : isMed ? 182 : 185;
                 return (
                   <line
                     key={`tk-${deg}`}
@@ -918,12 +1288,41 @@ export function FengShuiLuopan({
                     x2={cx + 192 * Math.cos(rad)}
                     y2={cy + 192 * Math.sin(rad)}
                     stroke={isMajor ? "#f2d694" : "#c49c54"}
-                    strokeWidth={isMajor ? 1.8 : isMed ? 1.1 : 0.7}
-                    strokeOpacity={isMajor ? 0.95 : 0.6}
+                    strokeWidth={isMajor ? 1.6 : isMed ? 1.0 : 0.65}
+                    strokeOpacity={isMajor ? 0.92 : 0.55}
                   />
                 );
               })}
 
+              {/* Subtle Celestial Counter-Orbit Filigree Rings */}
+              {motionEnabled && (
+                <>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={151}
+                    fill="none"
+                    stroke="#f3db9a"
+                    strokeWidth="0.65"
+                    strokeOpacity="0.35"
+                    strokeDasharray="3 9"
+                    className="luopan-counter-orbit"
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={68}
+                    fill="none"
+                    stroke="#f3db9a"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.45"
+                    strokeDasharray="6 6"
+                    className="luopan-taiji-orbit"
+                  />
+                </>
+              )}
+
+              {/* 8 Bagua Sectors with Active Illumination */}
               {BAGUA_SECTORS.map((sec) => {
                 const pal = palaceByDir.get(sec.dir);
                 const qm = liveQimen.byDirection[sec.dir];
@@ -938,10 +1337,10 @@ export function FengShuiLuopan({
                 const isQimenGood = qm?.rating === "吉門利方";
                 const isQimenBad = qm?.rating === "凶門宜守";
 
-                let wedgeFill = "rgba(255, 245, 224, 0.04)";
+                let wedgeFill = "rgba(255, 245, 224, 0.035)";
                 if (layerMode === "qimen") {
                   wedgeFill = isQimenBest
-                    ? "rgba(27, 102, 79, 0.42)"
+                    ? "rgba(27, 102, 79, 0.44)"
                     : isQimenGood
                     ? "rgba(201, 154, 73, 0.28)"
                     : isQimenBad
@@ -949,19 +1348,19 @@ export function FengShuiLuopan({
                     : "rgba(59, 91, 132, 0.18)";
                 } else {
                   wedgeFill = isBadStar
-                    ? "rgba(166, 44, 34, 0.30)"
+                    ? "rgba(166, 44, 34, 0.32)"
                     : isDoubleGood
-                    ? "rgba(27, 102, 79, 0.38)"
+                    ? "rgba(27, 102, 79, 0.40)"
                     : isStarTop
-                    ? "rgba(201, 154, 73, 0.25)"
-                    : "rgba(255, 245, 224, 0.04)";
+                    ? "rgba(201, 154, 73, 0.26)"
+                    : "rgba(255, 245, 224, 0.035)";
                 }
 
                 const midRad = ((sec.centerDeg - 90) * Math.PI) / 180;
-                const baguaX = cx + 136 * Math.cos(midRad);
-                const baguaY = cy + 136 * Math.sin(midRad);
-                const midInfoX = cx + 112 * Math.cos(midRad);
-                const midInfoY = cy + 112 * Math.sin(midRad);
+                const baguaX = cx + 132 * Math.cos(midRad);
+                const baguaY = cy + 132 * Math.sin(midRad);
+                const midInfoX = cx + 109 * Math.cos(midRad);
+                const midInfoY = cy + 109 * Math.sin(midRad);
                 const innerInfoX = cx + 84 * Math.cos(midRad);
                 const innerInfoY = cy + 84 * Math.sin(midRad);
 
@@ -975,12 +1374,19 @@ export function FengShuiLuopan({
                     className="cursor-pointer"
                   >
                     <path
-                      d={sectorPath(cx, cy, 64, 156, startD, endD)}
+                      d={sectorPath(cx, cy, 62, 152, startD, endD)}
                       fill={wedgeFill}
-                      stroke={isFacing ? "#f5d78e" : "#b89048"}
-                      strokeWidth={isFacing ? 1.8 : 0.7}
-                      strokeOpacity={isFacing ? 1 : 0.5}
+                      stroke={isFacing ? "#f7de9c" : "#b89048"}
+                      strokeWidth={isFacing ? 2.1 : 0.7}
+                      strokeOpacity={isFacing ? 1 : 0.48}
                     />
+                    {isFacing && (
+                      <path
+                        d={sectorPath(cx, cy, 62, 152, startD, endD)}
+                        fill="url(#activeSectorBeam)"
+                        className={motionEnabled ? "luopan-sector-active pointer-events-none" : "pointer-events-none"}
+                      />
+                    )}
                     <text
                       x={baguaX}
                       y={baguaY}
@@ -992,9 +1398,11 @@ export function FengShuiLuopan({
                           ? "#f6b2a6"
                           : (layerMode === "qimen" ? isQimenBest : isDoubleGood)
                           ? "#8be0ba"
+                          : isFacing
+                          ? "#fff6da"
                           : "#f5dea2"
                       }
-                      fontSize="11.5"
+                      fontSize="11.2"
                       fontWeight="800"
                     >
                       {sec.trigram} {sec.gua}
@@ -1007,7 +1415,7 @@ export function FengShuiLuopan({
                       dominantBaseline="central"
                       transform={`rotate(${sec.centerDeg}, ${midInfoX}, ${midInfoY})`}
                       fill={layerMode === "qimen" ? "#d5e4fa" : "#e3d3b4"}
-                      fontSize="8.6"
+                      fontSize="8.4"
                       fontWeight="700"
                     >
                       {layerMode === "qimen"
@@ -1032,34 +1440,33 @@ export function FengShuiLuopan({
                           ? "#f6b2a6"
                           : "#f6d78a"
                       }
-                      fontSize="10.2"
+                      fontSize="10"
                       fontWeight="800"
                     >
-                      {layerMode === "fengshui"
-                        ? pal?.starName.slice(0, 2) || ""
-                        : qm?.door || ""}
+                      {layerMode === "fengshui" ? pal?.starName.slice(0, 2) || "" : qm?.door || ""}
                     </text>
                   </g>
                 );
               })}
 
-              <circle cx={cx} cy={cy} r={180} fill="none" stroke="#c89e52" strokeWidth="0.9" strokeOpacity="0.65" />
-              <circle cx={cx} cy={cy} r={156} fill="none" stroke="#c89e52" strokeWidth="1.1" strokeOpacity="0.85" />
-              <circle cx={cx} cy={cy} r={100} fill="none" stroke="#c89e52" strokeWidth="0.7" strokeOpacity="0.55" strokeDasharray="2 3" />
+              {/* Concentric Engraved Gold Rings */}
+              <circle cx={cx} cy={cy} r={152} fill="none" stroke="#c89e52" strokeWidth="1.15" strokeOpacity="0.88" />
+              <circle cx={cx} cy={cy} r={97} fill="none" stroke="#c89e52" strokeWidth="0.65" strokeOpacity="0.52" strokeDasharray="2 3" />
 
+              {/* 24-Mountain Outer Ring */}
               {TWENTY_FOUR_MOUNTAINS.map((m) => {
                 const rad = ((m.deg - 90) * Math.PI) / 180;
                 const sepRad = ((m.deg - 7.5 - 90) * Math.PI) / 180;
-                const tx = cx + 168 * Math.cos(rad);
-                const ty = cy + 168 * Math.sin(rad);
+                const tx = cx + 165 * Math.cos(rad);
+                const ty = cy + 165 * Math.sin(rad);
                 const isFacingM = facingMountain.name === m.name;
                 return (
                   <g key={m.name}>
                     <line
-                      x1={cx + 156 * Math.cos(sepRad)}
-                      y1={cy + 156 * Math.sin(sepRad)}
-                      x2={cx + 180 * Math.cos(sepRad)}
-                      y2={cy + 180 * Math.sin(sepRad)}
+                      x1={cx + 152 * Math.cos(sepRad)}
+                      y1={cy + 152 * Math.sin(sepRad)}
+                      x2={cx + 178 * Math.cos(sepRad)}
+                      y2={cy + 178 * Math.sin(sepRad)}
                       stroke="#b58d46"
                       strokeWidth="0.55"
                       strokeOpacity="0.45"
@@ -1070,8 +1477,8 @@ export function FengShuiLuopan({
                       textAnchor="middle"
                       dominantBaseline="central"
                       transform={`rotate(${m.deg}, ${tx}, ${ty})`}
-                      fill={isFacingM ? "#fff1c7" : "#d8be89"}
-                      fontSize={isFacingM ? "11.5" : "9.5"}
+                      fill={isFacingM ? "#fff5d2" : "#d8be89"}
+                      fontSize={isFacingM ? "11.5" : "9.2"}
                       fontWeight={isFacingM ? "900" : "700"}
                     >
                       {m.name}
@@ -1080,11 +1487,12 @@ export function FengShuiLuopan({
                 );
               })}
 
-              <circle cx={cx} cy={cy} r={64} fill="url(#tianChiPoolV10)" stroke="url(#luopanBrassBezelV10)" strokeWidth="2.4" />
-              <circle cx={cx} cy={cy} r={58} fill="none" stroke="#d9b263" strokeWidth="0.7" strokeOpacity="0.55" />
+              {/* Tianchi Center Basin */}
+              <circle cx={cx} cy={cy} r={62} fill="url(#tianChiPoolV11)" stroke="url(#luopanBrassBezelV11)" strokeWidth="2.5" />
+              <circle cx={cx} cy={cy} r={56} fill="none" stroke="#d9b263" strokeWidth="0.7" strokeOpacity="0.52" />
             </svg>
 
-            {/* Animated GPU-Composited Sculpted Tianchi Magnetic Needle Layer (Moves smoothly in BOTH modes!) */}
+            {/* Layer 2: Spring-Damped Sculpted Magnetic Needle & Tracking Rim Beacon */}
             <svg
               ref={needleSvgRef}
               viewBox="0 0 400 400"
@@ -1092,115 +1500,135 @@ export function FengShuiLuopan({
               data-needle-deg={Math.round(rotationMode === "needle" ? visualDeg : -visualDeg)}
               className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-20 luopan-dial-gpu"
               style={{
-                transform: `rotate3d(0, 0, 1, ${(rotationMode === "needle" ? visualDeg : -visualDeg).toFixed(2)}deg)`,
-                transition:
-                  isDragging || isSliding || sensorMode === "live"
-                    ? "none"
-                    : rotationMode === "needle"
-                    ? "transform 680ms cubic-bezier(0.22, 1.14, 0.36, 1)"
-                    : "transform 760ms cubic-bezier(0.2, 1.18, 0.32, 1)",
+                transform: `rotate3d(0, 0, 1, ${(rotationMode === "needle" ? visualDeg : -visualDeg).toFixed(3)}deg)`,
               }}
             >
               <defs>
-                <linearGradient id="needleCinnabarTip" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#ef5b4a" />
+                <linearGradient id="needleCinnabarTipV11" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#f36958" />
                   <stop offset="50%" stopColor="#c83a2b" />
-                  <stop offset="100%" stopColor="#861d14" />
+                  <stop offset="100%" stopColor="#831b12" />
                 </linearGradient>
-                <linearGradient id="needleGoldTail" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#f9e4ab" />
+                <linearGradient id="needleGoldTailV11" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#fae7b2" />
                   <stop offset="50%" stopColor="#c99a49" />
-                  <stop offset="100%" stopColor="#7a551c" />
+                  <stop offset="100%" stopColor="#75511a" />
                 </linearGradient>
-                <radialGradient id="needleRubyCap" cx="35%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#fff4d0" />
+                <radialGradient id="needleRubyCapV11" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stopColor="#fff6d6" />
                   <stop offset="45%" stopColor="#e3b659" />
                   <stop offset="100%" stopColor="#7f5417" />
                 </radialGradient>
               </defs>
 
               {rotationMode === "needle" ? (
-                /* 定盤動針模式：全盤硃砂金針（紅尖直指朝向24山度數・金尾對準坐山） */
-                <g filter="drop-shadow(0 2px 4px rgba(0,0,0,0.55))">
-                  {/* 貫穿天心紅線（朝向 ↔ 坐山） */}
-                  <line x1={cx} y1={16} x2={cx} y2={384} stroke="#d94938" strokeWidth="1.25" strokeOpacity="0.6" strokeDasharray="3 3" />
-                  {/* 東西橫向準線 */}
-                  <line x1={52} y1={cy} x2={138} y2={cy} stroke="#d9b263" strokeWidth="0.9" strokeOpacity="0.45" strokeDasharray="2 3" />
-                  <line x1={262} y1={cy} x2={348} y2={cy} stroke="#d9b263" strokeWidth="0.9" strokeOpacity="0.45" strokeDasharray="2 3" />
+                <g filter="drop-shadow(0 2px 5px rgba(0,0,0,0.6))">
+                  {/* Illuminated Target Rim Caret + Pulse Ring tracking exact facing angle */}
+                  <polygon points="200,2 193,14 207,14" fill="#ef5b4a" stroke="#fff4d6" strokeWidth="1" />
+                  {motionEnabled && (
+                    <circle
+                      cx={cx}
+                      cy={16}
+                      r={6.5}
+                      fill="none"
+                      stroke="#f6d78a"
+                      strokeWidth="1.2"
+                      strokeOpacity="0.7"
+                    />
+                  )}
 
-                  {/* 朝向硃砂磁針主鋒（指向外環 24 山與刻度） */}
-                  <polygon points="200,10 192,158 200,146 208,158" fill="url(#needleCinnabarTip)" stroke="#fff0cf" strokeWidth="0.9" />
-                  <line x1={cx} y1={16} x2={cx} y2={145} stroke="#ffd2c9" strokeWidth="0.8" strokeOpacity="0.7" />
-                  {/* 外圈準星尖點 */}
-                  <circle cx={cx} cy={18} r={2.6} fill="#fff3d2" stroke="#b32a1d" strokeWidth="1" />
+                  {/* Full Crosshair Axis (Facing ↔ Sitting) */}
+                  <line x1={cx} y1={18} x2={cx} y2={382} stroke="#df5444" strokeWidth="1.2" strokeOpacity="0.62" strokeDasharray="3 3" />
+                  <line x1={52} y1={cy} x2={138} y2={cy} stroke="#d9b263" strokeWidth="0.85" strokeOpacity="0.4" strokeDasharray="2 3" />
+                  <line x1={262} y1={cy} x2={348} y2={cy} stroke="#d9b263" strokeWidth="0.85" strokeOpacity="0.4" strokeDasharray="2 3" />
 
-                  {/* 坐山泥金平衡尾針 */}
-                  <polygon points="200,388 194,244 200,254 206,244" fill="url(#needleGoldTail)" stroke="#2c2015" strokeWidth="0.8" />
-                  <circle cx={cx} cy={368} r={5.5} fill="none" stroke="#f2d694" strokeWidth="1.6" />
-                  <circle cx={cx} cy={368} r={2} fill="#f2d694" />
+                  {/* Facing Cinnabar Magnetic Blade */}
+                  <polygon points="200,15 192.5,155 200,143 207.5,155" fill="url(#needleCinnabarTipV11)" stroke="#fff0cf" strokeWidth="0.85" />
+                  <line x1={cx} y1={21} x2={cx} y2={142} stroke="#ffd4cc" strokeWidth="0.75" strokeOpacity="0.75" />
+                  <circle cx={cx} cy={22} r={2.3} fill="#fff5d8" stroke="#a62c22" strokeWidth="0.9" />
 
-                  {/* 天池外緣細金指北針耳 */}
-                  <polygon points="200,136 196,144 204,144" fill="#ef5b4a" />
+                  {/* Sitting Antique Gold Counterweight Tail */}
+                  <polygon points="200,384 194.5,246 200,256 205.5,246" fill="url(#needleGoldTailV11)" stroke="#2c2015" strokeWidth="0.8" />
+                  <circle cx={cx} cy={366} r={5.2} fill="none" stroke="#f2d694" strokeWidth="1.5" />
+                  <circle cx={cx} cy={366} r={1.8} fill="#f2d694" />
                 </g>
               ) : (
-                /* 定針動盤模式：天池海底油浸真磁針（紅尖永指磁北子位・金尾指磁南午位，隨轉盤流體擺動定北） */
-                <g filter="drop-shadow(0 2px 4px rgba(0,0,0,0.7))">
-                  {/* 天池海底紅魚線與雙紅點 */}
-                  <line x1={cx} y1={126} x2={cx} y2={274} stroke="#e3b659" strokeWidth="1.0" strokeOpacity="0.6" />
-                  <circle cx={cx} cy={136} r={3.2} fill="#ef5b4a" stroke="#fff3d2" strokeWidth="0.9" />
-                  {/* 北針（加長硃砂紅尖・清晰指向磁北子山） */}
-                  <polygon points="200,122 192,196 200,188 208,196" fill="url(#needleCinnabarTip)" stroke="#fff0cf" strokeWidth="0.95" />
-                  {/* 南針（泥金尾尖） */}
-                  <polygon points="200,278 193,204 200,212 207,204" fill="url(#needleGoldTail)" stroke="#241a10" strokeWidth="0.9" />
-                  <circle cx={cx} cy={266} r={3.5} fill="none" stroke="#f2d694" strokeWidth="1.3" />
-                  {/* 中心寶石軸帽 */}
-                  <circle cx={cx} cy={cy} r={6.5} fill="url(#needleRubyCap)" stroke="#241a10" strokeWidth="1.2" />
-                  <circle cx={cx} cy={cy} r={2.2} fill="#fff7dd" />
+                <g filter="drop-shadow(0 2px 5px rgba(0,0,0,0.72))">
+                  <line x1={cx} y1={128} x2={cx} y2={272} stroke="#e3b659" strokeWidth="1.0" strokeOpacity="0.58" />
+                  <circle cx={cx} cy={136} r={3.1} fill="#ef5b4a" stroke="#fff3d2" strokeWidth="0.9" />
+                  <polygon points="200,122 192.5,196 200,188 207.5,196" fill="url(#needleCinnabarTipV11)" stroke="#fff0cf" strokeWidth="0.95" />
+                  <polygon points="200,278 193.5,204 200,212 206.5,204" fill="url(#needleGoldTailV11)" stroke="#241a10" strokeWidth="0.9" />
+                  <circle cx={cx} cy={266} r={3.4} fill="none" stroke="#f2d694" strokeWidth="1.25" />
+                  <circle cx={cx} cy={cy} r={6.2} fill="url(#needleRubyCapV11)" stroke="#241a10" strokeWidth="1.15" />
+                  <circle cx={cx} cy={cy} r={2.1} fill="#fff7dd" />
                 </g>
               )}
             </svg>
 
-            {/* Fixed Crosshair (in 動盤 mode) + Always-Upright Center Tianchi Pool Readout */}
+            {/* Layer 3: Fixed Crosshair (in 動盤 mode) + Beveled Sapphire Dome & Upright Center Readout */}
             <svg viewBox="0 0 400 400" className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-30">
+              <defs>
+                <linearGradient id="sapphireDomeGlint" x1="20%" y1="0%" x2="80%" y2="100%">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+                  <stop offset="38%" stopColor="#ffffff" stopOpacity="0.04" />
+                  <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
               {rotationMode === "dial" && (
                 <>
-                  <line x1={cx} y1={14} x2={cx} y2={138} stroke="#c83a2b" strokeWidth="1.7" strokeDasharray="4 3" />
-                  <line x1={cx} y1={262} x2={cx} y2={386} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.55" strokeDasharray="3 4" />
-                  <line x1={14} y1={cy} x2={138} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
-                  <line x1={262} y1={cy} x2={386} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
-                  <polygon points="200,8 193,22 207,22" fill="#c83a2b" stroke="#fdf2d6" strokeWidth="1.2" />
+                  <line x1={cx} y1={14} x2={cx} y2={138} stroke="#c83a2b" strokeWidth="1.65" strokeDasharray="4 3" />
+                  <line x1={cx} y1={262} x2={cx} y2={386} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.52" strokeDasharray="3 4" />
+                  <line x1={14} y1={cy} x2={138} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.42" strokeDasharray="3 4" />
+                  <line x1={262} y1={cy} x2={386} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.42" strokeDasharray="3 4" />
                 </>
               )}
-              {/* Subtle translucent inner obsidian disc so center info stays sharp over needle hub */}
+
+              {/* Center Obsidian Disc + Sapphire Crystal Glint */}
               <circle
                 cx={cx}
                 cy={cy}
-                r={rotationMode === "needle" ? 52 : 43}
-                fill="#19120c"
-                fillOpacity={rotationMode === "needle" ? 0.92 : 0.78}
-                stroke="#d9b263"
-                strokeWidth="1"
-                strokeOpacity="0.65"
+                r={rotationMode === "needle" ? 51 : 43}
+                fill="#17110c"
+                fillOpacity={rotationMode === "needle" ? 0.93 : 0.80}
+                stroke="#dfc077"
+                strokeWidth="1.1"
+                strokeOpacity="0.72"
               />
-              <text x={cx} y={cy - 21} textAnchor="middle" fill="#e9cc84" fontSize="8.5" fontWeight="700">
-                {liveQimen.dunType}{liveQimen.juNumber}局 · {activeSlot.label}
+              <ellipse
+                cx={cx - 8}
+                cy={cy - 18}
+                rx={rotationMode === "needle" ? 30 : 24}
+                ry={rotationMode === "needle" ? 15 : 12}
+                fill="url(#sapphireDomeGlint)"
+              />
+
+              <text x={cx} y={cy - 20} textAnchor="middle" fill="#e9cc84" fontSize="8.4" fontWeight="700">
+                {facingMountain.dir} · {Math.round(heading)}°
               </text>
-              <text x={cx} y={cy - 2} textAnchor="middle" fill="#fff4d6" fontSize="13.5" fontWeight="900">
+              <text x={cx} y={cy - 1} textAnchor="middle" fill="#fff5da" fontSize="13.5" fontWeight="900">
                 {layerMode === "qimen" ? activeQimenPalace.door : `${facingMountain.name}山 · ${activePalace.starNumber}星`}
               </text>
-              <text x={cx} y={cy + 14} textAnchor="middle" fill="#8be0ba" fontSize="8.6" fontWeight="700">
+              <text
+                x={cx}
+                y={cy + 15}
+                textAnchor="middle"
+                fill={isWarning ? "#f6b2a6" : isTopAuspicious ? "#8be0ba" : "#f5dea2"}
+                fontSize="8.5"
+                fontWeight="700"
+              >
                 {layerMode === "qimen"
-                  ? `${activeQimenPalace.deity} · ${activeQimenPalace.star}`
-                  : `年${activePalace.starNumber} × 月${activeMonthlyPalace.starNum} · ${activeQimenPalace.door}`}
+                  ? `${activeQimenPalace.deity} · ${activeQimenPalace.score}分`
+                  : `空間 ${spatialScore} · 奇門 ${qimenScore}`}
               </text>
-              <text x={cx} y={cy + 28} textAnchor="middle" fill="#c9b48d" fontSize="7.6" fontWeight="600">
-                {rotationMode === "needle" ? `坐${sittingMountain.name}向${facingMountain.name} · 動針` : `${fengShui.kuaName} · 動盤`}
+              <text x={cx} y={cy + 29} textAnchor="middle" fill="#c9b48d" fontSize="7.4" fontWeight="600">
+                坐{sittingMountain.name}向{facingMountain.name}
               </text>
             </svg>
           </div>
 
-          {/* 8-Direction One-Thumb Snap Bar */}
-          <div className="w-full max-w-[360px] grid grid-cols-8 gap-1 z-10">
+          {/* 8-Direction Quick Snap Bar */}
+          <div className="w-full max-w-[368px] grid grid-cols-8 gap-1 z-10">
             {BAGUA_SECTORS.map((sec) => {
               const isAimed = facingMountain.dir === sec.dir;
               return (
@@ -1220,30 +1648,33 @@ export function FengShuiLuopan({
             })}
           </div>
 
-          {/* Minimal 360° Fine-Tune Slider (1:1 Zero-Lag Instant Scrubbing) */}
-          <div className="w-full max-w-[360px] z-10 pt-0.5 space-y-2">
-            <input
-              type="range"
-              min={0}
-              max={359}
-              step={1}
-              value={Math.round(heading)}
-              disabled={isLocked}
-              onPointerDown={() => setIsSliding(true)}
-              onPointerUp={() => setIsSliding(false)}
-              onPointerCancel={() => setIsSliding(false)}
-              onTouchStart={() => setIsSliding(true)}
-              onTouchEnd={() => setIsSliding(false)}
-              onBlur={() => setIsSliding(false)}
-              onChange={(e) => {
-                if (isLocked) return;
-                if (sensorMode === "live") setSensorMode("sim");
-                moveToTargetDeg(Number(e.target.value), true);
-              }}
-              aria-label="精調羅盤方位角度"
-              className="luopan-slider disabled:opacity-45 cursor-pointer"
-            />
-            {/* Real-Time Telemetry Ribbon: 分金兼度 × 下元九運格局 × 年月雙星 */}
+          {/* 360° Fine-Tune Degree Ruler + Compact Technical Tags */}
+          <div className="w-full max-w-[368px] z-10 pt-0.5 space-y-2.5">
+            <div className="space-y-1">
+              <input
+                type="range"
+                min={0}
+                max={359}
+                step={1}
+                value={Math.round(heading)}
+                disabled={isLocked}
+                onChange={(e) => {
+                  if (isLocked) return;
+                  if (sensorMode === "live") setSensorMode("sim");
+                  moveToTargetDeg(Number(e.target.value), true);
+                }}
+                aria-label="精調羅盤方位角度"
+                className="luopan-slider disabled:opacity-45 cursor-pointer"
+              />
+              <div className="flex justify-between text-[9.5px] font-mono text-[var(--text-muted)] px-0.5">
+                <span>0° 北</span>
+                <span>90° 東</span>
+                <span>180° 南</span>
+                <span>270° 西</span>
+                <span>359°</span>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between gap-1.5 flex-wrap text-[10.5px]">
               <span
                 className={`tag-slip ${
@@ -1274,9 +1705,9 @@ export function FengShuiLuopan({
           </div>
         </div>
 
-        {/* RIGHT COLUMN (6 cols): Clean Unified 4-Tab Real-Time Insight Deck */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* 4-Tab Insight Switcher */}
+        {/* RIGHT COLUMN (7 cols): User-Friendly 4-Tab Practical Insight Deck */}
+        <div className="xl:col-span-7 space-y-4">
+          {/* 4-Tab Insight Navigation */}
           <div className="grid grid-cols-4 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[11.5px]">
             <button
               type="button"
@@ -1286,7 +1717,7 @@ export function FengShuiLuopan({
               }`}
             >
               <Compass className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">方位解析</span>
+              <span className="truncate">白話判讀</span>
             </button>
             <button
               type="button"
@@ -1320,48 +1751,109 @@ export function FengShuiLuopan({
             </button>
           </div>
 
-          {/* INSIGHT TAB 1: Rich Real-Time Direction Readout (九運24山 × 年月雙星 × 奇門 × 八宅) */}
+          {/* INSIGHT TAB 1: Plain-Language Practical Verdict + Structured Dual-Layer Breakdown */}
           {insightTab === "detail" && (
-            <div className="space-y-3.5 animate-tab-enter">
-              {/* Primary Verdict Card */}
+            <div className="space-y-4 animate-tab-enter">
+              {/* Hero Card: Executive Plain-Language Verdict (Reconciles Space vs Time cleanly!) */}
               <div
-                className={`rounded-2xl p-4 border space-y-3 ${
-                  isWarning
-                    ? "bg-[var(--accent-cinnabar)]/7 border-[var(--accent-cinnabar)]/40"
-                    : isTopAuspicious
-                    ? "bg-[var(--accent-jade)]/7 border-[var(--accent-jade)]/40"
-                    : "surface-elevated border-[var(--border-subtle)]"
+                className={`rounded-2xl p-4 sm:p-5 border space-y-3.5 ${
+                  plainVerdict.tone === "cinnabar"
+                    ? "bg-[var(--accent-cinnabar)]/6 border-[var(--accent-cinnabar)]/35"
+                    : plainVerdict.tone === "jade"
+                    ? "bg-[var(--accent-jade)]/6 border-[var(--accent-jade)]/35"
+                    : "surface-elevated border-[var(--border-strong)]/60"
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
-                      <span>
-                        坐【{sittingMountain.name}山・{sittingMountain.dir}】向【{facingMountain.name}山・{facingMountain.dir}】
+                      <span className="font-semibold text-[var(--text-main)]">
+                        {facingMountain.dir}・{facingMountain.name}山（{Math.round(heading)}°）
                       </span>
-                      <span className="tag-metric">{Math.round(heading)}° · {facingMountain.yuanLong}</span>
+                      <span>·</span>
+                      <span>坐{sittingMountain.name}向{facingMountain.name}</span>
+                      <span className="tag-metric">{facingMountain.yuanLong}</span>
                     </div>
-                    <div className="font-serif-editorial font-extrabold text-lg tone-cinnabar">
-                      {activeQimenPalace.door}（{activeQimenPalace.deity}）× {activePalace.starName.slice(0, 4)}・{activeMonthlyPalace.shortName}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span
-                      className={`tag-verdict ${
-                        isWarning ? "pill-cinnabar" : isTopAuspicious ? "pill-jade" : "pill-gold"
+                    <h4
+                      className={`font-serif-editorial font-extrabold text-base sm:text-lg ${
+                        plainVerdict.tone === "cinnabar"
+                          ? "tone-cinnabar"
+                          : plainVerdict.tone === "jade"
+                          ? "tone-jade"
+                          : "tone-gold"
                       }`}
                     >
-                      {isWarning ? <ShieldAlert className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
-                      {isWarning ? "煞方宜靜" : activePalace.personalMatch.split("（")[0]}
-                    </span>
+                      {plainVerdict.headline}
+                    </h4>
+                  </div>
+
+                  {/* Dual Meter: Long-Term Space vs Immediate Qimen Hour */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="surface-card rounded-xl px-2.5 py-1.5 border border-[var(--border-subtle)] text-center min-w-[70px]">
+                      <div className="text-[9.5px] text-[var(--text-muted)] font-semibold">長期空間</div>
+                      <div
+                        className={`font-mono font-extrabold text-sm ${
+                          spatialScore >= 72 ? "tone-jade" : spatialScore <= 52 ? "tone-cinnabar" : "tone-gold"
+                        }`}
+                      >
+                        {spatialScore}分
+                      </div>
+                    </div>
+                    <div className="surface-card rounded-xl px-2.5 py-1.5 border border-[var(--border-subtle)] text-center min-w-[70px]">
+                      <div className="text-[9.5px] text-[var(--text-muted)] font-semibold">此刻奇門</div>
+                      <div
+                        className={`font-mono font-extrabold text-sm ${
+                          qimenScore >= 72 ? "tone-jade" : qimenScore <= 52 ? "tone-cinnabar" : "tone-gold"
+                        }`}
+                      >
+                        {qimenScore}分
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Live Annual × Monthly Dual Flying Star Combo */}
-                <div className="rounded-xl p-3 surface-card space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <strong className="text-[11.5px] tone-gold">
-                      流年 {activePalace.starNumber} 星 × {monthlyChart.solarMonthLabel} {activeMonthlyPalace.starNum} 星 · {activeStarCombo.title}
+                <p className="text-xs sm:text-[13px] leading-[1.82] text-[var(--text-main)]/94">
+                  {plainVerdict.explanation}
+                </p>
+
+                {/* 3-Column Practical Action Strip: 宜做 / 先避開 / 簡易佈置 */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <div className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[10.5px] font-bold tone-jade flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      這方位適合做什麼
+                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                      {plainVerdict.bestFor}
+                    </p>
+                  </div>
+                  <div className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[10.5px] font-bold tone-cinnabar flex items-center gap-1">
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                      留意與避坑提醒
+                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                      {plainVerdict.avoidAction}
+                    </p>
+                  </div>
+                  <div className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[10.5px] font-bold tone-gold flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      簡單開運／化煞佈置
+                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                      {plainVerdict.decorTip}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Layer 2: Clean 2-Column Spatial Breakdown (流年流月雙星 × 九運24山分金) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-subtle)] space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="tone-gold text-[12px]">
+                      流年 {activePalace.starNumber} 星 × {monthlyChart.solarMonthLabel.slice(0, 2)} {activeMonthlyPalace.starNum} 星
                     </strong>
                     <span
                       className={`tag-slip ${
@@ -1375,17 +1867,16 @@ export function FengShuiLuopan({
                       {activeStarCombo.tier}
                     </span>
                   </div>
-                  <p className="leading-relaxed text-[var(--text-main)]/92">{activeStarCombo.plainAdvice}</p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    化解催旺：{activeStarCombo.remedy}
+                  <div className="text-[11.5px] font-bold text-[var(--text-main)]">{activeStarCombo.title}</div>
+                  <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                    {activeStarCombo.plainAdvice}
                   </p>
                 </div>
 
-                {/* Period-9 24-Mountain + 分金兼度 Precision */}
-                <div className="rounded-xl p-3 surface-card space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <strong className="text-[11.5px] tone-cinnabar">
-                      下元九運・{facingMountain.name}山（{period9Mountain.period9Pattern}）
+                <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-subtle)] space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="tone-cinnabar text-[12px]">
+                      下元九運・{facingMountain.name}山
                     </strong>
                     <span
                       className={`tag-slip ${
@@ -1396,102 +1887,71 @@ export function FengShuiLuopan({
                           : "pill-gold"
                       }`}
                     >
-                      {degreePrecision.status}（{degreePrecision.offsetFromCenter > 0 ? `+${degreePrecision.offsetFromCenter}` : degreePrecision.offsetFromCenter}°）
+                      {degreePrecision.status} ({degreePrecision.offsetFromCenter > 0 ? `+${degreePrecision.offsetFromCenter}` : degreePrecision.offsetFromCenter}°)
                     </span>
                   </div>
-                  <p className="leading-relaxed text-[var(--text-main)]/92">{period9Mountain.spatialFocus}</p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    {degreePrecision.actionTip}
-                  </p>
-                </div>
-
-                {/* Live Qimen + 81-Pattern Preview */}
-                <div className="rounded-xl p-3 surface-card space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-                    <strong className="tone-indigo">
-                      此時奇門（{activeSlot.label} · {activeSlot.hourGanZhi}時）
-                    </strong>
-                    <span className="tag-metric">
-                      {activeQimenPalace.star} · {activeQimenPalace.heavenStem}/{activeQimenPalace.earthStem} · {activeQimenPalace.score}分
-                    </span>
-                  </div>
-                  <p className="leading-relaxed text-[var(--text-main)]/92">{activeQimenPalace.plainAction}</p>
-                  {activeQimenPattern81 && (
-                    <p className="text-[11px] text-[var(--text-muted)] pt-0.5">
-                      奇門剋應：<strong className="text-[var(--text-main)]">{activeQimenPattern81.patternName}</strong> — {activeQimenPattern81.modernDecision}
-                    </p>
-                  )}
-                </div>
-
-                {/* Space Feng Shui + BaZhai Personal Match */}
-                <div className="editorial-callout text-xs space-y-1">
-                  <strong className="text-[11px] tone-gold block">
-                    本命 {fengShui.kuaName}（{fengShui.lifeGroup}）× 空間調候
-                  </strong>
-                  <p className="leading-relaxed text-[var(--text-main)]/92">{activePalace.personalNote}</p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    實務化解：{activePalace.remedy}
+                  <div className="text-[11.5px] font-bold text-[var(--text-main)]">{period9Mountain.period9Pattern}</div>
+                  <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                    {period9Mountain.spatialFocus}
                   </p>
                 </div>
               </div>
 
-              {/* Clean 4 Key Target Quick-Aim Chips */}
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold text-[var(--text-muted)]">一鍵對準關鍵方位</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {quickTargets.map((qt) => {
-                    const isAimed = facingMountain.dir === qt.dir;
-                    return (
+              {/* Layer 3: Compact Qimen Now + Personal Kua Match */}
+              <div className="rounded-xl p-3.5 surface-elevated border border-[var(--border-subtle)] space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <strong className="tone-indigo text-[12px]">
+                    即時奇門（{activeSlot.label}・{activeQimenPalace.door}／{activeQimenPalace.deity}／{activeQimenPalace.star}）
+                  </strong>
+                  <span className="tag-metric">
+                    天盤{activeQimenPalace.heavenStem} / 地盤{activeQimenPalace.earthStem} · {activeQimenPalace.score}分
+                  </span>
+                </div>
+                <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                  {activeQimenPalace.plainAction}
+                  {activeQimenPattern81 && (
+                    <span className="text-[var(--text-muted)]">
+                      {" "}（剋應【{activeQimenPattern81.patternName}】：{activeQimenPattern81.modernDecision}）
+                    </span>
+                  )}
+                </p>
+
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[var(--text-muted)]">
+                    本命 <strong className="tone-cinnabar">{fengShui.kuaName}</strong> 對應：
+                    <span className="text-[var(--text-main)] font-medium">{activePalace.personalNote}</span>
+                  </span>
+                  <div className="flex items-center gap-1 flex-wrap shrink-0">
+                    <span className="text-[10.5px] text-[var(--text-muted)]">本命吉方：</span>
+                    {fengShui.bestDirections.map((bd) => (
                       <button
-                        key={qt.label}
+                        key={bd.direction}
                         type="button"
-                        onClick={() => aimAtDirection(qt.dir, `羅盤已對準 ${qt.label}（${qt.dir}）`)}
-                        className={`min-h-[44px] px-3 py-2 rounded-xl text-left text-xs transition-all cursor-pointer border active:scale-[0.98] flex items-center justify-between gap-2 ${
-                          isAimed
-                            ? `${qt.tone} border-current`
-                            : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                        onClick={() => aimAtDirection(bd.direction as FengShuiAnnualPalace["direction"])}
+                        className={`px-2 py-0.5 rounded-md font-bold cursor-pointer transition-all text-[10.5px] ${
+                          facingMountain.dir === bd.direction ? "btn-imperial" : "pill-gold hover:opacity-90"
                         }`}
                       >
-                        <span className="font-bold">{qt.label}</span>
-                        <span className="font-mono text-[11px] opacity-85">{qt.dir}</span>
+                        {bd.direction}·{bd.label.slice(0, 2)}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Quiet Personal 4 Auspicious Directions Row */}
-              <div className="flex items-center justify-between gap-2 flex-wrap pt-1 text-[11px]">
-                <span className="text-[var(--text-muted)] font-semibold">本命 {fengShui.kuaName} 四吉方：</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {fengShui.bestDirections.map((bd) => (
-                    <button
-                      key={bd.direction}
-                      type="button"
-                      onClick={() => aimAtDirection(bd.direction as FengShuiAnnualPalace["direction"])}
-                      className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all ${
-                        facingMountain.dir === bd.direction ? "btn-imperial" : "pill-gold"
-                      }`}
-                    >
-                      {bd.direction}·{bd.label.slice(0, 2)}
-                    </button>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* INSIGHT TAB 2 (NEW): 陽宅六域即時佈局指南 */}
+          {/* INSIGHT TAB 2: 陽宅六域即時佈局指南 */}
           {insightTab === "rooms" && (
             <div className="space-y-3 animate-tab-enter">
               <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                 <div className="text-[var(--text-muted)]">
                   整合本命 <strong className="tone-cinnabar">{fengShui.kuaName}</strong> × {fengShui.targetYear} 流年飛星 × {monthlyChart.solarMonthLabel}
                 </div>
-                <span className="tag-metric">點擊方位即轉針定位</span>
+                <span className="tag-metric">點擊「對準」即自動轉針定位</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {sixRoomGuide.map((room) => {
                   const isAimed = facingMountain.dir === room.recommendedDir;
                   const statusTone =
@@ -1505,7 +1965,7 @@ export function FengShuiLuopan({
                       key={room.id}
                       className={`rounded-xl p-3.5 border space-y-2 transition-all ${
                         isAimed
-                          ? "surface-card border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
+                          ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/20"
                           : "surface-elevated border-[var(--border-subtle)]"
                       }`}
                     >
@@ -1521,7 +1981,7 @@ export function FengShuiLuopan({
                           onClick={() =>
                             aimAtDirection(room.recommendedDir, `羅盤已轉向【${room.roomName}】建議方：${room.recommendedDir}`)
                           }
-                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                             isAimed ? "btn-imperial" : "pill-indigo hover:opacity-90"
                           }`}
                         >
@@ -1531,7 +1991,7 @@ export function FengShuiLuopan({
 
                       <div className="text-xs font-bold tone-gold">{room.verdict}</div>
                       <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">{room.actionSteps}</p>
-                      <div className="text-[10.5px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 flex-wrap">
+                      <div className="text-[10.5px] text-[var(--text-muted)] pt-1.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 flex-wrap">
                         <span>材質：{room.materialPalette}</span>
                         <span className="tone-cinnabar font-semibold shrink-0">避：{room.avoidDir}</span>
                       </div>
@@ -1542,7 +2002,7 @@ export function FengShuiLuopan({
             </div>
           )}
 
-          {/* INSIGHT TAB 2: Clean Daily 12-Shichen Schedule */}
+          {/* INSIGHT TAB 3: Daily 12-Shichen Schedule with Top-3 Golden Hours Strip */}
           {insightTab === "schedule" && (
             <div className="space-y-3 animate-tab-enter">
               <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
@@ -1565,21 +2025,49 @@ export function FengShuiLuopan({
                 )}
               </div>
 
+              {/* Top-3 Golden Hours Quick Strip */}
+              <div className="rounded-xl p-3 bg-[var(--accent-jade)]/6 border border-[var(--accent-jade)]/30 space-y-2">
+                <div className="text-[11px] font-bold tone-jade">今日前三大黃金吉時（點擊直接切時辰並轉盤）</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {top3Shichen.map((slot) => (
+                    <button
+                      key={`top-${slot.index}`}
+                      type="button"
+                      onClick={() => handleSelectShichen(slot.index)}
+                      className={`rounded-lg px-2.5 py-2 text-left border cursor-pointer transition-all active:scale-[0.98] ${
+                        activeShichenIdx === slot.index
+                          ? "surface-card border-[var(--accent-cinnabar)]"
+                          : "surface-card/85 border-[var(--border-subtle)] hover:border-[var(--accent-jade)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span>{slot.label}</span>
+                        <span className="font-mono tone-jade">{slot.score}分</span>
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] font-mono">{slot.range}</div>
+                      <div className="text-[10.5px] font-bold tone-gold mt-0.5">
+                        {slot.bestDoor}·{slot.bestDirection}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Active Shichen Advice */}
               <div className="rounded-xl p-3 surface-elevated border border-[var(--border-subtle)] text-xs space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="tone-cinnabar">
                     {activeSlot.label} {activeSlot.range} · {activeSlot.hourGanZhi}時
                   </strong>
-                  <span className="pill-jade px-2 py-0.2 rounded-full text-[10.5px] font-bold">
+                  <span className="pill-jade px-2 py-0.5 rounded-full text-[10.5px] font-bold">
                     {activeSlot.score}分 · {activeSlot.yellowBlackGod}
                   </span>
                 </div>
                 <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">{activeSlot.plainTip}</p>
               </div>
 
-              {/* Clean 12-Shichen 3x4 Compact Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[340px] overflow-y-auto pr-0.5">
+              {/* Full 12-Shichen Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {dailySchedule.slots.map((slot) => {
                   const isSelected = activeShichenIdx === slot.index;
                   return (
@@ -1622,10 +2110,10 @@ export function FengShuiLuopan({
             </div>
           )}
 
-          {/* INSIGHT TAB 3: Synchronized 3x3 Qimen ⇄ Lo Shu Grid */}
+          {/* INSIGHT TAB 4: Synchronized 3x3 Qimen ⇄ Lo Shu Grid */}
           {insightTab === "grid" && (
             <div className="space-y-3 animate-tab-enter">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="inline-flex p-0.5 rounded-lg surface-elevated border border-[var(--border-subtle)] text-[11px]">
                   <button
                     type="button"
@@ -1655,7 +2143,7 @@ export function FengShuiLuopan({
                     {monthlyChart.solarMonthLabel.slice(0, 2)} 雙星交會
                   </button>
                 </div>
-                <span className="text-[10.5px] text-[var(--text-muted)]">點擊任一宮聯動羅盤</span>
+                <span className="text-[10.5px] text-[var(--text-muted)]">點擊任一宮聯動羅盤磁針</span>
               </div>
 
               {gridMode === "qimen" ? (
@@ -1725,7 +2213,6 @@ export function FengShuiLuopan({
                     })}
                   </div>
 
-                  {/* Active Palace 《奇門遁甲統宗》 81-Pattern Classical Verse Card */}
                   {(() => {
                     const activeQp =
                       liveQimen.palaces.find((p) => p.direction === facingMountain.dir) ||
@@ -1901,8 +2388,8 @@ export function FengShuiLuopan({
                 },
                 {
                   step: "③",
-                  title: "頂端紅線對準目標後點擊「鎖定」",
-                  desc: "紅線所指即為向山與即時奇門門神；鎖定後可安心細讀化解與談判建議。",
+                  title: "磁針對準目標後點擊「鎖定」",
+                  desc: "磁針所指即為向山與即時奇門門神；鎖定後可安心細讀白話建議與空間佈置。",
                 },
               ].map((item) => (
                 <div
@@ -1943,12 +2430,12 @@ export function FengShuiLuopan({
           ) : (
             <div className="space-y-2.5">
               {[
-                { ring: "第一層・360° 黃銅刻度", desc: "標準磁北度數，精準鎖定建築大門與辦公桌夾角。" },
+                { ring: "第一層・360° 黃銅刻度與四正方", desc: "標示北東南西四正與 5° 細刻，直覺鎖定建築大門與辦公桌夾角。" },
                 { ring: "第二層・二十四山（每山 15°）", desc: "細分 24 山向與三元龍（地元／天元／人元）定精細坐向。" },
                 { ring: "第三層・後天八卦與吉凶色塊", desc: "翡翠＝雙吉疊旺／奇門三吉門、泥金＝旺星、硃砂＝五黃／二黑避煞。" },
                 { ring: "第四層・玄空流年九宮飛星", desc: `${fengShui.targetYear} 年流年飛星（九紫喜慶、八白正財、四綠文昌、五黃避煞）。` },
                 { ring: "第五層・即時時家奇門遁甲", desc: `隨所選時辰（${activeSlot.label}・${liveQimen.dunType}${liveQimen.juNumber}局）動態排布八門八神九星。` },
-                { ring: "第六層（天池）・紅線天心十道", desc: `中央恆正顯示中宮星（${fengShui.centerStarName}）與本命卦（${fengShui.kuaName}）。` },
+                { ring: "第六層（天池）・藍寶石穹頂讀數", desc: `中央恆正顯示坐向、長期空間評分與此刻奇門評分，一眼辨別吉凶。` },
               ].map((r) => (
                 <div
                   key={r.ring}

@@ -938,7 +938,7 @@ a,
   animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 
-/* === Imperial Brass Luopan (Feng Shui Real-Time Compass) Animations === */
+/* === Imperial Brass Luopan v11 (Horological & Celestial Studio Animations) === */
 @keyframes luopanLockPulse {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(27, 102, 79, 0.34), 0 12px 32px -12px rgba(24, 18, 12, 0.45);
@@ -962,34 +962,87 @@ a,
   to { transform: rotate(360deg); }
 }
 
+@keyframes luopanCounterOrbit {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes luopanBezelSheen {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes luopanSectorGlow {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes luopanTargetRipple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
 .luopan-stage-auspicious {
-  animation: luopanLockPulse 2.4s ease-in-out infinite;
+  animation: luopanLockPulse 2.6s ease-in-out infinite;
 }
 .luopan-stage-warning {
-  animation: luopanWarnPulse 2.1s ease-in-out infinite;
+  animation: luopanWarnPulse 2.2s ease-in-out infinite;
 }
 .luopan-taiji-orbit {
-  transform-origin: center;
-  animation: luopanTaijiOrbit 28s linear infinite;
+  transform-origin: 200px 200px;
+  animation: luopanTaijiOrbit 36s linear infinite;
+}
+.luopan-counter-orbit {
+  transform-origin: 200px 200px;
+  animation: luopanCounterOrbit 48s linear infinite;
+}
+.luopan-sector-active {
+  animation: luopanSectorGlow 2.4s ease-in-out infinite;
+}
+.luopan-target-ripple {
+  transform-origin: 200px 200px;
+  animation: luopanTargetRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .luopan-stage-bg {
-  background-color: color-mix(in srgb, var(--bg-card-elevated) 78%, var(--bg-page));
+  background-color: color-mix(in srgb, var(--bg-card-elevated) 70%, var(--bg-card));
   background-image:
-    radial-gradient(circle at 50% 44%, rgba(201, 154, 73, 0.15), transparent 62%),
-    radial-gradient(circle at 50% 100%, rgba(166, 44, 34, 0.06), transparent 55%);
+    radial-gradient(circle at 50% 42%, rgba(201, 154, 73, 0.16), transparent 58%),
+    radial-gradient(circle at 50% 100%, rgba(166, 44, 34, 0.05), transparent 54%);
+}
+
+.luopan-bezel-sheen {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 241, 199, 0.02) 250deg,
+    rgba(243, 219, 154, 0.24) 325deg,
+    rgba(255, 248, 224, 0.45) 352deg,
+    transparent 360deg
+  );
+  animation: luopanBezelSheen 18s linear infinite;
+  pointer-events: none;
 }
 
 .luopan-slider {
   -webkit-appearance: none;
   appearance: none;
+  width: 100%;
   height: 6px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--accent-gold) 45%, var(--bg-track)) 0%,
-    color-mix(in srgb, var(--accent-cinnabar) 45%, var(--bg-track)) 50%,
-    color-mix(in srgb, var(--accent-jade) 45%, var(--bg-track)) 100%
+    color-mix(in srgb, var(--accent-cyan) 42%, var(--bg-track)) 0%,
+    color-mix(in srgb, var(--accent-jade) 42%, var(--bg-track)) 28%,
+    color-mix(in srgb, var(--accent-cinnabar) 46%, var(--bg-track)) 52%,
+    color-mix(in srgb, var(--accent-gold) 48%, var(--bg-track)) 78%,
+    color-mix(in srgb, var(--accent-cyan) 42%, var(--bg-track)) 100%
   );
   outline: none;
 }
@@ -1002,7 +1055,7 @@ a,
   border-radius: 999px;
   background: var(--accent-cinnabar);
   border: 2.5px solid #fcf4e3;
-  box-shadow: 0 2px 10px rgba(36, 27, 19, 0.38);
+  box-shadow: 0 2px 10px rgba(36, 27, 19, 0.36);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1024,10 +1077,10 @@ a,
 /* Tactile Snap Lock Ring Flash */
 @keyframes luopanLockFlash {
   0% {
-    box-shadow: 0 0 0 0 rgba(27, 102, 79, 0.45);
+    box-shadow: 0 0 0 0 rgba(27, 102, 79, 0.48);
   }
   70% {
-    box-shadow: 0 0 0 14px rgba(27, 102, 79, 0);
+    box-shadow: 0 0 0 16px rgba(27, 102, 79, 0);
   }
   100% {
     box-shadow: 0 0 0 0 rgba(27, 102, 79, 0);
@@ -1035,10 +1088,10 @@ a,
 }
 
 .luopan-lock-flash {
-  animation: luopanLockFlash 0.65s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  animation: luopanLockFlash 0.68s cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
-/* Luopan v9.0 Cinematic Celestial Radar Sweep & Dynamic Energy Aura */
+/* Luopan Celestial Radar Sweep & Dynamic Energy Aura */
 @keyframes luopanRadarSweep {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -1048,38 +1101,38 @@ a,
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(218, 178, 92, 0.04) 265deg,
-    rgba(218, 178, 92, 0.22) 342deg,
-    rgba(252, 240, 200, 0.36) 356deg,
+    rgba(218, 178, 92, 0.03) 275deg,
+    rgba(218, 178, 92, 0.16) 344deg,
+    rgba(252, 240, 200, 0.32) 356deg,
     transparent 360deg
   );
-  animation: luopanRadarSweep 14s linear infinite;
+  animation: luopanRadarSweep 16s linear infinite;
   pointer-events: none;
 }
 
 @keyframes luopanAuraBreath {
   0%, 100% {
-    opacity: 0.45;
+    opacity: 0.42;
     transform: scale(0.985);
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.025);
+    opacity: 0.82;
+    transform: scale(1.022);
   }
 }
 
 .luopan-aura-jade {
-  background: radial-gradient(circle, rgba(27, 102, 79, 0.26) 38%, rgba(27, 102, 79, 0.06) 66%, transparent 78%);
+  background: radial-gradient(circle, rgba(27, 102, 79, 0.24) 38%, rgba(27, 102, 79, 0.05) 66%, transparent 78%);
   animation: luopanAuraBreath 3.2s ease-in-out infinite;
 }
 
 .luopan-aura-gold {
-  background: radial-gradient(circle, rgba(201, 154, 73, 0.28) 38%, rgba(201, 154, 73, 0.07) 66%, transparent 78%);
+  background: radial-gradient(circle, rgba(201, 154, 73, 0.26) 38%, rgba(201, 154, 73, 0.06) 66%, transparent 78%);
   animation: luopanAuraBreath 3.4s ease-in-out infinite;
 }
 
 .luopan-aura-cinnabar {
-  background: radial-gradient(circle, rgba(166, 44, 34, 0.28) 38%, rgba(166, 44, 34, 0.07) 66%, transparent 78%);
+  background: radial-gradient(circle, rgba(166, 44, 34, 0.26) 38%, rgba(166, 44, 34, 0.06) 66%, transparent 78%);
   animation: luopanAuraBreath 2.4s ease-in-out infinite;
 }
 
@@ -1096,6 +1149,10 @@ a,
   .ambient-orb-gold,
   .ambient-orb-cinnabar,
   .luopan-radar-sweep,
+  .luopan-bezel-sheen,
+  .luopan-sector-active,
+  .luopan-target-ripple,
+  .luopan-counter-orbit,
   .luopan-aura-jade,
   .luopan-aura-gold,
   .luopan-aura-cinnabar,
