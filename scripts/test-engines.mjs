@@ -225,15 +225,28 @@ await test("11. ZiWei Northern-School Flying-Star SiHua (48 canons) & BaZi 40 Sh
   assert.ok(Boolean(lookupBaziShenShaCanon("天德合")), "Must resolve 天德合");
   assert.ok(Boolean(lookupBaziShenShaCanon("空亡")), "Must resolve 空亡");
 
-  // Verify 100% 1-to-1 coverage: EVERY ShenSha emitted by calculateBazi must exist in BAZI_SHENSHA_40_DB
+  // Verify exact LiChun boundary (2024-02-04 16:26:53 CST -> 癸卯/乙丑 vs 甲辰/丙寅) & DaYun polarity direction
+  const preLC = calculateBazi({ ...sampleInput, date: "2024-02-04", time: "16:00", longitude: 120, timezoneOffset: 8 });
+  const postLC = calculateBazi({ ...sampleInput, date: "2024-02-04", time: "16:50", longitude: 120, timezoneOffset: 8 });
+  assert.equal(preLC.pillars[0].ganZhi, "癸卯", "Before 2024 LiChun must remain 癸卯年");
+  assert.equal(preLC.pillars[1].ganZhi, "乙丑", "Before 2024 LiChun must remain 乙丑月");
+  assert.equal(postLC.pillars[0].ganZhi, "甲辰", "After 2024 LiChun must switch to 甲辰年");
+  assert.equal(postLC.pillars[1].ganZhi, "丙寅", "After 2024 LiChun must switch to 丙寅月");
+  assert.ok(postLC.startLuckInfo?.direction.includes("陽男順排"), "甲辰陽男 must go forward (順排)");
+  const postLCFemale = calculateBazi({ ...sampleInput, gender: "female", date: "2024-02-04", time: "16:50", longitude: 120, timezoneOffset: 8 });
+  assert.ok(postLCFemale.startLuckInfo?.direction.includes("陽女逆排"), "甲辰陽女 must go backward (逆排)");
+
+  // Verify 100% 1-to-1 coverage & anti-spam rules: EVERY ShenSha emitted by calculateBazi must exist in BAZI_SHENSHA_40_DB
   const testDates = [
     sampleInput,
-    { ...sampleInput, birthDate: "1988-03-12", birthTime: "06:15" },
-    { ...sampleInput, birthDate: "1995-11-28", birthTime: "21:45" },
+    { ...sampleInput, date: "1988-03-12", time: "06:15" },
+    { ...sampleInput, date: "1995-11-28", time: "21:45" },
   ];
   for (const inp of testDates) {
     const bz = calculateBazi(inp);
     assert.ok(bz.shenSha.length > 0, "Chart must compute ShenSha");
+    const deXiuHits = bz.shenSha.filter((s) => s.name === "德秀貴人");
+    assert.ok(deXiuHits.length <= 1, "德秀貴人 must only mark primary pillar (no 4-pillar false-positive spam)");
     for (const s of bz.shenSha) {
       const canon = lookupBaziShenShaCanon(s.name);
       assert.ok(Boolean(canon), `Emitted ShenSha '${s.name}' MUST have a canon entry in BAZI_SHENSHA_40_DB`);

@@ -289,10 +289,10 @@ const SHI_LING_DAYS = new Set(["甲辰", "乙亥", "丙辰", "丁酉", "戊午",
 const GU_LUAN_DAYS = new Set(["乙巳", "丁巳", "辛亥", "戊申", "壬寅", "戊午", "壬子", "丙午"]);
 const JIN_SHEN_PILLARS = new Set(["乙丑", "己巳", "癸酉"]);
 
-// 福星貴人（依年干／日干查地支：福壽安康、衣食豐盈吉星）
+// 福星貴人（《三命通會》正宗歌訣：甲丙寅子、乙癸丑卯、戊申己未丁亥庚午辛巳壬辰）
 const FU_XING_GUIREN: Record<string, string[]> = {
   甲: ["寅", "子"], 丙: ["寅", "子"],
-  乙: ["丑", "亥"], 癸: ["丑", "亥"],
+  乙: ["丑", "卯"], 癸: ["丑", "卯"],
   戊: ["申"], 己: ["未"], 丁: ["亥"],
   庚: ["午"], 辛: ["巳"], 壬: ["辰"],
 };
@@ -315,12 +315,20 @@ const CI_GUAN: Record<string, string> = {
   己: "午", 庚: "申", 辛: "酉", 壬: "亥", 癸: "子",
 };
 
-// 德秀貴人（依月支三合查四柱天干：內涵氣質高雅、逢凶化吉）
-const DE_XIU_STEMS: Record<string, string[]> = {
-  寅: ["丙", "丁", "戊", "癸"], 午: ["丙", "丁", "戊", "癸"],戌: ["丙", "丁", "戊", "癸"],
-  申: ["壬", "癸", "戊", "丙", "辛"], 子: ["壬", "癸", "戊", "丙", "辛"], 辰: ["壬", "癸", "戊", "丙", "辛"],
-  巳: ["庚", "辛", "乙"], 酉: ["庚", "辛", "乙"], 丑: ["庚", "辛", "乙"],
-  亥: ["甲", "乙", "丁", "壬"], 卯: ["甲", "乙", "丁", "壬"], 未: ["甲", "乙", "丁", "壬"],
+// 德秀貴人（《三命通會》正宗：須四柱天干「德」與「秀」兼見方成真德秀）
+const DE_XIU_RULES: Record<string, { de: string[]; xiu: string[] }> = {
+  寅: { de: ["丙", "丁"], xiu: ["戊", "癸"] },
+  午: { de: ["丙", "丁"], xiu: ["戊", "癸"] },
+  戌: { de: ["丙", "丁"], xiu: ["戊", "癸"] },
+  申: { de: ["壬", "癸", "戊", "己"], xiu: ["丙", "辛", "甲", "己"] },
+  子: { de: ["壬", "癸", "戊", "己"], xiu: ["丙", "辛", "甲", "己"] },
+  辰: { de: ["壬", "癸", "戊", "己"], xiu: ["丙", "辛", "甲", "己"] },
+  巳: { de: ["庚", "辛"], xiu: ["乙", "庚"] },
+  酉: { de: ["庚", "辛"], xiu: ["乙", "庚"] },
+  丑: { de: ["庚", "辛"], xiu: ["乙", "庚"] },
+  亥: { de: ["甲", "乙"], xiu: ["丁", "壬"] },
+  卯: { de: ["甲", "乙"], xiu: ["丁", "壬"] },
+  未: { de: ["甲", "乙"], xiu: ["丁", "壬"] },
 };
 
 // 流霞（依日干查地支：行程與身心防勞累急躁）
@@ -941,7 +949,12 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const yueDeHeTarget = YUE_DE_HE[monthZhi];
   const tianDeTarget = TIAN_DE_GUIREN[monthZhi];
   const tianDeHeTarget = TIAN_DE_HE[monthZhi];
-  const deXiuTargets = DE_XIU_STEMS[monthZhi] || [];
+  const deXiuRule = DE_XIU_RULES[monthZhi];
+  const allStemsOnly = pillars.map((p) => p.gan);
+  const hasTrueDeXiu =
+    Boolean(deXiuRule) &&
+    allStemsOnly.some((st) => deXiuRule.de.includes(st)) &&
+    allStemsOnly.some((st) => deXiuRule.xiu.includes(st));
   const dayKongWang = pillars[2].kongWang || "";
 
   if (KUI_GANG_DAYS.has(pillars[2].ganZhi)) {
@@ -981,12 +994,21 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (yueDeHeTarget && p.gan === yueDeHeTarget) {
       shenSha.push({ name: "月德合", pillar: p.label, meaning: "月德相合護身星，人際潤滑力與危機緩解能力出色" });
     }
-    if (deXiuTargets.includes(p.gan)) {
-      shenSha.push({ name: "德秀貴人", pillar: p.label, meaning: "氣質清雅厚道、涵養深沉，能化戾氣為貴氣與長期口碑" });
-    }
     if (p.label !== "日柱" && dayKongWang.includes(p.zhi)) {
       shenSha.push({ name: "空亡", pillar: p.label, meaning: `落入日柱旬空（${dayKongWang}）：凶煞逢空反解厄，吉星逢空宜待流年填實發力` });
     }
+  }
+  if (hasTrueDeXiu && deXiuRule) {
+    // 德秀成格時標記於承載月令秀氣之關鍵柱位（優先月柱／日柱），避免四柱重複洗版
+    const deXiuPillar =
+      pillars.find((p) => deXiuRule.xiu.includes(p.gan) && p.label === "月柱") ||
+      pillars.find((p) => deXiuRule.xiu.includes(p.gan)) ||
+      pillars[1];
+    shenSha.push({
+      name: "德秀貴人",
+      pillar: deXiuPillar.label,
+      meaning: "四柱天干「德」與「秀」兼見成真德秀：氣質清雅厚道、涵養深沉，能化戾氣為貴氣與長期口碑",
+    });
   }
   for (const b of allBranches) {
     if (tianYiTargets.includes(b.zhi)) {
@@ -1027,7 +1049,10 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (taiJiTargets.includes(b.zhi)) {
       shenSha.push({ name: "太極貴人", pillar: b.label, meaning: "悟性深厚、擅長洞察底層規律、道學與哲思研究" });
     }
-    if (getJiangXing(yearZhi) === b.zhi || getJiangXing(dayZhi) === b.zhi) {
+    if (
+      (b.label !== "年柱" && getJiangXing(yearZhi) === b.zhi) ||
+      (b.label !== "日柱" && getJiangXing(dayZhi) === b.zhi)
+    ) {
       shenSha.push({ name: "將星", pillar: b.label, meaning: "具統帥管理氣魄與組織執行力，適合帶隊承擔核心專案" });
     }
     if (TIAN_YI_DOCTOR[monthZhi] === b.zhi) {
@@ -1051,7 +1076,10 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (getTaoHua(yearZhi) === b.zhi || getTaoHua(dayZhi) === b.zhi) {
       shenSha.push({ name: "咸池桃花", pillar: b.label, meaning: "人緣魅力與公眾影響力強，利於社交傳播" });
     }
-    if (getHuaGai(yearZhi) === b.zhi || getHuaGai(dayZhi) === b.zhi) {
+    if (
+      (b.label !== "年柱" && getHuaGai(yearZhi) === b.zhi) ||
+      (b.label !== "日柱" && getHuaGai(dayZhi) === b.zhi)
+    ) {
       shenSha.push({ name: "華蓋", pillar: b.label, meaning: "獨立思考、重精神世界與藝術道學領悟力" });
     }
     if (GU_CHEN[yearZhi] === b.zhi) {
