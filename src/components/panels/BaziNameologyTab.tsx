@@ -3,7 +3,16 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { BaziResult, ElementName, NameGridDetail, NameologyResult } from "@/lib/types";
-import { ArrowRight, CheckCircle2, HeartHandshake, Sparkles, Type } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  HeartHandshake,
+  ShieldCheck,
+  Sparkles,
+  Type,
+} from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
   木: "pill-jade",
@@ -12,6 +21,18 @@ const EL_COLOR: Record<ElementName, string> = {
   金: "pill-gold",
   水: "pill-indigo",
 };
+
+function getSanCaiBadgeClass(grade?: string, classicalLuck?: string): string {
+  if (classicalLuck === "大吉" || grade === "上吉連生") return "pill-jade";
+  if (classicalLuck === "凶" || grade === "磨練相克") return "pill-cinnabar";
+  return "pill-gold";
+}
+
+function get81LuckBadgeClass(luckText: string): string {
+  if (luckText.startsWith("大吉")) return "pill-jade";
+  if (luckText.startsWith("平慎")) return "pill-cinnabar";
+  return "pill-gold";
+}
 
 export function BaziNameologyTab({
   bazi,
@@ -33,34 +54,108 @@ export function BaziNameologyTab({
   const activeGridObj =
     detailedGrids.find((g) => g.label === selectedGrid) || detailedGrids[1] || detailedGrids[0];
 
+  const sanCaiBadgeClass = getSanCaiBadgeClass(
+    nameology.sanCaiFlow?.grade,
+    nameology.sanCaiFlow?.classicalLuck
+  );
+
   return (
     <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div>
-          <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
+          <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2 flex-wrap">
             <Type className="w-4 h-4 tone-indigo" />
-            康熙五格姓名學深度剖析 × 八字補運選字（{nameology.analyzedName}）
+            <span>康熙五格姓名學深度剖析 × 八字補運選字（{nameology.analyzedName}）</span>
+            {nameology.normalizedTraditionalName && (
+              <span className="text-[11px] px-2 py-0.5 rounded-full pill-indigo font-semibold">
+                康熙繁體正字：{nameology.normalizedTraditionalName}
+              </span>
+            )}
           </h3>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            拆解天、人、地、外、總五格 81 數理吉凶、三才生克流向與姓名對事業／財富／感情的後天影響。
+            融合康熙 1,168 實查字庫、熊崎氏正宗 81 數理（超 81 減 80）、125 組三才吉凶原典與 12 生肖字根逐字實查。
           </p>
         </div>
-        <span className="text-xs px-3 py-1 rounded-full pill-gold font-bold">
-          契合度 {nameology.baziMatchScore}/100 · 三才【{nameology.sanCai}】
+        <span
+          className={`text-xs px-3 py-1 rounded-full font-bold ${
+            nameology.baziMatchScore >= 80
+              ? "pill-jade"
+              : nameology.baziMatchScore >= 65
+              ? "pill-gold"
+              : "pill-cinnabar"
+          }`}
+        >
+          綜合評分 {nameology.baziMatchScore}/100 · 三才【{nameology.sanCai}】
         </span>
       </div>
 
+      {/* Transparent 4-Pillar 100-Point Nameology Score Breakdown */}
+      {nameology.scoreBreakdown && nameology.scoreBreakdown.length > 0 && (
+        <div className="surface-elevated rounded-xl p-4 space-y-3 border border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold tone-gold flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5" />
+              <span>姓名四維百分配分核帳（公開透明・天格祖姓不扣分）</span>
+            </div>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              合計 <strong className="tone-cinnabar text-xs">{nameology.baziMatchScore}</strong> / 100 分
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {nameology.scoreBreakdown.map((pillar, idx) => {
+              const pct = Math.round((pillar.score / pillar.maxScore) * 100);
+              const barColor = pct >= 76 ? "#1b664f" : pct >= 55 ? "#8c5a14" : "#a62c22";
+              return (
+                <div
+                  key={pillar.key}
+                  className="surface-card rounded-xl p-3 space-y-1.5 border border-[var(--border-subtle)]/80"
+                >
+                  <div className="flex items-center justify-between gap-1 text-xs">
+                    <span className="font-bold text-[var(--text-main)]">{pillar.label}</span>
+                    <span className="font-mono font-extrabold" style={{ color: barColor }}>
+                      {pillar.score}
+                      <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                        /{pillar.maxScore}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, Math.max(8, pct))}%` }}
+                      transition={{ duration: 0.5, delay: idx * 0.06 }}
+                      style={{ backgroundColor: barColor }}
+                    />
+                  </div>
+                  <p className="text-[10.5px] leading-snug text-[var(--text-muted)]">{pillar.detail}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Animated Visual SanCai Flow Diagram (天格 → 人格 → 地格) */}
       {nameology.sanCaiFlow && (
-        <div className="surface-elevated rounded-xl p-4 space-y-3.5 border-l-4 border-[var(--accent-gold)]">
+        <div
+          className={`surface-elevated rounded-xl p-4 space-y-3.5 border-l-4 ${
+            nameology.sanCaiFlow.grade === "上吉連生"
+              ? "border-[#1b664f]"
+              : nameology.sanCaiFlow.grade === "磨練相克"
+              ? "border-[#a62c22]"
+              : "border-[var(--accent-gold)]"
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold tone-gold flex items-center gap-1.5 flex-wrap">
-              <span>三才生克流向圖譜：</span>
+              <span>125 組三才生克流向圖譜：</span>
               <span className="font-serif-editorial text-sm text-[var(--text-main)]">
                 {nameology.sanCaiFlow.relation}
               </span>
             </div>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-jade font-bold">
+            <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${sanCaiBadgeClass}`}>
+              {nameology.sanCaiFlow.classicalLuck ? `${nameology.sanCaiFlow.classicalLuck}・` : ""}
               {nameology.sanCaiFlow.grade}
             </span>
           </div>
@@ -111,6 +206,63 @@ export function BaziNameologyTab({
 
           <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
             {nameology.sanCaiFlow.explanation}
+          </p>
+        </div>
+      )}
+
+      {/* Real Character-by-Character Zodiac Radical Audit */}
+      {nameology.zodiacAudit && (
+        <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 tone-indigo" />
+              <span>
+                生肖姓名學逐字字根實查（屬{nameology.zodiacAudit.zodiac}・{nameology.zodiacAudit.branch}）
+              </span>
+            </div>
+            <span
+              className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
+                nameology.zodiacAudit.grade === "生肖大合" || nameology.zodiacAudit.grade === "生肖偏吉"
+                  ? "pill-jade"
+                  : nameology.zodiacAudit.grade === "生肖須調"
+                  ? "pill-cinnabar"
+                  : "pill-gold"
+              }`}
+            >
+              {nameology.zodiacAudit.grade}（{nameology.zodiacAudit.fitScore}/15分）
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {nameology.zodiacAudit.matchedGoodChars.map((ch) => (
+              <span
+                key={`good-${ch}`}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full pill-jade font-bold text-[11px]"
+              >
+                <CheckCircle2 className="w-3 h-3" />
+                喜用命中：「{ch}」
+              </span>
+            ))}
+            {nameology.zodiacAudit.matchedBadChars.map((ch) => (
+              <span
+                key={`bad-${ch}`}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full pill-cinnabar font-bold text-[11px]"
+              >
+                <AlertTriangle className="w-3 h-3" />
+                忌用留意：「{ch}」
+              </span>
+            ))}
+            {nameology.zodiacAudit.matchedGoodChars.length === 0 &&
+              nameology.zodiacAudit.matchedBadChars.length === 0 && (
+                <span className="px-2.5 py-0.5 rounded-full pill-gold font-semibold text-[11px]">
+                  名用字根對屬{nameology.zodiacAudit.zodiac}呈平穩中性，無明顯沖害
+                </span>
+              )}
+          </div>
+          <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+            {nameology.zodiacAudit.summary}
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]/70">
+            {nameology.zodiacAudit.tip}
           </p>
         </div>
       )}
@@ -175,7 +327,11 @@ export function BaziNameologyTab({
                     {activeGridObj.label}（{activeGridObj.num} 數・五行屬{activeGridObj.element}）—{" "}
                     <span className="tone-gold">{activeGridObj.domain}</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full pill-gold font-bold text-[11px]">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] ${get81LuckBadgeClass(
+                      activeGridObj.luck
+                    )}`}
+                  >
                     81 數理：{activeGridObj.luck}
                   </span>
                 </div>
@@ -202,7 +358,13 @@ export function BaziNameologyTab({
                   <HeartHandshake className="w-3.5 h-3.5 tone-cinnabar" />
                   姓名對【{nf.facet}】之影響
                 </span>
-                <span className="text-xs font-mono font-bold tone-gold">{nf.score} 分</span>
+                <span
+                  className={`text-xs font-mono font-bold ${
+                    nf.score >= 80 ? "tone-jade" : nf.score >= 65 ? "tone-gold" : "tone-cinnabar"
+                  }`}
+                >
+                  {nf.score} 分
+                </span>
               </div>
               <div className="h-1 rounded-full bar-track overflow-hidden">
                 <motion.div
@@ -211,7 +373,7 @@ export function BaziNameologyTab({
                   animate={{ width: `${Math.min(100, Math.max(15, nf.score))}%` }}
                   transition={{ duration: 0.55, delay: 0.08 * idx }}
                   style={{
-                    backgroundColor: nf.score >= 82 ? "#1b664f" : nf.score >= 70 ? "#8c5a14" : "#a62c22",
+                    backgroundColor: nf.score >= 80 ? "#1b664f" : nf.score >= 65 ? "#8c5a14" : "#a62c22",
                   }}
                 />
               </div>
@@ -245,7 +407,7 @@ export function BaziNameologyTab({
                   <span className="text-[var(--text-muted)]">推薦部首：{rec.radicals}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--text-muted)]">康熙吉字參考：</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">康熙實查吉字：</span>
                   {rec.sampleChars.map((ch) => (
                     <span
                       key={ch}

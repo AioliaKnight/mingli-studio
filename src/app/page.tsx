@@ -222,6 +222,8 @@ export default function HomePage() {
           cached?.bazi?.spousePalaceInsight &&
           cached?.bazi?.wealthMonetization &&
           cached?.bazi?.tenGodDistribution &&
+          cached?.nameology?.scoreBreakdown &&
+          cached?.nameology?.sanCaiFlow?.classicalLuck &&
           cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {

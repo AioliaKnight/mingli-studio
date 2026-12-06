@@ -555,10 +555,19 @@ export function BaziPanel({
               {/* Harmony Meter */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-[var(--text-muted)]">八字喜用補益指數</span>
+                  <span className="font-semibold text-[var(--text-muted)]">姓名 × 八字綜合契合度</span>
                   {nameology.sanCaiFlow && (
-                    <span className="px-2 py-0.5 rounded-full pill-jade text-[10px] font-bold">
-                      三才：{nameology.sanCaiFlow.grade}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        nameology.sanCaiFlow.grade === "上吉連生"
+                          ? "pill-jade"
+                          : nameology.sanCaiFlow.grade === "磨練相克"
+                          ? "pill-cinnabar"
+                          : "pill-gold"
+                      }`}
+                    >
+                      三才：{nameology.sanCaiFlow.classicalLuck ? `${nameology.sanCaiFlow.classicalLuck}・` : ""}
+                      {nameology.sanCaiFlow.grade}
                     </span>
                   )}
                 </div>

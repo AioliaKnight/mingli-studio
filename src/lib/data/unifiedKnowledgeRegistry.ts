@@ -33,7 +33,8 @@ import {
   LURIANIC_CORE_CONCEPTS,
   SEPHIROTH_NODES,
 } from "./kabbalahTreeDB";
-import { EXTRA_KANGXI_STROKES, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
+import { KANGXI_CHAR_DB, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
+import { SANCAI_125_DB, ZODIAC_RADICAL_RULES } from "./nameologyDeepDB";
 import { TAROT_78_DECK } from "./tarot78DB";
 import { TAROT_78_VISUAL_JUNG_DB } from "./tarotVisualJungDB";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "./ziweiStarsDB";
@@ -71,7 +72,7 @@ export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "qimen-anti-hallucination", label: "防幻覺確定性三段式排盤與奇門斷局規範", sourceRepo: "FANzR-arch/Numerologist_skills & dxbuyi/qimen.skill", camp: "東方古法", domain: "奇門風控", engineFile: "qimenLiveEngine.ts", version: "v9.0" },
   { id: "zeji-twelve-shichen", label: "當日十二時辰青龍黃道吉時 × 建除十二神 × 個人喜用共振", sourceRepo: "guanfujushi/guanfu-zeri-zeji", camp: "東方古法", domain: "時辰擇吉", engineFile: "qimenLiveEngine.ts", version: "v9.0" },
   { id: "xiaoliuren-daily", label: "小六壬大安留連速喜赤口小吉空亡每日速占", sourceRepo: "hhszzzz/taibu & Brhiza/mingyu", camp: "東方古法", domain: "每日運勢", engineFile: "nameologyEngine.ts", version: "v8.5" },
-  { id: "kangxi-nameology", label: "康熙字典五格剖象（960+ 實查字）・三才生克流向・81數理 × 八字字義五格統一口徑計分", sourceRepo: "bazi-wuxing-name-master & kangxiAnd81DB (Classical)", camp: "東方古法", domain: "姓名學", engineFile: "nameologyEngine.ts", version: "v9.6" },
+  { id: "kangxi-nameology", label: "康熙字典五格剖象（1,185 實查字＋542 簡轉繁正字還原）・正宗超81減80數理・125組三才吉凶原典・12生肖逐字字根實查・四維百分核帳", sourceRepo: "shunshi-ai/naming-mcp & shunshi-ai/kangxi-mcp & kansetsu7/awesome_name & hongyuanjia/wuge & ficeberg/cng & bazi-wuxing-name-master", camp: "東方古法", domain: "姓名學", engineFile: "nameologyEngine.ts", version: "v10.6" },
   { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤 × 古典先天尊貴・晝夜宗派・入廟互容・希臘阿拉伯點・相位格局矩陣・75年法達星限", sourceRepo: "astronomy-engine & mdnm/kaabalah & g-battaglia/kerykeion & katelouie/stellium & 0xStarcat/circular-natal-horoscope-js", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "astroDeepAnalysisEngine.ts", version: "v9.5" },
   { id: "hellenistic-profections", label: "古典希臘歲運推進法（Annual Profections 12宮）", sourceRepo: "Hellenistic Classical Astrology", camp: "西方占星與身心", domain: "流年主星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.5" },
@@ -179,7 +180,15 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
         Object.keys(HELLENISTIC_PROFECTIONS_12_DB).length,
       domain: "靈數與歲運",
     },
-    { key: "num81", label: "康熙姓名 81 數理靈動全表", count: Object.keys(NUMEROLOGY_81_DB).length, domain: "姓名學" },
+    {
+      key: "num81",
+      label: "康熙 81 數理全表・125 組三才吉凶原典・12 生肖字根規則",
+      count:
+        Object.keys(NUMEROLOGY_81_DB).length +
+        Object.keys(SANCAI_125_DB).length +
+        Object.keys(ZODIAC_RADICAL_RULES).length,
+      domain: "姓名學",
+    },
     {
       key: "hd_astro",
       label: "人類圖 64 閘門/36 通道與占星 12 星座/12 宮位",
@@ -192,14 +201,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "kangxi_chars",
-      label: "康熙字典五格擴充實查字庫",
-      count: Object.keys(EXTRA_KANGXI_STROKES).length,
+      label: "康熙字典五格統一實查字庫（含簡轉繁正字還原）",
+      count: Object.keys(KANGXI_CHAR_DB).length,
       domain: "字音部首",
     },
   ];
   return {
     totalRecords: tables.filter((t) => t.key !== "kangxi_chars").reduce((s, t) => s + t.count, 0),
-    kangxiCharCount: Object.keys(EXTRA_KANGXI_STROKES).length + 240,
+    kangxiCharCount: Object.keys(KANGXI_CHAR_DB).length,
     skillCount: INTEGRATED_SKILLS_REGISTRY.length,
     tables,
   };

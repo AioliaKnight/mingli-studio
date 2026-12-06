@@ -1292,6 +1292,13 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     return !matchedDim || Math.abs(ax.score - (matchedDim.weightedScore ?? ax.score)) <= 2;
   });
 
+  // Verify Nameology scoreBreakdown sums transparently to baziMatchScore (within clamp bounds 30..98)
+  const nameBreakdownSum = (nameology.scoreBreakdown || []).reduce((s, p) => s + p.score, 0);
+  const nameologySynced =
+    (nameology.scoreBreakdown || []).length === 4 &&
+    Math.min(98, Math.max(30, nameBreakdownSum)) === nameology.baziMatchScore &&
+    Boolean(nameology.sanCaiFlow?.classicalLuck);
+
   const auditChecks = [
     {
       key: "fuyi_tiaohou",
@@ -1322,6 +1329,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
       label: "四柱 32 顆神煞逐柱完整映射",
       passed: allPillarsHaveShenShaArray,
       detail: `四柱共映射 ${bazi.pillars.reduce((s, p) => s + (p.pillarShenSha?.length || 0), 0)} 個柱內神煞，無截斷遺漏`,
+    },
+    {
+      key: "nameology_125_audit",
+      label: "康熙五格 × 125 三才 × 生肖字根四維核帳",
+      passed: nameologySynced,
+      detail: `四維配分總計 ${nameBreakdownSum} 分精準對齊姓名契合度 ${nameology.baziMatchScore} 分（三才 ${nameology.sanCaiFlow?.classicalLuck || "平"}）`,
     },
     {
       key: "ten_system_weight_sum",

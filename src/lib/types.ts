@@ -34,8 +34,28 @@ export interface NameologyFacet {
   tip: string;
 }
 
+export interface NameologyScorePillar {
+  key: "wuge81" | "sanCai" | "baziXiYong" | "zodiac";
+  label: string;
+  score: number;
+  maxScore: number;
+  detail: string;
+}
+
+export interface NameologyZodiacAudit {
+  zodiac: string;
+  branch: string;
+  tip: string;
+  matchedGoodChars: string[];
+  matchedBadChars: string[];
+  fitScore: number; // 0..15
+  grade: "生肖大合" | "生肖偏吉" | "生肖中和" | "生肖須調";
+  summary: string;
+}
+
 export interface NameologyResult {
   analyzedName: string;
+  normalizedTraditionalName?: string;
   formerName?: string;
   isCompoundSurname?: boolean;
   charBreakdown: { char: string; strokes: number; element: ElementName; note: string }[];
@@ -51,8 +71,11 @@ export interface NameologyResult {
   sanCaiFlow?: {
     relation: string;
     grade: "上吉連生" | "吉順相助" | "平穩中和" | "磨練相克";
+    classicalLuck?: "大吉" | "中吉" | "吉" | "平" | "凶";
     explanation: string;
   };
+  scoreBreakdown?: NameologyScorePillar[];
+  zodiacAudit?: NameologyZodiacAudit;
   zodiacHint?: string;
   facets?: NameologyFacet[];
   recommendedRadicals?: { element: ElementName; radicals: string; sampleChars: string[] }[];
