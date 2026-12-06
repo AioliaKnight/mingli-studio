@@ -210,9 +210,16 @@ export default function HomePage() {
     const cacheKey = buildAnalysisCacheKey(payload);
 
     // Instant IndexedDB cache hit when not explicitly forcing recalculation
+    // Also validate schema completeness so upgraded paipan fields (pillarShenSha / annualTransit / daoistProfile) always populate!
     if (!showToast) {
       const cached = await getCachedChartAnalysis<UnifiedAnalysisResponse>(cacheKey);
-      if (cached) {
+      const isFreshSchema = Boolean(
+        cached?.bazi?.pillars?.every((p) => Array.isArray(p.pillarShenSha)) &&
+          cached?.bazi?.annualTransit &&
+          cached?.bazi?.daoistProfile &&
+          cached?.bazi?.tenGodDistribution
+      );
+      if (cached && isFreshSchema) {
         setAnalysis(cached);
         setLoading(false);
         return;

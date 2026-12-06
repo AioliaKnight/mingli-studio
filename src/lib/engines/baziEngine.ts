@@ -209,9 +209,59 @@ const GUA_SU: Record<string, string> = {
   申: "未", 酉: "未", 戌: "未",
 };
 
-// 十惡大敗日 & 陰差陽錯日（《淵海子平》《三命通會》理財與情感提醒）
+// 十惡大敗日 & 陰差陽錯日 & 十靈日 & 天赦日（《淵海子平》《三命通會》經典日柱神煞）
 const SHI_E_DA_BAI = new Set(["甲辰", "乙巳", "丙申", "丁亥", "戊戌", "己丑", "庚辰", "辛巳", "壬申", "癸亥"]);
 const YIN_CHA_YANG_CUO = new Set(["丙子", "丁丑", "戊寅", "辛卯", "壬辰", "癸巳", "丙午", "丁未", "戊申", "辛酉", "壬戌", "癸亥"]);
+const SHI_LING_DAYS = new Set(["甲辰", "乙亥", "丙辰", "丁酉", "戊午", "庚戌", "庚寅", "辛亥", "壬寅", "癸未"]);
+
+// 福星貴人（依年干／日干查地支：福壽安康、衣食豐盈吉星）
+const FU_XING_GUIREN: Record<string, string[]> = {
+  甲: ["寅", "子"], 丙: ["寅", "子"],
+  乙: ["丑", "亥"], 癸: ["丑", "亥"],
+  戊: ["申"], 己: ["未"], 丁: ["亥"],
+  庚: ["午"], 辛: ["巳"], 壬: ["辰"],
+};
+
+// 天廚貴人（依年干／日干查地支：食祿豐足、品味與資源享受吉星）
+const TIAN_CHU_GUIREN: Record<string, string> = {
+  甲: "巳", 乙: "午", 丙: "巳", 丁: "午", 戊: "申",
+  己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯",
+};
+
+// 學堂（日主長生位：聰穎好學、專業底蘊深厚）
+const XUE_TANG: Record<string, string> = {
+  甲: "亥", 乙: "午", 丙: "寅", 丁: "酉", 戊: "寅",
+  己: "酉", 庚: "巳", 辛: "子", 壬: "申", 癸: "卯",
+};
+
+// 詞館（日主臨官祿位：文才表達、演說寫作與專業權威）
+const CI_GUAN: Record<string, string> = {
+  甲: "寅", 乙: "卯", 丙: "巳", 丁: "午", 戊: "巳",
+  己: "午", 庚: "申", 辛: "酉", 壬: "亥", 癸: "子",
+};
+
+// 德秀貴人（依月支三合查四柱天干：內涵氣質高雅、逢凶化吉）
+const DE_XIU_STEMS: Record<string, string[]> = {
+  寅: ["丙", "丁", "戊", "癸"], 午: ["丙", "丁", "戊", "癸"],戌: ["丙", "丁", "戊", "癸"],
+  申: ["壬", "癸", "戊", "丙", "辛"], 子: ["壬", "癸", "戊", "丙", "辛"], 辰: ["壬", "癸", "戊", "丙", "辛"],
+  巳: ["庚", "辛", "乙"], 酉: ["庚", "辛", "乙"], 丑: ["庚", "辛", "乙"],
+  亥: ["甲", "乙", "丁", "壬"], 卯: ["甲", "乙", "丁", "壬"], 未: ["甲", "乙", "丁", "壬"],
+};
+
+// 流霞（依日干查地支：行程與身心防勞累急躁）
+const LIU_XIA: Record<string, string> = {
+  甲: "酉", 乙: "戌", 丙: "未", 丁: "申", 戊: "巳",
+  己: "午", 庚: "辰", 辛: "卯", 壬: "亥", 癸: "寅",
+};
+
+// 天羅地網（辰巳為地網、戌亥為天羅，須兩字並見或見沖引動方顯）
+function checkTianShe(monthZhi: string, dayGanZhi: string): boolean {
+  if ("寅卯辰".includes(monthZhi) && dayGanZhi === "戊寅") return true;
+  if ("巳午未".includes(monthZhi) && dayGanZhi === "甲午") return true;
+  if ("申酉戌".includes(monthZhi) && dayGanZhi === "戊申") return true;
+  if ("亥子丑".includes(monthZhi) && dayGanZhi === "甲子") return true;
+  return false;
+}
 
 function getJiangXing(branch: string): string {
   if (["寅", "午", "戌"].includes(branch)) return "午";
@@ -746,16 +796,24 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi, xiYong, jiShen, strengthLabel, strengthScore);
   const jiaziInfo = SIXTY_JIAZI_DB[pillars[2].ganZhi];
 
-  // Authentic 24-Star ZiPing & Daoist ShenSha scan
+  // Authentic 32-Star ZiPing & Daoist ShenSha scan (COMPLETE per-pillar assignment before global list slicing!)
   const shenSha: BaziResult["shenSha"] = [];
   const allBranches = pillars.map((p) => ({ label: p.label, zhi: p.zhi }));
-  const tianYiTargets = TIAN_YI[dayGan] || [];
-  const taiJiTargets = TAI_JI_GUIREN[dayGan] || [];
+  const tianYiTargets = Array.from(new Set([...(TIAN_YI[dayGan] || []), ...(TIAN_YI[yearGan] || [])]));
+  const taiJiTargets = Array.from(new Set([...(TAI_JI_GUIREN[dayGan] || []), ...(TAI_JI_GUIREN[yearGan] || [])]));
+  const fuXingTargets = Array.from(new Set([...(FU_XING_GUIREN[dayGan] || []), ...(FU_XING_GUIREN[yearGan] || [])]));
   const yueDeTarget = YUE_DE_GUIREN[monthZhi];
   const tianDeTarget = TIAN_DE_GUIREN[monthZhi];
+  const deXiuTargets = DE_XIU_STEMS[monthZhi] || [];
 
   if (KUI_GANG_DAYS.has(pillars[2].ganZhi)) {
     shenSha.push({ name: "魁罡貴人", pillar: "日柱", meaning: "剛毅果斷、掌權領袖氣場極強，最喜純粹有制、忌刑沖混雜" });
+  }
+  if (SHI_LING_DAYS.has(pillars[2].ganZhi)) {
+    shenSha.push({ name: "十靈日", pillar: "日柱", meaning: "聰慧敏銳、悟性超群，具高度審美直覺與專業研究天賦" });
+  }
+  if (checkTianShe(monthZhi, pillars[2].ganZhi)) {
+    shenSha.push({ name: "天赦日", pillar: "日柱", meaning: "道統至吉解厄之日，遇重大關卡常能化險為夷、得貴人解圍" });
   }
   if (SHI_E_DA_BAI.has(pillars[2].ganZhi)) {
     shenSha.push({ name: "十惡大敗", pillar: "日柱", meaning: "花錢大手筆或初期財務節奏起伏大，透過強制自動化儲蓄與資產配置即可化解" });
@@ -770,6 +828,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (yueDeTarget && p.gan === yueDeTarget) {
       shenSha.push({ name: "月德貴人", pillar: p.label, meaning: "天然護身福德吉神，遇險易化險為夷、得正向口碑加持" });
     }
+    if (deXiuTargets.includes(p.gan)) {
+      shenSha.push({ name: "德秀貴人", pillar: p.label, meaning: "氣質清雅厚道、涵養深沉，能化戾氣為貴氣與長期口碑" });
+    }
   }
   for (const b of allBranches) {
     if (tianYiTargets.includes(b.zhi)) {
@@ -778,13 +839,25 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (LU_SHEN[dayGan] === b.zhi) {
       shenSha.push({ name: "祿神", pillar: b.label, meaning: "衣祿自足、根氣深厚，主憑自身專業立身致富" });
     }
+    if (fuXingTargets.includes(b.zhi)) {
+      shenSha.push({ name: "福星貴人", pillar: b.label, meaning: "一生衣食福澤綿長，心態平和易逢順遂機緣" });
+    }
+    if (TIAN_CHU_GUIREN[dayGan] === b.zhi || TIAN_CHU_GUIREN[yearGan] === b.zhi) {
+      shenSha.push({ name: "天廚貴人", pillar: b.label, meaning: "食祿豐盈、懂生活美學與資源享樂，利餐飲款待與品味事業" });
+    }
     if (JIN_YU[dayGan] === b.zhi) {
       shenSha.push({ name: "金輿", pillar: b.label, meaning: "坐擁資源乘輿之象，主體面生活、優質人脈與伴侶實質助力" });
     }
-    if (WEN_CHANG[dayGan] === b.zhi) {
+    if (WEN_CHANG[dayGan] === b.zhi || WEN_CHANG[yearGan] === b.zhi) {
       shenSha.push({ name: "文昌貴人", pillar: b.label, meaning: "思維敏銳、利於學習研究與內容表達輸出" });
     }
-    if (GUO_YIN_GUIREN[dayGan] === b.zhi) {
+    if (XUE_TANG[dayGan] === b.zhi) {
+      shenSha.push({ name: "學堂", pillar: b.label, meaning: "登科博學、專業進修與系統化知識累積能力極佳" });
+    }
+    if (CI_GUAN[dayGan] === b.zhi) {
+      shenSha.push({ name: "詞館", pillar: b.label, meaning: "文采斐然、演說寫作與專業簡報極具說服力" });
+    }
+    if (GUO_YIN_GUIREN[dayGan] === b.zhi || GUO_YIN_GUIREN[yearGan] === b.zhi) {
       shenSha.push({ name: "國印貴人", pillar: b.label, meaning: "誠信可靠、具組織掌權印信與長遠公信力" });
     }
     if (taiJiTargets.includes(b.zhi)) {
@@ -823,23 +896,28 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (GUA_SU[yearZhi] === b.zhi) {
       shenSha.push({ name: "寡宿", pillar: b.label, meaning: "重內在靈魂契合而非流於表面社交，貴在適度向親近者敞開心扉" });
     }
-    if (getJieSha(yearZhi) === b.zhi) {
+    if (getJieSha(yearZhi) === b.zhi || getJieSha(dayZhi) === b.zhi) {
       shenSha.push({ name: "劫煞", pillar: b.label, meaning: "遇突發變故反應敏捷；喜用時化作破局機敏，忌神時宜防衝動決策" });
     }
-    if (getWangShen(yearZhi) === b.zhi) {
+    if (getWangShen(yearZhi) === b.zhi || getWangShen(dayZhi) === b.zhi) {
       shenSha.push({ name: "亡神", pillar: b.label, meaning: "城府謀略深沉善於籌劃，宜保心念澄明、切忌過度算計內耗" });
     }
+    if (LIU_XIA[dayGan] === b.zhi) {
+      shenSha.push({ name: "流霞", pillar: b.label, meaning: "行程緊湊或高壓時期宜留意交通與作息安全，保持沉著節奏" });
+    }
   }
-  const uniqueShenSha = Array.from(
+  const allUniqueShenSha = Array.from(
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
-  ).slice(0, 14);
+  );
 
-  // Attach per-pillar ShenSha directly onto each PillarDetail for instant visual clarity
+  // Attach COMPLETE per-pillar ShenSha BEFORE any global summary cap so NO pillar (especially 日柱/時柱) is ever truncated!
   for (const p of pillars) {
-    p.pillarShenSha = uniqueShenSha
+    p.pillarShenSha = allUniqueShenSha
       .filter((s) => s.pillar === p.label)
-      .map((s) => s.name);
+      .map((s) => s.name)
+      .slice(0, 6);
   }
+  const uniqueShenSha = allUniqueShenSha.slice(0, 20);
 
   // Five Ten-God Cluster Weighted Distribution (比劫・食傷・財星・官殺・印星)
   const tgWeights: Record<TenGodClusterItem["key"], { w: number; count: number }> = {
