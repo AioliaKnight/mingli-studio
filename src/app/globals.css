@@ -279,9 +279,9 @@ a,
   box-shadow: 0 12px 26px -12px rgba(96, 62, 22, 0.28);
 }
 
-/* 3D Perspective Tarot Card Flip */
+/* 3D Perspective Tarot Card Flip (Tactile Spring Lift + Specular Gold Sheen) */
 .tarot-perspective {
-  perspective: 1100px;
+  perspective: 1250px;
 }
 
 .tarot-flip-inner {
@@ -289,11 +289,20 @@ a,
   width: 100%;
   aspect-ratio: 2 / 3;
   transform-style: preserve-3d;
-  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  will-change: transform;
+}
+
+.tarot-perspective:hover .tarot-flip-inner:not(.is-flipped) {
+  transform: translateY(-6px) rotateX(4deg) rotateY(-8deg);
 }
 
 .tarot-flip-inner.is-flipped {
   transform: rotateY(180deg);
+}
+
+.tarot-perspective:hover .tarot-flip-inner.is-flipped {
+  transform: translateY(-5px) rotateY(180deg) scale(1.018);
 }
 
 .tarot-face {
@@ -307,6 +316,59 @@ a,
 
 .tarot-face-front {
   transform: rotateY(180deg);
+}
+
+.tarot-face-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 20%,
+    rgba(255, 240, 200, 0.24) 48%,
+    transparent 72%
+  );
+  transform: translateX(-140%);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tarot-perspective:hover .tarot-face-front::after {
+  transform: translateX(140%);
+}
+
+@keyframes tarotSelectedBreath {
+  0%, 100% {
+    box-shadow: 0 10px 28px -6px rgba(166, 44, 34, 0.38), 0 0 0 2px rgba(214, 174, 96, 0.65);
+  }
+  50% {
+    box-shadow: 0 14px 36px -4px rgba(214, 174, 96, 0.55), 0 0 0 3px rgba(166, 44, 34, 0.85);
+  }
+}
+
+.tarot-selected-aura {
+  animation: tarotSelectedBreath 2.8s ease-in-out infinite;
+}
+
+/* Smooth Editorial Scrollbar for 78-Card Atlas Reader */
+.tarot-atlas-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 140, 72, 0.45) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.tarot-atlas-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.tarot-atlas-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.tarot-atlas-scroll::-webkit-scrollbar-thumb {
+  background: rgba(180, 140, 72, 0.42);
+  border-radius: 9999px;
+}
+.tarot-atlas-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(180, 140, 72, 0.72);
 }
 
 /* Subtle Gold Foil Shimmer on Unflipped Tarot Back */

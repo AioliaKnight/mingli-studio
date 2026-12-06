@@ -11,6 +11,8 @@ interface AppDialogProps {
   description?: string;
   icon?: React.ReactNode;
   maxWidthClass?: string;
+  contentClassName?: string;
+  bodyClassName?: string;
   children: React.ReactNode;
 }
 
@@ -27,6 +29,8 @@ export function AppDialog({
   description,
   icon,
   maxWidthClass = "sm:max-w-lg",
+  contentClassName = "max-h-[88vh]",
+  bodyClassName = "overflow-y-auto flex-1 overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]",
   children,
 }: AppDialogProps) {
   return (
@@ -34,7 +38,7 @@ export function AppDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[95] bg-black/55 backdrop-blur-[3px] animate-in fade-in duration-150" />
         <Dialog.Content
-          className={`fixed z-[96] left-1/2 -translate-x-1/2 bottom-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-full ${maxWidthClass} surface-card rounded-t-3xl sm:rounded-3xl border border-[var(--border-strong)] shadow-2xl overflow-hidden flex flex-col max-h-[88vh] focus:outline-none animate-sheet-up`}
+          className={`fixed z-[96] left-1/2 -translate-x-1/2 bottom-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 w-full ${maxWidthClass} ${contentClassName} surface-card rounded-t-3xl sm:rounded-3xl border border-[var(--border-strong)] shadow-2xl overflow-hidden flex flex-col focus:outline-none animate-sheet-up`}
         >
           {/* Header */}
           <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
@@ -67,7 +71,7 @@ export function AppDialog({
           </div>
 
           {/* Body */}
-          <div className="overflow-y-auto flex-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className={bodyClassName}>
             {children}
           </div>
         </Dialog.Content>
