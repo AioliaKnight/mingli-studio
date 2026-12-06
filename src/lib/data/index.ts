@@ -49,6 +49,10 @@ export {
   buildZiWeiSixDomains,
 } from "./ziweiSynthesisDB";
 export {
+  ZIWEI_STAR_SIX_ARENAS_DB,
+  buildZiWeiSixDomainsV2,
+} from "./ziweiSixDomainsDB";
+export {
   BAZI_SHENSHA_40_DB,
   BAZI_SHENSHA_24_DB,
   lookupBaziShenShaCanon,

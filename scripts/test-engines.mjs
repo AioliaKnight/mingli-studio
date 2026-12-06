@@ -464,6 +464,23 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
   const six = buildZiWeiSixDomains(zw);
   assert.equal(six.length, 6, "Must build 6 thematic life arena dossiers");
   assert.equal(new Set(six.map((d) => d.summary)).size, 6, "All 6 life domain summaries must be unique");
+
+  // CRITICAL: Verify Topic-Pure Six Life Domains V2 (84 star-arena profiles + zero cross-domain bleed + 6/6 unique strength/watchout/action)
+  const { ZIWEI_STAR_SIX_ARENAS_DB, buildZiWeiSixDomainsV2 } = await import("@/lib/data/ziweiSixDomainsDB");
+  assert.equal(Object.keys(ZIWEI_STAR_SIX_ARENAS_DB).length, 14, "Must have 14 major stars in ZIWEI_STAR_SIX_ARENAS_DB");
+  for (const [star, entry] of Object.entries(ZIWEI_STAR_SIX_ARENAS_DB)) {
+    const vals = [entry.career, entry.wealth, entry.love, entry.migration, entry.mind, entry.assets];
+    assert.equal(new Set(vals).size, 6, `Star ${star} must have 6 completely distinct life-arena readings`);
+    assert.ok(!entry.migration.includes("健康面") && !entry.migration.includes("用眼過度"), `${star} migration arena must NOT bleed into health copy`);
+  }
+  const sixV2 = buildZiWeiSixDomainsV2(zw);
+  assert.equal(sixV2.length, 6, "V2 must return 6 life arena dossiers");
+  assert.equal(new Set(sixV2.map((d) => d.summary)).size, 6, "All 6 V2 summaries must be unique");
+  assert.equal(new Set(sixV2.map((d) => d.strength)).size, 6, "All 6 V2 strengths must be topic-specific & unique");
+  assert.equal(new Set(sixV2.map((d) => d.watchout)).size, 6, "All 6 V2 watchouts must be topic-specific & unique");
+  assert.equal(new Set(sixV2.map((d) => d.action)).size, 6, "All 6 V2 actions must be topic-specific & unique");
+  const migrationCard = sixV2.find((d) => d.id === "migration");
+  assert.ok(migrationCard && !migrationCard.summary.includes("健康面"), "Migration card must strictly cover external/travel/nobleman arena");
 });
 
 const failed = results.filter((r) => !r.ok);
