@@ -318,7 +318,7 @@ export function buildPersonalDeepProfile(params: {
       cons: `${dmEd.shadow} 且月亮落【${natalChart.moonSign}】：${moonEd.moonTruth}`,
       verdict: `直斷：${dmEd.bottomLine} 只要把『情緒反應』和『事實判斷』分開處理，你的實力會立刻放大兩倍。`,
       deepParagraphs: [
-        `八字底盤上，【${dayPillar.ganZhi}】日柱於《三命通會》評為「${jiazi?.archetype || "本命根基"}」：${jiazi?.classicalNote || "重誠信與自身原則"}。結合【${dm.gan}${dm.element}】本元特質，${dmEd.gift} 配合紫微命宮【${mingMainStar}】（${mingStarInfo?.huaQi || "核心主星"}），${mingStarInfo?.mingTrait || "對個人定位具明確要求"}。`,
+        `八字底盤上，【${dayPillar.ganZhi}】日柱於《三命通會》評為「${jiazi?.archetype || "本命根基"}」：${(jiazi?.classicalNote || "重誠信與自身原則").replace(/。+$/, "")}。結合【${dm.gan}${dm.element}】本元特質，${dmEd.gift} 配合紫微命宮【${mingMainStar}】（${mingStarInfo?.huaQi || "核心主星"}），${(mingStarInfo?.mingTrait || "對個人定位具明確要求").replace(/。+$/, "")}。`,
         `但中立來看，這套配置的反面代價同樣鮮明：${dmEd.shadow} 西洋星盤【水星${mercury?.sign || natalChart.sunSign}（第${mercury?.house || 1}宮）】雖給你敏捷思辨，【土星${saturn?.sign || "水瓶座"}（第${saturn?.house || 10}宮）】卻會反覆用現實挫折逼你戒掉僥倖心理。`,
         `人類圖一語道破你的原廠開關：身為【${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）】，順流靠【${hdAuthShort}】；只要心急搶快、為了迎合別人或證明自己拍板，必然很快掉進「${humanDesign.notSelf}」泥沼。`,
       ],

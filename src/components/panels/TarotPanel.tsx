@@ -1960,13 +1960,14 @@ export function TarotPanel({
                                 <span className="font-bold tone-cinnabar">
                                   ▸ {activeCard.isReversed ? "逆位直斷解讀" : "正位直斷解讀"}
                                 </span>
-                                <div className="flex flex-wrap gap-1">
+                                <div className="flex flex-wrap gap-1.5">
                                   {activeCard.keywords.slice(0, 3).map((kw) => (
                                     <span
                                       key={kw}
-                                      className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold"
+                                      className="tag-slip text-[10.5px]"
                                     >
-                                      #{kw}
+                                      <span className="tone-gold font-bold">#</span>
+                                      {kw}
                                     </span>
                                   ))}
                                 </div>
@@ -2329,38 +2330,38 @@ export function TarotPanel({
                           <Sparkles className="w-4 h-4" />
                           塔羅客觀總斷・好壞明講
                         </span>
-                        <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                        <span className="tag-verdict pill-gold">
                           {result.honestVerdict.stanceLabel}
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-[13px]">
-                        <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#1b664f] space-y-1">
-                          <div className="font-bold tone-jade flex items-center gap-1.5">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-[13px]">
+                        <div className="editorial-callout callout-jade space-y-1.5">
+                          <div className="font-bold tone-jade flex items-center gap-1.5 text-xs tracking-wide">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             盤面利好優勢（好在哪裡）
                           </div>
-                          <p className="leading-[1.78] text-[var(--text-main)]/93">
+                          <p className="leading-[1.85] text-[var(--text-main)]/93">
                             {result.honestVerdict.brightSide}
                           </p>
                         </div>
-                        <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#a62c22] space-y-1">
-                          <div className="font-bold tone-cinnabar flex items-center gap-1.5">
+                        <div className="editorial-callout callout-cinnabar space-y-1.5">
+                          <div className="font-bold tone-cinnabar flex items-center gap-1.5 text-xs tracking-wide">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             盤面阻力硬傷（必須正視的風險）
                           </div>
-                          <p className="leading-[1.78] text-[var(--text-main)]/93">
+                          <p className="leading-[1.85] text-[var(--text-main)]/93">
                             {result.honestVerdict.hardTruth}
                           </p>
                         </div>
                       </div>
-                      <div className="antique-frame rounded-xl px-4 py-3 text-xs sm:text-[13.5px] font-semibold leading-relaxed text-[var(--text-main)]">
-                        <strong className="tone-cinnabar mr-1">▸ 直斷結論：</strong>
+                      <div className="antique-frame rounded-xl px-4 py-3 text-[13.5px] font-semibold leading-[1.82] text-[var(--text-main)]">
+                        <strong className="tone-cinnabar mr-1.5">▸ 直斷結論：</strong>
                         {result.honestVerdict.decisiveConclusion}
                       </div>
                     </div>
                   )}
 
-                  <div className="text-xs sm:text-[14px] leading-[1.9] text-[var(--text-main)]/95 surface-elevated rounded-2xl px-4 py-3.5 border-l-3 border-[var(--accent-gold)]">
+                  <div className="editorial-callout callout-gold editorial-prose">
                     {result.synthesisVerdict}
                   </div>
 

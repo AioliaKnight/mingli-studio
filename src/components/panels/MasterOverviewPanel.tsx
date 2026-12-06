@@ -339,7 +339,7 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("cross")}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full pill-jade text-[10px] font-bold cursor-pointer hover:opacity-90"
+                    className="tag-slip pill-jade text-[10px] font-bold cursor-pointer hover:opacity-90"
                     title="檢視跨體系演算法一致性核驗報告"
                   >
                     <ShieldCheck className="w-3 h-3" />
@@ -393,20 +393,20 @@ export function MasterOverviewPanel({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
           {/* Left: Archetype + Poetic Couplet + Live Annual Pulse */}
           <div className="xl:col-span-7 flex flex-col justify-between gap-4">
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                <span className="tag-verdict pill-cinnabar">
                   {syn.overallGrade}
                 </span>
-                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${phasePillClass}`}>
+                <span className={`tag-verdict ${phasePillClass}`}>
                   {data.meta.targetYear} 盤勢：{syn.currentPhaseTag}
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full pill-gold font-mono font-bold">
+                <span className="tag-metric pill-gold font-mono">
                   全盤綜合 <AnimatedNumber value={syn.overallScore} />/100
                 </span>
                 {ap && (
                   <span
-                    className={`text-xs px-2.5 py-0.5 rounded-full font-mono font-bold ${
+                    className={`tag-metric font-mono ${
                       ap.annualScore >= 76
                         ? "pill-jade"
                         : ap.annualScore >= 60
@@ -419,24 +419,24 @@ export function MasterOverviewPanel({
                 )}
               </div>
 
-              <h2 className="font-serif-editorial text-2xl sm:text-[28px] font-bold tracking-wide leading-snug text-[var(--text-main)]">
+              <h2 className="font-serif-editorial text-2xl sm:text-[30px] font-bold tracking-[0.06em] leading-snug text-[var(--text-main)]">
                 {syn.archetypeTitle}
               </h2>
 
               {/* Classical Poetic Couplet */}
-              <div className="rounded-xl px-4 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] space-y-1">
+              <div className="editorial-callout callout-cinnabar space-y-1.5">
                 <div className="text-[10.5px] tracking-[0.2em] tone-cinnabar font-bold flex items-center justify-between gap-2">
-                  <span>典籍判詞 · 命格詩批</span>
-                  {ap && <span className="tracking-normal font-sans text-[11px] tone-gold">{ap.ganTenGod} × {ap.zhiTenGod}</span>}
+                  <span>✦ 典籍判詞 · 命格詩批</span>
+                  {ap && <span className="tag-slip pill-gold tracking-normal font-sans text-[10.5px]">{ap.ganTenGod} × {ap.zhiTenGod}</span>}
                 </div>
-                <p className="font-serif-editorial text-base sm:text-lg font-bold tracking-[0.12em] text-[var(--text-main)]">
+                <p className="font-serif-editorial text-base sm:text-[18.5px] font-bold tracking-[0.12em] leading-[1.75] text-[var(--text-main)]">
                   {syn.poeticCouplet[0]}，{syn.poeticCouplet[1]}。
                 </p>
               </div>
 
-              <p className="text-sm sm:text-[14.5px] leading-[1.85] text-[var(--text-main)]/92">
-                {syn.currentPhaseSummary}
-              </p>
+              <div className="editorial-prose">
+                <p>{syn.currentPhaseSummary}</p>
+              </div>
             </div>
 
             {/* East-West 10-System Live Consensus Ribbon */}
@@ -447,11 +447,11 @@ export function MasterOverviewPanel({
                     <Scale className="w-3.5 h-3.5" />
                     <TermExplain term="十脈共振" label="東西十脈即時共識" className="font-bold tone-gold" />
                   </span>
-                  <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-jade font-bold">
+                  <span className="tag-slip pill-jade text-[10.5px] font-bold">
                     強共識 {data.crossVerification.strongSignalsCount}/{data.crossVerification.dimensions.length} 維
                   </span>
                   {data.crossVerification.eastWestSyncScore !== undefined && (
-                    <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-gold font-mono font-bold">
+                    <span className="tag-metric pill-gold text-[10.5px] font-mono">
                       東西同頻 {data.crossVerification.eastWestSyncScore}%
                     </span>
                   )}
@@ -515,7 +515,7 @@ export function MasterOverviewPanel({
                   與十脈加權驗證 100% 同步・點選看詳解
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold pill-gold px-2 py-0.5 rounded-md">
+              <span className="tag-metric pill-gold font-mono">
                 共振 <AnimatedNumber value={data.crossVerification.overallResonanceScore} suffix="%" />
               </span>
             </div>
@@ -550,21 +550,24 @@ export function MasterOverviewPanel({
         </div>
 
         {/* 10-System Interactive Panorama Dock (East 5 × West 5) */}
-        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+        <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-2.5">
           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-            <span className="font-bold tracking-wider">十脈全息快覽矩陣（點擊任一體系直達專頁詳盤）</span>
-            <span className="hidden sm:inline">東方五脈（硃砂標）× 西方全球五脈（靛藍標）</span>
+            <span className="section-kicker">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)]" />
+              十脈全息快覽矩陣（點擊任一體系直達專頁詳盤）
+            </span>
+            <span className="hidden sm:inline text-[10.5px]">東方五脈（硃砂標）× 西方全球五脈（靛藍標）</span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             {tenSystemCards.map((sys) => (
               <button
                 key={sys.key}
                 type="button"
                 onClick={() => (sys.isRune && onOpenRunes ? onOpenRunes() : onNavigate(sys.tab))}
-                className="surface-elevated card-interactive rounded-xl px-3 py-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] cursor-pointer group active:scale-[0.98]"
+                className="surface-elevated card-interactive rounded-xl px-3 py-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] cursor-pointer group active:scale-[0.98] space-y-1"
               >
-                <div className="flex items-center justify-between gap-1 text-[10px]">
-                  <span className="flex items-center gap-1 font-bold text-[var(--text-muted)]">
+                <div className="flex items-center justify-between gap-1 text-[10.5px]">
+                  <span className="flex items-center gap-1.5 font-bold text-[var(--text-muted)]">
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         sys.camp === "東" ? "bg-[#a62c22]" : "bg-[#254f7a]"
@@ -572,9 +575,9 @@ export function MasterOverviewPanel({
                     />
                     {sys.label}
                   </span>
-                  <span className="font-mono font-bold tone-gold">{sys.score}</span>
+                  <span className="tag-metric pill-gold px-1.5 py-0 text-[10px] font-mono">{sys.score}</span>
                 </div>
-                <div className="font-serif-editorial text-xs font-bold text-[var(--text-main)] truncate mt-0.5 group-hover:tone-cinnabar">
+                <div className="font-serif-editorial text-[12.5px] font-bold text-[var(--text-main)] truncate group-hover:tone-cinnabar">
                   {sys.value}
                 </div>
               </button>
@@ -721,34 +724,34 @@ export function MasterOverviewPanel({
                 </p>
               </div>
             </div>
-            <span className="text-xs px-3 py-1 rounded-full pill-gold font-bold">
+            <span className="tag-verdict pill-gold">
               {syn.honestVerdict.stanceLabel}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs sm:text-[13px]">
-            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[#1b664f] space-y-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-[13px]">
+            <div className="editorial-callout callout-jade space-y-1.5">
               <div className="font-serif-editorial font-bold text-sm tone-jade flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 明牌優勢（真正好在哪裡）
               </div>
-              <p className="leading-[1.8] text-[var(--text-main)]/93">
+              <p className="leading-[1.86] text-[var(--text-main)]/93">
                 {syn.honestVerdict.brightSide}
               </p>
             </div>
 
-            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[#a62c22] space-y-1.5">
+            <div className="editorial-callout callout-cinnabar space-y-1.5">
               <div className="font-serif-editorial font-bold text-sm tone-cinnabar flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 結構硬傷（必須正視的短板與代價）
               </div>
-              <p className="leading-[1.8] text-[var(--text-main)]/93">
+              <p className="leading-[1.86] text-[var(--text-main)]/93">
                 {syn.honestVerdict.hardTruth}
               </p>
             </div>
           </div>
 
-          <div className="antique-frame rounded-xl px-4 py-3 text-xs sm:text-[13.5px] leading-[1.8] font-medium text-[var(--text-main)]">
+          <div className="antique-frame rounded-xl px-4 py-3.5 text-[13.5px] leading-[1.85] font-medium text-[var(--text-main)]">
             <strong className="font-serif-editorial font-extrabold tone-cinnabar mr-1.5">
               ▸ 最終定論：
             </strong>

@@ -228,17 +228,18 @@ export function PersonalDossierPanel({
               <span className="text-xs font-bold tracking-wider tone-gold">
                 {userName} 的專屬個人命運深度卷宗
               </span>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-semibold">
+              <span className="tag-verdict pill-indigo text-[11px]">
                 {prof.mbtiStyleMapping}
               </span>
             </div>
-            <h2 className="font-serif-editorial text-xl sm:text-2xl font-bold text-[var(--text-main)]">
+            <h2 className="font-serif-editorial text-xl sm:text-2xl font-bold tracking-[0.04em] text-[var(--text-main)]">
               {prof.personaTagline}
             </h2>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {prof.coreKeywords.map((kw) => (
-                <span key={kw} className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-medium">
-                  #{kw}
+                <span key={kw} className="tag-slip">
+                  <span className="tone-gold font-bold">#</span>
+                  {kw}
                 </span>
               ))}
             </div>
@@ -298,8 +299,8 @@ export function PersonalDossierPanel({
                 <div className="flex items-center justify-between gap-1">
                   <Icon className={`w-4 h-4 ${active ? "text-[var(--btn-primary-text)]" : "tone-cinnabar"}`} />
                   <span
-                    className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                      active ? "bg-black/20 text-[var(--btn-primary-text)]" : "pill-gold"
+                    className={`tag-metric px-2 py-0.5 text-[10.5px] font-mono ${
+                      active ? "bg-black/22 text-[var(--btn-primary-text)] border border-white/15" : "pill-gold"
                     }`}
                   >
                     {lockedHint ? "Pro" : `${topic.score}分`}
@@ -791,92 +792,92 @@ function TopicReadingCard({
   onOpenConsult: () => void;
 }) {
   return (
-    <article className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-serif-editorial text-lg sm:text-xl font-bold">{topic.title}</h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+    <article className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="font-serif-editorial text-lg sm:text-xl font-bold tracking-[0.04em]">{topic.title}</h3>
+            <span className="tag-verdict pill-cinnabar">
               {topic.archetypeBadge}
             </span>
           </div>
-          <p className="text-xs text-[var(--text-muted)]">{topic.subtitle}</p>
+          <p className="text-xs text-[var(--text-muted)] tracking-wide">{topic.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm font-mono font-extrabold px-3 py-1 rounded-xl pill-gold">
+          <span className="tag-metric pill-gold text-[13px] px-3 py-1 font-mono">
             維度指數 {topic.score}/100
           </span>
         </div>
       </div>
 
-      <div className="rounded-xl px-4 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] text-sm font-semibold leading-relaxed">
+      <div className="editorial-callout callout-cinnabar text-[14px] font-semibold leading-[1.82] text-[var(--text-main)]">
         {topic.summary}
       </div>
 
       {/* Candid Balanced Pros / Cons / Decisive Verdict Ledger */}
       {(topic.pros || topic.cons || topic.verdict) && (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-[13px]">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-[13px]">
             {topic.pros && (
-              <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#1b664f] space-y-1">
-                <div className="font-bold tone-jade flex items-center gap-1.5">
+              <div className="editorial-callout callout-jade space-y-1.5">
+                <div className="font-bold tone-jade flex items-center gap-1.5 text-xs tracking-wide">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   明牌優勢（好在哪裡）
                 </div>
-                <p className="leading-[1.75] text-[var(--text-main)]/92">{topic.pros}</p>
+                <p className="leading-[1.85] text-[var(--text-main)]/92">{topic.pros}</p>
               </div>
             )}
             {topic.cons && (
-              <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#a62c22] space-y-1">
-                <div className="font-bold tone-cinnabar flex items-center gap-1.5">
+              <div className="editorial-callout callout-cinnabar space-y-1.5">
+                <div className="font-bold tone-cinnabar flex items-center gap-1.5 text-xs tracking-wide">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   結構硬傷（壞在哪裡／真實盲區）
                 </div>
-                <p className="leading-[1.75] text-[var(--text-main)]/92">{topic.cons}</p>
+                <p className="leading-[1.85] text-[var(--text-main)]/92">{topic.cons}</p>
               </div>
             )}
           </div>
           {topic.verdict && (
-            <div className="antique-frame rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-semibold leading-relaxed text-[var(--text-main)]">
-              <strong className="tone-cinnabar mr-1">▸ 客觀結論：</strong>
+            <div className="antique-frame rounded-xl px-4 py-3 text-[13.5px] font-semibold leading-[1.8] text-[var(--text-main)]">
+              <strong className="tone-cinnabar mr-1.5">▸ 客觀結論：</strong>
               {topic.verdict.replace(/^直斷：/, "")}
             </div>
           )}
         </div>
       )}
 
-      <div className="space-y-3 text-sm leading-[1.85] text-[var(--text-main)]/93">
+      <div className="editorial-prose pt-0.5">
         {topic.deepParagraphs.map((p, idx) => (
           <p key={idx}>{p}</p>
         ))}
       </div>
 
-      <div className="rounded-xl p-3.5 pill-jade text-xs sm:text-sm font-bold flex items-center gap-2">
+      <div className="editorial-callout callout-jade text-[13.5px] font-bold tone-jade flex items-center gap-2">
         <Sparkles className="w-4 h-4 shrink-0" />
         <span>{topic.idealMatchOrTrack}</span>
       </div>
 
       {/* Concrete Real-World Scenario SOP & Red Flags */}
       {(topic.practicalScenario || (topic.redFlags && topic.redFlags.length > 0)) && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 pt-1">
           {topic.practicalScenario && (
-            <div className="lg:col-span-7 surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-gold)] space-y-1.5">
-              <div className="text-xs font-bold tone-gold flex items-center gap-1.5">
+            <div className="lg:col-span-7 editorial-callout callout-gold space-y-1.5">
+              <div className="text-xs font-bold tone-gold flex items-center gap-1.5 tracking-wide">
                 <Compass className="w-3.5 h-3.5" />
                 真實情境實戰 SOP（遇到狀況照這步做）
               </div>
-              <p className="text-xs leading-[1.75] text-[var(--text-main)]/93">
+              <p className="text-[13px] leading-[1.82] text-[var(--text-main)]/93">
                 {topic.practicalScenario}
               </p>
             </div>
           )}
           {topic.redFlags && topic.redFlags.length > 0 && (
-            <div className="lg:col-span-5 surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-cinnabar)] space-y-1.5">
-              <div className="text-xs font-bold tone-cinnabar flex items-center gap-1.5">
+            <div className="lg:col-span-5 editorial-callout callout-cinnabar space-y-1.5">
+              <div className="text-xs font-bold tone-cinnabar flex items-center gap-1.5 tracking-wide">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 高風險避坑紅線
               </div>
-              <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--text-main)]/90">
+              <ul className="space-y-1.5 text-[12.5px] leading-[1.7] text-[var(--text-main)]/90">
                 {topic.redFlags.map((rf, i) => (
                   <li key={i} className="flex items-start gap-1.5">
                     <span className="tone-cinnabar font-bold shrink-0">✕</span>
@@ -889,22 +890,25 @@ function TopicReadingCard({
         </div>
       )}
 
-      <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-        <div className="text-xs font-bold tone-gold">專屬實戰行動清單</div>
+      <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="section-kicker tone-gold">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)]" />
+          專屬實戰行動清單
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {topic.actionTips.map((tip, i) => (
-            <div key={i} className="surface-elevated rounded-xl p-3 text-xs leading-relaxed flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-0.5" />
+            <div key={i} className="surface-elevated rounded-xl p-3.5 text-[12.5px] leading-[1.75] flex items-start gap-2 border border-[var(--border-subtle)]/80">
+              <CheckCircle2 className="w-3.5 h-3.5 tone-jade shrink-0 mt-1" />
               <span>{tip}</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
         <div className="flex flex-wrap gap-1.5">
           {topic.citations.map((c) => (
-            <span key={c} className="text-[10.5px] px-2 py-0.5 rounded-md pill-gold">
+            <span key={c} className="tag-slip text-[10.5px] text-[var(--text-muted)]">
               {c}
             </span>
           ))}

@@ -206,7 +206,7 @@ export function BaziPanel({
                     </div>
                   </div>
                 </div>
-                <span className="text-xs px-2.5 py-1 rounded-full pill-cinnabar font-bold">
+                <span className="tag-verdict pill-cinnabar font-mono">
                   {dayMaster.patternName} · {dayMaster.strengthLabel} ({dayMaster.strengthScore}分)
                 </span>
               </div>
@@ -400,7 +400,7 @@ export function BaziPanel({
                         focusedPillarShenSha.map((ss) => (
                           <span
                             key={ss}
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${getShenShaToneClass(ss)}`}
+                            className={`tag-slip text-[10px] font-bold ${getShenShaToneClass(ss)}`}
                           >
                             <TermExplain term={ss} label={ss} className="font-bold" />
                           </span>
@@ -443,18 +443,18 @@ export function BaziPanel({
 
               {/* Day Pillar 60-Jiazi Highlight */}
               {bazi.dayPillarHighlight && (
-                <div className="rounded-xl px-3.5 py-2.5 surface-elevated border-l-4 border-[var(--accent-cinnabar)] text-xs leading-relaxed">
-                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                <div className="editorial-callout callout-cinnabar text-[12.5px] leading-[1.8]">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
                     <strong className="font-serif-editorial text-sm tone-cinnabar">
                       日柱精批：{bazi.pillars[2].ganZhi}（{bazi.dayPillarHighlight.archetype}）
                     </strong>
                     {bazi.dayPillarHighlight.specialTags.map((t) => (
-                      <span key={t} className="text-[10px] px-1.5 py-0.5 rounded pill-gold font-semibold">
+                      <span key={t} className="tag-slip pill-gold text-[10px] font-semibold">
                         {t}
                       </span>
                     ))}
                   </div>
-                  <p className="text-[var(--text-main)]/90">{bazi.dayPillarHighlight.classicalNote}</p>
+                  <p className="text-[var(--text-main)]/92">{bazi.dayPillarHighlight.classicalNote}</p>
                 </div>
               )}
             </div>
@@ -560,7 +560,7 @@ export function BaziPanel({
                   <span className="font-semibold text-[var(--text-muted)]">姓名 × 八字綜合契合度</span>
                   {nameology.sanCaiFlow && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`tag-verdict text-[10.5px] py-0.5 px-2 ${
                         nameology.sanCaiFlow.grade === "上吉連生"
                           ? "pill-jade"
                           : nameology.sanCaiFlow.grade === "磨練相克"
@@ -591,15 +591,15 @@ export function BaziPanel({
                 </div>
               </div>
 
-              <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+              <p className="text-[13px] leading-[1.85] text-[var(--text-main)]/93">
                 {nameology.baziMatchSummary}
               </p>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {nameology.zodiacHint && (
-                <div className="text-[11px] px-3 py-2 rounded-lg pill-gold leading-relaxed">
-                  <strong>生肖姓名參看：</strong>
+                <div className="editorial-callout callout-gold text-[12px] leading-[1.78] text-[var(--text-main)]/92">
+                  <strong className="tone-gold">✦ 生肖姓名參看：</strong>
                   {nameology.zodiacHint}
                 </div>
               )}

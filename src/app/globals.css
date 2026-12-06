@@ -19,6 +19,8 @@
   /* Crisp Ink Typography (WCAG AAA contrast on Xuan-Paper) */
   --text-main: #241b13;
   --text-muted: #655340;
+  --tag-gloss: rgba(255, 252, 244, 0.72);
+  --tag-shadow: 0 1px 2px rgba(72, 48, 20, 0.08);
 
   /* Traditional Mineral Pigments (Dark & Vivid for Paper Readability) */
   --accent-gold: #8c5a14;        /* 泥金古銅 */
@@ -55,6 +57,8 @@
 
   --text-main: #f3ead8;
   --text-muted: #b5a68e;
+  --tag-gloss: rgba(255, 232, 185, 0.09);
+  --tag-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
 
   /* Luminous Mineral Pigments for Ink-Stone Night Readability */
   --accent-gold: #e0bb73;
@@ -307,9 +311,10 @@ a,
 }
 
 .glass-pill {
-  background-color: var(--accent-gold-bg);
-  border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-gold) 15%, var(--bg-card)), color-mix(in srgb, var(--accent-gold) 8%, var(--bg-card)));
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 45%, transparent);
   color: var(--accent-gold);
+  box-shadow: inset 0 1px 0 var(--tag-gloss), var(--tag-shadow);
 }
 
 /* High-Contrast Semantic Pigment Utilities (Day & Night Safe!) */
@@ -319,30 +324,153 @@ a,
 .tone-indigo { color: var(--accent-cyan); }
 .tone-ochre { color: var(--accent-ochre); }
 
+/* =========================================================================
+   REDESIGNED EDITORIAL TAG & BADGE SYSTEM (宣紙礦物箋簽體系)
+   3 Clear Visual Tiers:
+   1. .pill-*        : Refined mineral pigment badge with paper sheen & crisp ink border
+   2. .tag-verdict   : Structured bookmark pill with 2.5px left pigment spine (headline status)
+   3. .tag-slip      : Crisp Song/Ming book-slip chip (keywords, shensha, citations)
+   4. .tag-metric    : Tabular-nums precision score badge (71/100, 92分, 78%)
+   ========================================================================= */
+.pill-gold,
+.pill-cinnabar,
+.pill-jade,
+.pill-indigo,
+.pill-ochre {
+  letter-spacing: 0.025em;
+  box-shadow: inset 0 1px 0 var(--tag-gloss), var(--tag-shadow);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease, transform 0.16s ease;
+}
+
 .pill-gold {
-  background-color: var(--accent-gold-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-gold) 14%, var(--bg-card)), color-mix(in srgb, var(--accent-gold) 9%, var(--bg-card-elevated)));
   color: var(--accent-gold);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 36%, transparent);
 }
 .pill-cinnabar {
-  background-color: var(--accent-cinnabar-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-cinnabar) 12%, var(--bg-card)), color-mix(in srgb, var(--accent-cinnabar) 7%, var(--bg-card-elevated)));
   color: var(--accent-cinnabar);
-  border: 1px solid color-mix(in srgb, var(--accent-cinnabar) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cinnabar) 36%, transparent);
 }
 .pill-jade {
-  background-color: var(--accent-jade-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-jade) 13%, var(--bg-card)), color-mix(in srgb, var(--accent-jade) 7%, var(--bg-card-elevated)));
   color: var(--accent-jade);
-  border: 1px solid color-mix(in srgb, var(--accent-jade) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-jade) 36%, transparent);
 }
 .pill-indigo {
-  background-color: var(--accent-cyan-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-cyan) 13%, var(--bg-card)), color-mix(in srgb, var(--accent-cyan) 7%, var(--bg-card-elevated)));
   color: var(--accent-cyan);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 36%, transparent);
 }
 .pill-ochre {
-  background-color: var(--accent-ochre-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-ochre) 13%, var(--bg-card)), color-mix(in srgb, var(--accent-ochre) 7%, var(--bg-card-elevated)));
   color: var(--accent-ochre);
-  border: 1px solid color-mix(in srgb, var(--accent-ochre) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-ochre) 36%, transparent);
+}
+
+/* Tier A: Editorial Bookmark Verdict Tag (定調主籤 — 2.5px 左礦物書脊) */
+.tag-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 7px;
+  padding: 0.2rem 0.625rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  border-left-width: 2.5px !important;
+  box-shadow: inset 0 1px 0 var(--tag-gloss), 0 1px 3px rgba(72, 48, 20, 0.08);
+}
+
+/* Tier B: Classical Book-Slip Chip (古籍書簽 — 俐落微方角，不膨脹不搶戲) */
+.tag-slip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 6px;
+  padding: 0.16rem 0.52rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 var(--tag-gloss);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+.tag-slip:not(.pill-gold):not(.pill-cinnabar):not(.pill-jade):not(.pill-indigo):not(.pill-ochre) {
+  background-color: color-mix(in srgb, var(--bg-card) 82%, var(--bg-card-elevated));
+  border: 1px solid color-mix(in srgb, var(--border-strong) 48%, transparent);
+  color: var(--text-main);
+}
+.tag-slip:hover {
+  border-color: var(--border-strong);
+}
+
+/* Tier C: Precision Tabular Metric Badge (數值／評分精算籤) */
+.tag-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 7px;
+  padding: 0.18rem 0.58rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 var(--tag-gloss), var(--tag-shadow);
+}
+
+/* =========================================================================
+   EDITORIAL TYPOGRAPHY & STRUCTURED CONTENT CALLOUTS (典籍閱讀排版系統)
+   ========================================================================= */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.editorial-prose {
+  font-size: 0.895rem;
+  line-height: 1.92;
+  letter-spacing: 0.022em;
+  color: color-mix(in srgb, var(--text-main) 93%, transparent);
+}
+.editorial-prose > p + p {
+  margin-top: 0.82rem;
+}
+
+.editorial-callout {
+  position: relative;
+  border-radius: 0.875rem;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-card) 72%, var(--bg-card-elevated)),
+    var(--bg-card-elevated)
+  );
+  box-shadow: inset 0 1px 0 var(--tag-gloss);
+}
+.callout-jade {
+  border-left: 3.5px solid var(--accent-jade);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-jade) 6%, var(--bg-card)), color-mix(in srgb, var(--accent-jade) 3%, var(--bg-card-elevated)));
+}
+.callout-cinnabar {
+  border-left: 3.5px solid var(--accent-cinnabar);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-cinnabar) 6%, var(--bg-card)), color-mix(in srgb, var(--accent-cinnabar) 3%, var(--bg-card-elevated)));
+}
+.callout-gold {
+  border-left: 3.5px solid var(--accent-gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-gold) 7%, var(--bg-card)), color-mix(in srgb, var(--accent-gold) 3%, var(--bg-card-elevated)));
+}
+.callout-indigo {
+  border-left: 3.5px solid var(--accent-cyan);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-cyan) 6%, var(--bg-card)), color-mix(in srgb, var(--accent-cyan) 3%, var(--bg-card-elevated)));
 }
 
 .bar-track {

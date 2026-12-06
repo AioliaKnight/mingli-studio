@@ -604,10 +604,13 @@ export default function HomePage() {
 
               {/* Clean 1-Line Navigation Index */}
               <nav className="surface-card rounded-2xl p-2.5 space-y-3.5" aria-label="典籍卷目側欄導覽">
-                {NAV_GROUPS.map((grp) => (
-                  <div key={grp.group} className="space-y-0.5">
-                    <div className="px-2.5 pb-1 text-[10px] font-bold tracking-[0.18em] text-[var(--text-muted)]/80">
-                      {grp.group}
+                {NAV_GROUPS.map((grp, gIdx) => (
+                  <div key={grp.group} className={`space-y-0.5 ${gIdx > 0 ? "pt-2.5 border-t border-[var(--border-subtle)]/65" : ""}`}>
+                    <div className="px-2.5 pb-1 flex items-center gap-2">
+                      <span className="w-1 h-2.5 rounded-full bg-[var(--accent-gold)]/75" />
+                      <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)]">
+                        {grp.group}
+                      </span>
                     </div>
                     {grp.items.map(({ key, label, icon: Icon }) => {
                       const active = activeTab === key;
@@ -767,7 +770,7 @@ export default function HomePage() {
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full surface-card text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1.5">
+                    <span className="tag-slip font-mono text-[11px] text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-jade)]" />
                       {form.name || "緣主"} · {form.targetYear} 流年
                     </span>
