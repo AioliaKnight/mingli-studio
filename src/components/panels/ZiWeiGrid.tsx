@@ -13,14 +13,14 @@ import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
 import { computeZiWeiFlyingSiHua } from "@/lib/data/ziweiSiHuaFeiXingDB";
 import {
   explainBrightnessPlain,
-  getStarContextualReading,
   synthesizePalaceReading,
 } from "@/lib/data/ziweiSynthesisDB";
+import { buildZiWeiSixDomainsV2 } from "@/lib/data/ziweiSixDomainsDB";
 import {
-  buildZiWeiSixDomainsV2,
-  ZIWEI_STAR_SIX_ARENAS_DB,
-  type SixDomainId,
-} from "@/lib/data/ziweiSixDomainsDB";
+  describeAuxStarInPalace,
+  getPalacePureStrengthWatchout,
+  getPureStarInPalaceReading,
+} from "@/lib/data/ziweiTwelvePalacesDB";
 import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
 import {
   AlertTriangle,
@@ -214,10 +214,14 @@ export function ZiWeiGrid({
   const trine1Idx = sanFangIndices[2];
   const trine2Idx = sanFangIndices[3];
 
-  // Contextual evidence-weighted synthesis for the active palace
+  // Contextual evidence-weighted synthesis + topic-pure strength/watchout for all 12 palaces
   const activeSynthesis = useMemo(
     () => synthesizePalaceReading(ziwei.palaces, activePalace.index),
     [ziwei.palaces, activePalace.index]
+  );
+  const activePureSW = useMemo(
+    () => getPalacePureStrengthWatchout(ziwei, activePalace.index),
+    [ziwei, activePalace.index]
   );
 
   // Six-Domain Life Synthesis Dossier (事業/財富/感情/遷移/福德/田宅 — Topic-Pure V2)
@@ -751,19 +755,7 @@ export function ZiWeiGrid({
           <div className="space-y-2">
             {activePalace.majorStars.map((st) => {
               const starClassic = ZIWEI_STARS_DB[st.name];
-              const palNorm = normalizePalaceKey(activePalace.name);
-              const arenaMap: Partial<Record<string, SixDomainId>> = {
-                官祿宮: "career",
-                財帛宮: "wealth",
-                夫妻宮: "love",
-                遷移宮: "migration",
-                福德宮: "mind",
-                田宅宮: "assets",
-              };
-              const arenaKey = arenaMap[palNorm];
-              const domainReading =
-                (arenaKey && ZIWEI_STAR_SIX_ARENAS_DB[st.name]?.[arenaKey]) ||
-                getStarContextualReading(st.name, activePalace.name);
+              const domainReading = getPureStarInPalaceReading(st.name, activePalace.name);
               const brightInfo = explainBrightnessPlain(st.brightness);
               const brightCls =
                 brightInfo?.tone === "jade"
@@ -851,7 +843,9 @@ export function ZiWeiGrid({
                       {b.brightness ? `(${b.brightness})` : ""}
                       {b.mutagen ? `・生年化${b.mutagen}` : ""}：
                     </strong>
-                    <span className="text-[var(--text-main)]/92">{b.plainNote}</span>
+                    <span className="text-[var(--text-main)]/92">
+                      {describeAuxStarInPalace(b.name, activePalace.name, b.brightness) || b.plainNote}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -868,7 +862,9 @@ export function ZiWeiGrid({
                       ⚡ {m.name}
                       {m.brightness ? `(${m.brightness})` : ""}：
                     </strong>
-                    <span className="text-[var(--text-main)]/92">{m.plainNote}</span>
+                    <span className="text-[var(--text-main)]/92">
+                      {describeAuxStarInPalace(m.name, activePalace.name, m.brightness) || m.plainNote}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -982,11 +978,11 @@ export function ZiWeiGrid({
           <div className="space-y-1.5 text-[11px] leading-[1.68]">
             <div className="text-[var(--text-main)]/92">
               <strong className="tone-jade">✦ 優勢籌碼：</strong>
-              {activeSynthesis.strengths[0]}
+              {activePureSW.strength}
             </div>
             <div className="text-[var(--text-main)]/92">
               <strong className="tone-cinnabar">▸ 避坑提醒：</strong>
-              {activeSynthesis.watchouts[0]}
+              {activePureSW.watchout}
             </div>
             <div className="rounded-lg px-2.5 py-1.5 surface-card border-l-2 border-[var(--accent-cyan)] text-[11.5px] text-[var(--text-main)]">
               <strong className="tone-indigo">▸ 白話怎麼做最好：</strong>

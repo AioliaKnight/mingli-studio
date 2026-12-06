@@ -481,6 +481,31 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
   assert.equal(new Set(sixV2.map((d) => d.action)).size, 6, "All 6 V2 actions must be topic-specific & unique");
   const migrationCard = sixV2.find((d) => d.id === "migration");
   assert.ok(migrationCard && !migrationCard.summary.includes("健康面"), "Migration card must strictly cover external/travel/nobleman arena");
+
+  // CRITICAL: Verify Complete 14 × 12 = 168 Pure Star-in-Palace Matrix & Zero Off-Topic Bleed across ALL 12 Palaces!
+  const {
+    ZIWEI_STAR_OTHER_SIX_DB,
+    getPureStarInPalaceReading,
+    getPalacePureStrengthWatchout,
+  } = await import("@/lib/data/ziweiTwelvePalacesDB");
+  const ALL_12_PALACES = ["命宮", "兄弟宮", "夫妻宮", "子女宮", "財帛宮", "疾厄宮", "遷移宮", "僕役宮", "官祿宮", "田宅宮", "福德宮", "父母宮"];
+  assert.equal(Object.keys(ZIWEI_STAR_OTHER_SIX_DB).length, 14, "Must cover all 14 major stars in ZIWEI_STAR_OTHER_SIX_DB");
+  for (const star of Object.keys(ZIWEI_STAR_SIX_ARENAS_DB)) {
+    const readings12 = ALL_12_PALACES.map((pal) => getPureStarInPalaceReading(star, pal));
+    assert.ok(readings12.every((r) => typeof r === "string" && r.length >= 20), `All 12 palace readings for ${star} must be rich & non-empty`);
+    assert.equal(new Set(readings12).size, 12, `All 12 palace readings for ${star} must be completely distinct (168/168 unique matrix)`);
+    const healthTxt = getPureStarInPalaceReading(star, "疾厄宮") || "";
+    const brotherTxt = getPureStarInPalaceReading(star, "兄弟宮") || "";
+    const friendsTxt = getPureStarInPalaceReading(star, "僕役宮") || "";
+    const parentsTxt = getPureStarInPalaceReading(star, "父母宮") || "";
+    assert.ok(!healthTxt.includes("人脈圈層") && !healthTxt.includes("伴侶"), `${star} 疾厄宮 must stay strictly on health/stress`);
+    assert.ok(!brotherTxt.includes("甜言蜜語") && !brotherTxt.includes("表達愛意"), `${star} 兄弟宮 must NOT bleed into love copy`);
+    assert.ok(!friendsTxt.includes("伴侶") && !friendsTxt.includes("吵架"), `${star} 僕役宮 must NOT bleed into love copy`);
+    assert.ok(!parentsTxt.includes("創業破局") && !parentsTxt.includes("業務攻堅"), `${star} 父母宮 must NOT bleed into career entrepreneurship copy`);
+  }
+  const all12SW = zw.palaces.map((_, i) => getPalacePureStrengthWatchout(zw, i));
+  assert.equal(new Set(all12SW.map((x) => x.strength)).size, 12, "All 12 palaces must have unique topic-pure strengths");
+  assert.equal(new Set(all12SW.map((x) => x.watchout)).size, 12, "All 12 palaces must have unique topic-pure watchouts");
 });
 
 const failed = results.filter((r) => !r.ok);

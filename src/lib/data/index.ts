@@ -53,6 +53,12 @@ export {
   buildZiWeiSixDomainsV2,
 } from "./ziweiSixDomainsDB";
 export {
+  ZIWEI_STAR_OTHER_SIX_DB,
+  getPureStarInPalaceReading,
+  describeAuxStarInPalace,
+  getPalacePureStrengthWatchout,
+} from "./ziweiTwelvePalacesDB";
+export {
   BAZI_SHENSHA_40_DB,
   BAZI_SHENSHA_24_DB,
   lookupBaziShenShaCanon,
