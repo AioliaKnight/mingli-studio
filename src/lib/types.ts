@@ -182,11 +182,23 @@ export interface DaoistBaziProfile {
   };
   boneWeight: {
     weightTenths: number;
+    weightDecimal?: string;
     label: string;
+    genderMode?: "乾造（男命版）" | "坤造（女命版）";
+    percentile?: number;
+    leapMonthNote?: string;
+    components?: {
+      pillar: "年骨重" | "月骨重" | "日骨重" | "時骨重";
+      sourceLabel: string;
+      weightTenths: number;
+      weightText: string;
+    }[];
     breakdown: string;
     tier: "上上大貴" | "中上厚福" | "先苦後甘" | "白手自立";
     poem: string;
     modernNote: string;
+    altGenderPoem?: string;
+    altGenderNote?: string;
   };
   jiuYun: {
     epochName: string;
@@ -247,6 +259,35 @@ export interface StartLuckInfo {
   paipanRule: string;
 }
 
+export interface MonthCommanderInfo {
+  monthBranch: string;
+  jieName: string;
+  daysAfterJie: number;
+  commanderStem: string;
+  commanderElement: ElementName;
+  commanderRole: "餘氣" | "中氣" | "本氣";
+  commanderTenGod: string;
+  scheduleSummary: string;
+  note: string;
+}
+
+export interface PatternAuditInfo {
+  patternName: string;
+  grade: "清純成格" | "成格帶救" | "混雜待清" | "偏枯須調";
+  xiangShen: string;
+  classicalQuote: string;
+  verdict: string;
+  actionGuide: string;
+}
+
+export interface ClassicalComboInfo {
+  name: string;
+  polarity: "上吉格局" | "雙面張力" | "須救應提醒";
+  classicalVerse: string;
+  modernInsight: string;
+  remedy: string;
+}
+
 export interface BaziResult {
   solarText: string;
   lunarText: string;
@@ -264,6 +305,10 @@ export interface BaziResult {
   tenGodDistribution?: TenGodClusterItem[];
   startLuckInfo?: StartLuckInfo;
   annualTransit?: AnnualTransitProfile;
+  monthCommander?: MonthCommanderInfo;
+  patternAudit?: PatternAuditInfo;
+  classicalCombos?: ClassicalComboInfo[];
+  dayNaYinDetail?: { name: string; element: ElementName; imagery: string; trait: string };
   dayMaster: {
     gan: string;
     element: ElementName;

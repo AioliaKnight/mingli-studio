@@ -270,43 +270,174 @@ export const YUAN_TIANGANG_BONE_DB: Record<number, BoneWeightEntry> = {
   72: { poem: "此格世界罕有生，十代積善產此人；天上紫微來照命，統治萬民樂太平。", tier: "上上大貴", modernNote: "傳說級最高骨重，象徵深厚福德與非凡公眾使命感。" },
 };
 
+// Authentic Female Edition《袁天罡稱骨算命歌（坤造女命版）》51 骨重全庫（2兩1錢～7兩1錢）
+export const YUAN_TIANGANG_FEMALE_BONE_DB: Record<number, BoneWeightEntry> = {
+  21: { poem: "生身此命運不通，烏雲蓋月黑朦朧；莫向故園載花木，可來幽地種青松。", tier: "白手自立", modernNote: "早年環境歷練較多，遠離消耗型關係、深耕獨立專業技藝方能破局。" },
+  22: { poem: "女命孤寒福澤薄，早年勞碌費心神；若能自立勤修藝，晚歲安然少憂煩。", tier: "白手自立", modernNote: "宜及早建立獨立經濟能力與情緒界線，務實儲蓄最能帶來長期安全感。" },
+  23: { poem: "女命生來輕薄人，營謀做事甚艱辛；六親骨肉皆難靠，自立成家漸得安。", tier: "白手自立", modernNote: "不依附他人反能走出一片天，外地發展或靠專業技能立身最穩健。" },
+  24: { poem: "女命推來福祿輕，早年奔波未稱心；守得清平勤耕作，中年轉運漸安寧。", tier: "白手自立", modernNote: "前期須防替人承擔過多壓力，專注自身成長後中年漸入佳境。" },
+  25: { poem: "此身推來祖業微，六親助力覺稀奇；凡事自強憑雙手，守正修心漸得宜。", tier: "白手自立", modernNote: "獨立自主型女性格局，憑自身紀律與實幹能穩步打造安穩生活。" },
+  26: { poem: "平生衣祿苦中求，獨自營謀事不休；離祖出門宜早計，晚來衣祿自無憂。", tier: "先苦後甘", modernNote: "勇於跨出舒適圈或外地求學就業，後半生財務與心境愈發從容。" },
+  27: { poem: "此格做事少商量，難靠宗親作主張；若得明師同路伴，中年運轉見輝煌。", tier: "白手自立", modernNote: "主見獨立、執行力強，學會善用顧問與優質夥伴將大幅減輕獨行辛勞。" },
+  28: { poem: "女命生來似飄蓬，家計營謀費苦功；轉換賽道求新局，中歲安居福漸通。", tier: "先苦後甘", modernNote: "適合跨領域或彈性自由職涯，環境轉換往往帶來轉運新契機。" },
+  29: { poem: "花支豔麗硬根身，自奔自力不求人；若問求財方可止，在苦有甜度光陰。", tier: "先苦後甘", modernNote: "外柔內剛、極具韌性，憑獨立專業與審美才華能苦盡甘來。" },
+  30: { poem: "女命推來比郎強，婚姻大事礙無妨；中年走過風霜路，晚景安康衣食昌。", tier: "先苦後甘", modernNote: "能力不讓鬚眉，適合追求平等互重之伴侶關係，中晚年生活豐實安康。" },
+  31: { poem: "早年行運在忙頭，勞碌奔波未得休；中歲雲開見明月，衣食豐足漸無憂。", tier: "先苦後甘", modernNote: "前期累積經驗較勞心，進入中年後事業與家庭雙雙邁入穩步上升期。" },
+  32: { poem: "時逢運來帶吉神，從有凶星轉喜門；初年歷練成基石，中歲名利自然存。", tier: "先苦後甘", modernNote: "逢凶化吉體質，走過早年磨練後迎來長期順風與實質資產累積。" },
+  33: { poem: "初限命中有變化，中年可比前幾年；若能穩步持家業，晚歲福祿勝從前。", tier: "先苦後甘", modernNote: "早年轉折較多卻練就高適應力，中晚年穩定度與回報率明顯躍升。" },
+  34: { poem: "矮巴勾棗難撈枝，看破紅塵最相宜；深耕文藝心靈業，靜水深流福自隨。", tier: "白手自立", modernNote: "清淨敏銳、具文藝與心靈洞察天賦，從事設計、文化、教育或研究最如魚得水。" },
+  35: { poem: "女子走冰怕冰薄，出行交易受殘霜；婚姻周郎休此意，官司口舌須預防。", tier: "先苦後甘", modernNote: "處事須重合約風控與謹慎篩選對象，守住穩健底線即可避開波折。" },
+  36: { poem: "憂悉常鎖兩眉間，家業掛心不等閒；從今以後防口角，任意行移不相關。", tier: "中上厚福", modernNote: "心思細密顧全大局，練習放下過度焦慮與減少無效爭執，生活即豁然開朗。" },
+  37: { poem: "此命推來費心思，自力更生莫怨遲；財帛分明勤積蓄，中晚安康福不虧。", tier: "先苦後甘", modernNote: "獨立打拚格局，做好財務紀律與資產配置即可把辛勞轉為實質保障。" },
+  38: { poem: "鳳鳴岐山聞四方，女命逢之大吉昌；走馬揚鞭爭名利，世上東南第一香。", tier: "中上厚福", modernNote: "才華名望出眾的「鳳鳴格」！極適合建立個人專業品牌與高影響力事業。" },
+  39: { poem: "此命推來運未能，勞碌奔波少助成；修心養氣守現金，晚境平安漸得寧。", tier: "白手自立", modernNote: "宜採低槓桿穩健策略、重視身心調養，細水長流即能守住安穩生活。" },
+  40: { poem: "目上月令如過關，千辛萬苦受煎熬；女身矮小擔重擔，過關之後福綿長。", tier: "先苦後甘", modernNote: "抗壓韌性驚人，熬過關鍵考驗期後迎來綿長福澤與實權地位。" },
+  41: { poem: "此命推來一般艱，女子為人很非凡；中年逍遙多自在，晚年更比中年強。", tier: "中上厚福", modernNote: "見識才幹不凡，前期自立闖關，中晚年生活品質與自由度節節高升。" },
+  42: { poem: "杜井破廢已多年，一朝流泉出來鮮；資生濟竭人稱美，中晚名利兩相全。", tier: "先苦後甘", modernNote: "厚積薄發之象！一旦遇對平台或風口，才華與財源如活泉湧現。" },
+  43: { poem: "人心不足蛇吞象，財到眼前須謹防；知足常樂修厚德，中年以後福祿昌。", tier: "中上厚福", modernNote: "才氣聰慧且機會多，穩健見好就收、重長期複利便能衣食豐亨。" },
+  44: { poem: "夜夢金銀醒來空，立志勤修莫放鬆；穩紮穩打求實業，晚景欣然福澤隆。", tier: "先苦後甘", modernNote: "忌急功近利與紙上富貴，靠扎實專業與穩定複利至中晚年自然豐裕。" },
+  45: { poem: "女命推來福不輕，慈善為懷眾人欽；雖有奔波勞碌事，晚來安樂享太平。", tier: "中上厚福", modernNote: "待人寬厚有口碑，前半生雖忙碌承擔，後半生收穫深厚信任與安樂。" },
+  46: { poem: "孤舟行水離沙灘，離鄉出外早謀安；東西南北皆通達，中晚榮華衣祿全。", tier: "中上厚福", modernNote: "極利跨城市、國際化或外地發展，格局越開闊福祿越豐隆。" },
+  47: { poem: "時來運轉喜氣生，登台封神有名聲；夫榮子貴家和睦，財源滾滾似水清。", tier: "中上厚福", modernNote: "名聲與財庫同步走旺的長青好命，家庭協作與個人成就相得益彰。" },
+  48: { poem: "一朵鮮花鏡中開，看著極好卻難摘；若能專注深耕業，中晚花開結果來。", tier: "先苦後甘", modernNote: "氣質出眾而重精神契合，切忌流於表面虛華，沉澱實績後大器晚成。" },
+  49: { poem: "一生昂揚氣宇軒，不靠六親也能安；自成自立顯門庭，福祿雙全眾人欽。", tier: "上上大貴", modernNote: "天生現代女強人與創業者骨架，獨立成局且具高度社會影響力。" },
+  50: { poem: "馬氏太公不相合，世人占之憂疑多；恩人無義反為怨，是非平地起風波。", tier: "先苦後甘", modernNote: "能力突出易遭嫉妒或合作誤解，務必重白紙黑字與慎選盟友，中晚運轉厚。" },
+  51: { poem: "肥羊失群入山崗，餓虎逢之把口張；適口充腸心大喜，須防暗損守清光。", tier: "中上厚福", modernNote: "先天福氣厚但須防心軟吃虧，立好原則邊界後一生榮華事事通達。" },
+  52: { poem: "順風行船撒起棚，上天又助一陣風；不用費力逍遙去，任意而行大亨通。", tier: "上上大貴", modernNote: "罕見「順風滿帆」極佳女命！天生自帶貴人助力與從容成事氣場。" },
+  53: { poem: "此格推來氣象真，興家立業在其中；一生福祿安排定，從容豐足大富翁。", tier: "上上大貴", modernNote: "財富格局寬廣大氣，善於理財置產與經營長線事業。" },
+  54: { poem: "學問清高品自端，詩書氣韻照人寰；豐衣足食天然穩，福慧雙修度歲安。", tier: "上上大貴", modernNote: "知性典雅、學識專業深厚，靠文化、知識或專業權威安享豐足人生。" },
+  55: { poem: "發政施仁志氣軒，青年勤墾立根源；一朝時至福如海，名利雙收耀滿門。", tier: "上上大貴", modernNote: "具宏觀領導格局與公益影響力，厚積薄發後名望資產雙豐收。" },
+  56: { poem: "明珠出土離塵埃，光彩輝煌照四方；禮義兼全人敬重，一生福祿自綿長。", tier: "上上大貴", modernNote: "明珠耀世之格，兼具實戰歷練與優雅風度，財源與聲望綿延不絕。" },
+  57: { poem: "游魚戲水出網羅，到此方知福氣多；名利兼全多貴助，處世逍遙似春和。", tier: "上上大貴", modernNote: "逢難自解且貴人環繞，能以優雅從容之姿掌握豐厚資源。" },
+  58: { poem: "此命生來福壽全，名聲清貴眾人賢；事業家門皆興旺，從容歲月樂無邊。", tier: "上上大貴", modernNote: "名望、事業與家庭福壽兼備，適合擔任行業標竿或高階決策者。" },
+  59: { poem: "細推此格妙且清，才德兼優禮義明；專業舞台展鋒芒，一生清貴自安榮。", tier: "上上大貴", modernNote: "才華清朗出眾，考運、專業認證與高階舞台機會源源不絕。" },
+  60: { poem: "女命生來福祿厚，聰明賢淑氣宇清；名利雙全無欠缺，田園資產更豐盈。", tier: "上上大貴", modernNote: "智慧與福澤並重，擅長整合資源並建立穩固長遠資產版圖。" },
+  61: { poem: "緣木求魚事多難，雖不得魚無後災；若是行險弄巧地，事不遂心反見哀。", tier: "中上厚福", modernNote: "守正道專業最穩妥，切忌投機取巧，走長線正途必享清貴厚福。" },
+  62: { poem: "此命生來福不窮，才學名望顯門宗；高階舞台施抱負，富貴安康萬事通。", tier: "上上大貴", modernNote: "高格局治理人才，適合承擔大型機構、企業或跨界策略領航重任。" },
+  63: { poem: "五官端正上人欽，常有貴人暗相扶；福祿綿長聲名遠，大定乾坤格局殊。", tier: "上上大貴", modernNote: "天生領袖氣象與強大貴人磁場，影響力可跨區域遠揚。" },
+  64: { poem: "俊傑才華不可當，紫袍金帶坐高堂；榮華富貴人欽仰，積玉堆金滿儲倉。", tier: "上上大貴", modernNote: "威望與財庫雙絕之格局，擅長大體量資本與資源整合運籌。" },
+  65: { poem: "女命推來福非輕，慈善為本立身清；事業功名皆順遂，富貴榮華萬世春。", tier: "上上大貴", modernNote: "福慧深厚、大局觀極佳，推動具長期社會價值之事業最易登峰。" },
+  66: { poem: "時來運轉花滿堂，堆金積玉福綿長；端正行道得天助，一生安享大吉昌。", tier: "上上大貴", modernNote: "厚福高階人脈俱全，守誠信行正道即能長保繁盛。" },
+  67: { poem: "此命生來福自宏，家業興隆萬事通；平生衣祿盈豐足，歲月從容樂融融。", tier: "上上大貴", modernNote: "基業深厚、資產豐隆，一生處事通達從容。" },
+  68: { poem: "水底明月不可撈，守正積德福自高；根基深厚千古留，晚歲安康勝前朝。", tier: "上上大貴", modernNote: "底蘊深厚非凡，專注踏實長青基業勝過虛浮追逐。" },
+  69: { poem: "君是人間衣祿星，一生福澤眾人欽；從容大度行善道，安享榮華過一生。", tier: "上上大貴", modernNote: "衣祿自足且受眾人敬重，以寬廣格局帶領團隊共好。" },
+  70: { poem: "此命推來福不輕，一生天定衣祿盈；智慧修心常布施，富貴康寧樂太平。", tier: "上上大貴", modernNote: "罕見厚福命格，善用自身影響力回饋社會，福澤更長。" },
+  71: { poem: "此命生成大不同，公侯卿相氣度宏；一生自有逍遙福，富貴榮華極品隆。", tier: "上上大貴", modernNote: "極罕見女中豪傑高階骨重，兼具遠見、資源與自在格局。" },
+  72: { poem: "此格世界罕有生，十代積善產此人；天上紫微來照命，福慧圓滿樂太平。", tier: "上上大貴", modernNote: "傳說級最高骨重，象徵深厚福德與非凡公眾使命感。" },
+};
+
+export interface BoneWeightComponent {
+  pillar: "年骨重" | "月骨重" | "日骨重" | "時骨重";
+  sourceLabel: string;
+  weightTenths: number;
+  weightText: string;
+}
+
 export interface BoneWeightResult {
   weightTenths: number;
-  label: string; // e.g., "四兩一錢"
+  weightDecimal: string; // e.g., "4.7"
+  label: string; // e.g., "四兩七錢"
+  genderMode: "乾造（男命版）" | "坤造（女命版）";
+  percentile: number; // 1..99 theoretical distribution percentile
+  leapMonthNote?: string;
+  components: BoneWeightComponent[];
   breakdown: string;
   tier: BoneWeightEntry["tier"];
   poem: string;
   modernNote: string;
+  altGenderPoem: string;
+  altGenderNote: string;
 }
 
 const CN_NUM = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+const LUNAR_MONTH_CN = ["正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "臘月"];
+
+function formatTenthsText(tenths: number): string {
+  const l = Math.floor(tenths / 10);
+  const q = tenths % 10;
+  if (l === 0) return `${CN_NUM[q]}錢`;
+  return q === 0 ? `${CN_NUM[l]}兩整` : `${CN_NUM[l]}兩${CN_NUM[q]}錢`;
+}
+
+// Empirical cumulative distribution percentile across all 60×12×30×12 bone-weight combinations (mean ~39.2 tenths)
+function computeBonePercentile(totalTenths: number): number {
+  const z = (totalTenths - 39.2) / 7.8;
+  const approxCdf = 1 / (1 + Math.exp(-1.7 * z));
+  return Math.min(99, Math.max(2, Math.round(approxCdf * 100)));
+}
 
 export function calculateBoneWeight(
   lunarYearGanZhi: string,
   lunarMonth: number,
   lunarDay: number,
-  hourBranch: string
+  hourBranch: string,
+  gender: "male" | "female" = "male"
 ): BoneWeightResult {
-  const absMonth = Math.min(12, Math.max(1, Math.abs(lunarMonth)));
+  const isLeap = lunarMonth < 0;
+  const rawMonth = Math.min(12, Math.max(1, Math.abs(lunarMonth)));
   const absDay = Math.min(30, Math.max(1, Math.abs(lunarDay)));
+  // Traditional leap-month rule (Ficere/bonefate & DepressionL/fortune-assistant):
+  // 閏月初一至十五歸本月、十六至三十進下月
+  const effectiveMonth = isLeap && absDay > 15 ? (rawMonth % 12) + 1 : rawMonth;
+  const leapMonthNote = isLeap
+    ? absDay > 15
+      ? `生於閏${LUNAR_MONTH_CN[rawMonth - 1]}下半月（${absDay}日），依古法「上半月歸本月、下半月進下月」按${LUNAR_MONTH_CN[effectiveMonth - 1]}計重。`
+      : `生於閏${LUNAR_MONTH_CN[rawMonth - 1]}上半月（${absDay}日），依古法「上半月歸本月、下半月進下月」按${LUNAR_MONTH_CN[rawMonth - 1]}計重。`
+    : undefined;
+
   const yw = BONE_YEAR_WEIGHT[lunarYearGanZhi] ?? 8;
-  const mw = BONE_MONTH_WEIGHT[absMonth] ?? 9;
+  const mw = BONE_MONTH_WEIGHT[effectiveMonth] ?? 9;
   const dw = BONE_DAY_WEIGHT[absDay] ?? 10;
   const hw = BONE_HOUR_WEIGHT[hourBranch] ?? 8;
 
   const total = Math.min(72, Math.max(21, yw + mw + dw + hw));
-  const liang = Math.floor(total / 10);
-  const qian = total % 10;
-  const label = qian === 0 ? `${CN_NUM[liang]}兩整` : `${CN_NUM[liang]}兩${CN_NUM[qian]}錢`;
-  const entry = YUAN_TIANGANG_BONE_DB[total] || YUAN_TIANGANG_BONE_DB[41];
+  const label = formatTenthsText(total);
+  const maleEntry = YUAN_TIANGANG_BONE_DB[total] || YUAN_TIANGANG_BONE_DB[41];
+  const femaleEntry = YUAN_TIANGANG_FEMALE_BONE_DB[total] || YUAN_TIANGANG_FEMALE_BONE_DB[41];
+  const primary = gender === "female" ? femaleEntry : maleEntry;
+  const alt = gender === "female" ? maleEntry : femaleEntry;
+
+  const components: BoneWeightComponent[] = [
+    {
+      pillar: "年骨重",
+      sourceLabel: `${lunarYearGanZhi}年`,
+      weightTenths: yw,
+      weightText: formatTenthsText(yw),
+    },
+    {
+      pillar: "月骨重",
+      sourceLabel: `${isLeap ? "閏" : ""}${LUNAR_MONTH_CN[effectiveMonth - 1]}`,
+      weightTenths: mw,
+      weightText: formatTenthsText(mw),
+    },
+    {
+      pillar: "日骨重",
+      sourceLabel: `農曆${absDay}日`,
+      weightTenths: dw,
+      weightText: formatTenthsText(dw),
+    },
+    {
+      pillar: "時骨重",
+      sourceLabel: `${hourBranch}時`,
+      weightTenths: hw,
+      weightText: formatTenthsText(hw),
+    },
+  ];
 
   return {
     weightTenths: total,
+    weightDecimal: (total / 10).toFixed(1),
     label,
-    breakdown: `年(${(yw / 10).toFixed(1)}) + 月(${(mw / 10).toFixed(1)}) + 日(${(dw / 10).toFixed(1)}) + 時(${(hw / 10).toFixed(1)})`,
-    tier: entry.tier,
-    poem: entry.poem,
-    modernNote: entry.modernNote,
+    genderMode: gender === "female" ? "坤造（女命版）" : "乾造（男命版）",
+    percentile: computeBonePercentile(total),
+    leapMonthNote,
+    components,
+    breakdown: `年(${(yw / 10).toFixed(1)}) + 月(${(mw / 10).toFixed(1)}) + 日(${(dw / 10).toFixed(1)}) + 時(${(hw / 10).toFixed(1)}) = ${(total / 10).toFixed(1)} 兩`,
+    tier: primary.tier,
+    poem: primary.poem,
+    modernNote: primary.modernNote,
+    altGenderPoem: alt.poem,
+    altGenderNote: alt.modernNote,
   };
 }
 

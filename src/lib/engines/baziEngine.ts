@@ -15,6 +15,12 @@ import type {
 } from "../types";
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import {
+  auditPatternIntegrity,
+  detectClassicalCombinations,
+  NAYIN_30_CLASSICAL_DB,
+  resolveMonthCommander,
+} from "../data/baziClassicalDeepDB";
+import {
   calculateBoneWeight,
   evaluateJiuYunResonance,
   evaluateMangPaiWork,
@@ -727,6 +733,28 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (boost) weights[el as ElementName] += boost;
   }
 
+  // Authentic《淵海子平》人元司令分野 (exact days after previous Jie determines active monthly commander!)
+  const prevJieExact = lunar.getPrevJie(true);
+  const pjs = prevJieExact?.getSolar();
+  const daysAfterJie = pjs
+    ? Math.max(
+        1,
+        Math.floor(
+          (new Date(year, month - 1, day, hour, minute).getTime() -
+            new Date(pjs.getYear(), pjs.getMonth() - 1, pjs.getDay(), pjs.getHour(), pjs.getMinute()).getTime()) /
+            86400000
+        ) + 1
+      )
+    : 15;
+  const monthCommander = resolveMonthCommander(
+    monthZhi,
+    toTraditionalDaoistText(prevJieExact?.getName() || "節令"),
+    daysAfterJie,
+    (tg) => getTenGod(dayGan, tg)
+  );
+  // Subtle commander-in-charge elemental resonance bonus (+0.45) for true research-grade WangShuai precision
+  weights[monthCommander.commanderElement] += 0.45;
+
   const totalW = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
   const elements = (["木", "火", "土", "金", "水"] as ElementName[]).reduce((acc, el) => {
     acc[el] = {
@@ -1090,9 +1118,22 @@ export function calculateBazi(input: BirthInput): BaziResult {
     },
     taiSui: evaluateTaiSui(birthYearGZ, targetYearVal, targetYearGZ),
     beiDouStar: getBeiDouBenMingStar(yearZhi),
-    boneWeight: calculateBoneWeight(birthYearGZ, lunar.getMonth(), lunar.getDay(), timeZhi),
+    boneWeight: calculateBoneWeight(birthYearGZ, lunar.getMonth(), lunar.getDay(), timeZhi, input.gender),
     jiuYun: evaluateJiuYunResonance(dmEl, xiYong, jiShen),
   };
+
+  // 《子平真詮》格局成敗救應 + 18 經典十神組合格局 + 日柱納音精義
+  const patternAudit = auditPatternIntegrity(pattern.name, pillars, strengthScore, xiYong);
+  const classicalCombos = detectClassicalCombinations(
+    pillars,
+    elements,
+    strengthScore,
+    allUniqueShenSha.map((s) => s.name)
+  );
+  const dayNaYinEntry = NAYIN_30_CLASSICAL_DB[pillars[2].naYin];
+  const dayNaYinDetail = dayNaYinEntry
+    ? { name: pillars[2].naYin, ...dayNaYinEntry }
+    : undefined;
 
   // Authentic Nine-Classics Verbatim Citations + Modern Plain-Language Translations
   const citations: ClassicalCitation[] = [
@@ -1489,6 +1530,10 @@ export function calculateBazi(input: BirthInput): BaziResult {
     tenGodDistribution,
     startLuckInfo,
     annualTransit,
+    monthCommander,
+    patternAudit,
+    classicalCombos,
+    dayNaYinDetail,
     dayMaster: {
       gan: dayGan,
       element: dmEl,

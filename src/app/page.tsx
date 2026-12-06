@@ -216,7 +216,9 @@ export default function HomePage() {
       const isFreshSchema = Boolean(
         cached?.bazi?.pillars?.every((p) => Array.isArray(p.pillarShenSha)) &&
           cached?.bazi?.annualTransit &&
-          cached?.bazi?.daoistProfile &&
+          cached?.bazi?.daoistProfile?.boneWeight?.components &&
+          cached?.bazi?.monthCommander &&
+          cached?.bazi?.patternAudit &&
           cached?.bazi?.tenGodDistribution
       );
       if (cached && isFreshSchema) {

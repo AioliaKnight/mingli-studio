@@ -9,7 +9,12 @@ import {
   BEIDOU_SEVEN_STARS,
   SIXTY_TAISUI_GENERALS,
   YUAN_TIANGANG_BONE_DB,
+  YUAN_TIANGANG_FEMALE_BONE_DB,
 } from "./daoistMetaphysicsDB";
+import {
+  MONTH_COMMANDER_SCHEDULE,
+  NAYIN_30_CLASSICAL_DB,
+} from "./baziClassicalDeepDB";
 import {
   BAZHAI_KUA_8_DB,
   FLYING_STARS_9_DB,
@@ -51,8 +56,8 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（子平扶抑×窮通調候零衝突合參・三垣胎命身・盲派做功與六穿・24正宗神煞全掃描）", sourceRepo: "cantian-ai/bazi-mcp & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char & gaaiyun/FOR-BAZI & ruanxiaoer888/bazi-engine", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v10.0" },
-  { id: "daoist-canon-taisui", label: "道教命理正統檔案（60甲子太歲大將軍×五類犯太歲・北斗七星本命星君・袁天罡51稱骨歌・下元九運・28宿道曆）", sourceRepo: "donma/LunarData & ChiShengChen/bazaar-of-fates & ChesterRa/mingpan & 6tail/lunar-typescript", camp: "東方古法", domain: "道教命理", engineFile: "daoistMetaphysicsDB.ts", version: "v1.0" },
+  { id: "bazi-nine-classics", label: "九典八字原典（人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・五虎遁月十二流月）", sourceRepo: "cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char & UnseenAnchor/guan_xiang", camp: "東方古法", domain: "八字命理", engineFile: "baziClassicalDeepDB.ts", version: "v10.5" },
+  { id: "daoist-canon-taisui", label: "道教命理正統檔案（袁天罡男女雙版102稱骨歌與八字重量計算・60甲子太歲星君・北斗七星本命・下元九運・28宿道曆）", sourceRepo: "Ficere/bonefate & Ficere/tianji & DepressionL/fortune-assistant & tianma-if/zhaoming & donma/LunarData & 6tail/lunar-typescript", camp: "東方古法", domain: "道教命理與稱骨", engineFile: "daoistMetaphysicsDB.ts", version: "v2.0" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
   { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥（嚴格排除忌神橋樑）× 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-wuxing-name-master & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.5" },
   { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數（20+經典格局・宮干自化忌祿・三層四化疊沖）", sourceRepo: "SylarLong/iztro & Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v9.5" },
@@ -121,15 +126,24 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     { key: "runes24", label: "古弗薩克 24 盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },
     { key: "iching64", label: "《周易》六十四卦原典與決策", count: Object.keys(ICHING_64_DB).length, domain: "易經" },
-    { key: "jiazi60", label: "六十甲子日柱納音與神煞", count: Object.keys(SIXTY_JIAZI_DB).length, domain: "八字" },
+    {
+      key: "jiazi60",
+      label: "六十甲子日柱精批・30組納音精義・12月人元司令分野",
+      count:
+        Object.keys(SIXTY_JIAZI_DB).length +
+        Object.keys(NAYIN_30_CLASSICAL_DB).length +
+        Object.keys(MONTH_COMMANDER_SCHEDULE).length,
+      domain: "八字",
+    },
     {
       key: "daoist_metaphysics",
-      label: "道教命理正統庫（60甲子太歲星君・北斗七星本命・袁天罡51稱骨歌）",
+      label: "道教命理正統庫（60甲子太歲星君・北斗七星本命・袁天罡男女雙版102稱骨歌）",
       count:
         Object.keys(SIXTY_TAISUI_GENERALS).length +
         BEIDOU_SEVEN_STARS.length +
-        Object.keys(YUAN_TIANGANG_BONE_DB).length,
-      domain: "道教命理",
+        Object.keys(YUAN_TIANGANG_BONE_DB).length +
+        Object.keys(YUAN_TIANGANG_FEMALE_BONE_DB).length,
+      domain: "道教命理與稱骨",
     },
     {
       key: "ziwei",
