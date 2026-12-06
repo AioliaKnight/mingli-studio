@@ -1242,6 +1242,8 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
   const masterSynthesis = buildMasterSynthesis({
     userName: input.name?.trim() || "緣主",
     targetYear,
+    birthMonth: birthM || 6,
+    birthDay: birthD || 15,
     bazi,
     ziwei,
     natalChart,
@@ -1249,6 +1251,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     nameology,
     dailyFortune,
     qimen,
+    fengShui,
+    numerology,
+    annualProfection,
+    natalTarot,
+    vedicNakshatra,
+    birthRune,
     crossDimensions: crossVerification.dimensions,
     overallResonanceScore: crossVerification.overallResonanceScore,
   });
@@ -1299,6 +1307,26 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
     Math.min(98, Math.max(30, nameBreakdownSum)) === nameology.baziMatchScore &&
     Boolean(nameology.sanCaiFlow?.classicalLuck);
 
+  // Verify MasterOverview quarterly calendar & currentPhaseTag strictly sync with bazi.annualTransit (zero contradiction + unique 3-year roadmap!)
+  const qCal = masterSynthesis.proStrategicDossier?.quarterlyCalendar || [];
+  const rhythm = bazi.annualTransit?.monthlyRhythm || [];
+  const quartersSynced =
+    qCal.length === 4 &&
+    rhythm.length === 12 &&
+    qCal.every((q, qi) => {
+      const avg = Math.round(
+        (rhythm[qi * 3].score + rhythm[qi * 3 + 1].score + rhythm[qi * 3 + 2].score) / 3
+      );
+      return Math.abs(q.score - avg) <= 1;
+    });
+  const roadmapUnique =
+    new Set((masterSynthesis.proStrategicDossier?.threeYearRoadmap || []).map((r) => r.actionFocus)).size === 3;
+  const phaseNoConflict = !(
+    bazi.annualTransit?.favorability === "忌神考驗" &&
+    masterSynthesis.currentPhaseTag === "順風擴張期"
+  );
+  const overviewAnnualSynced = quartersSynced && roadmapUnique && phaseNoConflict;
+
   const auditChecks = [
     {
       key: "fuyi_tiaohou",
@@ -1323,6 +1351,12 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
       label: "全盤六維雷達 × 十脈加權分數同步",
       passed: radarSynced,
       detail: "六維雷達直連十脈加權分，徹底杜絕「高共識低分反顯高分」悖論",
+    },
+    {
+      key: "overview_annual_sync",
+      label: "全盤總論四季曆 × 流年定性 × 三年藍圖零重複校準",
+      passed: overviewAnnualSynced,
+      detail: `四季均分直連 ${targetYear} 十二流月、盤勢與流年喜忌零矛盾、未來三年逐年獨立批示`,
     },
     {
       key: "pillar_shensha_full",

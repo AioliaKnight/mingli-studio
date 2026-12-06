@@ -33,6 +33,11 @@ import {
   toTraditionalDaoistText,
 } from "../data/daoistMetaphysicsDB";
 import { computeTrueSolarTime } from "./trueSolarTime";
+import {
+  composeKLineHighlight,
+  composeMonthlyTip,
+  TEN_GOD_ANNUAL_DB,
+} from "../data/annualNarrativeDB";
 
 export const GAN_ELEMENT: Record<string, ElementName> = {
   甲: "木", 乙: "木",
@@ -1430,8 +1435,15 @@ export function calculateBazi(input: BirthInput): BaziResult {
     const trend: FortuneKLinePoint["trend"] = close > open + 1 ? "bull" : close < open - 1 ? "bear" : "flat";
 
     const lTenGod = getTenGod(dayGan, lg);
+    const zhiMainStemMap: Record<string, string> = {
+      子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
+      午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
+    };
+    const lZhiTenGod = getTenGod(dayGan, zhiMainStemMap[lz] || dayGan);
     const tags: string[] = [lTenGod];
+    if (lZhiTenGod !== lTenGod) tags.push(`支${lZhiTenGod}`);
     if (activeDy?.favorability === "喜用") tags.push("喜用大運");
+    if (activeDy?.ganZhi === lgz) tags.push("歲運並臨");
     if (isDayClash) tags.push("沖日支波動");
     if (isMonthClash) tags.push("沖月令變動");
     if (xiYong.includes(zEl)) tags.push(`喜${zEl}`);
@@ -1446,12 +1458,22 @@ export function calculateBazi(input: BirthInput): BaziResult {
       low,
       close,
       trend,
-      highlight:
-        trend === "bull"
-          ? `${lgz}年【${lTenGod}】發力，流年地支【${lz}${zEl}】助勢，動能轉強`
-          : trend === "bear"
-          ? `${lgz}年波動加大${isDayClash ? "（逢日支六沖）" : isMonthClash ? "（逢月令提綱沖）" : ""}，宜先守後攻`
-          : `${lgz}年結構換手整理，適合累積實力與耐心等待`,
+      highlight: composeKLineHighlight({
+        year: y,
+        ganZhi: lgz,
+        ganTenGod: lTenGod,
+        zhiTenGod: lZhiTenGod,
+        zhiElement: zEl,
+        daYunGanZhi: activeDy?.ganZhi || "起運前",
+        daYunFav: activeDy?.favorability || "中性",
+        xiYong,
+        jiShen,
+        dayZhi,
+        monthZhi,
+        yearZhi,
+        close,
+        trend,
+      }),
       tags,
     });
     prevClose = close;
@@ -1550,12 +1572,16 @@ export function calculateBazi(input: BirthInput): BaziResult {
     const mScore = scored.score;
     const mFav: MonthlyTransitItem["favorability"] =
       mScore >= 78 ? "旺運" : mScore <= 58 ? "宜守" : "平穩";
-    const tip =
-      mFav === "旺運"
-        ? `本月【${mg}${mz}・${scored.ganTenGod}】直補喜用【${scored.zhiElement}】${scored.isCombo ? "且六合日支貴人相助" : ""}，適合推進關鍵談判、發布作品或擴大營收。`
-        : mFav === "宜守"
-        ? `本月【${mg}${mz}・${scored.ganTenGod}】偏忌${scored.isClash ? "且沖日支" : ""}，重合約細節覆核、降槓桿與充足睡眠。`
-        : `本月【${mg}${mz}・${scored.ganTenGod}】氣場平和，按節奏打磨進度、維繫人脈即可穩步累積。`;
+    const tip = composeMonthlyTip({
+      ganZhi: mg + mz,
+      ganTenGod: scored.ganTenGod,
+      zhiElement: scored.zhiElement,
+      score: mScore,
+      isClash: scored.isClash,
+      isCombo: scored.isCombo,
+      xiYong,
+      jiShen,
+    });
     return {
       monthNum: mIdx + 1,
       monthName: LUNAR_MONTH_NAMES[mIdx],
@@ -1572,6 +1598,10 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const bestMonths = [...monthlyRhythm].sort((a, b) => b.score - a.score).slice(0, 3).map((m) => `${m.monthName}(${m.ganZhi})`);
   const cautionMonths = [...monthlyRhythm].sort((a, b) => a.score - b.score).slice(0, 2).map((m) => `${m.monthName}(${m.ganZhi})`);
 
+  const tyGanProfile = TEN_GOD_ANNUAL_DB[tyGanTenGod] || TEN_GOD_ANNUAL_DB["正印"];
+  const tyZhiProfile = TEN_GOD_ANNUAL_DB[tyZhiTenGod] || TEN_GOD_ANNUAL_DB["正印"];
+  const tyInteractionHead = natalInteractions[0] || "原局四柱與今年地支平順過渡，無劇烈刑沖";
+
   const annualTransit: AnnualTransitProfile = {
     year: targetYearVal,
     ganZhi: targetYearGZ,
@@ -1583,9 +1613,15 @@ export function calculateBazi(input: BirthInput): BaziResult {
     activeDaYunGanZhi: activeDyForTarget?.ganZhi,
     daYunResonance,
     natalInteractions,
-    summary: `${targetYearVal}【${targetYearGZ}】年天干走【${tyGanTenGod}（${tyGanEl}）】、地支坐【${tyZhiTenGod}（${tyZhiEl}）】，整體對你的原局屬於「${tyFavorability}（${tyScore}分）」。`,
-    opportunities: `全年順風高峰落在【${bestMonths.join("、")}】，最適合集中火力拿下年度關鍵指標、談成重要合作或升級事業平台。`,
-    risks: `節奏波動較大月份為【${cautionMonths.join("、")}】，重要財務承諾與情緒決策務必多留 48 小時緩衝期。`,
+    summary: `${targetYearVal}【${targetYearGZ}】年主軸為「${tyGanProfile.yearTag}」：天干走【${tyGanTenGod}（${tyGanEl}）】、地支坐【${tyZhiTenGod}（${tyZhiEl}）】，整體對你屬於「${tyFavorability}（${tyScore}分）」。${
+      tyFavorability === "喜用順風"
+        ? tyGanProfile.favorablePlay
+        : tyFavorability === "忌神考驗"
+        ? tyGanProfile.cautionPlay
+        : tyGanProfile.neutralPlay
+    }`,
+    opportunities: `全年順風高峰落在【${bestMonths.join("、")}】，搭配【${tyGanTenGod}×${tyZhiTenGod}】雙重氣場：${tyGanProfile.careerFocus}；財務面宜${tyZhiProfile.wealthFocus}。`,
+    risks: `節奏波動較大月份為【${cautionMonths.join("、")}】，且原局引動「${tyInteractionHead}」；今年切記：${tyGanProfile.cautionPlay}`,
     monthlyRhythm,
   };
 

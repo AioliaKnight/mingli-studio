@@ -14,6 +14,7 @@ import type {
   ZiWeiResult,
 } from "../types";
 import { scoreGanZhiMonth } from "./baziEngine";
+import { composeMonthlyTip } from "../data/annualNarrativeDB";
 
 const ELEMENT_INDUSTRY: Record<ElementName, string> = {
   木: "教育培訓、內容出版、健康醫療、品牌文創、設計美學與綠色科技",
@@ -82,14 +83,16 @@ function buildMonthlyForecast(
     else if (["正印", "偏印"].includes(tenGod)) tag = "印星沉澱・利學習";
     else if (score < 56) tag = `忌${zEl}承壓・控節奏`;
 
-    const tip =
-      level === "大吉衝刺"
-        ? `本月【${gz}】干支強勢助旺喜用，最適合發表重要作品、談判簽約、加碼核心主線。`
-        : level === "順風上揚"
-        ? `本月【${gz}】動能平順向上，【${tenGod}】發力，適合穩步推進既有計畫與拓展貴人圈。`
-        : level === "平穩積累"
-        ? `本月【${gz}】處於換檔整理期，重在優化流程、累積籌碼與打磨作品細節。`
-        : `本月【${gz}】${isClash ? "逢日支相沖波動放大，" : "五行偏忌承壓，"}切忌衝動重倉或口舌硬碰，守好現金流與作息即為上策。`;
+    const tip = composeMonthlyTip({
+      ganZhi: gz,
+      ganTenGod: tenGod,
+      zhiElement: zEl,
+      score,
+      isClash,
+      isCombo,
+      xiYong,
+      jiShen,
+    });
 
     items.push({
       monthIndex: m,

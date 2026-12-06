@@ -224,6 +224,7 @@ export default function HomePage() {
           cached?.bazi?.tenGodDistribution &&
           cached?.nameology?.scoreBreakdown &&
           cached?.nameology?.sanCaiFlow?.classicalLuck &&
+          cached?.masterSynthesis?.annualPanorama &&
           cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {

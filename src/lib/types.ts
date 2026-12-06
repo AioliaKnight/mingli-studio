@@ -673,6 +673,10 @@ export interface ProThreeYearNode {
   posture: "積極擴張" | "精準突破" | "築底佈局" | "嚴守現金流";
   headline: string;
   actionFocus: string;
+  ganTenGod?: string;
+  zhiTenGod?: string;
+  annualSignals?: string[];
+  riskWatch?: string;
 }
 
 export interface ProQuarterWindow {
@@ -683,6 +687,37 @@ export interface ProQuarterWindow {
   rating: "黃金進攻季" | "穩步累積季" | "彈性調整季" | "防守蓄能季";
   bestFor: string;
   avoid: string;
+  monthGanZhis?: string[];
+}
+
+export interface MasterAnnualPanorama {
+  year: number;
+  ganZhi: string;
+  naYin: string;
+  ganTenGod: string;
+  zhiTenGod: string;
+  annualScore: number;
+  annualThemeTitle: string;
+  annualVerdict: string;
+  taiSuiStatus: string;
+  taiSuiGeneral: string;
+  taiSuiTypes: string[];
+  ziweiYearlyPalace: string;
+  ziweiPressureScore: number;
+  ziweiYearlyMutagens: string[];
+  profectionHouse?: number;
+  profectionTimeLord?: string;
+  profectionTheme?: string;
+  personalYearNumber?: number;
+  personalYearTheme?: string;
+  tarotYearCard?: string;
+  flyingStarCenter?: string;
+  topProsperityDir?: string;
+  topWealthDir?: string;
+  avoidFiveYellowDir?: string;
+  natalTriggers: string[];
+  peakMonths: { monthName: string; ganZhi: string; ganTenGod: string; score: number; tip: string }[];
+  cautionMonths: { monthName: string; ganZhi: string; ganTenGod: string; score: number; tip: string }[];
 }
 
 export interface ProStrategicDossier {
@@ -718,6 +753,7 @@ export interface MasterSynthesisReport {
     directions: string;
     rhythmTip: string;
   };
+  annualPanorama?: MasterAnnualPanorama;
   proStrategicDossier?: ProStrategicDossier;
   plainTextBrief: string;
 }
