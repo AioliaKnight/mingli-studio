@@ -954,6 +954,7 @@ export interface DrawnTarotCard {
   isReversed: boolean;
   keywords: string[];
   interpretation: string;
+  classicalEssence?: string;
   loveAdvice: string;
   careerWealthAdvice: string;
   readingLens?: "鏡子・現況" | "窗戶・盲點" | "門・行動" | "錨・根基";

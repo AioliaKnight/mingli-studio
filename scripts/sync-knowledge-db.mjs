@@ -53,6 +53,11 @@ const CURATED_REPOS = [
   { repo: "adamblvck/open_777", domain: "卡巴拉 Liber 777 對應表", camp: "西方占星與身心", books: ["Liber 777", "黃金黎明對應典"] },
   { repo: "aj07mm/liber777json", domain: "卡巴拉四界色階 JSON", camp: "西方占星與身心", books: ["Liber 777 Four Scales"] },
   { repo: "avi-perl/Hebrew", domain: "希伯來 Gematria 引擎", camp: "西方占星與身心", books: ["Sefer Yetzirah", "Gematria"] },
+  { repo: "dariusk/corpora", domain: "偉特78張塔羅開源語料", camp: "西方占星與身心", books: ["Rider-Waite-Smith 78 Cards", "Tarot Interpretations (Mark McElroy)"] },
+  { repo: "ekelen/tarot-api", domain: "A.E. Waite 原典塔羅 API", camp: "西方占星與身心", books: ["The Pictorial Key to the Tarot (1910)"] },
+  { repo: "Tarotoo-com/tarotoo-tarot-dataset", domain: "偉特塔羅結構化牌義資料集", camp: "西方占星與身心", books: ["Rider-Waite-Smith Tarot Meanings"] },
+  { repo: "secondwindlimited/tarovia-tarot-card-meanings", domain: "英繁雙語78張偉特塔羅牌義庫", camp: "西方占星與身心", books: ["Bilingual RWS 78 Tarot Meanings"] },
+  { repo: "renanbotasse/tarot", domain: "互動式78張塔羅翻牌體驗", camp: "西方占星與身心", books: ["Interactive 78-Card Tarot Deck"] },
   { repo: "fbosch/rune-converter", domain: "北歐古弗薩克音韻轉換", camp: "北歐與印度古占", books: ["Elder Futhark 24 Runes"] },
 ];
 
@@ -60,6 +65,7 @@ const DISCOVERY_TOPICS = [
   { topic: "東方八字紫微", query: "ziwei OR bazi OR 八字 OR 紫微斗数" },
   { topic: "周易六爻奇門", query: "iching OR liuyao OR qimen OR 奇门遁甲" },
   { topic: "西洋與印度占星", query: "ephemeris astrology OR jyotish vedic" },
+  { topic: "偉特塔羅與卡巴拉", query: "rider-waite tarot dataset OR tarot meanings json" },
 ];
 
 function ghHeaders() {
@@ -163,6 +169,7 @@ async function auditLocalDatabases() {
     "ziweiStarsDB.ts",
     "tarot78DB.ts",
     "tarotVisualJungDB.ts",
+    "tarotPictorialInteractionDB.ts",
     "kabbalahTreeDB.ts",
     "kangxiAnd81DB.ts",
     "nameologyDeepDB.ts",
@@ -233,6 +240,24 @@ async function auditLocalDatabases() {
     throw new Error(`Expected 9 Vimshottari Dasha planets, found ${vdCount}`);
   }
 
+  // Exact structural & domain-purity check on the 78-card Rider-Waite-Smith Tarot database
+  const tarotTxt = fs.readFileSync(path.join(DATA_DIR, "tarot78DB.ts"), "utf8");
+  const tarotMajorCount = (tarotTxt.match(/id:\s*"major-\d+"/g) || []).length;
+  const tarotMinorEssenceCount = (tarotTxt.match(/essence:\s*"/g) || []).length;
+  const tarotMajorEssenceCount = (tarotTxt.match(/classicalEssence:\s*"/g) || []).length;
+  const tarotTotalCount = tarotMajorCount + tarotMinorEssenceCount;
+  if (tarotMajorCount !== 22 || tarotMinorEssenceCount !== 56 || tarotMajorEssenceCount !== 22) {
+    throw new Error(
+      `Expected 22 Major + 56 bespoke Minor Tarot cards with classicalEssence in tarot78DB.ts, found major=${tarotMajorCount} (essence=${tarotMajorEssenceCount}), minor=${tarotMinorEssenceCount}`,
+    );
+  }
+  const financePollutionMatch = tarotTxt.match(
+    /(投資倉位|現金流|抄底|滿倉|黑天鵝|清倉|高槓桿|倉促簽約下單|兩只完好資產|理財力|重資產布局)/,
+  );
+  if (financePollutionMatch) {
+    throw new Error(`Misplaced financial jargon detected in tarot78DB.ts: ${financePollutionMatch[0]}`);
+  }
+
   const totalBytes = fileStats.reduce((s, f) => s + f.bytes, 0);
   const totalLines = fileStats.reduce((s, f) => s + f.lines, 0);
 
@@ -255,6 +280,7 @@ async function auditLocalDatabases() {
       zengshanRules16: zengshanCount,
       vedicDasha9: vdCount,
       geneKeys64: gkCount,
+      tarot78Cards: tarotTotalCount,
     },
     files: fileStats,
   };
@@ -274,7 +300,7 @@ async function main() {
     `✓ Audited ${audit.dbFileCount} classical DB modules (${(audit.totalBytes / 1024).toFixed(1)} KB, ${audit.totalLines.toLocaleString()} lines).`,
   );
   console.log(
-    `✓ Verified classical book counts: 窮通=${audit.verifiedCanons.qiongtong120}, 三命日時=${audit.verifiedCanons.sanmingRishi120}, 滴天髓=${audit.verifiedCanons.ditiansui10}, 紫微古賦=${audit.verifiedCanons.ziweiClassics}, 奇門81格=${audit.verifiedCanons.qimen81Patterns}, 大六壬=${audit.verifiedCanons.daliurenGenerals12}+${audit.verifiedCanons.daliurenMethods9}, 周易大象=${audit.verifiedCanons.zhouyiDaxiang64}, 增刪=${audit.verifiedCanons.zengshanRules16}, 黃道旬度=${audit.verifiedCanons.zodiacDecans}, 貝赫尼亞恆星=${audit.verifiedCanons.behenianFixedStars}, 吠陀大運=${audit.verifiedCanons.vedicDasha9}, 基因天命=${audit.verifiedCanons.geneKeys64}`,
+    `✓ Verified classical book counts: 窮通=${audit.verifiedCanons.qiongtong120}, 三命日時=${audit.verifiedCanons.sanmingRishi120}, 滴天髓=${audit.verifiedCanons.ditiansui10}, 紫微古賦=${audit.verifiedCanons.ziweiClassics}, 奇門81格=${audit.verifiedCanons.qimen81Patterns}, 大六壬=${audit.verifiedCanons.daliurenGenerals12}+${audit.verifiedCanons.daliurenMethods9}, 周易大象=${audit.verifiedCanons.zhouyiDaxiang64}, 增刪=${audit.verifiedCanons.zengshanRules16}, 黃道旬度=${audit.verifiedCanons.zodiacDecans}, 貝赫尼亞恆星=${audit.verifiedCanons.behenianFixedStars}, 吠陀大運=${audit.verifiedCanons.vedicDasha9}, 基因天命=${audit.verifiedCanons.geneKeys64}, 偉特塔羅=${audit.verifiedCanons.tarot78Cards}`,
   );
 
   if (MODE === "audit") {

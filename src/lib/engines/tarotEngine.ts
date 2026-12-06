@@ -103,7 +103,7 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
       { label: "新月・播種", role: "本週期最值得許願與啟動的新意圖", lens: "錨・根基", keyPosition: true },
       { label: "上弦・推進", role: "推動進展時必須跨過的關鍵行動關卡", lens: "門・行動" },
       { label: "滿月・顯化", role: "即將迎來的高峰成果或被照亮的真相", lens: "鏡子・現況", keyPosition: true },
-      { label: "下弦・釋放", role: "該果斷放下、止損與清理的舊能量", lens: "窗戶・盲點", uprightBias: true },
+      { label: "下弦・釋放", role: "該果斷放下、斷捨離與清理的舊能量", lens: "窗戶・盲點", uprightBias: true },
     ],
   },
   {
@@ -133,13 +133,13 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
   },
   {
     id: "career_wealth",
-    name: "事業財富突破陣（5張）",
-    subtitle: "針對求職、轉型、創業與投資布局的實戰推演",
+    name: "事業與現實突破陣（5張）",
+    subtitle: "針對求職、職涯轉型、學業專案與現實規劃的實戰推演",
     cardCount: 5,
     positions: [
-      { label: "現況根基", role: "目前事業或資金的真實處境", lens: "錨・根基", keyPosition: true },
-      { label: "最大阻力", role: "卡住成長或容易破財的風險點", lens: "窗戶・盲點" },
-      { label: "隱藏資源", role: "可借力的貴人、優勢或被低估籌碼", lens: "鏡子・現況" },
+      { label: "現況根基", role: "目前工作、學業或現實處境的真實底盤", lens: "錨・根基", keyPosition: true },
+      { label: "最大阻力", role: "卡住進展或容易造成耗損的盲點", lens: "窗戶・盲點" },
+      { label: "隱藏資源", role: "可借力的貴人、優勢或被低估條件", lens: "鏡子・現況" },
       { label: "破局策略", role: "現在最應該執行的關鍵動作", lens: "門・行動", uprightBias: true },
       { label: "階段結果", role: "照此策略推進 1–3 個月可見成果", lens: "鏡子・現況", keyPosition: true, uprightBias: true },
     ],
@@ -168,7 +168,7 @@ export const TAROT_SPREADS: SpreadDefinition[] = [
       { label: "當下焦點", role: "目前最核心的課題與能量核心", lens: "鏡子・現況", keyPosition: true },
       { label: "隱藏考驗", role: "須提前拆解的障礙或潛在變數", lens: "窗戶・盲點" },
       { label: "外界環境", role: "他人態度、市場風向或外在支援", lens: "窗戶・盲點", keyPosition: true },
-      { label: "最佳行動", role: "本週至本月最具槓桿的切入動作", lens: "門・行動", uprightBias: true },
+      { label: "最佳行動", role: "本週至本月最關鍵的切入動作", lens: "門・行動", uprightBias: true },
       { label: "最終走向", role: "順勢落實後的階段性成果與收穫", lens: "鏡子・現況", keyPosition: true, uprightBias: true },
     ],
   },
@@ -203,7 +203,7 @@ const CLASSIC_COMBINATIONS: { a: string; b: string; meaning: string; type: Tarot
   { a: "major-9", b: "major-6", meaning: "「隱者 × 戀人」經典組合：先釐清獨處時的真實價值觀，關係與選擇才會真正對頻。", type: "經典組合" },
   { a: "major-4", b: "major-10", meaning: "「皇帝 × 命運之輪」經典組合：既有控制架構遇上外部大勢洗牌，剛柔並濟者勝。", type: "經典組合" },
   { a: "major-11", b: "major-10", meaning: "「正義 × 命運之輪」經典組合：過往的選擇與信用正迎來精準的時機回響。", type: "經典組合" },
-  { a: "major-16", b: "swords-10", meaning: "「高塔 × 寶劍十」經典組合：耗損已久的舊結構徹底畫下句點，止損即重生。", type: "經典組合" },
+  { a: "major-16", b: "swords-10", meaning: "「高塔 × 寶劍十」經典組合：耗損已久的舊結構徹底畫下句點，徹底放下即是重生起點。", type: "經典組合" },
   { a: "major-0", b: "major-21", meaning: "「愚者 × 世界」靈魂首尾呼應：一個大圓滿週期落幕，同時開啟全新高維冒險。", type: "鏡像" },
   { a: "major-1", b: "major-7", meaning: "「魔術師 × 戰車」強推組合：資源齊備加上意志集中，極利快速攻城略地。", type: "經典組合" },
   { a: "major-3", b: "pentacles-9", meaning: "「皇后 × 星幣九」豐盛組合：憑自身品味、專業與獨立經營迎來實質富足。", type: "經典組合" },
@@ -295,7 +295,7 @@ export function calculateNatalTarot(
   const baziToTarotEl: Record<ElementName, string> = {
     木: "權杖（火・生發）與聖杯（水・滋養）",
     火: "權杖（火・行動顯化）",
-    土: "星幣（土・資產落地）",
+    土: "星幣（土・務實落地）",
     金: "寶劍（風・決斷策略）與星幣（土・守成）",
     水: "聖杯（水・直覺流動）",
   };
@@ -380,8 +380,8 @@ export function evaluateElementalDignity(
     return {
       dignity: "結構轉化",
       relationType: "對話",
-      label: "火土鍛造（熱情須轉成實業）",
-      note: "熱情動能遇上現實門檻，別只停在口號，把衝勁投入具體流程與現金流就能鍛造成器。",
+      label: "火土鍛造（熱情須轉成現實成果）",
+      note: "熱情動能遇上現實門檻，別只停在口號，把衝勁投入具體流程與日常實作就能鍛造成器。",
     };
   }
   // 水-風
@@ -539,10 +539,10 @@ const MISSING_ELEMENT_GUIDE: Record<TarotElement, TarotMissingElementDetail> = {
   },
   土: {
     element: "土",
-    suitLabel: "星幣・土象（務實落地與資源現金流）",
-    blindSpot: "靈感、想法或情緒很飽滿，但缺乏具體排程、預算與可驗證產出",
-    dailyPattern: "計畫宏大卻沒算清時間成本、資金安全邊際或日常執行節奏，容易虎頭蛇尾。",
-    rebalanceAction: "立刻補上一份極簡落地清單（預算上限、本週 3 個具體產出、明確截止日）把能量錨定到現實。",
+    suitLabel: "星幣・土象（務實落地與現實根基）",
+    blindSpot: "靈感、想法或情緒很飽滿，但缺乏具體排程、現實步驟與可驗證產出",
+    dailyPattern: "計畫宏大卻沒顧好時間節奏、實際資源邊界或日常執行紀律，容易虎頭蛇尾。",
+    rebalanceAction: "立刻補上一份極簡落地清單（資源上限、本週 3 個具體產出、明確截止日）把能量錨定到現實。",
   },
 };
 
@@ -834,7 +834,7 @@ export function evaluateChoiceComparison(
         tags.push("逆位解脫・觸底回升");
       } else {
         score -= 16;
-        tags.push("壓力摩擦・須設止損");
+        tags.push("壓力摩擦・須設界線");
       }
     } else if (isStrong) {
       if (!opt.isReversed) {
@@ -1105,6 +1105,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       isReversed,
       keywords: isReversed ? card.reversedKeywords : card.uprightKeywords,
       interpretation: isReversed ? card.reversedMeaning : card.uprightMeaning,
+      classicalEssence: card.classicalEssence,
       loveAdvice: card.loveAdvice,
       careerWealthAdvice: card.careerWealthAdvice,
       readingLens: pos.lens,
@@ -1145,6 +1146,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       isReversed: false,
       keywords: sDef.uprightKeywords,
       interpretation: sDef.uprightMeaning,
+      classicalEssence: sDef.classicalEssence,
       loveAdvice: sDef.loveAdvice,
       careerWealthAdvice: sDef.careerWealthAdvice,
       readingLens: "窗戶・盲點",
@@ -1184,6 +1186,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       isReversed: isRev,
       keywords: isRev ? cDef.reversedKeywords : cDef.uprightKeywords,
       interpretation: isRev ? cDef.reversedMeaning : cDef.uprightMeaning,
+      classicalEssence: cDef.classicalEssence,
       loveAdvice: cDef.loveAdvice,
       careerWealthAdvice: cDef.careerWealthAdvice,
       readingLens: "門・行動",
@@ -1257,7 +1260,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     火: "火象（權杖／行動）偏旺：重在果斷執行、開創氣勢與掌握時效，防急躁耗損。",
     水: "水象（聖杯／情感）偏旺：重在人際共鳴、直覺感知與傾聽內心，防過度情緒化。",
     風: "風象（寶劍／思維）偏旺：重在理性分析、合約條款與溝通策略，防思慮過密內耗。",
-    土: "土象（星幣／實業）偏旺：重在現金流、技能打磨與務實落地，防過度保守錯失浪潮。",
+    土: "土象（星幣／務實）偏旺：重在踏實耕耘、技能打磨與日常落地，防過度保守錯失改變契機。",
   };
 
   // Five-Stage Narrative Arc (起點 -> 張力 -> 轉折 -> 出口 -> 回響)
@@ -1324,7 +1327,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       `${
         uprightCards.length > 0
           ? `盤面正位亮點集中在【${uprightCards.slice(0, 2).map((c) => `${c.positionLabel}・${c.name}`).join("、")}】（關鍵動能：${uprightCards[0].keywords.slice(0, 2).join("、")}）。`
-          : `雖全陣逆位壓力較重，但這正是迫使你停損重整、看清真相的轉機。`
+          : `雖全陣逆位壓力較重，但這正是迫使你停下檢視、重整節奏與看清真相的轉機。`
       }${pictorialInteraction.honestGood}`,
     hardTruth:
       `${
@@ -1339,7 +1342,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     decisiveConclusion:
       `綜合【${yesNoSignal.verdict}】與終局牌【${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}）】：${
         finalCard.isReversed
-          ? `現階段絕不建議盲目梭哈或急著定案，先處理「${reversedCards[0]?.name || finalCard.name}」暴露的卡點，等關鍵條件補齊再出手。`
+          ? `現階段不建議憑一時衝動急著拍板，先處理「${reversedCards[0]?.name || finalCard.name}」暴露的卡點，等關鍵條件補齊再出手。`
           : overallTendency === "順風顯化"
           ? `大方向站得住腳，把 48 小時內最該做的具體動作立刻落地，趁【${timingEstimate.windowLabel}】窗口拿結果。`
           : `這件事成不成取決於你是否願意主動調整作法——用「${finalCard.keywords[0]}」取代慣性應對，局勢就會明顯打開。`
@@ -1357,7 +1360,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
   const actionChecklist = [
     `48 小時內落實「${finalCard.positionLabel}（${finalCard.name}${finalCard.isReversed ? "逆" : "正"}）」關鍵行動：聚焦「${finalCard.keywords.slice(0, 2).join("、")}」。`,
     reversedCount > 0
-      ? `先拆除主牌陣逆位阻力（${cards.filter((c) => c.isReversed).map((c) => c.name).join("、")}）——列出 1 個最耗神的盲點並設好止損邊界。`
+      ? `先拆除主牌陣逆位阻力（${cards.filter((c) => c.isReversed).map((c) => c.name).join("、")}）——列出 1 個最耗神的盲點並設好清楚界線。`
       : "主牌陣全盤正位動能順暢，趁勢直接發出一則關鍵訊息、提案或啟動實作第一步。",
     input.spreadId === "love_bond" ? finalCard.loveAdvice : finalCard.careerWealthAdvice,
   ];

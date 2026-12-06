@@ -97,7 +97,7 @@ function buildShuffledFullDeck(
 const SAMPLE_TAROT_QUESTIONS = [
   "這個新機會或合作案接下來三個月的發展走向？",
   "選項 A（留原職穩健）與選項 B（轉型跳槽）該怎麼選？",
-  "我近期財運與投資最該注意的盲點與破局方法？",
+  "我目前在工作與生活方向上，最該看見的盲點與突破契機是什麼？",
   "這段重要關係接下來的真實狀態與相處建議？",
 ];
 
@@ -119,7 +119,7 @@ const EL_ROLE: Record<"火" | "水" | "風" | "土", string> = {
   火: "行動突破",
   水: "情感直覺",
   風: "思辨決斷",
-  土: "財富落地",
+  土: "務實落地",
 };
 
 function SpreadMiniDiagram({ count, id, active }: { count: number; id: TarotSpreadId; active: boolean }) {
@@ -348,8 +348,8 @@ export function TarotPanel({
   const selectedAtlasCard = useMemo(
     () =>
       filteredAtlasCards.find((c) => c.id === atlasSelectedId) ||
-      TAROT_78_DECK.find((c) => c.id === atlasSelectedId) ||
       filteredAtlasCards[0] ||
+      TAROT_78_DECK.find((c) => c.id === atlasSelectedId) ||
       TAROT_78_DECK[0],
     [atlasSelectedId, filteredAtlasCards]
   );
@@ -1963,6 +1963,12 @@ export function TarotPanel({
                               <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
                                 {activeCard.interpretation}
                               </p>
+                              {activeCard.classicalEssence && (
+                                <div className="pt-2 border-t border-[var(--border-subtle)]/70 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                                  <span className="font-bold tone-indigo">✦ 古典牌義原典（偉特《塔羅圖鑰》）：</span>
+                                  {activeCard.classicalEssence}
+                                </div>
+                              )}
                             </div>
 
                             {/* Four-Lens Reversal Decoder (when reversed!) */}
@@ -1996,13 +2002,13 @@ export function TarotPanel({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                               <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
-                                <div className="font-bold tone-gold">事業與財富啟示</div>
+                                <div className="font-bold tone-gold">工作・學業與現實行動</div>
                                 <p className="text-[var(--text-muted)] leading-relaxed">
                                   {activeCard.careerWealthAdvice}
                                 </p>
                               </div>
                               <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
-                                <div className="font-bold tone-cinnabar">感情與人際啟示</div>
+                                <div className="font-bold tone-cinnabar">情感・人際與自我覺察</div>
                                 <p className="text-[var(--text-muted)] leading-relaxed">
                                   {activeCard.loveAdvice}
                                 </p>
@@ -3253,6 +3259,13 @@ export function TarotPanel({
                       </div>
                     </div>
 
+                    {selectedAtlasCard.classicalEssence && (
+                      <div className="surface-card rounded-xl px-3.5 py-2.5 border border-[var(--accent-gold)]/30 text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                        <span className="font-bold tone-gold">✦ 偉特原典精要：</span>
+                        {selectedAtlasCard.classicalEssence}
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="surface-elevated rounded-xl p-3 space-y-1 border-l-3 border-[var(--accent-jade)]">
                         <div className="font-bold tone-jade">正位核心：{selectedAtlasCard.uprightKeywords.join(" · ")}</div>
@@ -3264,6 +3277,21 @@ export function TarotPanel({
                         <div className="font-bold tone-cinnabar">逆位提醒：{selectedAtlasCard.reversedKeywords.join(" · ")}</div>
                         <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
                           {selectedAtlasCard.reversedMeaning}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="surface-card rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                        <div className="font-bold tone-gold">工作・學業與現實行動</div>
+                        <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                          {selectedAtlasCard.careerWealthAdvice}
+                        </p>
+                      </div>
+                      <div className="surface-card rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                        <div className="font-bold tone-cinnabar">情感・人際與自我覺察</div>
+                        <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                          {selectedAtlasCard.loveAdvice}
                         </p>
                       </div>
                     </div>

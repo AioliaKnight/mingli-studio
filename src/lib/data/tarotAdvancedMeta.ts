@@ -94,16 +94,16 @@ const COURT_RANK_META: Record<
     rankLabel: "國王（King · 統御／結果拍板階）",
     subElement: "風／火之主導（全域架構）",
     internalState: "代表你已來到「拉高格局、制定規則、承擔最終責任與拍板定案」的領袖位階。",
-    externalPerson: "可能象徵握有預算或拍板權的主管、投資人、資深專家或規則制定者（無關性別）。",
-    stageRole: "拿出明確標準、清晰報價與戰略視野，用結構與結果說話。",
+    externalPerson: "可能象徵握有決定權的領導者、資深專家、長輩或規則制定者（無關性別）。",
+    stageRole: "拿出明確標準、清楚界線與全局視野，用結構與實力說話。",
   },
 };
 
 const SUIT_COURT_FLAVOR: Record<TarotElement, string> = {
-  火: "權杖火象（企圖心・行動・品牌開創）",
+  火: "權杖火象（企圖心・行動・熱情開創）",
   水: "聖杯水象（共情・直覺・情感信任）",
-  風: "寶劍風象（邏輯・談判・條款決斷）",
-  土: "星幣土象（現金流・資產・務實落地）",
+  風: "寶劍風象（邏輯・溝通・理性決斷）",
+  土: "星幣土象（技藝・穩定・務實落地）",
 };
 
 export function getCourtCardProfile(def: TarotCardDef): TarotCourtProfile | undefined {
@@ -168,7 +168,7 @@ export function evaluateYesNoPolarity(
     conditionNote = `大方向有利可推進，但需同步顧及細節節奏與「${finalCard.keywords[0]}」的執行品質。`;
   } else if (score <= -0.55) {
     verdict = "偏向「否／暫緩」（No / Pause）";
-    conditionNote = `盤面阻力或耗損訊號明顯，此刻硬推勝率偏低；建議先暫緩、修正條件或設好止損再重估。`;
+    conditionNote = `盤面阻力或耗損訊號明顯，此刻硬推勝率偏低；建議先暫緩、修正條件或設好界線再重估。`;
   }
 
   return {
@@ -206,7 +206,7 @@ export function estimateTarotTiming(finalCard: DrawnTarotCard): TarotTimingEstim
       pace: "穩健長線（一季～半年）",
       unit: "3–6 個月紮實顯化",
       season: "冬季／土象築基期（金牛・處女・摩羯月）",
-      note: "星幣土象代表實體資產、現金流與專業複利，起步較慢但成果最穩固持久。",
+      note: "星幣土象代表現實根基、專業技藝與踏實累積，起步較慢但成果最穩固持久。",
     },
   };
 
@@ -255,11 +255,11 @@ export function recommendTarotSpread(question: string): {
       reason: "屬於雙向關係議題，可同時映照雙方狀態與核心課題",
     };
   }
-  if (/工作|事業|轉職|創業|升遷|財運|投資|專案|業績|加薪|副業/.test(q)) {
+  if (/工作|事業|轉職|創業|升遷|財運|專案|業績|加薪|副業|學業|考試/.test(q)) {
     return {
       spreadId: "career_wealth",
-      spreadName: "事業財富突破陣（5張）",
-      reason: "屬於事業／財富主題，精準拆解根基、阻力、資源與策略",
+      spreadName: "事業與現實突破陣（5張）",
+      reason: "屬於工作、學業與現實規劃主題，精準拆解根基、阻力、資源與策略",
     };
   }
   if (/內耗|焦慮|陰影|盲點|害怕|為什麼總是|卡關|療癒|自我/.test(q)) {
@@ -425,7 +425,7 @@ export function reframeTarotQuestion(question: string): TarotQuestionReframe | n
       needsReframe: true,
       issueTag: "提問潤飾參考（從被動等結果轉為拆解成功關鍵）",
       reframedQuestion: "為了讓這件事順利推進，我目前最大的優勢、潛在盲點與未來一季最關鍵的破局動作是什麼？",
-      whyBetter: "塔羅最擅長指出卡點與槓桿動作，讓你在關鍵期主動拉高勝率。",
+      whyBetter: "塔羅最擅長指出核心卡點與關鍵切入點，讓你在重要時期主動打開局面。",
     };
   }
   if (/^(會不會|能不能|是不是|有沒有|可不可以|好不好)/.test(q) && q.length < 18) {

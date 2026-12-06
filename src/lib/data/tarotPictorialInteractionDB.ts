@@ -770,7 +770,7 @@ export const RWS_PICTORIAL_78_DB: Record<string, RawPictorialSpec> = {
     bodyFacing: "right",
     itemSide: "center",
     keyItems: ["生命之樹十幣陣（全幅）", "白袍長者與雙白犬（左下）", "石拱下家族夫妻孩童（右側）"],
-    actionVector: "左下長者面向右側安詳注視石拱內三代家族團聚，象徵資產傳承與厚實基業",
+    actionVector: "左下長者面向右側安詳注視石拱內三代家族團聚，象徵家業傳承與厚實根基",
     sceneTone: "earth_garden",
     figureCount: "crowd",
     visualTags: ["城堡", "白狗", "生命之樹"],
@@ -1032,8 +1032,8 @@ function classifyPairInteraction(
     tone = "tension";
     const awayCard = gA === "away" ? a : b;
     headline = `【${awayCard.name}】呈背身轉離姿態，暗示主動退場或情緒抽離`;
-    narrative = `在【${a.name}】➔【${b.name}】的切換中，【${awayCard.name}】把背影留給原本場景，呈現「不再留戀、準備換場」的動向；優點是停損果斷，風險則是逃避必要溝通。`;
-    practicalTakeaway = `誠實校準：此刻轉身是「看透現實後的清醒止損」，還是「害怕面對衝突的逃避」？`;
+    narrative = `在【${a.name}】➔【${b.name}】的切換中，【${awayCard.name}】把背影留給原本場景，呈現「不再留戀、準備換場」的動向；優點是轉身果斷、不再消耗，風險則是逃避必要溝通。`;
+    practicalTakeaway = `誠實校準：此刻轉身是「看透現實後的清醒抽身」，還是「害怕面對衝突的逃避」？`;
   } else if (gA === "front" || gB === "front") {
     interactionType = "direct_confront";
     badge = "直視觀者・點名警醒";
