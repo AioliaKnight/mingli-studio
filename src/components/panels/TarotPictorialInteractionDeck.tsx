@@ -74,7 +74,7 @@ export function TarotPictorialInteractionDeck({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-1.5 tone-gold">
             <Film className="w-4 h-4" />
-            偉特實圖牌面互動解法（視線 × 身體走向 × 物品延伸三軸剖析）
+            層次二｜偉特實圖牌面互動解法（視線 × 身體走向 × 物品延伸三軸剖析）
           </div>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
             78 張 1909 原畫實圖校準
