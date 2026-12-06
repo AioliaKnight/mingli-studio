@@ -40,6 +40,15 @@ import { SANCAI_125_DB, ZODIAC_RADICAL_RULES } from "./nameologyDeepDB";
 import { TAROT_78_DECK } from "./tarot78DB";
 import { TAROT_78_VISUAL_JUNG_DB } from "./tarotVisualJungDB";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "./ziweiStarsDB";
+import {
+  DITIANSUI_10_STEMS_DB,
+  QIONGTONG_120_DB,
+} from "./baziQiongtongDitiansuiDB";
+import { ZIWEI_CLASSICS_36_DB } from "./ziweiClassicsCanonDB";
+import {
+  BEHENIAN_FIXED_STARS_15_DB,
+  ZODIAC_DECANS_36_DB,
+} from "./astroClassicsCanonDB";
 import { ELDER_FUTHARK_24 } from "../engines/runesEngine";
 import { GLOSSARY_LIST } from "../glossary";
 import { PLAIN_TERM_DICTIONARY } from "../plainGuides";
@@ -61,11 +70,11 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・五虎遁月×玄空月飛星×流月神煞×四域十二流月引擎）", sourceRepo: "cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char & UnseenAnchor/guan_xiang", camp: "東方古法", domain: "八字命理", engineFile: "monthlyTransitEngine.ts", version: "v11.0" },
+  { id: "bazi-nine-classics", label: "九典八字原典（《窮通寶鑑》120局日主月令調候・《滴天髓》十干全篇・人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・十二流月引擎）", sourceRepo: "jinchenma94/bazi-skill (★4,369) & cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char", camp: "東方古法", domain: "八字命理", engineFile: "baziQiongtongDitiansuiDB.ts", version: "v12.0" },
   { id: "daoist-canon-taisui", label: "道教命理正統檔案（袁天罡男女雙版102稱骨歌與八字重量計算・60甲子太歲星君・北斗七星本命・下元九運・28宿道曆）", sourceRepo: "Ficere/bonefate & Ficere/tianji & DepressionL/fortune-assistant & tianma-if/zhaoming & donma/LunarData & 6tail/lunar-typescript", camp: "東方古法", domain: "道教命理與稱骨", engineFile: "daoistMetaphysicsDB.ts", version: "v2.0" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
   { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥（嚴格排除忌神橋樑）× 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-wuxing-name-master & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.5" },
-  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數（20+經典格局・宮干自化忌祿・三層四化疊沖）", sourceRepo: "SylarLong/iztro & Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v9.5" },
+  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數 × 《紫微斗數全書・骨髓賦／太微賦》× 倪海廈《天紀》36條定富貴貧雜實盤古賦原典庫", sourceRepo: "Renhuai123/ziwei-doushu (★20,863) & SylarLong/iztro (★4,479) & openfate-ai/openfate-mcp (★166) & DestinyLinker/MingLi-Bench (★2,644)", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiClassicsCanonDB.ts", version: "v10.5" },
   { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
   { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.5" },
   { id: "meihua-tiyong", label: "邵康節《梅花易數》先天體用生克速占", sourceRepo: "muyen/meihua-yishu & lihongjie0209/meihua-app", camp: "東方古法", domain: "心易速占", engineFile: "meihuaEngine.ts", version: "v8.5" },
@@ -75,7 +84,7 @@ export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "zeji-twelve-shichen", label: "當日十二時辰青龍黃道吉時 × 建除十二神 × 個人喜用共振", sourceRepo: "guanfujushi/guanfu-zeri-zeji", camp: "東方古法", domain: "時辰擇吉", engineFile: "qimenLiveEngine.ts", version: "v9.0" },
   { id: "xiaoliuren-daily", label: "小六壬大安留連速喜赤口小吉空亡每日速占", sourceRepo: "hhszzzz/taibu & Brhiza/mingyu", camp: "東方古法", domain: "每日運勢", engineFile: "nameologyEngine.ts", version: "v8.5" },
   { id: "kangxi-nameology", label: "康熙字典五格剖象（1,185 實查字＋542 簡轉繁正字還原）・正宗超81減80數理・125組三才吉凶原典・12生肖逐字字根實查・四維百分核帳", sourceRepo: "shunshi-ai/naming-mcp & shunshi-ai/kangxi-mcp & kansetsu7/awesome_name & hongyuanjia/wuge & ficeberg/cng & bazi-wuxing-name-master", camp: "東方古法", domain: "姓名學", engineFile: "nameologyEngine.ts", version: "v10.6" },
-  { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤 × 古典先天尊貴・晝夜宗派・入廟互容・希臘阿拉伯點・相位格局矩陣・75年法達星限", sourceRepo: "astronomy-engine & mdnm/kaabalah & g-battaglia/kerykeion & katelouie/stellium & 0xStarcat/circular-natal-horoscope-js", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "astroDeepAnalysisEngine.ts", version: "v9.5" },
+  { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤 × 36 黃道十度區間 Decans（聯動黃金黎明塔羅2–10）× 15 顆《Picatrix》貝赫尼亞恆星合相 × 古典尊貴・阿拉伯點・75年法達星限", sourceRepo: "vedika-io/xalen-ephemeris (★833) & openfate-ai/openfate-mcp (★166) & astronomy-engine & mdnm/kaabalah & g-battaglia/kerykeion", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "astroClassicsCanonDB.ts", version: "v10.5" },
   { id: "hellenistic-profections", label: "古典希臘歲運推進法（Annual Profections 12宮）", sourceRepo: "Hellenistic Classical Astrology", camp: "西方占星與身心", domain: "流年主星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.5" },
   { id: "pythagorean-numerology", label: "畢達哥拉斯生命靈數（含11/22/33大師數）× 9年流年數", sourceRepo: "Pythagorean Numerology", camp: "西方占星與身心", domain: "生命靈數", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
@@ -145,6 +154,12 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
       domain: "八字",
     },
     {
+      key: "qiongtong_ditiansui",
+      label: "《窮通寶鑑》120局日主月令調候原典 × 《滴天髓》十干全篇",
+      count: Object.keys(QIONGTONG_120_DB).length + Object.keys(DITIANSUI_10_STEMS_DB).length,
+      domain: "八字經典原典",
+    },
+    {
       key: "daoist_metaphysics",
       label: "道教命理正統庫（60甲子太歲星君・北斗七星本命・袁天罡男女雙版102稱骨歌）",
       count:
@@ -156,9 +171,9 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "ziwei",
-      label: "紫微星曜與經典格局寶典",
-      count: Object.keys(ZIWEI_STARS_DB).length + ZIWEI_PATTERNS_DB.length,
-      domain: "紫微",
+      label: "紫微星曜・經典格局 × 《骨髓賦／太微賦／天紀》36條原典",
+      count: Object.keys(ZIWEI_STARS_DB).length + ZIWEI_PATTERNS_DB.length + ZIWEI_CLASSICS_36_DB.length,
+      domain: "紫微古賦",
     },
     {
       key: "fengshui",
@@ -195,12 +210,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "hd_astro",
-      label: "人類圖 64 閘門/36 通道與占星 12 星座/12 宮位",
+      label: "人類圖 64 閘門/36 通道・占星 12 星座/12 宮位・36 黃道旬度・15 貝赫尼亞恆星",
       count:
         Object.keys(HD_GATES_DB).length +
         HD_CHANNELS_DB.length +
         Object.keys(ASTRO_SIGNS_DB).length +
-        Object.keys(ASTRO_HOUSES_DB).length,
+        Object.keys(ASTRO_HOUSES_DB).length +
+        ZODIAC_DECANS_36_DB.length +
+        BEHENIAN_FIXED_STARS_15_DB.length,
       domain: "星盤與人類圖",
     },
     {
@@ -473,6 +490,95 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 18): UnifiedSea
         subtitle: lc.term,
         snippet: `${lc.summary} ▸ ${lc.tarotApplication}`,
         targetTab: "glossary",
+      });
+    }
+  }
+
+  for (const dt of Object.values(DITIANSUI_10_STEMS_DB)) {
+    if (
+      dt.stem.includes(q) ||
+      dt.title.includes(q) ||
+      dt.originalVerse.includes(q) ||
+      dt.modernTrait.includes(q)
+    ) {
+      hits.push({
+        id: `dts-${dt.stem}`,
+        source: dt.sourceBook,
+        title: `${dt.stem}${dt.element} · ${dt.title}`,
+        subtitle: dt.originalVerse.slice(0, 24),
+        snippet: `${dt.modernTrait} ▸ ${dt.keyPrinciple}`,
+        targetTab: "jiazi",
+      });
+    }
+  }
+
+  for (const qt of Object.values(QIONGTONG_120_DB)) {
+    if (
+      qt.key.includes(q) ||
+      qt.classicalQuote.includes(q) ||
+      qt.climateDiagnosis.includes(q)
+    ) {
+      hits.push({
+        id: `qt-${qt.key}`,
+        source: `《窮通寶鑑》${qt.season}令調候`,
+        title: `${qt.dayMaster}生${qt.monthBranch}月 · 調候首取「${qt.priorityStems.join("、")}」`,
+        subtitle: qt.climateDiagnosis,
+        snippet: qt.classicalQuote,
+        targetTab: "jiazi",
+      });
+    }
+  }
+
+  for (const zv of ZIWEI_CLASSICS_36_DB) {
+    if (
+      zv.name.includes(q) ||
+      zv.originalVerse.includes(q) ||
+      zv.plainMeaning.includes(q) ||
+      zv.category.includes(q)
+    ) {
+      hits.push({
+        id: zv.id,
+        source: `${zv.sourceBook} · ${zv.category}`,
+        title: zv.name,
+        subtitle: zv.requiredMainStars.join(" × "),
+        snippet: `${zv.originalVerse} — ${zv.plainMeaning}`,
+        targetTab: "ziwei",
+      });
+    }
+  }
+
+  for (const fs of BEHENIAN_FIXED_STARS_15_DB) {
+    if (
+      fs.nameEn.toLowerCase().includes(q) ||
+      fs.nameZh.includes(q) ||
+      fs.classicalBlessing.includes(q) ||
+      fs.picatrixStone.includes(q)
+    ) {
+      hits.push({
+        id: `fstar-${fs.id}`,
+        source: `《Picatrix》貝赫尼亞恆星 · ${fs.constellationZh}`,
+        title: `${fs.nameZh} (${fs.nameEn})`,
+        subtitle: `${fs.longitudeDeg}° · 對應寶石 ${fs.picatrixStone}`,
+        snippet: `${fs.classicalBlessing}。${fs.modernGuidance}`,
+        targetTab: "numhd",
+      });
+    }
+  }
+
+  for (const dc of ZODIAC_DECANS_36_DB) {
+    if (
+      dc.signZh.includes(q) ||
+      dc.titleZh.includes(q) ||
+      dc.tarotCardZh.includes(q) ||
+      dc.classicalImagery.includes(q)
+    ) {
+      hits.push({
+        id: `decan-${dc.index}`,
+        source: `古典 36 黃道旬度 · ${dc.chaldeanRulerZh}主宰`,
+        title: `${dc.signZh}第 ${dc.decanNum} 旬 · ${dc.titleZh}`,
+        subtitle: `${dc.startLon}°–${dc.endLon}° · 塔羅共振 ${dc.tarotCardZh}`,
+        snippet: `${dc.classicalImagery} — ${dc.modernTrait}`,
+        targetTab: "numhd",
       });
     }
   }

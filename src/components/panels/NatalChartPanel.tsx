@@ -10,6 +10,7 @@ import type {
   VedicNakshatraInfo,
 } from "@/lib/types";
 import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
+import { analyzeAstroClassics } from "@/lib/data/astroClassicsCanonDB";
 import {
   buildAstroDeepAnalysis,
   findPairAspect,
@@ -1491,6 +1492,119 @@ export function NatalChartPanel({
           </motion.div>
         </AnimatePresence>
       </section>
+
+      {/* Classical Western Canon Section: 36 Hellenistic Decans (Tarot Resonance) × 15 Medieval Behenian Fixed Stars */}
+      {(() => {
+        const classics = analyzeAstroClassics({
+          planets: chart.planets,
+          ascendantSign: chart.ascendantSign,
+          ascendantDegree: chart.ascendantDegree,
+        });
+        const decanCards = [
+          classics.sunDecan ? { role: "太陽主旬（靈魂主軸）", decan: classics.sunDecan, tone: "pill-gold" } : null,
+          classics.moonDecan ? { role: "月亮主旬（內在潛能）", decan: classics.moonDecan, tone: "pill-indigo" } : null,
+          classics.ascDecan ? { role: "上升主旬（外顯氣場）", decan: classics.ascDecan, tone: "pill-jade" } : null,
+        ].filter(Boolean) as Array<{ role: string; decan: NonNullable<typeof classics.sunDecan>; tone: string }>;
+
+        if (decanCards.length === 0 && classics.fixedStarHits.length === 0) return null;
+
+        return (
+          <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                  <Star className="w-4 h-4 tone-gold shrink-0" />
+                  古典占星原典：36 黃道十度區間（Decans × 塔羅共振）× 《Picatrix》15 顆貝赫尼亞恆星
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  依據你 NASA VSOP87 真黃道經度精準檢索希臘化 36 旬度（每 10° 一旬，對接黃金黎明小阿爾克那 2–10）與中世紀 15 顆皇家恆星合相（容許度 ≤ 2.2°）。
+                </p>
+              </div>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                {classics.fixedStarHits.length > 0
+                  ? `偵測到 ${classics.fixedStarHits.length} 組恆星合相`
+                  : "三軸旬度已定位"}
+              </span>
+            </div>
+
+            {/* 36 Decans (Sun / Moon / ASC) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {decanCards.map(({ role, decan, tone }) => (
+                <div
+                  key={role}
+                  className="surface-card rounded-xl p-3.5 border border-[var(--border-subtle)] space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${tone}`}>
+                      {role}
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      {decan.startLon}°–{decan.endLon}°
+                    </span>
+                  </div>
+                  <div className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
+                    {decan.signZh}第 {decan.decanNum} 旬 · 「{decan.titleZh}」
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+                    <span className="px-2 py-0.5 rounded surface-elevated font-semibold">
+                      迦勒底主星：{decan.chaldeanRulerZh}
+                    </span>
+                    <span className="px-2 py-0.5 rounded pill-cinnabar font-bold">
+                      塔羅共振：{decan.tarotCardZh}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-[var(--text-muted)] italic">
+                    《Picatrix》星象意象：{decan.classicalImagery}
+                  </p>
+                  <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                    {decan.modernTrait}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* 15 Medieval Behenian Fixed Stars Conjunctions */}
+            {classics.fixedStarHits.length > 0 ? (
+              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="text-xs font-serif-editorial font-bold tone-gold flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  本命星體 × 中世紀《Picatrix》貝赫尼亞恆星精準合相
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {classics.fixedStarHits.map((hit) => (
+                    <div
+                      key={`${hit.planetName}-${hit.star.id}`}
+                      className="surface-elevated rounded-xl p-3 border border-[var(--accent-gold)]/35 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-extrabold text-[var(--text-main)]">
+                          {hit.planetName} ☌ {hit.star.nameZh} ({hit.star.nameEn})
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded pill-gold font-bold">
+                          誤差 {hit.orbDeg}° · {hit.star.constellationZh}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-semibold tone-cinnabar">
+                        ✦ {hit.star.classicalBlessing}
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                        {hit.star.modernGuidance}
+                      </p>
+                      <div className="text-[10px] text-[var(--text-muted)]">
+                        托勒密星性：{hit.star.nature} ｜ 《Picatrix》對應聖石：{hit.star.picatrixStone} ｜ 對應香草：{hit.star.picatrixHerb}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-[11.5px] surface-elevated rounded-xl px-3.5 py-2.5 text-[var(--text-muted)]">
+                ✦ 已掃描全部 15 顆中世紀貝赫尼亞皇家恆星（畢宿五、天狼星、軒轅十四、角宿一、心宿二、織女星、北落師門等，容許度 ≤ 2.2°）：本命主軸星體以純淨行星相位與上方三軸黃道旬度（Decans）主導表現。
+              </div>
+            )}
+          </section>
+        );
+      })()}
     </div>
   );
 }

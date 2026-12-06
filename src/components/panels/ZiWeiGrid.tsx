@@ -9,8 +9,10 @@ import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
 import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
 import { ZIWEI_PALACES_DB, ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "@/lib/data/ziweiStarsDB";
+import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
 import {
   AlertTriangle,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -1215,6 +1217,71 @@ export function ZiWeiGrid({
           {renderPalaceInspectorContent(false)}
         </div>
       </div>
+
+      {/* Classical ZiWei DouShu Canon Matcher: 《紫微斗數全書・骨髓賦／太微賦》× 倪海廈《天紀》 */}
+      {(() => {
+        const canonMatch = matchZiWeiClassicalVerses(ziwei.palaces);
+        if (canonMatch.matched.length === 0) return null;
+        return (
+          <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 tone-gold shrink-0" />
+                  《紫微斗數全書・骨髓賦／太微賦》× 倪海廈《天紀》實盤命中原典
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  依據你命宮主星（{canonMatch.mingStars.join("、") || "空宮借星"}）與三方四正星曜結構，自動檢索 36 條古籍定富貴貧雜原典。
+                </p>
+              </div>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                命中 {canonMatch.matched.length} 條古賦
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {canonMatch.matched.slice(0, 6).map((v) => (
+                <article
+                  key={v.id}
+                  className="surface-card rounded-xl p-3.5 border border-[var(--border-subtle)] space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
+                      {v.name}
+                    </span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                        v.category === "定貴局"
+                          ? "pill-gold"
+                          : v.category === "定富局"
+                          ? "pill-jade"
+                          : v.category === "定才藝與異途"
+                          ? "pill-indigo"
+                          : "pill-cinnabar"
+                      }`}
+                    >
+                      {v.category}
+                    </span>
+                  </div>
+                  <blockquote className="text-xs font-serif-editorial italic px-2.5 py-1.5 rounded-lg surface-elevated border-l-2 border-[var(--accent-gold)] text-[var(--text-main)]/95">
+                    「{v.originalVerse}」
+                  </blockquote>
+                  <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                    {v.plainMeaning}
+                  </p>
+                  <div className="text-[11px] px-2.5 py-1.5 rounded-lg pill-jade/60 surface-elevated leading-relaxed">
+                    <strong className="tone-jade">▸ 現代應用：</strong>
+                    {v.modernAdvice}
+                  </div>
+                  <div className="text-[10px] text-[var(--text-muted)]">
+                    典籍出處：{v.sourceBook}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Mobile Native-Style Bottom Sheet Drawer (Portaled directly to document.body so fixed positioning is NEVER trapped!) */}
       {mounted &&

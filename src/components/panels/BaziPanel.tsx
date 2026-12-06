@@ -6,6 +6,7 @@ import type { BaziResult, ElementName, NameologyResult, PillarDetail } from "@/l
 import type { PlanTier } from "@/lib/entitlements";
 import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { analyzeWuXingTongGuan } from "@/lib/data/wuxingDeepDB";
+import { auditQiongtongAndDitiansui } from "@/lib/data/baziQiongtongDitiansuiDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { TermExplain } from "@/components/common/TermExplain";
 import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
@@ -1644,6 +1645,110 @@ export function BaziPanel({
                 </div>
               </section>
             )}
+
+            {/* Classical Books Deep Verification Card: 《窮通寶鑑》120 局調候 × 《滴天髓》十干原典 */}
+            {(() => {
+              const allStemsAndHidden = bazi.pillars.flatMap((p) => [
+                p.gan,
+                ...(p.hiddenStems || []).map((h) => h.gan),
+              ]);
+              const qtAudit = auditQiongtongAndDitiansui({
+                dayMaster: bazi.dayMaster.gan,
+                monthBranch: bazi.pillars[1]?.zhi || "寅",
+                allStemsAndHidden,
+              });
+              if (!qtAudit) return null;
+              return (
+                <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 tone-gold shrink-0" />
+                        古籍原典核帳：《窮通寶鑑》120 局調候 × 《滴天髓》十干真義
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                        直接交叉檢索清代《窮通寶鑑（欄江網）》與《滴天髓闡微》原典，核對你四柱天干與地支藏干的氣候調候用藥。
+                      </p>
+                    </div>
+                    <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-bold shrink-0">
+                      {qtAudit.grade}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                    {/* Left: Qiongtong 120 TiaoHou */}
+                    <div className="surface-card rounded-xl p-4 border border-[var(--accent-gold)]/35 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-serif-editorial font-extrabold tone-cinnabar">
+                          📖 《窮通寶鑑》· {qtAudit.entry.dayMaster}{qtAudit.ditiansui.element}日主生於{qtAudit.entry.monthBranch}月（{qtAudit.entry.season}令）
+                        </span>
+                        <div className="flex items-center gap-1 text-[10.5px]">
+                          <span className="text-[var(--text-muted)]">優先調候：</span>
+                          {qtAudit.entry.priorityStems.map((st) => {
+                            const hasIt = qtAudit.presentStems.includes(st);
+                            return (
+                              <span
+                                key={st}
+                                className={`px-1.5 py-0.5 rounded font-bold ${
+                                  hasIt ? "pill-jade" : "pill-cinnabar opacity-85"
+                                }`}
+                                title={hasIt ? "原局已透或藏干具備" : "原局欠缺，宜由大運／流年／後天補足"}
+                              >
+                                {st}{hasIt ? " ✓" : " 缺"}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <blockquote className="text-xs font-serif-editorial italic leading-relaxed px-3 py-2 rounded-lg surface-elevated border-l-2 border-[var(--accent-gold)] text-[var(--text-main)]">
+                        「{qtAudit.entry.classicalQuote}」
+                      </blockquote>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                        <strong className="tone-gold">▸ 實盤核帳：</strong>
+                        {qtAudit.verdict}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="surface-elevated rounded-lg p-2.5">
+                          <span className="font-bold tone-jade">氣候病藥：</span>
+                          {qtAudit.entry.climateDiagnosis}
+                        </div>
+                        <div className="surface-elevated rounded-lg p-2.5">
+                          <span className="font-bold tone-cinnabar">破候忌諱：</span>
+                          {qtAudit.entry.tabooNote}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Ditiansui 10-Stem Canon */}
+                    <div className="surface-card rounded-xl p-4 border border-[var(--border-subtle)] space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-serif-editorial font-extrabold tone-indigo">
+                          📜 {qtAudit.ditiansui.sourceBook} · {qtAudit.ditiansui.stem}{qtAudit.ditiansui.element}日主「{qtAudit.ditiansui.title}」
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full surface-elevated font-semibold text-[var(--text-muted)]">
+                          {qtAudit.ditiansui.yinYang}{qtAudit.ditiansui.element}
+                        </span>
+                      </div>
+                      <blockquote className="text-xs font-serif-editorial leading-relaxed px-3 py-2 rounded-lg surface-elevated border-l-2 border-[var(--accent-indigo)] text-[var(--text-main)]">
+                        「{qtAudit.ditiansui.originalVerse}」
+                      </blockquote>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                        <strong className="tone-indigo">▸ 性情本質：</strong>
+                        {qtAudit.ditiansui.modernTrait}
+                      </p>
+                      <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                        <strong className="tone-jade">▸ 事業天賦：</strong>
+                        {qtAudit.ditiansui.careerTalent}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+                        <strong>古法心訣：</strong>
+                        {qtAudit.ditiansui.keyPrinciple}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
           </motion.div>
         )}
 

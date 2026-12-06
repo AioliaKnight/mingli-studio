@@ -32,6 +32,13 @@ import {
   type UnifiedTargetTab,
 } from "@/lib/data/unifiedKnowledgeRegistry";
 import {
+  DISCOVERED_GITHUB_REPOS,
+  GITHUB_CATALOG_SYNCED_AT,
+  GITHUB_CURATED_TOTAL_STARS,
+  VERIFIED_GITHUB_REPOS,
+} from "@/lib/data/githubResearchCatalog.generated";
+import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
+import {
   clearAllMingliMemory,
   deleteUnifiedDivinationRecord,
   exportDivinationJournalMarkdown,
@@ -1482,20 +1489,90 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                 )}
               </div>
 
-              {/* Curated Knowledge Tables Summary (All 12 Databases) */}
+              {/* Curated Knowledge Tables Summary (All Classical Databases) */}
               <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
                 <div className="font-serif-editorial font-bold text-sm tone-gold flex items-center justify-between flex-wrap gap-2">
-                  <span>內建 12 座結構化典籍資料庫總覽（{kbStats.totalRecords} 筆條目 ＋ {kbStats.kangxiCharCount}+ 康熙實查字）</span>
+                  <span>
+                    內建 {kbStats.tables.length} 座結構化典籍資料庫總覽（{kbStats.totalRecords.toLocaleString()} 筆條目 ＋ {kbStats.kangxiCharCount.toLocaleString()}+ 康熙實查字）
+                  </span>
+                  <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                    {KB_MANIFEST.dbFileCount} 模組 · {KB_MANIFEST.totalKb} KB · 同步 {GITHUB_CATALOG_SYNCED_AT.slice(0, 10)}
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {kbStats.tables.map((tb) => (
                     <div key={tb.key} className="surface-card rounded-xl p-2.5 space-y-0.5">
                       <div className="text-[10px] text-[var(--text-muted)]">{tb.domain}</div>
-                      <div className="font-bold truncate">{tb.label}</div>
+                      <div className="font-bold truncate" title={tb.label}>{tb.label}</div>
                       <div className="font-mono text-xs font-extrabold tone-cinnabar">{tb.count} 筆</div>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Automated GitHub Metaphysics Research Catalog (Synced via npm run kb:sync) */}
+              <div className="surface-elevated rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="font-serif-editorial font-bold text-sm tone-jade">
+                    自動化 GitHub 命理開源專案研究庫（{VERIFIED_GITHUB_REPOS.length} 個實測核心專案 · 累計 ★{GITHUB_CURATED_TOTAL_STARS.toLocaleString()}）
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full pill-jade font-bold">
+                    npm run kb:sync 自動同步
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {VERIFIED_GITHUB_REPOS.map((r) => (
+                    <a
+                      key={r.repo}
+                      href={r.htmlUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="surface-card rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-colors block"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-extrabold text-[var(--text-main)] truncate">
+                          {r.repo}
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded pill-gold font-bold shrink-0">
+                          ★{r.stars.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] font-semibold tone-indigo">
+                        {r.domain} · 典籍：{r.books.join("／")}
+                      </div>
+                      {r.description && (
+                        <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                          {r.description}
+                        </div>
+                      )}
+                      <div className="text-[9.5px] font-mono text-[var(--text-muted)]">
+                        {r.language} · {r.license} · 更新 {r.pushedAt}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+
+                {DISCOVERED_GITHUB_REPOS.length > 0 && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+                    <div className="text-[11px] font-bold text-[var(--text-muted)]">
+                      ✦ 自動探索最新高星候選專案（待持續研讀擴充，共 {DISCOVERED_GITHUB_REPOS.length} 個）：
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DISCOVERED_GITHUB_REPOS.map((d) => (
+                        <a
+                          key={d.repo}
+                          href={d.htmlUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[10.5px] font-mono px-2 py-1 rounded-lg surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-[var(--text-main)]"
+                          title={d.description}
+                        >
+                          {d.repo} <span className="tone-gold font-bold">★{d.stars}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 20 Integrated Skills Registry */}

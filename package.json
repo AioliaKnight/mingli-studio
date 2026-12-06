@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "kb:sync": "node scripts/sync-knowledge-db.mjs",
+    "kb:audit": "node scripts/sync-knowledge-db.mjs --audit-only"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.2",
