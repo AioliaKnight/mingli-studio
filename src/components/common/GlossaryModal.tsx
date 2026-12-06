@@ -39,6 +39,24 @@ import {
 } from "@/lib/data/githubResearchCatalog.generated";
 import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
 import {
+  DITIANSUI_10_STEMS_DB,
+  QIONGTONG_120_DB,
+} from "@/lib/data/baziQiongtongDitiansuiDB";
+import { SANMING_RISHI_120_DB } from "@/lib/data/sanmingRishi120DB";
+import { ZIWEI_CLASSICS_36_DB } from "@/lib/data/ziweiClassicsCanonDB";
+import { QIMEN_81_PATTERNS_DB } from "@/lib/data/qimen81PatternsDB";
+import {
+  DALIUREN_12_GENERALS_DB,
+  DALIUREN_9_METHODS_DB,
+} from "@/lib/data/daliurenCanonDB";
+import {
+  BEHENIAN_FIXED_STARS_15_DB,
+  ZODIAC_DECANS_36_DB,
+} from "@/lib/data/astroClassicsCanonDB";
+import { VIMSHOTTARI_9_DASHAS_DB } from "@/lib/data/vedicDasha9DB";
+import { GENE_KEYS_64_DB } from "@/lib/data/geneKeys64DB";
+import { ZENGSHAN_BUYI_16_RULES } from "@/lib/data/ichingClassicsCanonDB";
+import {
   clearAllMingliMemory,
   deleteUnifiedDivinationRecord,
   exportDivinationJournalMarkdown,
@@ -56,6 +74,7 @@ import {
 import { toast } from "sonner";
 import {
   BookMarked,
+  BookOpen,
   CheckCircle2,
   Compass,
   Database,
@@ -74,7 +93,18 @@ import {
   X,
 } from "lucide-react";
 
-type EncyclopediaTab = UnifiedTargetTab | "vault";
+type EncyclopediaTab = UnifiedTargetTab | "canons" | "vault";
+type CanonBookKey =
+  | "qiongtong"
+  | "sanming"
+  | "ditiansui"
+  | "ziwei36"
+  | "qimen81"
+  | "daliuren"
+  | "zengshan"
+  | "decans_stars"
+  | "vedic9"
+  | "genekeys";
 
 const CATEGORIES: ("全部" | GlossaryEntry["category"])[] = [
   "全部",
@@ -119,6 +149,7 @@ const RUNE_AETT_FILTERS = [
 
 export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [libTab, setLibTab] = useState<EncyclopediaTab>("glossary");
+  const [canonBook, setCanonBook] = useState<CanonBookKey>("qiongtong");
   const [cat, setCat] = useState<"全部" | GlossaryEntry["category"]>("全部");
   const [ziweiTier, setZiweiTier] = useState<"全部" | ZiWeiStarClassic["tier"] | "經典格局">("全部");
   const [tarotSuit, setTarotSuit] = useState<"all" | TarotSuit>("all");
@@ -505,6 +536,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             {(
               [
                 ["glossary", `術語百科 (${GLOSSARY_LIST.length})`, ScrollText],
+                ["canons", "古籍書庫 (590+)", BookOpen],
                 ["cycles", "風水・星宿・靈數", Orbit],
                 ["tarot78", "偉特塔羅 (78)", Wand2],
                 ["runes24", "古弗薩克盧恩 (24)", Compass],
@@ -1236,6 +1268,243 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                   </p>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* TAB: Classical Books Interactive Bookshelf (10 Classical Canons, 590+ records!) */}
+          {libTab === "canons" && (
+            <div className="space-y-3.5 text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["qiongtong", "《窮通寶鑑》120調候"],
+                    ["sanming", "《三命通會》120論日時"],
+                    ["ditiansui", "《滴天髓》10干"],
+                    ["ziwei36", "《紫微全書》36古賦"],
+                    ["qimen81", "《奇門統宗》81格"],
+                    ["daliuren", "《大六壬指南》21條"],
+                    ["zengshan", "《增刪卜易》16法"],
+                    ["decans_stars", "占星36旬度＆15恆星"],
+                    ["vedic9", "吠陀9星120年大運"],
+                    ["genekeys", "基因天命64閘門"],
+                  ] as const
+                ).map(([bk, lbl]) => (
+                  <button
+                    key={bk}
+                    type="button"
+                    onClick={() => setCanonBook(bk)}
+                    className={`px-2.5 py-1.5 rounded-xl font-bold cursor-pointer transition-all border ${
+                      canonBook === bk
+                        ? "pill-gold border-[var(--accent-gold)] shadow-2xs"
+                        : "surface-elevated border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              {(() => {
+                const q = query.trim().toLowerCase();
+                if (canonBook === "qiongtong") {
+                  const rows = Object.values(QIONGTONG_120_DB).filter(
+                    (r) => !q || r.key.includes(q) || r.classicalQuote.includes(q) || r.priorityStems.join("").includes(q),
+                  );
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {rows.map((r) => (
+                        <div key={r.key} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif-editorial font-extrabold tone-cinnabar">
+                              {r.dayMaster}生{r.monthBranch}月（{r.season}令）
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded pill-gold font-bold">
+                              優先：{r.priorityStems.join("・")}
+                            </span>
+                          </div>
+                          <p className="italic text-[var(--text-main)]">「{r.classicalQuote}」</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{r.climateDiagnosis} · {r.tabooNote}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "sanming") {
+                  const rows = Object.values(SANMING_RISHI_120_DB).filter(
+                    (r) => !q || r.key.includes(q) || r.classicalPattern.includes(q) || r.classicalQuote.includes(q),
+                  );
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {rows.map((r) => (
+                        <div key={r.key} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif-editorial font-extrabold tone-gold">
+                              {r.dayStem}日{r.hourBranch}時 · {r.classicalPattern}
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded pill-jade font-bold">{r.tier}</span>
+                          </div>
+                          <p className="italic text-[var(--text-main)]">「{r.classicalQuote}」</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{r.lateLifeSummary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "ditiansui") {
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {Object.values(DITIANSUI_10_STEMS_DB).map((d) => (
+                        <div key={d.stem} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1.5">
+                          <div className="font-serif-editorial font-extrabold tone-indigo">
+                            {d.stem}{d.element}（{d.yinYang}）· {d.title}
+                          </div>
+                          <p className="italic text-[var(--text-main)]">「{d.originalVerse}」</p>
+                          <p className="text-[11px] text-[var(--text-muted)]">{d.modernTrait} ▸ {d.careerTalent}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "ziwei36") {
+                  const rows = ZIWEI_CLASSICS_36_DB.filter(
+                    (r) => !q || r.name.includes(q) || r.originalVerse.includes(q) || r.category.includes(q),
+                  );
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {rows.map((r) => (
+                        <div key={r.id} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif-editorial font-extrabold text-[var(--text-main)]">{r.name}</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded pill-gold font-bold">{r.category}</span>
+                          </div>
+                          <p className="italic text-[var(--text-main)]">「{r.originalVerse}」</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{r.modernAdvice}（{r.sourceBook}）</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "qimen81") {
+                  const rows = Object.values(QIMEN_81_PATTERNS_DB).filter(
+                    (r) => !q || r.key.includes(q) || r.patternName.includes(q) || r.classicalVerse.includes(q),
+                  );
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {rows.map((r) => (
+                        <div key={r.key} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif-editorial font-extrabold tone-cinnabar">
+                              天{r.heavenStem}＋地{r.earthStem} · {r.patternName}
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded pill-indigo font-bold">{r.tier}</span>
+                          </div>
+                          <p className="italic text-[var(--text-main)]">「{r.classicalVerse}」</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{r.modernDecision}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "daliuren") {
+                  return (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {DALIUREN_12_GENERALS_DB.map((g) => (
+                          <div key={g.name} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="font-serif-editorial font-extrabold tone-gold">{g.name}（{g.element}）</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded pill-jade font-bold">{g.auspiciousness}</span>
+                            </div>
+                            <div className="text-[10.5px] tone-indigo font-semibold">{g.domain}</div>
+                            <p className="text-[10.5px] text-[var(--text-muted)]">{g.classicalNote} ▸ {g.modernAdvice}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {DALIUREN_9_METHODS_DB.map((m) => (
+                          <div key={m.id} className="surface-elevated rounded-xl p-2.5 space-y-0.5">
+                            <div className="font-bold tone-cinnabar">{m.name}</div>
+                            <div className="text-[10.5px] text-[var(--text-muted)]">{m.modernMeaning}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                if (canonBook === "zengshan") {
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {ZENGSHAN_BUYI_16_RULES.map((r) => (
+                        <div key={r.id} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="font-bold tone-cinnabar">{r.sourceBook} · {r.title}</div>
+                          <p className="italic text-[var(--text-main)]">「{r.quote}」</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{r.plainGuide}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                if (canonBook === "decans_stars") {
+                  return (
+                    <div className="space-y-3">
+                      <div className="font-bold tone-gold">✦ 15 顆中世紀《Picatrix》貝赫尼亞皇家恆星</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {BEHENIAN_FIXED_STARS_15_DB.map((s) => (
+                          <div key={s.id} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[var(--text-main)]">{s.nameZh} ({s.nameEn})</span>
+                              <span className="font-mono text-[10px] tone-gold">{s.longitudeDeg}°</span>
+                            </div>
+                            <div className="text-[10.5px] tone-cinnabar font-semibold">{s.classicalBlessing}</div>
+                            <p className="text-[10.5px] text-[var(--text-muted)]">{s.modernGuidance}（聖石：{s.picatrixStone}）</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="font-bold tone-indigo pt-1">✦ 36 黃道十度區間（Decans × 塔羅共振）</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {ZODIAC_DECANS_36_DB.map((d) => (
+                          <div key={d.index} className="surface-elevated rounded-xl p-2.5 space-y-0.5">
+                            <div className="font-bold">{d.signZh}第{d.decanNum}旬 · {d.titleZh}</div>
+                            <div className="text-[10px] tone-cinnabar font-semibold">{d.chaldeanRulerZh} · {d.tarotCardZh}</div>
+                            <div className="text-[10px] text-[var(--text-muted)]">{d.modernTrait}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                if (canonBook === "vedic9") {
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {VIMSHOTTARI_9_DASHAS_DB.map((v) => (
+                        <div key={v.id} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-serif-editorial font-extrabold tone-indigo">{v.nameZh} ({v.sanskrit})</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded pill-gold font-bold">{v.years} 年週期</span>
+                          </div>
+                          <div className="font-semibold text-[var(--text-main)]">{v.coreTheme}</div>
+                          <p className="text-[10.5px] text-[var(--text-muted)]">{v.careerWealth}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                const gks = Object.values(GENE_KEYS_64_DB).filter(
+                  (g) => !q || String(g.gate) === q || g.hexagramZh.includes(q) || g.giftZh.toLowerCase().includes(q) || g.shadowZh.toLowerCase().includes(q),
+                );
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {gks.map((g) => (
+                      <div key={g.gate} className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1">
+                        <div className="font-bold tone-jade">
+                          第 {g.gate} 閘門（{g.hexagramZh}卦）：{g.shadowZh.split("（")[0]} → {g.giftZh.split("（")[0]} → {g.siddhiZh.split("（")[0]}
+                        </div>
+                        <p className="text-[10.5px] text-[var(--text-muted)]">{g.upgradePractice}</p>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           )}
 

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { analyzeAstroClassics } from "@/lib/data/astroClassicsCanonDB";
+import { calculateVimshottariTimeline } from "@/lib/data/vedicDasha9DB";
 import {
   buildAstroDeepAnalysis,
   findPairAspect,
@@ -1602,6 +1603,73 @@ export function NatalChartPanel({
                 ✦ 已掃描全部 15 顆中世紀貝赫尼亞皇家恆星（畢宿五、天狼星、軒轅十四、角宿一、心宿二、織女星、北落師門等，容許度 ≤ 2.2°）：本命主軸星體以純淨行星相位與上方三軸黃道旬度（Decans）主導表現。
               </div>
             )}
+
+            {/* Vedic Jyotish 120-Year Vimshottari Mahadasha Timeline */}
+            {vedicNakshatra && (() => {
+              const targetYr = new Date().getFullYear();
+              const birthYr = targetYr - (annualProfection?.age ?? 30);
+              const dasha = calculateVimshottariTimeline({
+                siderealMoonDeg: vedicNakshatra.siderealMoonDeg,
+                birthYear: birthYr,
+                targetYear: targetYr,
+              });
+              const cur = dasha.currentMahadasha;
+              return (
+                <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs sm:text-sm font-serif-editorial font-bold tone-indigo flex items-center gap-1.5">
+                      <Orbit className="w-4 h-4" />
+                      印度吠陀《BPHS》120 年九大行星大運（Vimshottari Mahadasha）
+                    </div>
+                    <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                      當下主運：{cur.planet.nameZh}大運 × {dasha.currentAntardashaPlanet.nameZh}小運
+                    </span>
+                  </div>
+
+                  {/* Active Mahadasha Card */}
+                  <div className="surface-card rounded-xl p-3.5 border border-[var(--accent-indigo)]/35 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
+                        {cur.planet.nameZh}（{cur.planet.sanskrit}）大運 · {cur.startAge}–{cur.endAge} 歲（{Math.round(cur.startYear)}–{Math.round(cur.endYear)}）
+                      </span>
+                      <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                        出生第 {dasha.birthNakshatraIndex} 宿起運（{dasha.birthRuler.nameZh}）
+                      </span>
+                    </div>
+                    <div className="font-semibold tone-indigo">✦ 主軸課題：{cur.planet.coreTheme}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="surface-elevated rounded-lg p-2.5">
+                        <strong className="tone-jade">▸ 事業財富紅利：</strong>
+                        {cur.planet.careerWealth}
+                      </div>
+                      <div className="surface-elevated rounded-lg p-2.5">
+                        <strong className="tone-cinnabar">▸ 週期風控提醒：</strong>
+                        {cur.planet.cautionNote}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Visual 9-Planet 120-Year Dasha Strip */}
+                  <div className="grid grid-cols-3 sm:grid-cols-9 gap-1.5">
+                    {dasha.periods.map((p) => (
+                      <div
+                        key={`${p.planet.id}-${p.startAge}`}
+                        className={`rounded-lg p-2 text-center border text-[10px] transition-all ${
+                          p.isCurrent
+                            ? "pill-gold border-[var(--accent-gold)] shadow-xs font-extrabold"
+                            : "surface-elevated border-[var(--border-subtle)] text-[var(--text-muted)]"
+                        }`}
+                      >
+                        <div className="truncate font-bold">{p.planet.nameZh.split("（")[0]}</div>
+                        <div className="font-mono text-[9.5px] opacity-85">
+                          {p.startAge}-{p.endAge}歲
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </section>
         );
       })()}

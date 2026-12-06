@@ -44,6 +44,12 @@ import {
   DITIANSUI_10_STEMS_DB,
   QIONGTONG_120_DB,
 } from "./baziQiongtongDitiansuiDB";
+import { SANMING_RISHI_120_DB } from "./sanmingRishi120DB";
+import {
+  DALIUREN_12_GENERALS_DB,
+  DALIUREN_9_METHODS_DB,
+} from "./daliurenCanonDB";
+import { VIMSHOTTARI_9_DASHAS_DB } from "./vedicDasha9DB";
 import { ZIWEI_CLASSICS_36_DB } from "./ziweiClassicsCanonDB";
 import {
   BEHENIAN_FIXED_STARS_15_DB,
@@ -76,13 +82,13 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（《窮通寶鑑》120局日主月令調候・《滴天髓》十干全篇・人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・十二流月引擎）", sourceRepo: "jinchenma94/bazi-skill (★4,369) & cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char", camp: "東方古法", domain: "八字命理", engineFile: "baziQiongtongDitiansuiDB.ts", version: "v12.0" },
+  { id: "bazi-nine-classics", label: "九典八字原典（《窮通寶鑑》120調候・《三命通會》120論日時・《滴天髓》十干全篇・人元司令分野・子平格局・18十神組合・30納音・三垣盲派・32神煞・十二流月）", sourceRepo: "jinchenma94/bazi-skill (★4,369) & banderzhm/ZhouYiLab (★171) & ChesterRa/mingpan (★143) & cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & ZHENYI-ORG/Zhenyi-bazi", camp: "東方古法", domain: "八字命理", engineFile: "sanmingRishi120DB.ts", version: "v12.5" },
   { id: "daoist-canon-taisui", label: "道教命理正統檔案（袁天罡男女雙版102稱骨歌與八字重量計算・60甲子太歲星君・北斗七星本命・下元九運・28宿道曆）", sourceRepo: "Ficere/bonefate & Ficere/tianji & DepressionL/fortune-assistant & tianma-if/zhaoming & donma/LunarData & 6tail/lunar-typescript", camp: "東方古法", domain: "道教命理與稱骨", engineFile: "daoistMetaphysicsDB.ts", version: "v2.0" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
   { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥（嚴格排除忌神橋樑）× 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-wuxing-name-master & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.5" },
   { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數 × 《紫微斗數全書・骨髓賦／太微賦》× 倪海廈《天紀》36條定富貴貧雜實盤古賦原典庫", sourceRepo: "Renhuai123/ziwei-doushu (★20,863) & SylarLong/iztro (★4,479) & openfate-ai/openfate-mcp (★166) & DestinyLinker/MingLi-Bench (★2,644)", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiClassicsCanonDB.ts", version: "v10.5" },
   { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
-  { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破 × 《周易・大象傳》64卦全文・錯綜互卦圖譜 × 《增刪卜易》16條斷卦鐵律", sourceRepo: "muyen/decoding-iching (★37) & jianxinss/iching-64-motion (★188) & Johnson-Jia/liuyao-divination (★14) & baiyanwu/liuyao-skill", camp: "東方古法", domain: "周易占決", engineFile: "ichingClassicsCanonDB.ts", version: "v10.0" },
+  { id: "liuyao-jingfang", label: "三式占決整合：京房八宮納甲六爻・邵康節梅花易數・《大六壬指南》三傳十二天將九宗門 × 《周易・大象傳》64卦錯綜互卦 × 《增刪卜易》16斷卦鐵律", sourceRepo: "kentang2017/kinliuren (★120) & banderzhm/ZhouYiLab (★171) & ChesterRa/mingpan (★143) & muyen/decoding-iching (★37) & jianxinss/iching-64-motion (★188) & Johnson-Jia/liuyao-divination (★14)", camp: "東方古法", domain: "周易六壬", engineFile: "daliurenCanonDB.ts", version: "v11.0" },
   { id: "meihua-tiyong", label: "邵康節《梅花易數》先天體用生克速占", sourceRepo: "muyen/meihua-yishu & lihongjie0209/meihua-app", camp: "東方古法", domain: "心易速占", engineFile: "meihuaEngine.ts", version: "v8.5" },
   { id: "fengshui-luopan", label: "玄空九宮飛星 × 八宅命卦 × 六層實景24山奇門羅盤", sourceRepo: "voidforall/fengshui.skill & Wolke/yijing-fengshui & ChaoBaoxiaokun/compass", camp: "東方古法", domain: "環境風水", engineFile: "FengShuiLuopan.tsx", version: "v9.0" },
   { id: "qimen-chaibu", label: "時家轉盤奇門遁甲（拆補定局・九宮八門八神九星・空亡驛馬）× 《奇門遁甲統宗 × 御定奇門寶鑑》完整 81 剋應格局原典庫", sourceRepo: "qfdk/qimen (★214) & kentang2017/kinqimen (★195) & perfhelf/bigfishmarquis-qimen (★17) & SpenserCai/qimen-rs", camp: "東方古法", domain: "即時奇門", engineFile: "qimen81PatternsDB.ts", version: "v10.5" },
@@ -96,7 +102,7 @@ export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "pythagorean-numerology", label: "畢達哥拉斯生命靈數（含11/22/33大師數）× 9年流年數", sourceRepo: "Pythagorean Numerology", camp: "西方占星與身心", domain: "生命靈數", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "tarot-master-v60", label: "Tarot Master v6.0（全78張1910偉特圖像符號與榮格光明/陰影雙面原型庫・全陣意象共鳴・實體牌入陣・1-10數字進程・三層不衝突流派）", sourceRepo: "daman-ovo-0404/tarot-skill & alrex5401/claude-tarot & SemantikosLab/semantikoslab-tarot & henryperkins/tarot & King7D/Tarot & trailofbits/skills", camp: "西方占星與身心", domain: "偉特塔羅", engineFile: "tarotVisualJungDB.ts", version: "v6.0" },
   { id: "kabbalah-lurianic-tree", label: "3D/2D 卡巴拉生命之樹 × Liber 777 精準 132 組四界色階 × 希伯來 Gematria 引擎（Three.js程序水晶貼圖×Malkuth四元素分割球×Empress星點放射色紋×無極三幕0/00/000×10質點＋三層紗Da'at×22路徑四界同步變色×四制Gematria與Atbash密文×逆樹陰影Qliphoth）", sourceRepo: "adamblvck/open_777 (★47) & aj07mm/liber777json (★27) & avi-perl/Hebrew (★47) & yellis/Gematria (★23) & kennethreitz/kennethreitz.org (★16) & ctrlaltjakub/Toth-Tarot-Handbook (★10) & mdnm/kaabalah (★5) & tjr214/tree-of-life (★4)", camp: "西方占星與身心", domain: "卡巴拉生命之樹", engineFile: "KabbalahTree3DCanvas.tsx", version: "v3.5" },
-  { id: "vedic-nakshatra-27", label: "印度吠陀占星 Lahiri 恆星歲差 27 月宿 Nakshatra", sourceRepo: "prisriorg/jyotish", camp: "北歐與印度古占", domain: "印度占星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
+  { id: "vedic-nakshatra-27", label: "印度吠陀占星 Lahiri 恆星歲差 27 月宿 Nakshatra × 《Brihat Parashara Hora Shastra》120年九大行星維姆肖塔里大運（Vimshottari Mahadasha × Antardasha）", sourceRepo: "vedika-io/xalen-ephemeris (★833) & teal33t/jyotish-api (★88) & PtPrashantTripathi/VedicJyotish (★25)", camp: "北歐與印度古占", domain: "印度占星", engineFile: "vedicDasha9DB.ts", version: "v10.0" },
   { id: "runes-elder-futhark", label: "北歐古弗薩克 24 盧恩符文（15可逆/9對稱・本命半月符）× 中西合璧 Bindrune 刺青與 9:16 朱砂印章鎖屏桌布（姓名轉古盧恩音譯・4部位黑/朱砂紅墨模擬）× 八字五行×卡巴拉 Liber 777 水晶手串工坊（15天然寶石珠徑手圍實算與水晶店配珠單匯出）", sourceRepo: "dajiaohuang/divination-skills & sapuyou45-bit/oraclebone & evoluteur/rune-reading & runafreyjasdottir/runavel & fbosch/rune-converter (★9) & ristir/erilaz-runic-font (★6) & adamblvck/open_777 (★47)", camp: "北歐與印度古占", domain: "盧恩合體符與水晶工坊", engineFile: "bindruneEngine.ts", version: "v2.5" },
   { id: "cross-verification-10", label: "東西十脈加權交叉驗證・時間精準動態配權與分歧仲裁", sourceRepo: "weizeW/mingli-skills", camp: "跨體系演算法", domain: "十脈交叉驗證", engineFile: "multiSystemEngine.ts", version: "v8.5" },
   { id: "falsification-audit", label: "假設－證據－反證檢核與抗巴納姆主權歸還框架", sourceRepo: "qianye-wuyu/yueyuan-bazi", camp: "跨體系演算法", domain: "邏輯反證", engineFile: "multiSystemEngine.ts", version: "v8.5" },
@@ -149,12 +155,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     { key: "runes24", label: "古弗薩克 24 盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },
     {
       key: "iching64",
-      label: "《周易》64卦原典・《大象傳》全文・《增刪卜易》16斷卦鐵律",
+      label: "《周易》64卦・《大象傳》・《增刪卜易》16法・《大六壬指南》12天將與9宗門",
       count:
         Object.keys(ICHING_64_DB).length +
         Object.keys(ZHOUYI_DAXIANG_64_DB).length +
-        ZENGSHAN_BUYI_16_RULES.length,
-      domain: "易經與六爻",
+        ZENGSHAN_BUYI_16_RULES.length +
+        DALIUREN_12_GENERALS_DB.length +
+        DALIUREN_9_METHODS_DB.length,
+      domain: "易經六壬",
     },
     {
       key: "jiazi60",
@@ -169,8 +177,11 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "qiongtong_ditiansui",
-      label: "《窮通寶鑑》120局日主月令調候原典 × 《滴天髓》十干全篇",
-      count: Object.keys(QIONGTONG_120_DB).length + Object.keys(DITIANSUI_10_STEMS_DB).length,
+      label: "《窮通寶鑑》120調候 × 《三命通會》120論日時 × 《滴天髓》十干全篇",
+      count:
+        Object.keys(QIONGTONG_120_DB).length +
+        Object.keys(SANMING_RISHI_120_DB).length +
+        Object.keys(DITIANSUI_10_STEMS_DB).length,
       domain: "八字經典原典",
     },
     {
@@ -201,8 +212,8 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "nakshatra27",
-      label: "印度吠陀占星 27 月宿 Nakshatra",
-      count: VEDIC_NAKSHATRAS_27_DB.length,
+      label: "印度吠陀占星 27 月宿 Nakshatra × 9 星 120 年維姆肖塔里大運",
+      count: VEDIC_NAKSHATRAS_27_DB.length + VIMSHOTTARI_9_DASHAS_DB.length,
       domain: "印度占星",
     },
     {
@@ -645,6 +656,55 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 18): UnifiedSea
         subtitle: rule.quote,
         snippet: rule.plainGuide,
         targetTab: "iching",
+      });
+    }
+  }
+
+  for (const sm of Object.values(SANMING_RISHI_120_DB)) {
+    if (
+      sm.key.includes(q) ||
+      sm.classicalPattern.includes(q) ||
+      sm.classicalQuote.includes(q) ||
+      sm.lateLifeSummary.includes(q)
+    ) {
+      hits.push({
+        id: `sm-${sm.key}`,
+        source: `《三命通會》論日時 · ${sm.tier}`,
+        title: `${sm.dayStem}日${sm.hourBranch}時 · ${sm.classicalPattern}`,
+        subtitle: sm.classicalQuote,
+        snippet: sm.lateLifeSummary,
+        targetTab: "jiazi",
+      });
+    }
+  }
+
+  for (const g of DALIUREN_12_GENERALS_DB) {
+    if (g.name.includes(q) || g.domain.includes(q) || g.classicalNote.includes(q)) {
+      hits.push({
+        id: `dlr-g-${g.index}`,
+        source: `《大六壬指南》十二天將 · ${g.auspiciousness}`,
+        title: `${g.name}（${g.element}）`,
+        subtitle: g.domain,
+        snippet: `${g.classicalNote} ▸ ${g.modernAdvice}`,
+        targetTab: "iching",
+      });
+    }
+  }
+
+  for (const vd of VIMSHOTTARI_9_DASHAS_DB) {
+    if (
+      vd.nameZh.includes(q) ||
+      vd.sanskrit.toLowerCase().includes(q) ||
+      vd.coreTheme.includes(q) ||
+      vd.careerWealth.includes(q)
+    ) {
+      hits.push({
+        id: `vd-${vd.id}`,
+        source: `印度吠陀《BPHS》120年大運 · ${vd.years}年`,
+        title: `${vd.nameZh} (${vd.sanskrit}) 大運`,
+        subtitle: vd.coreTheme,
+        snippet: vd.careerWealth,
+        targetTab: "cycles",
       });
     }
   }

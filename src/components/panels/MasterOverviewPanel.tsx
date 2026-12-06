@@ -27,8 +27,10 @@ import { AppDialog } from "@/components/common/AppDialog";
 import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import { AnimatedNumber } from "@/components/common/MotionPrimitives";
 import { auditQiongtongAndDitiansui } from "@/lib/data/baziQiongtongDitiansuiDB";
+import { lookupSanmingRishi } from "@/lib/data/sanmingRishi120DB";
 import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
 import { analyzeAstroClassics } from "@/lib/data/astroClassicsCanonDB";
+import { calculateVimshottariTimeline } from "@/lib/data/vedicDasha9DB";
 import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import {
   AlertTriangle,
@@ -182,6 +184,7 @@ export function MasterOverviewPanel({
   const [selectedAxisKey, setSelectedAxisKey] = useState<RadarAxisItem["key"]>("timing");
   const [modalChapterIdx, setModalChapterIdx] = useState<number | null>(null);
   const [modalMonthIdx, setModalMonthIdx] = useState<number | null>(null);
+  const [classicDossierOpen, setClassicDossierOpen] = useState(false);
   const [strategySubTab, setStrategySubTab] = useState<"roadmap" | "quarters" | "wealth" | "protocol">("roadmap");
   const [copied, setCopied] = useState(false);
 
@@ -601,14 +604,19 @@ export function MasterOverviewPanel({
 
           return (
             <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] flex-wrap gap-1">
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] flex-wrap gap-1.5">
                 <span className="font-bold tracking-wider flex items-center gap-1.5 tone-gold">
                   <BookOpen className="w-3.5 h-3.5" />
-                  古典典籍原典跨脈核帳（點擊直達原典詳解）
+                  古典典籍原典跨脈核帳（點擊直達專頁或彈窗全覽）
                 </span>
-                <span className="text-[10px]">
-                  《窮通寶鑑》×《滴天髓》×《紫微全書》×《Picatrix 恆星旬度》× 基因天命
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setClassicDossierOpen(true)}
+                  className="px-2.5 py-1 rounded-lg pill-gold border border-[var(--accent-gold)]/60 text-[10.5px] font-bold cursor-pointer hover:opacity-90 inline-flex items-center gap-1"
+                >
+                  <BookOpen className="w-3 h-3" />
+                  彈窗全覽七大古籍批註
+                </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {qt && (
@@ -1778,6 +1786,139 @@ export function MasterOverviewPanel({
             </div>
           </div>
         )}
+      </AppDialog>
+
+      {/* Modal 3: Seven Classical Books Cross-Canon Dossier Popup (Zero-scroll luxury reader!) */}
+      <AppDialog
+        open={classicDossierOpen}
+        onOpenChange={setClassicDossierOpen}
+        title={`${userName} · 東西七大古典典籍實盤核帳總覽`}
+        description="橫跨《窮通寶鑑》《三命通會》《滴天髓》《紫微全書》《Picatrix 旬度恆星》《吠陀 BPHS 120年大運》與《基因天命 64 閘門》"
+        icon={<BookOpen className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-3xl"
+      >
+        {(() => {
+          const allStems = data.bazi.pillars.flatMap((p) => [
+            p.gan,
+            ...(p.hiddenStems || []).map((h) => h.gan),
+          ]);
+          const qt = auditQiongtongAndDitiansui({
+            dayMaster: data.bazi.dayMaster.gan,
+            monthBranch: data.bazi.pillars[1]?.zhi || "寅",
+            allStemsAndHidden: allStems,
+          });
+          const sm = lookupSanmingRishi(
+            data.bazi.dayMaster.gan,
+            data.bazi.pillars[3]?.zhi || "午",
+          );
+          const zw = matchZiWeiClassicalVerses(data.ziwei.palaces);
+          const astroC = analyzeAstroClassics({
+            planets: data.natalChart.planets,
+            ascendantSign: data.natalChart.ascendantSign,
+            ascendantDegree: data.natalChart.ascendantDegree,
+          });
+          const targetYr = new Date().getFullYear();
+          const dasha = data.vedicNakshatra
+            ? calculateVimshottariTimeline({
+                siderealMoonDeg: data.vedicNakshatra.siderealMoonDeg,
+                birthYear: targetYr - (data.annualProfection?.age ?? 30),
+                targetYear: targetYr,
+              })
+            : null;
+          const sunGate = data.humanDesign.personality[0]?.gate;
+          const gk = typeof sunGate === "number" ? lookupGeneKey(sunGate) : null;
+
+          return (
+            <div className="p-4 sm:p-5 space-y-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {qt && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--accent-gold)]/30">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif-editorial font-extrabold tone-cinnabar">
+                        1. 《窮通寶鑑》120 調候 · {qt.entry.dayMaster}生{qt.entry.monthBranch}月
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">{qt.grade.split("・")[0]}</span>
+                    </div>
+                    <p className="italic text-[var(--text-main)]">「{qt.entry.classicalQuote}」</p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{qt.verdict}</p>
+                  </div>
+                )}
+
+                {sm && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif-editorial font-extrabold tone-gold">
+                        2. 《三命通會》論日時 · {sm.classicalPattern}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-jade font-bold">{sm.tier}</span>
+                    </div>
+                    <p className="italic text-[var(--text-main)]">「{sm.classicalQuote}」</p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{sm.lateLifeSummary}</p>
+                  </div>
+                )}
+
+                {qt && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                    <span className="font-serif-editorial font-extrabold tone-indigo block">
+                      3. 《滴天髓・天干》· {qt.ditiansui.stem}{qt.ditiansui.element}「{qt.ditiansui.title}」
+                    </span>
+                    <p className="italic text-[var(--text-main)]">「{qt.ditiansui.originalVerse}」</p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{qt.ditiansui.careerTalent}</p>
+                  </div>
+                )}
+
+                {zw.matched[0] && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif-editorial font-extrabold tone-cinnabar">
+                        4. 《紫微全書・骨髓賦》· {zw.matched[0].name}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-bold">共命中 {zw.matched.length} 條</span>
+                    </div>
+                    <p className="italic text-[var(--text-main)]">「{zw.matched[0].originalVerse}」</p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{zw.matched[0].modernAdvice}</p>
+                  </div>
+                )}
+
+                {astroC.sunDecan && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                    <span className="font-serif-editorial font-extrabold tone-indigo block">
+                      5. 古典 36 旬度 × 《Picatrix》恆星 · {astroC.sunDecan.signZh}第{astroC.sunDecan.decanNum}旬
+                    </span>
+                    <p className="text-[var(--text-main)] font-semibold">
+                      {astroC.sunDecan.titleZh}（塔羅共振：{astroC.sunDecan.tarotCardZh}）
+                      {astroC.fixedStarHits[0]
+                        ? ` ｜ 恆星合相：${astroC.fixedStarHits[0].planetName} ☌ ${astroC.fixedStarHits[0].star.nameZh}`
+                        : ""}
+                    </p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{astroC.sunDecan.modernTrait}</p>
+                  </div>
+                )}
+
+                {dasha && (
+                  <div className="surface-elevated rounded-xl p-3.5 space-y-1.5 border border-[var(--border-subtle)]">
+                    <span className="font-serif-editorial font-extrabold tone-jade block">
+                      6. 印度吠陀《BPHS》120 年大運 · {dasha.currentMahadasha.planet.nameZh}大運
+                    </span>
+                    <p className="text-[var(--text-main)] font-semibold">
+                      當下行運：{dasha.currentMahadasha.startAge}–{dasha.currentMahadasha.endAge} 歲（小運：{dasha.currentAntardashaPlanet.nameZh}）
+                    </p>
+                    <p className="text-[var(--text-muted)] leading-relaxed">{dasha.currentMahadasha.planet.careerWealth}</p>
+                  </div>
+                )}
+              </div>
+
+              {gk && (
+                <div className="surface-card rounded-xl p-3.5 border border-[var(--accent-jade)]/40 space-y-1">
+                  <div className="font-serif-editorial font-extrabold tone-jade">
+                    7. 人類圖 × 基因天命（第 {gk.gate} 閘門 · {gk.hexagramZh}卦）：{gk.shadowZh.split("（")[0]} → {gk.giftZh.split("（")[0]} → {gk.siddhiZh.split("（")[0]}
+                  </div>
+                  <p className="text-[var(--text-muted)] leading-relaxed">{gk.upgradePractice}</p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </AppDialog>
     </div>
   );

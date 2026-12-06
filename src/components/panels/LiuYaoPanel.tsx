@@ -7,10 +7,15 @@ import {
   analyzeHexagramStructure,
   ZENGSHAN_BUYI_16_RULES,
 } from "@/lib/data/ichingClassicsCanonDB";
+import {
+  castDaLiuRenOracle,
+  DALIUREN_12_GENERALS_DB,
+  type DaLiuRenOracleResult,
+} from "@/lib/data/daliurenCanonDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { LIUYAO_GODS_GUIDE, LIUYAO_RELATIVES_GUIDE } from "@/lib/plainGuides";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
-import { Coins, Compass, Dices, History, RefreshCw, Sparkles } from "lucide-react";
+import { Coins, Compass, Dices, History, RefreshCw, Shield, Sparkles } from "lucide-react";
 
 function MeihuaHexCard({
   stageLabel,
@@ -105,7 +110,7 @@ const SAMPLE_QUESTIONS = [
 ];
 
 export function LiuYaoPanel() {
-  const [oracleMode, setOracleMode] = useState<"liuyao" | "meihua">("liuyao");
+  const [oracleMode, setOracleMode] = useState<"liuyao" | "meihua" | "daliuren">("liuyao");
   const [question, setQuestion] = useState(SAMPLE_QUESTIONS[0]);
   const [method, setMethod] = useState<"coins" | "numbers" | "time">("coins");
   const [meihuaMethod, setMeihuaMethod] = useState<"time" | "numbers" | "text">("time");
@@ -114,8 +119,13 @@ export function LiuYaoPanel() {
   const [num3, setNum3] = useState(5);
   const [result, setResult] = useState<LiuYaoResult | null>(null);
   const [meihuaResult, setMeihuaResult] = useState<MeihuaResult | null>(null);
+  const [daliurenResult, setDaliurenResult] = useState<DaLiuRenOracleResult | null>(null);
   const [history, setHistory] = useState<LiuYaoResult[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const runDaLiuRen = (overrideQ?: string) => {
+    setDaliurenResult(castDaLiuRenOracle(overrideQ ?? question));
+  };
 
   const runMeihua = () => {
     const res = castMeihua({
@@ -174,19 +184,19 @@ export function LiuYaoPanel() {
 
   return (
     <div className="space-y-5">
-      {/* Dual Eastern Oracle Mode Switcher */}
-      <div className="surface-card rounded-2xl p-2 flex flex-wrap sm:flex-nowrap items-center gap-2">
+      {/* Triple Eastern Oracle Mode Switcher: LiuYao | Meihua | DaLiuRen */}
+      <div className="surface-card rounded-2xl p-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => setOracleMode("liuyao")}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
             oracleMode === "liuyao"
               ? "btn-imperial shadow-sm"
               : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
           <Coins className="w-4 h-4 shrink-0" />
-          京房八宮六爻（納甲詳占）
+          京房八宮六爻
         </button>
         <button
           type="button"
@@ -194,18 +204,209 @@ export function LiuYaoPanel() {
             setOracleMode("meihua");
             if (!meihuaResult) runMeihua();
           }}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
             oracleMode === "meihua"
               ? "btn-imperial shadow-sm"
               : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
           <Compass className="w-4 h-4 shrink-0" />
-          邵康節梅花易數（體用速占）
+          邵康節梅花易數
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOracleMode("daliuren");
+            if (!daliurenResult) runDaLiuRen();
+          }}
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            oracleMode === "daliuren"
+              ? "btn-imperial shadow-sm"
+              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+          }`}
+        >
+          <Shield className="w-4 h-4 shrink-0" />
+          大六壬三傳十二將
+          <span
+            className={`text-[9.5px] px-1.5 py-0.5 rounded-full border hidden lg:inline ${
+              oracleMode === "daliuren"
+                ? "bg-white/20 text-amber-100 border-white/30"
+                : "bg-[var(--accent-gold)]/15 tone-gold border-[var(--accent-gold)]/35"
+            }`}
+          >
+            三式之首
+          </span>
         </button>
       </div>
 
-      {oracleMode === "meihua" ? (
+      {oracleMode === "daliuren" ? (
+        <div className="space-y-5 animate-tab-enter">
+          <InfoExplainer
+            title="新手看懂「三式之首：《大六壬指南》三傳十二天將」"
+            summary="與太乙、奇門並稱中國古代「三式絕學」：以節氣月將加臨占時，演化出「初傳（起因）→ 中傳（過程）→ 末傳（終局）」並配十二天將（貴人、青龍、六合、白虎、玄武等），專長精準剖析人事互動與事件演進。"
+            details={[
+              "三傳看脈絡：初傳看眼下發動的引信，中傳看中途轉折與關鍵變數，末傳看最終收束結果。",
+              "十二天將：貴人、青龍、六合、太常、太陰、天后為六吉將；騰蛇、勾陳、白虎、玄武為風險警戒將，能精準點出隱患來源。",
+            ]}
+          />
+
+          <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+                  <Shield className="w-4 h-4 tone-gold" />
+                  《大六壬指南》即時月將三傳起課
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  結合當下節氣月將、占時與問事活時起課，自動定出九宗門課體與三傳十二將斷語。
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SAMPLE_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => {
+                      setQuestion(q);
+                      runDaLiuRen(q);
+                    }}
+                    className="text-[11px] px-2.5 py-1 rounded-full surface-elevated hover:border-[var(--accent-gold)] border border-[var(--border-subtle)] cursor-pointer"
+                  >
+                    {q.slice(0, 12)}…
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="輸入想占測的人事合作、事業走向或談判決策..."
+                className="flex-1 px-3.5 py-2.5 rounded-xl surface-elevated border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent-gold)]"
+              />
+              <button
+                type="button"
+                onClick={() => runDaLiuRen()}
+                className="px-5 py-2.5 rounded-xl btn-imperial font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+              >
+                <Sparkles className="w-4 h-4" />
+                立即起大六壬課
+              </button>
+            </div>
+          </div>
+
+          {daliurenResult && (
+            <div className="space-y-4">
+              <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <div className="font-serif-editorial font-extrabold text-base sm:text-lg tone-cinnabar">
+                      課體：{daliurenResult.method.name}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      節氣月將：{daliurenResult.monthGeneral} ｜ 占時：{daliurenResult.hourBranch} ｜ 起課：{daliurenResult.castTime}
+                    </div>
+                  </div>
+                  <span
+                    className={`text-xs px-3 py-1 rounded-full font-bold ${
+                      daliurenResult.overallTier === "大吉順成"
+                        ? "pill-jade"
+                        : daliurenResult.overallTier === "先曲後直"
+                        ? "pill-gold"
+                        : daliurenResult.overallTier === "穩守化解"
+                        ? "pill-indigo"
+                        : "pill-cinnabar"
+                    }`}
+                  >
+                    {daliurenResult.overallTier}
+                  </span>
+                </div>
+
+                {/* Three Transmissions (初傳 -> 中傳 -> 末傳) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {daliurenResult.transmissions.map((tr) => (
+                    <div
+                      key={tr.stage}
+                      className="surface-card rounded-xl p-3.5 border border-[var(--border-subtle)] space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold tone-gold">{tr.stage}</span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                            tr.general.auspiciousness === "大吉將"
+                              ? "pill-jade"
+                              : tr.general.auspiciousness === "中吉將"
+                              ? "pill-gold"
+                              : tr.general.auspiciousness === "平性將"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {tr.general.auspiciousness}
+                        </span>
+                      </div>
+                      <div className="font-serif-editorial font-extrabold text-base text-[var(--text-main)]">
+                        {tr.branch} · {tr.general.name}（{tr.general.element}）
+                      </div>
+                      <div className="text-[11px] font-semibold tone-indigo">{tr.general.domain}</div>
+                      <p className="text-xs italic text-[var(--text-muted)]">「{tr.general.classicalNote}」</p>
+                      <p className="text-xs leading-relaxed surface-elevated rounded-lg p-2.5 text-[var(--text-main)]/92">
+                        ▸ {tr.general.modernAdvice}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="surface-card rounded-xl p-3.5 space-y-2 text-xs sm:text-[13px]">
+                  <p className="leading-relaxed">
+                    <strong className="tone-gold">✦ 三傳總斷：</strong>
+                    {daliurenResult.verdictSummary}
+                  </p>
+                  <p className="leading-relaxed surface-elevated rounded-lg p-3 border-l-3 border-[var(--accent-gold)]">
+                    <strong className="tone-jade">▸ 實戰行動指引：</strong>
+                    {daliurenResult.actionGuide}
+                  </p>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    《大六壬指南》九宗門取傳法則：{daliurenResult.method.classicalRule}
+                  </div>
+                </div>
+              </section>
+
+              {/* 12 Celestial Generals Compact Reference Matrix */}
+              <section className="surface-card rounded-2xl p-4 space-y-2.5">
+                <div className="font-serif-editorial font-bold text-xs sm:text-sm tone-gold">
+                  《大六壬指南》十二天將速查典籍（6 吉將 × 2 平將 × 4 警戒將）
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {DALIUREN_12_GENERALS_DB.map((g) => (
+                    <div key={g.name} className="surface-elevated rounded-xl p-2.5 text-[11px] space-y-0.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-[var(--text-main)]">{g.name}（{g.element}）</span>
+                        <span
+                          className={`text-[9.5px] px-1.5 rounded font-bold ${
+                            g.auspiciousness === "大吉將"
+                              ? "pill-jade"
+                              : g.auspiciousness === "中吉將"
+                              ? "pill-gold"
+                              : g.auspiciousness === "平性將"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {g.auspiciousness.slice(0, 2)}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] line-clamp-1">{g.domain}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
+      ) : oracleMode === "meihua" ? (
         <div className="space-y-5 animate-tab-enter">
           <InfoExplainer
             title="新手看懂「邵康節《梅花易數》體用生克速占」"

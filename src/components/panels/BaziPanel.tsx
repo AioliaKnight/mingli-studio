@@ -7,6 +7,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import { PILLAR_LIFE_STAGE, TEN_GOD_PLAIN } from "@/lib/plainGuides";
 import { analyzeWuXingTongGuan } from "@/lib/data/wuxingDeepDB";
 import { auditQiongtongAndDitiansui } from "@/lib/data/baziQiongtongDitiansuiDB";
+import { lookupSanmingRishi } from "@/lib/data/sanmingRishi120DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { TermExplain } from "@/components/common/TermExplain";
 import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
@@ -161,6 +162,7 @@ export function BaziPanel({
     () =>
       [...(bazi.tenGodDistribution || [])].sort((a, b) => b.pct - a.pct)[0]?.key || "guanSha"
   );
+  const [classicalBookTab, setClassicalBookTab] = useState<"qiongtong" | "sanming" | "ditiansui">("qiongtong");
 
   const tongGuan = useMemo(() => analyzeWuXingTongGuan(bazi), [bazi]);
   const activeBridgeEl: ElementName = tongGuan.bridgeElement || dayMaster.xiYong[0] || "木";
@@ -1646,7 +1648,7 @@ export function BaziPanel({
               </section>
             )}
 
-            {/* Classical Books Deep Verification Card: 《窮通寶鑑》120 局調候 × 《滴天髓》十干原典 */}
+            {/* Classical Books 3-Tab Interactive Reader: 《窮通寶鑑》120 調候 × 《三命通會》120 論日時 × 《滴天髓》十干真義 */}
             {(() => {
               const allStemsAndHidden = bazi.pillars.flatMap((p) => [
                 p.gan,
@@ -1657,6 +1659,10 @@ export function BaziPanel({
                 monthBranch: bazi.pillars[1]?.zhi || "寅",
                 allStemsAndHidden,
               });
+              const smEntry = lookupSanmingRishi(
+                bazi.dayMaster.gan,
+                bazi.pillars[3]?.zhi || "午",
+              );
               if (!qtAudit) return null;
               return (
                 <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1664,23 +1670,46 @@ export function BaziPanel({
                     <div>
                       <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
                         <BookOpen className="w-4 h-4 tone-gold shrink-0" />
-                        古籍原典核帳：《窮通寶鑑》120 局調候 × 《滴天髓》十干真義
+                        八字三大經典原典核帳（窮通寶鑑 × 三命通會 × 滴天髓）
                       </h3>
                       <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                        直接交叉檢索清代《窮通寶鑑（欄江網）》與《滴天髓闡微》原典，核對你四柱天干與地支藏干的氣候調候用藥。
+                        切換三大古籍視角，一次檢驗原局氣候調候（月令）、晚運歸宿格局（時柱）與日主本質性情。
                       </p>
                     </div>
                     <span className="text-[11px] px-2.5 py-1 rounded-full pill-gold font-bold shrink-0">
-                      {qtAudit.grade}
+                      {classicalBookTab === "sanming" && smEntry ? smEntry.tier : qtAudit.grade}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-                    {/* Left: Qiongtong 120 TiaoHou */}
-                    <div className="surface-card rounded-xl p-4 border border-[var(--accent-gold)]/35 space-y-2.5">
+                  {/* Compact 3-Book Switcher */}
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
+                    {(
+                      [
+                        ["qiongtong", "《窮通寶鑑》120調候"],
+                        ["sanming", "《三命通會》120論日時"],
+                        ["ditiansui", "《滴天髓》十干真義"],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setClassicalBookTab(k)}
+                        className={`py-2 px-2.5 rounded-lg font-bold cursor-pointer transition-all truncate ${
+                          classicalBookTab === k
+                            ? "btn-imperial shadow-xs"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+
+                  {classicalBookTab === "qiongtong" && (
+                    <div className="surface-card rounded-xl p-4 border border-[var(--accent-gold)]/35 space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-xs font-serif-editorial font-extrabold tone-cinnabar">
-                          📖 《窮通寶鑑》· {qtAudit.entry.dayMaster}{qtAudit.ditiansui.element}日主生於{qtAudit.entry.monthBranch}月（{qtAudit.entry.season}令）
+                        <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-cinnabar">
+                          📖 《窮通寶鑑（欄江網）》· {qtAudit.entry.dayMaster}{qtAudit.ditiansui.element}日主生於{qtAudit.entry.monthBranch}月（{qtAudit.entry.season}令）
                         </span>
                         <div className="flex items-center gap-1 text-[10.5px]">
                           <span className="text-[var(--text-muted)]">優先調候：</span>
@@ -1700,52 +1729,91 @@ export function BaziPanel({
                           })}
                         </div>
                       </div>
-                      <blockquote className="text-xs font-serif-editorial italic leading-relaxed px-3 py-2 rounded-lg surface-elevated border-l-2 border-[var(--accent-gold)] text-[var(--text-main)]">
+                      <blockquote className="text-xs sm:text-sm font-serif-editorial italic leading-relaxed px-3.5 py-2.5 rounded-lg surface-elevated border-l-3 border-[var(--accent-gold)] text-[var(--text-main)]">
                         「{qtAudit.entry.classicalQuote}」
                       </blockquote>
-                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-main)]/92">
                         <strong className="tone-gold">▸ 實盤核帳：</strong>
                         {qtAudit.verdict}
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                        <div className="surface-elevated rounded-lg p-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="surface-elevated rounded-lg p-3">
                           <span className="font-bold tone-jade">氣候病藥：</span>
                           {qtAudit.entry.climateDiagnosis}
                         </div>
-                        <div className="surface-elevated rounded-lg p-2.5">
+                        <div className="surface-elevated rounded-lg p-3">
                           <span className="font-bold tone-cinnabar">破候忌諱：</span>
                           {qtAudit.entry.tabooNote}
                         </div>
                       </div>
                     </div>
+                  )}
 
-                    {/* Right: Ditiansui 10-Stem Canon */}
-                    <div className="surface-card rounded-xl p-4 border border-[var(--border-subtle)] space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-serif-editorial font-extrabold tone-indigo">
-                          📜 {qtAudit.ditiansui.sourceBook} · {qtAudit.ditiansui.stem}{qtAudit.ditiansui.element}日主「{qtAudit.ditiansui.title}」
+                  {classicalBookTab === "sanming" && smEntry && (
+                    <div className="surface-card rounded-xl p-4 border border-[var(--accent-gold)]/35 space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-cinnabar">
+                          📜 明・萬民英《三命通會》· {smEntry.dayStem}日{smEntry.hourBranch}時「{smEntry.classicalPattern}」
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full surface-elevated font-semibold text-[var(--text-muted)]">
+                        <span
+                          className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
+                            smEntry.tier === "上吉成格"
+                              ? "pill-jade"
+                              : smEntry.tier === "中吉穩健"
+                              ? "pill-gold"
+                              : smEntry.tier === "先難後成"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {smEntry.tier}
+                        </span>
+                      </div>
+                      <blockquote className="text-xs sm:text-sm font-serif-editorial italic leading-relaxed px-3.5 py-2.5 rounded-lg surface-elevated border-l-3 border-[var(--accent-cinnabar)] text-[var(--text-main)]">
+                        「{smEntry.classicalQuote}」
+                      </blockquote>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="surface-elevated rounded-lg p-3 space-y-1">
+                          <div className="font-bold tone-gold">▸ 晚運歸宿與事業底盤</div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">{smEntry.lateLifeSummary}</p>
+                        </div>
+                        <div className="surface-elevated rounded-lg p-3 space-y-1">
+                          <div className="font-bold tone-jade">▸ 現代長線佈局建議</div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">{smEntry.modernAction}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {classicalBookTab === "ditiansui" && (
+                    <div className="surface-card rounded-xl p-4 border border-[var(--accent-indigo)]/35 space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-indigo">
+                          ✒️ {qtAudit.ditiansui.sourceBook} · {qtAudit.ditiansui.stem}{qtAudit.ditiansui.element}日主「{qtAudit.ditiansui.title}」
+                        </span>
+                        <span className="text-[10.5px] px-2 py-0.5 rounded-full surface-elevated font-semibold text-[var(--text-muted)]">
                           {qtAudit.ditiansui.yinYang}{qtAudit.ditiansui.element}
                         </span>
                       </div>
-                      <blockquote className="text-xs font-serif-editorial leading-relaxed px-3 py-2 rounded-lg surface-elevated border-l-2 border-[var(--accent-indigo)] text-[var(--text-main)]">
+                      <blockquote className="text-xs sm:text-sm font-serif-editorial leading-relaxed px-3.5 py-2.5 rounded-lg surface-elevated border-l-3 border-[var(--accent-indigo)] text-[var(--text-main)]">
                         「{qtAudit.ditiansui.originalVerse}」
                       </blockquote>
-                      <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
-                        <strong className="tone-indigo">▸ 性情本質：</strong>
-                        {qtAudit.ditiansui.modernTrait}
-                      </p>
-                      <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
-                        <strong className="tone-jade">▸ 事業天賦：</strong>
-                        {qtAudit.ditiansui.careerTalent}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="surface-elevated rounded-lg p-3 space-y-1">
+                          <div className="font-bold tone-indigo">▸ 性情本質</div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">{qtAudit.ditiansui.modernTrait}</p>
+                        </div>
+                        <div className="surface-elevated rounded-lg p-3 space-y-1">
+                          <div className="font-bold tone-jade">▸ 事業天賦</div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">{qtAudit.ditiansui.careerTalent}</p>
+                        </div>
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
                         <strong>古法心訣：</strong>
                         {qtAudit.ditiansui.keyPrinciple}
                       </p>
                     </div>
-                  </div>
+                  )}
                 </section>
               );
             })()}
