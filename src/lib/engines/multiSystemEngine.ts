@@ -1,4 +1,5 @@
 import { Lunar, Solar } from "lunar-typescript";
+import { findZiWeiPalace } from "../data/ziweiSynthesisDB";
 import type {
   AuspiciousDayItem,
   BaziResult,
@@ -269,11 +270,11 @@ export function buildCrossVerification(
   const baziBull = kPoint ? kPoint.trend === "bull" : bazi.dayMaster.strengthScore >= 50;
   const kClose = kPoint?.close ?? 62;
 
-  const mingPalace = ziwei.palaces.find((p) => p.name === "命宮") || ziwei.palaces[0];
-  const careerPalace = ziwei.palaces.find((p) => p.name === "官祿宮") || ziwei.palaces[0];
-  const wealthPalace = ziwei.palaces.find((p) => p.name === "財帛宮") || ziwei.palaces[0];
-  const spousePalace = ziwei.palaces.find((p) => p.name === "夫妻宮") || ziwei.palaces[0];
-  const healthPalace = ziwei.palaces.find((p) => p.name === "疾厄宮") || ziwei.palaces[0];
+  const mingPalace = findZiWeiPalace(ziwei.palaces, "命宮");
+  const careerPalace = findZiWeiPalace(ziwei.palaces, "官祿宮");
+  const wealthPalace = findZiWeiPalace(ziwei.palaces, "財帛宮");
+  const spousePalace = findZiWeiPalace(ziwei.palaces, "夫妻宮");
+  const healthPalace = findZiWeiPalace(ziwei.palaces, "疾厄宮");
 
   const hasGoodCareerStars = careerPalace.majorStars.some((s) =>
     ["紫微", "天府", "太陽", "武曲", "天相", "天梁", "七殺"].includes(s.name)

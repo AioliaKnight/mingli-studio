@@ -1,5 +1,6 @@
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import { ZIWEI_STARS_DB } from "../data/ziweiStarsDB";
+import { findZiWeiPalace } from "../data/ziweiSynthesisDB";
 import {
   checkBranchPair,
   computePersonalYearNum,
@@ -127,10 +128,10 @@ export function buildMasterSynthesis(params: {
     bazi.fortuneKLine[Math.floor(bazi.fortuneKLine.length / 2)];
   const nextKPoint = bazi.fortuneKLine.find((k) => k.year === targetYear + 1);
 
-  const mingPalace = ziwei.palaces.find((p) => p.name === "命宮") || ziwei.palaces[0];
-  const careerPalace = ziwei.palaces.find((p) => p.name === "官祿宮") || ziwei.palaces[0];
-  const wealthPalace = ziwei.palaces.find((p) => p.name === "財帛宮") || ziwei.palaces[0];
-  const spousePalace = ziwei.palaces.find((p) => p.name === "夫妻宮") || ziwei.palaces[0];
+  const mingPalace = findZiWeiPalace(ziwei.palaces, "命宮");
+  const careerPalace = findZiWeiPalace(ziwei.palaces, "官祿宮");
+  const wealthPalace = findZiWeiPalace(ziwei.palaces, "財帛宮");
+  const spousePalace = findZiWeiPalace(ziwei.palaces, "夫妻宮");
 
   const mingStarsText =
     mingPalace.majorStars.map((s) => s.name + (s.borrowed ? "(借)" : "")).join("・") || "空宮借星";

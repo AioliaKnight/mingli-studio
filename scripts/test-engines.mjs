@@ -362,11 +362,15 @@ await test("14. Qimen Dunjia ChaiBu Rotating Plate: JieQi boundary, TianQin carr
   assert.ok(!birthQm.auspiciousDirection.includes("中宮"), "Birth Qimen must寄坤二 and never output 中宮");
 });
 
-await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Star Combos, Clamps & 6-Domain Dossier", async () => {
+await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Star Combos, Clamps, Strict Canons & Native Flying SiHua", async () => {
   const { calculateZiWei } = await import("@/lib/engines/ziweiEngine");
+  const { computeZiWeiFlyingSiHua } = await import("@/lib/data/ziweiSiHuaFeiXingDB");
+  const { matchZiWeiClassicalVerses } = await import("@/lib/data/ziweiClassicsCanonDB");
+  const { ZIWEI_STARS_DB, ZIWEI_PATTERNS_DB } = await import("@/lib/data/ziweiStarsDB");
   const {
     ZIWEI_STAR_DOMAIN_DB,
     ZIWEI_DUAL_STAR_COMBOS,
+    findZiWeiPalace,
     getStarContextualReading,
     matchDualStarCombo,
     synthesizePalaceReading,
@@ -375,6 +379,8 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
 
   assert.equal(Object.keys(ZIWEI_STAR_DOMAIN_DB).length, 14, "Must cover all 14 major ZiWei stars");
   assert.equal(ZIWEI_DUAL_STAR_COMBOS.length, 24, "Must cover all 24 canonical dual-star combinations");
+  assert.ok(Object.keys(ZIWEI_STARS_DB).length >= 50, "ZIWEI_STARS_DB must include 50+ major/minor/adjective stars");
+  assert.ok(ZIWEI_PATTERNS_DB.length >= 22, "ZIWEI_PATTERNS_DB must include 22+ canonical patterns");
 
   // Verify zero repetition across different palace domains for the same star
   const ziweiSelf = getStarContextualReading("紫微", "命宮");
@@ -388,6 +394,36 @@ await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Sta
   assert.ok(combo && combo.title.includes("廉殺"), "Must match canonical 廉殺 dual-star synergy");
 
   const zw = calculateZiWei(sampleInput);
+
+  // CRITICAL: Verify findZiWeiPalace resolves iztro short names ("官祿", "財帛", "夫妻", "疾厄") accurately — NEVER falling back to palaces[0]!
+  const careerP = findZiWeiPalace(zw.palaces, "官祿宮");
+  const wealthP = findZiWeiPalace(zw.palaces, "財帛宮");
+  const spouseP = findZiWeiPalace(zw.palaces, "夫妻宮");
+  assert.equal(careerP.name, "官祿", "findZiWeiPalace must resolve 官祿宮 to iztro 官祿");
+  assert.equal(wealthP.name, "財帛", "findZiWeiPalace must resolve 財帛宮 to iztro 財帛");
+  assert.equal(spouseP.name, "夫妻", "findZiWeiPalace must resolve 夫妻宮 to iztro 夫妻");
+
+  // CRITICAL: Verify Northern-School Flying SiHua ONLY flies to native stars, NEVER borrowed stars in empty palaces!
+  // On 1992-08-18, 官祿 (index 5) is EMPTY borrowing 天同/巨門 from 夫妻 (index 11).
+  // 癸 stem flies 巨門化權 -> MUST land on 夫妻 (native), NOT 官祿 (borrowed)!
+  const mingFly = computeZiWeiFlyingSiHua(zw.palaces, "命宮干", "命宮", "癸");
+  const juMenTrace = mingFly?.traces.find((t) => t.star === "巨門");
+  assert.equal(juMenTrace?.targetPalaceShort, "夫妻", "Flying SiHua must land on native 夫妻宮, never empty borrowed 官祿宮");
+
+  // CRITICAL: Verify strict classical verse matching does NOT false-trigger 日麗中天 on 太陽 in 卯!
+  const canon = matchZiWeiClassicalVerses(zw.palaces);
+  assert.ok(!canon.matched.some((v) => v.id === "zw-rili"), "太陽居卯 must NOT false-match 日麗中天格 (午宮 only)");
+  assert.ok(!canon.matched.some((v) => v.id === "zw-shouliang"), "天梁居卯 must NOT false-match 壽星入廟格 (午宮 only)");
+  assert.ok(!canon.matched.some((v) => v.id === "zw-tanlang-huo"), "Must NOT false-match 火貪格 without 火星/鈴星 + 貪狼 in SanFang");
+
+  // Verify EVERY patternBadge emitted by calculateZiWei matches a concrete entry in ZIWEI_PATTERNS_DB
+  for (const badge of zw.patternBadges) {
+    const hit = ZIWEI_PATTERNS_DB.find(
+      (pt) => pt.name === badge || badge.includes(pt.name.replace("格", "")) || pt.name.includes(badge.replace("格", ""))
+    );
+    assert.ok(Boolean(hit), `Pattern badge "${badge}" must match a concrete entry in ZIWEI_PATTERNS_DB`);
+  }
+
   const syn = synthesizePalaceReading(zw.palaces, 0);
   assert.ok(syn.strengths.length >= 1 && syn.watchouts.length >= 1 && syn.actionCue.length > 8, "Must output balanced evidence-weighted synthesis");
 

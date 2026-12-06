@@ -17,6 +17,14 @@ export interface ZiWeiClassicVerseEntry {
   originalVerse: string;
   requiredMainStars: string[]; // At least one/all present in Ming or SanFangSiZheng
   matchMode: "ming_all" | "ming_any" | "sanfang_all";
+  /** Optional strict branch requirement on 命宮 (e.g. 日麗中天 requires 午, 月朗天門 requires 亥) */
+  requiredMingBranches?: string[];
+  /** Optional supporting star requirement: at least one must appear in SanFangSiZheng */
+  requiredAnyStars?: string[];
+  /** Optional forbidden stars: none of these may appear in SanFangSiZheng (e.g. 紫微孤君 forbids 左右輔弼) */
+  forbidStars?: string[];
+  /** Optional: all requiredMainStars must co-occupy the exact same palace (同宮) within SanFang */
+  requireSamePalace?: boolean;
   plainMeaning: string;
   modernAdvice: string;
 }
@@ -29,9 +37,10 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     category: "定貴局",
     sourceBook: "《紫微斗數全書・太微賦》",
     originalVerse: "紫微居午無煞湊，位至公卿；左右昌曲來朝，君臣慶會。",
-    requiredMainStars: ["紫微", "天府"],
-    matchMode: "sanfang_all",
-    plainMeaning: "紫微帝星得天府或輔弼星曜三方拱照，天生具備統籌大局與團隊號召力。",
+    requiredMainStars: ["紫微"],
+    matchMode: "ming_any",
+    requiredAnyStars: ["左輔", "右弼", "文昌", "文曲", "天魁", "天鉞"],
+    plainMeaning: "紫微帝星坐守並得左右輔弼、昌曲或魁鉞朝拱，天生具備統籌全局與凝聚人才的號召力。",
     modernAdvice: "適合扮演組織核心決策者、品牌主理人或高階專案總負責人，忌親力親為瑣事耗神。",
   },
   {
@@ -64,7 +73,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "太陽居午，謂之日麗中天，有專權之貴，敵國之富。",
     requiredMainStars: ["太陽"],
     matchMode: "ming_any",
-    plainMeaning: "太陽坐守命宮或旺位，個性光明磊落、樂於奉獻與發光發熱，易因公眾影響力成名。",
+    requiredMingBranches: ["午"],
+    plainMeaning: "太陽坐守午宮極旺之位，個性光明磊落、公眾號召力與承擔力突出，極易憑影響力建立威望。",
     modernAdvice: "善用個人品牌、演說傳播、國際視野與公益公信力，但須防過度付出導致過勞。",
   },
   {
@@ -113,13 +123,14 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
   },
   {
     id: "zw-xiongsu",
-    name: "雄宿乾元格",
+    name: "雄宿朝元格",
     category: "定貴局",
     sourceBook: "《紫微斗數全書・定貴局》",
-    originalVerse: "廉貞申未宮無煞，富貴聲揚播遠名。",
+    originalVerse: "廉貞居寅申宮無煞，謂之雄宿朝元，富貴聲揚。",
     requiredMainStars: ["廉貞"],
     matchMode: "ming_any",
-    plainMeaning: "廉貞次桃花與精密政治星入命，具強大公關手腕、制度執行力與藝術品味。",
+    requiredMingBranches: ["寅", "申"],
+    plainMeaning: "廉貞獨坐寅申廟旺之地，具精明公關手腕、制度執行力與獨到美感，格局清朗有為。",
     modernAdvice: "適合高科技精密管理、公關外交、設計品牌或法政領域，守住底線即可一路高升。",
   },
   {
@@ -130,7 +141,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "天梁居午位，官資清顯，壽星入廟，正直無私。",
     requiredMainStars: ["天梁"],
     matchMode: "ming_any",
-    plainMeaning: "天梁蔭星坐命，具長者風範與逢凶化吉的危機排解能力，極受人敬重。",
+    requiredMingBranches: ["午"],
+    plainMeaning: "天梁居午入廟，長者風範與原則感鮮明，擅長在關鍵時刻逢凶化吉、建立清正公信力。",
     modernAdvice: "適合醫藥養生、稽核風控、教育導師、宗教哲學與公共治理，留意別過度替人扛責。",
   },
 
@@ -165,7 +177,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "太陰居亥，月朗天門，進爵封侯，富甲一方。",
     requiredMainStars: ["太陰"],
     matchMode: "ming_any",
-    plainMeaning: "太陰財星得位，擅長溫柔蓄財、房產投資、女性消費市場與長線價值佈局。",
+    requiredMingBranches: ["亥"],
+    plainMeaning: "太陰居亥宮廟旺得位，氣質清雅而蓄財有道，擅長長線價值布局與穩健累積資產。",
     modernAdvice: "適合美學品牌、不動產、財富管理、心理療癒與內容 IP，以柔克剛累積隱形大富。",
   },
   {
@@ -176,7 +189,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "巨門子午科祿權，石中隱玉福興隆。",
     requiredMainStars: ["巨門"],
     matchMode: "ming_any",
-    plainMeaning: "巨門深沉研究之星，初看低調內斂，實則如美玉藏石，經專業琢磨後身價倍增。",
+    requiredMingBranches: ["子", "午"],
+    plainMeaning: "巨門居子午位，初看低調內斂，實則如美玉藏石，經專業深耕琢磨後價值大幅綻放。",
     modernAdvice: "忌鋒芒太露與口舌爭勝，深耕高門檻研究、顧問、法務或技術領域必能一鳴驚人。",
   },
   {
@@ -185,9 +199,9 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     category: "定富局",
     sourceBook: "《紫微斗數全書・骨髓賦》",
     originalVerse: "天馬逢祿存，發財遠郡；動中生財，越走越旺。",
-    requiredMainStars: ["天機", "天馬"],
+    requiredMainStars: ["祿存", "天馬"],
     matchMode: "sanfang_all",
-    plainMeaning: "變動靈活之星遇奔波生財契機，愈是跨區域、跨國市場或動態商機愈能大發。",
+    plainMeaning: "命宮三方會合祿存與天馬，屬於標準「動中生財」結構，愈走向跨區、跨境或動態商機愈旺。",
     modernAdvice: "別把自己困在單一辦公室，主動經營跨城／跨境合作、數位遊牧或貿易通路最聚財。",
   },
   {
@@ -219,8 +233,9 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     sourceBook: "《紫微斗數全書・定富局》",
     originalVerse: "貪狼火星居廟旺，名振諸邦；逢鈴亦主偏財奇機。",
     requiredMainStars: ["貪狼"],
-    matchMode: "ming_any",
-    plainMeaning: "貪狼多才多藝且具極強市場嗅覺，遇時代風口或突發機會常能爆發式獲利。",
+    matchMode: "sanfang_all",
+    requiredAnyStars: ["火星", "鈴星"],
+    plainMeaning: "貪狼於三方四正會入火星或鈴星，具備極強市場嗅覺與突發破圈爆發力，遇對風口進展迅猛。",
     modernAdvice: "善用創新娛樂、AI 新媒體、社交電商與趨勢紅利，獲利後務必轉入穩健資產留存。",
   },
   {
@@ -241,8 +256,9 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     sourceBook: "《紫微斗數全書・定富局》",
     originalVerse: "太陰天同在子，水澄桂萼，得清要之職，溫潤多福。",
     requiredMainStars: ["天同", "太陰"],
-    matchMode: "sanfang_all",
-    plainMeaning: "福星天同配財星太陰，氣質溫雅好人緣，善於以優雅節奏吸引貴人與穩定現金流。",
+    matchMode: "ming_all",
+    requiredMingBranches: ["子"],
+    plainMeaning: "天同太陰同坐子宮旺位，氣質溫雅好人緣，善於以從容節奏建立口碑與穩健現金流。",
     modernAdvice: "適合生活美學、餐旅療癒、設計創作、教育輔導與高黏著度會員制服務。",
   },
 
@@ -356,7 +372,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "廉貞七殺遇煞化忌，防交通意外與一時血氣衝突；見吉反為積富之人。",
     requiredMainStars: ["廉貞", "七殺"],
     matchMode: "sanfang_all",
-    plainMeaning: "剛烈火金相激，平時爆發力與賺錢速度驚人，但情緒上頭時易做出高風險衝動決定。",
+    requireSamePalace: true,
+    plainMeaning: "廉貞與七殺同宮相激，爆發力與執行速度驚人，但情緒上頭或逢煞忌時易做高風險衝動決定。",
     modernAdvice: "重大財務與感情決策強制冷靜 48 小時，行車運動重安全，即可轉煞為權富。",
   },
   {
@@ -367,7 +384,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "武曲七殺會擎羊，防因財持刀或過剛孤立，宜以柔制剛。",
     requiredMainStars: ["武曲", "七殺"],
     matchMode: "sanfang_all",
-    plainMeaning: "雙金剛毅過人、執行極快，但也容易對自己與夥伴標準過高而感到孤軍奮戰。",
+    requireSamePalace: true,
+    plainMeaning: "武曲與七殺同宮，雙金剛毅果決、執行極快，但也容易對己對人標準過高而顯孤軍奮戰。",
     modernAdvice: "凡事留三分餘地、建立書面合約與透明分潤，剛直實力便能長久服眾。",
   },
   {
@@ -422,7 +440,8 @@ export const ZIWEI_CLASSICS_36_DB: ZiWeiClassicVerseEntry[] = [
     originalVerse: "紫微無左右輔弼相助，謂之孤君，凡事親勞而少知音。",
     requiredMainStars: ["紫微"],
     matchMode: "ming_any",
-    plainMeaning: "胸懷高遠、自我要求極高，若不願授權傾聽他人意見，容易陷入高處不勝寒。",
+    forbidStars: ["左輔", "右弼"],
+    plainMeaning: "紫微坐命而三方未會左輔右弼，胸懷高遠卻容易凡事親力親為、高處不勝寒。",
     modernAdvice: "主動培育能講真話的核心夥伴，學會授權與共享榮譽，帝星格局才能真正放大。",
   },
 ];
@@ -460,7 +479,29 @@ export function matchZiWeiClassicalVerses(palaces: ZiWeiPalaceView[]): {
   }
   const mingSet = new Set(mingStars);
 
+  const mingBranch = mingPalace?.earthlyBranch || "";
   const matched = ZIWEI_CLASSICS_36_DB.filter((entry) => {
+    if (entry.requiredMingBranches && !entry.requiredMingBranches.includes(mingBranch)) {
+      return false;
+    }
+    if (entry.forbidStars && entry.forbidStars.some((s) => sanfangSet.has(s))) {
+      return false;
+    }
+    if (entry.requiredAnyStars && !entry.requiredAnyStars.some((s) => sanfangSet.has(s))) {
+      return false;
+    }
+    if (entry.requireSamePalace) {
+      const samePalaceFound = sanfangIndices.some((idx) => {
+        const p = palaces[idx];
+        if (!p) return false;
+        const pStars = new Set([
+          ...(p.majorStars || []).map((st) => cleanStar(st.name)),
+          ...(p.minorStars || []).map((st) => cleanStar(st.name)),
+        ]);
+        return entry.requiredMainStars.every((s) => pStars.has(s));
+      });
+      if (!samePalaceFound) return false;
+    }
     if (entry.matchMode === "ming_all") {
       return entry.requiredMainStars.every((s) => mingSet.has(s));
     }

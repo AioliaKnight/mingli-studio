@@ -1,5 +1,6 @@
 import { astro } from "iztro";
 import { computeZiWeiFlyingSiHua } from "../data/ziweiSiHuaFeiXingDB";
+import { formatZiWeiPalaceName } from "../data/ziweiSynthesisDB";
 import type { BirthInput, ZiWeiPalaceView, ZiWeiResult } from "../types";
 import { computeTrueSolarTime } from "./trueSolarTime";
 
@@ -139,17 +140,19 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
   if (natalJi) {
     const natalJiPalaceObj = palaces.find((p) => p.name === natalJi.palace);
     const natalJiOpp = natalJiPalaceObj ? palaces[(natalJiPalaceObj.index + 6) % 12]?.name : "";
+    const natalJiPalFull = formatZiWeiPalaceName(natalJi.palace);
+    const natalJiOppFull = formatZiWeiPalaceName(natalJiOpp || "遷移");
     huaJiAlerts.push({
       level: "留意",
-      description: `本命【${natalJi.star}化忌】落入${natalJi.palace}，並直接沖照對宮【${natalJiOpp}】，一生在該領域易執著反覆，宜先收斂再發力。`,
-      basis: `本命四化 · ${natalJi.palace}（${natalJi.star}忌）`,
+      description: `本命【${natalJi.star}化忌】落入${natalJiPalFull}，並沖照對宮【${natalJiOppFull}】，一生在該領域特別看重與執著，宜先定好邊界與停損再發力。`,
+      basis: `本命四化 · ${natalJiPalFull}（${natalJi.star}忌）`,
     });
 
     if (yearlyPalace === natalJi.palace || yearlyPalace === natalJiOpp) {
       pressureScore += 26;
       huaJiAlerts.push({
         level: "高壓",
-        description: `${targetYear} 流年命宮走入【${yearlyPalace}】，引動本命化忌軸線（${natalJi.palace}↔${natalJiOpp}），該年決策忌衝動、合約與合作需逐條核對。`,
+        description: `${targetYear} 流年命宮行入【${formatZiWeiPalaceName(yearlyPalace)}】，引動本命化忌軸線（${natalJiPalFull}↔${natalJiOppFull}），該年重大決策忌衝動、合約與合夥條款需逐條核對。`,
         basis: `${targetYear} 流年引動本命化忌軸`,
       });
     }
@@ -163,7 +166,7 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
         pressureScore += 14;
         huaJiAlerts.push({
           level: "高壓",
-          description: `現行大限【${decadalJiStar}化忌】與本命【${natalJi.star}化忌】同軸交會（${decadalJiPalace.name}↔${natalJi.palace}），此十年大運須以穩健守成與結構化風控為首務。`,
+          description: `現行大限【${decadalJiStar}化忌】與本命【${natalJi.star}化忌】同軸交會（${formatZiWeiPalaceName(decadalJiPalace.name)}↔${natalJiPalFull}），此十年大運須以穩健守成與結構化風控為先。`,
           basis: `本命忌 × 大限忌 十年同軸疊加`,
         });
       }
@@ -174,14 +177,15 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
     pressureScore += 22;
     huaJiAlerts.push({
       level: "高壓",
-      description: `大限與 ${targetYear} 流年出現「雙化忌疊沖」於【${yearlyJiStar}】（${yearlyJiPalace?.name || "核心宮位"}），該宮及對宮為年度核心壓力閥。`,
+      description: `大限與 ${targetYear} 流年出現「雙化忌疊沖」於【${yearlyJiStar}】（${yearlyJiPalace ? formatZiWeiPalaceName(yearlyJiPalace.name) : "核心宮位"}），該宮與對宮為年度首要風控焦點。`,
       basis: `大限化忌(${decadalJiStar}) × 流年化忌(${yearlyJiStar}) 疊加`,
     });
   } else if (yearlyJiStar && yearlyJiPalace) {
     pressureScore += 12;
+    const yearlyJiOppName = formatZiWeiPalaceName(palaces[(yearlyJiPalace.index + 6) % 12]?.name || "對宮");
     huaJiAlerts.push({
       level: "留意",
-      description: `${targetYear} 流年【${yearlyJiStar}化忌】入${yearlyJiPalace.name}（沖對宮${palaces[(yearlyJiPalace.index + 6) % 12]?.name}），今年在此領域宜降槓桿、預留安全邊際。`,
+      description: `${targetYear} 流年【${yearlyJiStar}化忌】落入${formatZiWeiPalaceName(yearlyJiPalace.name)}（沖對宮${yearlyJiOppName}），今年在此領域宜降槓桿、預留安全邊際。`,
       basis: `${targetYear} 流年四化（${scope.yearly.heavenlyStem}干）`,
     });
   }
@@ -204,10 +208,11 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
     const [luStar, , , jiStar] = stemRule;
     if (nativeNames.has(jiStar)) {
       pressureScore += 6;
+      const palFull = formatZiWeiPalaceName(p.name);
       huaJiAlerts.push({
         level: "留意",
-        description: `飛星四化檢出【${p.name}（${p.heavenlyStem}${p.earthlyBranch}）】宮干引發「${jiStar}離心自化忌」，此領域資源容易來去匆匆或心態反覆，宜建立制度化鎖定機制防止漏財／耗損。`,
-        basis: `飛星四化 · ${p.name}${p.heavenlyStem}干自化忌(${jiStar})`,
+        description: `飛星四化檢出【${palFull}（${p.heavenlyStem}${p.earthlyBranch}）】宮干引發「${jiStar}離心自化忌」，此領域資源易來去匆匆或心態反覆，宜以制度化鎖定機制減少無謂耗損。`,
+        basis: `飛星四化 · ${palFull}${p.heavenlyStem}干自化忌(${jiStar})`,
       });
     } else if (nativeNames.has(luStar)) {
       pressureScore -= 3;

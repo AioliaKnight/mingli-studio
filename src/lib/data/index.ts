@@ -40,6 +40,8 @@ export {
 export {
   ZIWEI_STAR_DOMAIN_DB,
   ZIWEI_DUAL_STAR_COMBOS,
+  formatZiWeiPalaceName,
+  findZiWeiPalace,
   getStarContextualReading,
   matchDualStarCombo,
   synthesizePalaceReading,

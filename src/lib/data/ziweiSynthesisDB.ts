@@ -166,6 +166,30 @@ export const ZIWEI_DUAL_STAR_COMBOS: DualStarComboCanon[] = [
 const BENEFIC_STARS = new Set(["左輔", "右弼", "文昌", "文曲", "天魁", "天鉞", "祿存", "天馬"]);
 const MALEFIC_STARS = new Set(["擎羊", "陀羅", "火星", "鈴星", "地空", "地劫"]);
 
+export function formatZiWeiPalaceName(name: string): string {
+  const clean = (name || "").trim();
+  if (!clean) return "命宮";
+  return clean.endsWith("宮") ? clean : `${clean}宮`;
+}
+
+/**
+ * Reliable palace lookup matching both iztro short names ("官祿", "僕役") and full names ("官祿宮", "交友宮").
+ */
+export function findZiWeiPalace(
+  palaces: ZiWeiPalaceView[],
+  targetName: string
+): ZiWeiPalaceView {
+  const targetShort = targetName.replace(/宮$/, "");
+  const aliases =
+    targetShort === "僕役" || targetShort === "交友" || targetShort === "奴僕"
+      ? ["僕役", "交友", "奴僕"]
+      : [targetShort];
+  return (
+    palaces.find((p) => aliases.includes(p.name.replace(/宮$/, ""))) ||
+    palaces[0]
+  );
+}
+
 export function palaceToDomain(palaceName: string): ZiWeiDomainKey {
   const norm = palaceName.endsWith("宮") ? palaceName : `${palaceName}宮`;
   if (norm === "命宮" || norm === "福德宮") return "self";

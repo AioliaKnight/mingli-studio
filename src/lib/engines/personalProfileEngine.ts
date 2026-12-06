@@ -1,6 +1,7 @@
 import { Solar } from "lunar-typescript";
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import { ZIWEI_STARS_DB } from "../data/ziweiStarsDB";
+import { findZiWeiPalace, formatZiWeiPalaceName } from "../data/ziweiSynthesisDB";
 import type {
   BaziResult,
   ElementName,
@@ -153,15 +154,15 @@ export function buildPersonalDeepProfile(params: {
   const dayPillar = bazi.pillars[2];
   const jiazi = SIXTY_JIAZI_DB[dayPillar.ganZhi];
 
-  const mingPalace = ziwei.palaces.find((p) => p.name === "命宮") || ziwei.palaces[0];
-  const careerPalace = ziwei.palaces.find((p) => p.name === "官祿宮") || ziwei.palaces[0];
-  const wealthPalace = ziwei.palaces.find((p) => p.name === "財帛宮") || ziwei.palaces[0];
-  const brotherPalace = ziwei.palaces.find((p) => p.name === "兄弟宮") || ziwei.palaces[0];
-  const propertyPalace = ziwei.palaces.find((p) => p.name === "田宅宮") || ziwei.palaces[0];
-  const spousePalace = ziwei.palaces.find((p) => p.name === "夫妻宮") || ziwei.palaces[0];
-  const healthPalace = ziwei.palaces.find((p) => p.name === "疾厄宮") || ziwei.palaces[0];
-  const friendsPalace = ziwei.palaces.find((p) => p.name === "交友宮" || p.name === "僕役宮" || p.name === "奴僕宮") || ziwei.palaces[0];
-  const travelPalace = ziwei.palaces.find((p) => p.name === "遷移宮") || ziwei.palaces[0];
+  const mingPalace = findZiWeiPalace(ziwei.palaces, "命宮");
+  const careerPalace = findZiWeiPalace(ziwei.palaces, "官祿宮");
+  const wealthPalace = findZiWeiPalace(ziwei.palaces, "財帛宮");
+  const brotherPalace = findZiWeiPalace(ziwei.palaces, "兄弟宮");
+  const propertyPalace = findZiWeiPalace(ziwei.palaces, "田宅宮");
+  const spousePalace = findZiWeiPalace(ziwei.palaces, "夫妻宮");
+  const healthPalace = findZiWeiPalace(ziwei.palaces, "疾厄宮");
+  const friendsPalace = findZiWeiPalace(ziwei.palaces, "僕役宮");
+  const travelPalace = findZiWeiPalace(ziwei.palaces, "遷移宮");
 
   const mingMainStar = mingPalace.majorStars[0]?.name || "紫微";
   const mingStarInfo = ZIWEI_STARS_DB[mingMainStar];
@@ -210,7 +211,7 @@ export function buildPersonalDeepProfile(params: {
       (p) => midAge >= p.decadalRange[0] && midAge <= p.decadalRange[1]
     );
     const ziweiDecadal = matchedPalace
-      ? `${matchedPalace.name}（${matchedPalace.majorStars.map((s) => s.name).slice(0, 2).join("・") || "借星"}）`
+      ? `${formatZiWeiPalaceName(matchedPalace.name)}（${matchedPalace.majorStars.map((s) => s.name).slice(0, 2).join("・") || "借星"}）`
       : undefined;
 
     const decadeYearScores: { yr: number; gz: string; s: number }[] = [];

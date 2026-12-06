@@ -191,7 +191,7 @@ export function computeZiWeiFlyingSiHua(
   palaces: {
     name: string;
     heavenlyStem?: string;
-    majorStars: { name: string }[];
+    majorStars: { name: string; borrowed?: boolean }[];
     minorStars: (string | { name: string })[];
   }[],
   sourceLabel: string,
@@ -204,13 +204,16 @@ export function computeZiWeiFlyingSiHua(
   const sourceShort = normalizePalaceShort(sourcePalaceName);
   const sihuaOrder: SiHuaType[] = ["化祿", "化權", "化科", "化忌"];
 
+  const fmtPalace = (s: ZiWeiPalaceShort) => (s.endsWith("宮") ? s : `${s}宮`);
   const traces: FlyingStarTraceItem[] = sihuaOrder.map((sh) => {
     const starName = row[sh];
+    // CRITICAL ORTHODOX RULE: Flying-Star SiHua ONLY flies to native stars, NEVER to borrowed stars in empty palaces!
     const found =
-      palaces.find((p) => p.majorStars.some((s) => s.name === starName)) ||
+      palaces.find((p) => p.majorStars.some((s) => !s.borrowed && s.name === starName)) ||
       palaces.find((p) =>
         p.minorStars.some((s) => (typeof s === "string" ? s === starName : s.name === starName))
       ) ||
+      palaces.find((p) => p.majorStars.some((s) => s.name === starName)) ||
       palaces[0];
     const targetShort = normalizePalaceShort(found.name);
     const isSelfTransform = targetShort === sourceShort;
@@ -224,20 +227,32 @@ export function computeZiWeiFlyingSiHua(
       targetPalaceShort: targetShort,
       isSelfTransform,
       clashPalace,
-      classicalCue: canon?.classicalCue || `${sh}入${targetShort}`,
+      classicalCue: isSelfTransform
+        ? `離心自化${sh.slice(1)}・${canon?.classicalCue || `${sh}入${targetShort}`}`
+        : canon?.classicalCue || `${sh}入${targetShort}`,
       plainMeaning: isSelfTransform
-        ? `【自化${sh.slice(1)}】${canon?.plainMeaning || ""}（離心自化代表此能量隨緣發散、來得快去得也快，宜主動聚焦沉澱）。`
+        ? `【離心自化${sh.slice(1)}】${canon?.plainMeaning || ""}（能量在原宮快速發散、來得急也消得快，宜建立固定節奏主動沉澱。）`
         : canon?.plainMeaning || "",
       actionTip:
         sh === "化忌" && clashPalace
-          ? `${canon?.actionTip || ""}（並留意對宮「${clashPalace}」同步受沖波動）`
+          ? `${canon?.actionTip || ""}（同步留意對宮「${fmtPalace(clashPalace)}」受沖波動。）`
           : canon?.actionTip || "",
     };
   });
 
   const lu = traces[0];
   const ji = traces[3];
-  const summary = `${sourceLabel}天干為【${stem}】（${row.formula}）：化祿【${lu.star}】飛入【${lu.targetPalaceShort}】開啟主要資源與順流入口；化忌【${ji.star}】落入【${ji.targetPalaceShort}】並沖對宮【${ji.clashPalace}】——順勢借「${lu.targetPalaceShort}」之力，先守穩「${ji.targetPalaceShort}↔${ji.clashPalace}」軸線最能穩操勝券。`;
+  const luPal = fmtPalace(lu.targetPalaceShort);
+  const jiPal = fmtPalace(ji.targetPalaceShort);
+  const jiClashPal = ji.clashPalace ? fmtPalace(ji.clashPalace) : "";
+  const luClause = lu.isSelfTransform
+    ? `化祿【${lu.star}】在本宮引發離心自化祿，機會來得快宜及時鎖定收成`
+    : `化祿【${lu.star}】飛入【${luPal}】開啟主要資源與順流入口`;
+  const jiClause = ji.isSelfTransform
+    ? `化忌【${ji.star}】在本宮引發離心自化忌並沖對宮【${jiClashPal}】`
+    : `化忌【${ji.star}】飛入【${jiPal}】並沖對宮【${jiClashPal}】`;
+
+  const summary = `${sourceLabel}天干為【${stem}】（${row.formula}）：${luClause}；${jiClause}——宜順勢借「${luPal}」之助，先守穩「${lu.targetPalaceShort === ji.targetPalaceShort ? jiPal : `${ji.targetPalaceShort}↔${ji.clashPalace}`}」軸線。`;
 
   return {
     sourceLabel,
