@@ -5,6 +5,7 @@ import type { HDCenterKey, HumanDesignResult } from "@/lib/types";
 import { HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
+import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
 import { Activity, Compass, Fingerprint, Sparkles, Zap } from "lucide-react";
 
 interface CenterMeta {
@@ -787,33 +788,32 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                     <Sparkles className="w-3.5 h-3.5 tone-gold" />
                     輪迴交叉四軸 × 基因天命（Gene Keys 64 閘門：陰影 → 天賦 → 悉地）
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <MotionStaggerGrid className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {coreGates.map(({ role, act, gk, pill }) => (
-                      <div
-                        key={role}
-                        className="surface-elevated rounded-xl p-2.5 border border-[var(--border-subtle)] space-y-1 text-[11px]"
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ${pill}`}>
-                            {role}
-                          </span>
-                          <span className="font-mono font-bold text-[var(--text-muted)]">
-                            閘門 {act!.gate}.{act!.line} · {gk!.hexagramZh}卦
-                          </span>
+                      <MotionStaggerItem key={role}>
+                        <div className="surface-elevated card-interactive rounded-xl p-3 border border-[var(--border-subtle)] space-y-1.5 text-xs h-full">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${pill}`}>
+                              {role}
+                            </span>
+                            <span className="font-mono text-[10.5px] font-bold text-[var(--text-muted)]">
+                              閘門 {act!.gate}.{act!.line} · {gk!.hexagramZh}卦
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1 font-serif-editorial font-bold text-xs tracking-wide">
+                            <span className="tone-cinnabar">{gk!.shadowZh.split("（")[0]}</span>
+                            <span className="opacity-50">→</span>
+                            <span className="tone-jade">{gk!.giftZh.split("（")[0]}</span>
+                            <span className="opacity-50">→</span>
+                            <span className="tone-gold">{gk!.siddhiZh.split("（")[0]}</span>
+                          </div>
+                          <p className="text-[11.5px] text-[var(--text-muted)] leading-[1.72]">
+                            {gk!.upgradePractice}
+                          </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1 font-bold text-[10.5px]">
-                          <span className="tone-cinnabar">{gk!.shadowZh.split("（")[0]}</span>
-                          <span className="opacity-50">→</span>
-                          <span className="tone-jade">{gk!.giftZh.split("（")[0]}</span>
-                          <span className="opacity-50">→</span>
-                          <span className="tone-gold">{gk!.siddhiZh.split("（")[0]}</span>
-                        </div>
-                        <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
-                          {gk!.upgradePractice}
-                        </p>
-                      </div>
+                      </MotionStaggerItem>
                     ))}
-                  </div>
+                  </MotionStaggerGrid>
                 </div>
               );
             })()}

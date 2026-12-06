@@ -91,8 +91,54 @@ body {
   background-image: var(--bg-glow);
   background-attachment: fixed;
   color: var(--text-main);
-  font-family: var(--font-sans), "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: background-color 0.28s ease, color 0.28s ease;
+  font-family: var(--font-sans-tc), var(--font-sans), "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: 0.015em;
+  line-height: 1.72;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+/* Balanced Editorial Headings & Tabular Metrics */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+  letter-spacing: 0.03em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Authentic Upright Classical Chinese Verse Typography (Never slanted fake-italic!) */
+blockquote {
+  font-style: normal !important;
+  font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
+  letter-spacing: 0.045em;
+  line-height: 1.88;
+}
+
+/* Refined Thin Warm-Gold Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent-gold) 32%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent-gold) 56%, transparent);
 }
 
 /* Prevent iOS Safari scroll jank with fixed backgrounds */
@@ -135,8 +181,25 @@ a,
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 250, 240, 0.65);
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(196, 150, 74, 0.11), transparent 34%),
-    radial-gradient(circle at 100% 100%, rgba(166, 44, 34, 0.07), transparent 32%);
+    radial-gradient(circle at 0% 0%, rgba(196, 150, 74, 0.12), transparent 36%),
+    radial-gradient(circle at 100% 100%, rgba(166, 44, 34, 0.07), transparent 34%);
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.antique-frame::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent-gold) 65%, transparent),
+    transparent
+  );
+  pointer-events: none;
 }
 
 .theme-ink .antique-frame {
@@ -168,12 +231,79 @@ a,
 }
 
 .btn-imperial {
+  overflow: hidden;
   background-color: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  transition: opacity 0.2s ease, transform 0.15s ease;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--btn-primary-bg) 70%, transparent);
+  transition: opacity 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.btn-imperial:not(.absolute) {
+  position: relative;
+}
+.btn-imperial::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 244, 214, 0.24) 48%,
+    transparent 76%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 .btn-imperial:hover {
-  opacity: 0.92;
+  opacity: 0.96;
+  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--btn-primary-bg) 82%, transparent);
+}
+.btn-imperial:hover::after {
+  transform: translateX(125%);
+}
+.btn-imperial:active {
+  transform: scale(0.982);
+}
+
+/* Ambient Celestial Mist Orbs (Ultra-Subtle Living Gallery Backdrop) */
+@keyframes ambientOrbDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3.5%, 2.5%, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientOrbDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-3%, -2%, 0) scale(1.05);
+  }
+}
+
+.ambient-orb-gold {
+  background: radial-gradient(circle, rgba(204, 156, 76, 0.15) 0%, rgba(204, 156, 76, 0.04) 48%, transparent 72%);
+  animation: ambientOrbDriftA 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-orb-cinnabar {
+  background: radial-gradient(circle, rgba(168, 52, 40, 0.1) 0%, rgba(168, 52, 40, 0.025) 50%, transparent 74%);
+  animation: ambientOrbDriftB 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.editorial-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-gold) 48%, transparent),
+    color-mix(in srgb, var(--border-subtle) 65%, transparent) 60%,
+    transparent
+  );
 }
 
 .glass-pill {
@@ -270,13 +400,17 @@ a,
 }
 
 .card-interactive {
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s ease,
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease;
 }
 .card-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px -12px rgba(96, 62, 22, 0.28);
+  transform: translateY(-2.5px);
+  border-color: color-mix(in srgb, var(--accent-gold) 52%, var(--border-subtle));
+  box-shadow: 0 14px 30px -14px rgba(96, 62, 22, 0.26), 0 0 0 1px color-mix(in srgb, var(--accent-gold) 14%, transparent);
+}
+.theme-ink .card-interactive:hover {
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.85), 0 0 0 1px color-mix(in srgb, var(--accent-gold) 28%, transparent);
 }
 
 /* 3D Perspective Tarot Card Flip (Tactile Spring Lift + Specular Gold Sheen) */
@@ -742,6 +876,8 @@ a,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ambient-orb-gold,
+  .ambient-orb-cinnabar,
   .luopan-radar-sweep,
   .luopan-aura-jade,
   .luopan-aura-gold,

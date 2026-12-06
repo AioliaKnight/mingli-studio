@@ -20,15 +20,15 @@ export function InfoExplainer({ title, summary, details }: InfoExplainerProps) {
 
   return (
     <>
-      <div className="flex items-center justify-end sm:justify-between gap-2 no-print">
-        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)] truncate">
+      <div className="flex items-center justify-end sm:justify-between gap-2.5 px-3 py-1.5 rounded-xl surface-elevated/70 border border-[var(--border-subtle)]/60 no-print">
+        <span className="hidden sm:inline-flex items-center gap-2 text-xs text-[var(--text-muted)] tracking-wide truncate">
           <HelpCircle className="w-3.5 h-3.5 tone-gold shrink-0" />
           <span className="truncate">{title}</span>
         </span>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-[11px] px-2.5 py-1 rounded-full surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-semibold tone-gold shrink-0 cursor-pointer active:scale-95 inline-flex items-center gap-1 transition-colors"
+          className="text-[11px] px-3 py-1 rounded-full surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold tone-gold shrink-0 cursor-pointer active:scale-95 inline-flex items-center gap-1.5 transition-all card-interactive"
         >
           <BookOpen className="w-3 h-3" />
           白話導覽

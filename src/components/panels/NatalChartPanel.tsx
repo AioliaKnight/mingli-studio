@@ -19,6 +19,7 @@ import {
   PLANET_ZH_NAME,
 } from "@/lib/engines/astroDeepAnalysisEngine";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
+import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
 import {
   Award,
   Clock,
@@ -1529,40 +1530,39 @@ export function NatalChartPanel({
             </div>
 
             {/* 36 Decans (Sun / Moon / ASC) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <MotionStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {decanCards.map(({ role, decan, tone }) => (
-                <div
-                  key={role}
-                  className="surface-card rounded-xl p-3.5 border border-[var(--border-subtle)] space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${tone}`}>
-                      {role}
-                    </span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                      {decan.startLon}°–{decan.endLon}°
-                    </span>
+                <MotionStaggerItem key={role}>
+                  <div className="surface-card card-interactive rounded-xl p-4 border border-[var(--border-subtle)] space-y-2.5 h-full">
+                    <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                      <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${tone}`}>
+                        {role}
+                      </span>
+                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                        {decan.startLon}°–{decan.endLon}°
+                      </span>
+                    </div>
+                    <div className="font-serif-editorial font-extrabold text-sm sm:text-[15px] text-[var(--text-main)] tracking-wide">
+                      {decan.signZh}第 {decan.decanNum} 旬 · 「{decan.titleZh}」
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+                      <span className="px-2 py-0.5 rounded surface-elevated font-semibold">
+                        迦勒底主星：{decan.chaldeanRulerZh}
+                      </span>
+                      <span className="px-2 py-0.5 rounded pill-cinnabar font-bold">
+                        塔羅共振：{decan.tarotCardZh}
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-[var(--text-muted)] font-serif-editorial tracking-wide leading-relaxed">
+                      《Picatrix》星象意象：{decan.classicalImagery}
+                    </p>
+                    <p className="text-xs sm:text-[13px] leading-[1.8] text-[var(--text-main)]/92">
+                      {decan.modernTrait}
+                    </p>
                   </div>
-                  <div className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
-                    {decan.signZh}第 {decan.decanNum} 旬 · 「{decan.titleZh}」
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 text-[10.5px]">
-                    <span className="px-2 py-0.5 rounded surface-elevated font-semibold">
-                      迦勒底主星：{decan.chaldeanRulerZh}
-                    </span>
-                    <span className="px-2 py-0.5 rounded pill-cinnabar font-bold">
-                      塔羅共振：{decan.tarotCardZh}
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] text-[var(--text-muted)] italic">
-                    《Picatrix》星象意象：{decan.classicalImagery}
-                  </p>
-                  <p className="text-xs leading-relaxed text-[var(--text-main)]/92">
-                    {decan.modernTrait}
-                  </p>
-                </div>
+                </MotionStaggerItem>
               ))}
-            </div>
+            </MotionStaggerGrid>
 
             {/* 15 Medieval Behenian Fixed Stars Conjunctions */}
             {classics.fixedStarHits.length > 0 ? (

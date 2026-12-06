@@ -447,21 +447,33 @@ export default function HomePage() {
 
   return (
     <div className={inkNightMode ? "theme-ink min-h-screen" : "min-h-screen"}>
-      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-10">
-        {/* Minimalist Classical Header */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/90 no-print">
-          <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] pb-24 md:pb-12">
+        {/* Ultra-Subtle Living Ambient Celestial Mist Orbs (GPU-composited, zero distraction) */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 no-print" aria-hidden="true">
+          <div className="ambient-orb-gold absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full" />
+          <div className="ambient-orb-cinnabar absolute top-[22%] -right-32 w-[460px] h-[460px] rounded-full" />
+        </div>
+
+        {/* Minimalist Luxury Editorial Header */}
+        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/88 no-print">
+          <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => handleNavigate("overview")}
               className="flex items-center gap-2.5 min-w-0 cursor-pointer group text-left"
             >
-              <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-[11px] leading-none tracking-tighter group-active:scale-95 transition-transform">
+              <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center shrink-0 font-serif-editorial font-bold text-[11px] leading-none tracking-tighter group-hover:scale-[1.04] group-active:scale-95 transition-transform">
                 玄樞
               </span>
-              <span className="font-serif-editorial text-base sm:text-lg font-bold tracking-[0.14em] truncate">
-                天機玄樞
-              </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="font-serif-editorial text-base sm:text-lg font-bold tracking-[0.16em] truncate">
+                  天機玄樞
+                </span>
+                <span className="hidden md:inline-block h-3.5 w-px bg-[var(--border-strong)]" />
+                <span className="hidden md:inline-block text-[11px] tracking-[0.08em] text-[var(--text-muted)] font-medium truncate">
+                  東西十脈典籍排盤 · 16 座古籍原典庫
+                </span>
+              </div>
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -519,18 +531,18 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
+        <div className="relative z-10 max-w-[1380px] mx-auto px-3.5 sm:px-6 py-5 sm:py-7">
           {/* PWA Mobile Install Prompt Banner */}
           <div className="mb-3 no-print">
             <PwaInstallBanner />
           </div>
 
           {/* Serene 2-Column Editorial Layout on Desktop (lg+) */}
-          <div className="lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8 items-start">
+          <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8 items-start">
             {/* Minimalist Left Sticky Sidebar */}
-            <aside className="hidden lg:block sticky top-[68px] space-y-4 no-print">
+            <aside className="hidden lg:block sticky top-[72px] space-y-4 no-print">
               {/* Clean Profile Pill Card */}
-              <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
+              <div className="antique-frame rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-full glass-pill flex items-center justify-center shrink-0">
@@ -585,10 +597,10 @@ export default function HomePage() {
                           key={key}
                           type="button"
                           onClick={() => handleNavigate(key)}
-                          className={`relative w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          className={`relative w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 cursor-pointer ${
                             active
                               ? "text-[var(--btn-primary-text)]"
-                              : "hover:bg-[var(--bg-elevated)] text-[var(--text-main)]"
+                              : "hover:bg-[var(--bg-card-elevated)] hover:translate-x-0.5 text-[var(--text-main)]"
                           }`}
                         >
                           {active && (
@@ -713,19 +725,36 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Clean Minimal Chapter Title */}
+              {/* Luxury Editorial Chapter Masthead */}
               {activeTab !== "overview" && activeTabMeta && (
-                <div className="flex items-center justify-between gap-2 no-print">
-                  <div className="flex items-center gap-2">
-                    <activeTabMeta.icon className="w-4 h-4 tone-cinnabar" />
-                    <h2 className="font-serif-editorial text-lg font-bold tracking-wider">
-                      {activeTabMeta.label}
-                    </h2>
+                <motion.div
+                  key={`chapter-${activeTab}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-2.5 no-print"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span className="w-9 h-9 rounded-xl pill-gold border border-[var(--border-strong)]/60 flex items-center justify-center shrink-0 shadow-2xs">
+                        <activeTabMeta.icon className="w-4 h-4 tone-cinnabar" />
+                      </span>
+                      <div>
+                        <h2 className="font-serif-editorial text-xl sm:text-2xl font-bold tracking-[0.08em] leading-tight">
+                          {activeTabMeta.label}
+                        </h2>
+                        <p className="text-xs text-[var(--text-muted)] tracking-wide mt-0.5">
+                          {activeTabMeta.desc}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full surface-card text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-jade)]" />
+                      {form.name || "緣主"} · {form.targetYear} 流年
+                    </span>
                   </div>
-                  <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
-                    {activeTabMeta.desc}
-                  </span>
-                </div>
+                  <div className="editorial-divider" />
+                </motion.div>
               )}
 
               {error && (

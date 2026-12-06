@@ -10,6 +10,7 @@ import { TermExplain } from "@/components/common/TermExplain";
 import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
 import { ZIWEI_PALACES_DB, ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "@/lib/data/ziweiStarsDB";
 import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
+import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
 import {
   AlertTriangle,
   BookOpen,
@@ -1239,46 +1240,49 @@ export function ZiWeiGrid({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <MotionStaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {canonMatch.matched.slice(0, 6).map((v) => (
-                <article
-                  key={v.id}
-                  className="surface-card rounded-xl p-3.5 border border-[var(--border-subtle)] space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
-                      {v.name}
-                    </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                        v.category === "定貴局"
-                          ? "pill-gold"
-                          : v.category === "定富局"
-                          ? "pill-jade"
-                          : v.category === "定才藝與異途"
-                          ? "pill-indigo"
-                          : "pill-cinnabar"
-                      }`}
-                    >
-                      {v.category}
-                    </span>
-                  </div>
-                  <blockquote className="text-xs font-serif-editorial italic px-2.5 py-1.5 rounded-lg surface-elevated border-l-2 border-[var(--accent-gold)] text-[var(--text-main)]/95">
-                    「{v.originalVerse}」
-                  </blockquote>
-                  <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
-                    {v.plainMeaning}
-                  </p>
-                  <div className="text-[11px] px-2.5 py-1.5 rounded-lg pill-jade/60 surface-elevated leading-relaxed">
-                    <strong className="tone-jade">▸ 現代應用：</strong>
-                    {v.modernAdvice}
-                  </div>
-                  <div className="text-[10px] text-[var(--text-muted)]">
-                    典籍出處：{v.sourceBook}
-                  </div>
-                </article>
+                <MotionStaggerItem key={v.id}>
+                  <article className="surface-card card-interactive rounded-xl p-4 border border-[var(--border-subtle)] space-y-2.5 h-full flex flex-col justify-between">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-serif-editorial font-extrabold text-sm sm:text-[15px] text-[var(--text-main)] tracking-wide">
+                          {v.name}
+                        </span>
+                        <span
+                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${
+                            v.category === "定貴局"
+                              ? "pill-gold"
+                              : v.category === "定富局"
+                              ? "pill-jade"
+                              : v.category === "定才藝與異途"
+                              ? "pill-indigo"
+                              : "pill-cinnabar"
+                          }`}
+                        >
+                          {v.category}
+                        </span>
+                      </div>
+                      <blockquote className="text-xs px-3 py-2 rounded-lg surface-elevated border-l-3 border-[var(--accent-gold)] text-[var(--text-main)]/95">
+                        「{v.originalVerse}」
+                      </blockquote>
+                      <p className="text-xs sm:text-[13px] leading-[1.8] text-[var(--text-main)]/90">
+                        {v.plainMeaning}
+                      </p>
+                    </div>
+                    <div className="space-y-1.5 pt-1">
+                      <div className="text-[11.5px] px-3 py-2 rounded-lg surface-elevated leading-relaxed">
+                        <strong className="tone-jade">▸ 現代應用：</strong>
+                        {v.modernAdvice}
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] tracking-wide">
+                        典籍出處：{v.sourceBook}
+                      </div>
+                    </div>
+                  </article>
+                </MotionStaggerItem>
               ))}
-            </div>
+            </MotionStaggerGrid>
           </section>
         );
       })()}

@@ -561,7 +561,7 @@ export function MasterOverviewPanel({
                 key={sys.key}
                 type="button"
                 onClick={() => (sys.isRune && onOpenRunes ? onOpenRunes() : onNavigate(sys.tab))}
-                className="surface-elevated rounded-xl px-2.5 py-2 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer group active:scale-[0.98]"
+                className="surface-elevated card-interactive rounded-xl px-3 py-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] cursor-pointer group active:scale-[0.98]"
               >
                 <div className="flex items-center justify-between gap-1 text-[10px]">
                   <span className="flex items-center gap-1 font-bold text-[var(--text-muted)]">
@@ -618,21 +618,21 @@ export function MasterOverviewPanel({
                   彈窗全覽七大古籍批註
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {qt && (
                   <button
                     type="button"
                     onClick={() => onNavigate("bazi")}
-                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
                   >
-                    <div className="text-[10px] font-bold tone-cinnabar flex items-center justify-between">
+                    <div className="text-[10.5px] font-bold tone-cinnabar flex items-center justify-between gap-1">
                       <span>《窮通寶鑑》×《滴天髓》</span>
-                      <span className="px-1.5 rounded pill-gold text-[9.5px]">{qt.grade.split("・")[0]}</span>
+                      <span className="px-1.5 py-0.5 rounded pill-gold text-[9.5px]">{qt.grade.split("・")[0]}</span>
                     </div>
-                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                    <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {qt.entry.dayMaster}生{qt.entry.monthBranch}月 · 調候「{qt.entry.priorityStems.join("、")}」
                     </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
                       {qt.ditiansui.title} · {qt.entry.climateDiagnosis}
                     </div>
                   </button>
@@ -642,16 +642,16 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("ziwei")}
-                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
                   >
-                    <div className="text-[10px] font-bold tone-gold flex items-center justify-between">
+                    <div className="text-[10.5px] font-bold tone-gold flex items-center justify-between gap-1">
                       <span>《紫微全書・骨髓賦》</span>
-                      <span className="px-1.5 rounded pill-jade text-[9.5px]">命中 {zw.matched.length} 條</span>
+                      <span className="px-1.5 py-0.5 rounded pill-jade text-[9.5px]">命中 {zw.matched.length} 條</span>
                     </div>
-                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                    <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {zw.matched[0].name}
                     </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
                       「{zw.matched[0].originalVerse}」
                     </div>
                   </button>
@@ -661,20 +661,20 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("natal")}
-                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
                   >
-                    <div className="text-[10px] font-bold tone-indigo flex items-center justify-between">
-                      <span>古典 36 旬度 × 貝赫尼亞恆星</span>
+                    <div className="text-[10.5px] font-bold tone-indigo flex items-center justify-between gap-1">
+                      <span>古典 36 旬度 × 恆星</span>
                       {astroC.fixedStarHits[0] && (
-                        <span className="px-1.5 rounded pill-indigo text-[9.5px]">
+                        <span className="px-1.5 py-0.5 rounded pill-indigo text-[9.5px]">
                           ☌ {astroC.fixedStarHits[0].star.nameEn}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                    <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {astroC.sunDecan.signZh}第{astroC.sunDecan.decanNum}旬 · {astroC.sunDecan.titleZh}
                     </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
                       塔羅共振：{astroC.sunDecan.tarotCardZh}
                     </div>
                   </button>
@@ -684,16 +684,16 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("humandesign")}
-                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
                   >
-                    <div className="text-[10px] font-bold tone-jade flex items-center justify-between">
-                      <span>基因天命 64 閘門光譜</span>
-                      <span className="px-1.5 rounded pill-jade text-[9.5px]">閘門 {gk.gate} · {gk.hexagramZh}卦</span>
+                    <div className="text-[10.5px] font-bold tone-jade flex items-center justify-between gap-1">
+                      <span>基因天命 64 閘門</span>
+                      <span className="px-1.5 py-0.5 rounded pill-jade text-[9.5px]">閘門 {gk.gate} · {gk.hexagramZh}卦</span>
                     </div>
-                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                    <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {gk.shadowZh.split("（")[0]} → {gk.giftZh.split("（")[0]} → {gk.siddhiZh.split("（")[0]}
                     </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
                       {gk.upgradePractice}
                     </div>
                   </button>

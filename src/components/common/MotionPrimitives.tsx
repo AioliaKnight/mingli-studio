@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { MotionConfig, motion, useSpring, useTransform } from "framer-motion";
 
+const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 export function AppMotionProvider({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig
@@ -15,7 +17,7 @@ export function AppMotionProvider({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Smooth spring-physics entrance wrapper for active tab panels
+ * Editorial blur-to-crisp entrance wrapper for active page/tab panels
  */
 export function MotionTabStage({
   tabKey,
@@ -27,10 +29,10 @@ export function MotionTabStage({
   return (
     <motion.div
       key={tabKey}
-      initial={{ opacity: 0, y: 12, scale: 0.995 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      exit={{ opacity: 0, y: -8, filter: "blur(2px)" }}
+      transition={{ duration: 0.34, ease: LUXURY_EASE }}
     >
       {children}
     </motion.div>
@@ -51,9 +53,10 @@ export function MotionCard({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, delay, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.42, delay, ease: LUXURY_EASE }}
       className={className}
     >
       {children}
@@ -62,7 +65,59 @@ export function MotionCard({
 }
 
 /**
- * Spring-interpolated numeric counter for hero气场 / resonance scores
+ * Choreographed Stagger Grid Wrapper — smoothly cascades child cards into view
+ */
+export function MotionStaggerGrid({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.06 }}
+      variants={{
+        hidden: {},
+        visible: {
+          transition: { staggerChildren: 0.055, delayChildren: 0.03 },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function MotionStaggerItem({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 14 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.4, ease: LUXURY_EASE },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Spring-interpolated numeric counter for hero scores & metrics
  */
 export function AnimatedNumber({
   value,

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Serif_TC } from "next/font/google";
+import { Inter, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import { Toaster } from "sonner";
 import { AppMotionProvider } from "@/components/common/MotionPrimitives";
 import "./globals.css";
@@ -10,9 +10,16 @@ const inter = Inter({
   display: "swap",
 });
 
+const notoSansTC = Noto_Sans_TC({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-sans-tc",
+  display: "swap",
+});
+
 const notoSerif = Noto_Serif_TC({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["500", "600", "700", "900"],
   variable: "--font-serif",
   display: "swap",
 });
@@ -49,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant" className={`${inter.variable} ${notoSerif.variable}`}>
+    <html lang="zh-Hant" className={`${inter.variable} ${notoSansTC.variable} ${notoSerif.variable}`}>
       <body className="antialiased min-h-screen">
         <AppMotionProvider>{children}</AppMotionProvider>
         <Toaster
