@@ -363,3 +363,304 @@ export function computePersonalYearNum(birthMonth: number, birthDay: number, yea
   }
   return sum || 9;
 }
+
+// ============================================================================
+// 八步大運 × 人生黃金十年路線圖「分齡・雙十神・前後五年・原局沖合」深度引擎
+// ============================================================================
+
+const GAN_EL_LOCAL: Record<string, ElementName> = {
+  甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土",
+  己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水",
+};
+const ZHI_EL_LOCAL: Record<string, ElementName> = {
+  寅: "木", 卯: "木", 巳: "火", 午: "火", 辰: "土", 戌: "土",
+  丑: "土", 未: "土", 申: "金", 酉: "金", 亥: "水", 子: "水",
+};
+const EL_PROD_LOCAL: Record<ElementName, ElementName> = {
+  木: "火", 火: "土", 土: "金", 金: "水", 水: "木",
+};
+const EL_CTRL_LOCAL: Record<ElementName, ElementName> = {
+  木: "土", 土: "水", 水: "火", 火: "金", 金: "木",
+};
+const STEM_COMBO_LOCAL: [string, string, string][] = [
+  ["甲", "己", "合土"], ["乙", "庚", "合金"], ["丙", "辛", "合水"],
+  ["丁", "壬", "合木"], ["戊", "癸", "合火"],
+];
+
+interface LifeStageProfile {
+  label: string;
+  mission: string;
+  goodHint: string;
+  guardHint: string;
+}
+
+function getLifeStageProfile(startAge: number): LifeStageProfile {
+  if (startAge < 17) {
+    return {
+      label: "啟蒙紮根期",
+      mission: "學業底蘊、心性塑形與原生家庭滋養",
+      goodHint: "求學悟性高、易得師長賞識，適合廣泛培養核心興趣與思維框架",
+      guardHint: "環境變動或課業壓力較有感，重視情緒安全感與規律作息養成",
+    };
+  }
+  if (startAge < 27) {
+    return {
+      label: "立身探索期",
+      mission: "職涯定位、實戰試錯與人脈啟蒙",
+      goodHint: "初入社會即見貴人提攜，適合大膽卡位高成長賽道、快速累積代表作",
+      guardHint: "忌因急於求成而頻繁盲跳或背負消費債，把核心基本功練厚最關鍵",
+    };
+  }
+  if (startAge < 37) {
+    return {
+      label: "黃金立業期",
+      mission: "建立專業壁壘、成家置產與收入躍升",
+      goodHint: "個人能力與市場需求高度對頻，是升遷掌權、創業突圍與累積第一桶金的主場",
+      guardHint: "切忌多線開戰或盲目擴張槓桿，守住核心專業與家庭溝通節奏",
+    };
+  }
+  if (startAge < 47) {
+    return {
+      label: "中堅掌權期",
+      mission: "規模化變現、管理統籌與資產厚植",
+      goodHint: "資源整合與品牌話語權邁向高峰，宜由單兵作戰升級為團隊與系統複利",
+      guardHint: "防範中階瓶頸、體力透支與合夥分歧，重大投資須守 6 個月安全現金流",
+    };
+  }
+  if (startAge < 57) {
+    return {
+      label: "收成轉型期",
+      mission: "資本複利收割、權威定型與第二曲線",
+      goodHint: "過往累積的信用與資產進入豐收期，極利轉型高溢價顧問、投資或企業掌舵",
+      guardHint: "收斂高風險冒險部位，優先保護既有資產底倉與心血管／代謝健康",
+    };
+  }
+  if (startAge < 67) {
+    return {
+      label: "傳承佈局期",
+      mission: "世代交接、穩健守庫與身心調養",
+      goodHint: "聲望圓融、退居幕後反得更大影響力，適合著書立說、提攜後進與資產傳承",
+      guardHint: "遠離高波動投機與人情作保，以流動性保本與愉悅生活節律為首選",
+    };
+  }
+  return {
+    label: "涵養享福期",
+    mission: "安享天倫、智慧沉澱與清靜養氣",
+    goodHint: "心境豁達安泰，宜享受興趣志業、家族溫情與輕盈慢活節奏",
+    guardHint: "凡事放寬心境不操勞瑣事，重視定期健檢與溫和養生功法",
+  };
+}
+
+export interface DaYunReadingOutput {
+  score: number;
+  rating: "黃金爆發運" | "穩步攀升運" | "打底蓄能運" | "歷練防禦運";
+  stageLabel: string;
+  themeTitle: string;
+  firstFiveYears: string;
+  lastFiveYears: string;
+  natalTrigger: string;
+  summary: string;
+  caution: string;
+}
+
+/**
+ * 確定性「八步大運 × 人生黃金十年」深度演算法：
+ * 結合「前五年天干十神 × 後五年地支十神 × 干支蓋頭截腳一氣 × 年齡階段 × 原局四柱沖合」
+ * 徹底消除各步大運分數雷同與敘述千篇一律的問題！
+ */
+export function composeDaYunReading(params: {
+  ganZhi: string;
+  startAge: number;
+  endAge: number;
+  ganTenGod: string;
+  zhiTenGod: string;
+  xiYong: ElementName[];
+  jiShen: ElementName[];
+  natalStems: [string, string, string, string]; // 年月日時
+  natalBranches: [string, string, string, string]; // 年月日時
+  ziweiDecadal?: string;
+}): DaYunReadingOutput {
+  const {
+    ganZhi,
+    startAge,
+    endAge,
+    ganTenGod,
+    zhiTenGod,
+    xiYong,
+    jiShen,
+    natalStems,
+    natalBranches,
+    ziweiDecadal,
+  } = params;
+
+  const g = ganZhi[0];
+  const z = ganZhi[1];
+  const gEl = GAN_EL_LOCAL[g] || "土";
+  const zEl = ZHI_EL_LOCAL[z] || "土";
+  const stage = getLifeStageProfile(startAge);
+  const gMeta = TEN_GOD_ANNUAL_DB[ganTenGod] || TEN_GOD_ANNUAL_DB["正印"];
+  const zMeta = TEN_GOD_ANNUAL_DB[zhiTenGod] || TEN_GOD_ANNUAL_DB["正印"];
+
+  // 1. Stem-Branch Internal Structure (干支一氣 / 干生支 / 支生干 / 蓋頭 / 截腳)
+  let structureTag = "干支平和";
+  let structureDelta = 0;
+  if (gEl === zEl) {
+    structureTag = `干支一氣純${zEl}`;
+    structureDelta = xiYong.includes(zEl) ? 6 : jiShen.includes(zEl) ? -6 : 1;
+  } else if (EL_PROD_LOCAL[gEl] === zEl) {
+    structureTag = `${gEl}生${zEl}順氣`;
+    structureDelta = xiYong.includes(zEl) ? 4 : -1;
+  } else if (EL_PROD_LOCAL[zEl] === gEl) {
+    structureTag = `${zEl}生${gEl}向上`;
+    structureDelta = xiYong.includes(gEl) ? 3 : 0;
+  } else if (EL_CTRL_LOCAL[gEl] === zEl) {
+    structureTag = "蓋頭（干克支）";
+    structureDelta = xiYong.includes(zEl) ? -4 : 2;
+  } else if (EL_CTRL_LOCAL[zEl] === gEl) {
+    structureTag = "截腳（支克干）";
+    structureDelta = xiYong.includes(gEl) ? -3 : 1;
+  }
+
+  // 2. Natal Four-Pillar Interactions (Month=career, Day=spouse/self, Year=roots, Hour=legacy)
+  const [yZ, mZ, dZ, hZ] = natalBranches;
+  const mRel = checkBranchPair(z, mZ);
+  const dRel = checkBranchPair(z, dZ);
+  const yRel = checkBranchPair(z, yZ);
+  const hRel = checkBranchPair(z, hZ);
+  const dayStemCombo = STEM_COMBO_LOCAL.find(
+    ([a, b]) => (g === a && natalStems[2] === b) || (g === b && natalStems[2] === a)
+  );
+
+  const triggers: string[] = [];
+  let interactionDelta = 0;
+  if (dayStemCombo) {
+    triggers.push(`運干${g}合日主${natalStems[2]}${dayStemCombo[2]}`);
+    interactionDelta += 4;
+  }
+  if (mRel.kind === "clash") {
+    triggers.push(`沖月令提綱(${mRel.label})`);
+    interactionDelta -= 5;
+  } else if (mRel.kind === "combo") {
+    triggers.push(`六合月令(${mRel.label})`);
+    interactionDelta += 4;
+  } else if (mRel.kind === "same") {
+    triggers.push("伏吟月柱");
+    interactionDelta -= 2;
+  }
+  if (dRel.kind === "clash") {
+    triggers.push(`沖夫妻宮(${dRel.label})`);
+    interactionDelta -= 5;
+  } else if (dRel.kind === "combo") {
+    triggers.push(`六合日支(${dRel.label})`);
+    interactionDelta += 4;
+  } else if (dRel.kind === "break" || dRel.kind === "harm") {
+    triggers.push(`日支${dRel.label}`);
+    interactionDelta -= 2;
+  }
+  if (triggers.length === 0) {
+    if (yRel.kind === "clash") {
+      triggers.push(`沖年支祖基(${yRel.label})`);
+      interactionDelta -= 2;
+    } else if (hRel.kind === "combo") {
+      triggers.push(`合時支晚庫(${hRel.label})`);
+      interactionDelta += 3;
+    } else {
+      triggers.push(structureTag);
+    }
+  }
+
+  // 3. Continuous Nuanced Score (42..96)
+  const gScore =
+    xiYong[0] === gEl ? 9 : xiYong.includes(gEl) ? 6 : jiShen[0] === gEl ? -8 : jiShen.includes(gEl) ? -5 : 1;
+  const zScore =
+    xiYong[0] === zEl ? 15 : xiYong.includes(zEl) ? 10 : jiShen[0] === zEl ? -13 : jiShen.includes(zEl) ? -9 : 1;
+  const primeAgeBoost =
+    startAge >= 25 && startAge <= 55 && xiYong.includes(zEl) ? 4 : startAge >= 25 && startAge <= 55 ? 1 : 0;
+
+  const score = Math.min(96, Math.max(42, Math.round(66 + gScore + zScore + structureDelta + interactionDelta + primeAgeBoost)));
+  const rating: DaYunReadingOutput["rating"] =
+    score >= 84
+      ? "黃金爆發運"
+      : score >= 71
+      ? "穩步攀升運"
+      : score >= 58
+      ? "打底蓄能運"
+      : "歷練防禦運";
+
+  const midAge = startAge + 4;
+  const isGXi = xiYong.includes(gEl);
+  const isZXi = xiYong.includes(zEl);
+  const isGJi = jiShen.includes(gEl);
+  const isZJi = jiShen.includes(zEl);
+
+  const firstFiveYears = `前五年（${startAge}–${midAge} 歲・${g}${gEl}${ganTenGod}主導）：${
+    startAge < 17
+      ? isGXi
+        ? `學業與專注力打開，利打下【${ganTenGod}】型思維基礎。`
+        : `心性較易浮動，宜由良師益友引導建立穩定習慣。`
+      : isGXi
+      ? `${gMeta.careerFocus}，外在機遇明顯打開。`
+      : isGJi
+      ? `${gMeta.cautionPlay}`
+      : `${gMeta.neutralPlay}`
+  }`;
+
+  const lastFiveYears = `後五年（${midAge + 1}–${endAge} 歲・${z}${zEl}${zhiTenGod}落實）：${
+    startAge < 17
+      ? isZXi
+        ? `成長環境轉穩，升學與才華逐步展露頭角。`
+        : `升學或環境適應期考驗較多，多練抗壓韌性即可度過。`
+      : isZXi
+      ? `地支直補喜用【${zEl}】，${zMeta.wealthFocus}，人際面宜「${zMeta.relationFocus}」，成果實質入庫。`
+      : isZJi
+      ? `地支落忌神【${zEl}】，重在守穩「${zMeta.wealthFocus}」並留意「${zMeta.relationFocus}」，以防禦換取下步轉機。`
+      : `地支氣場中和，透過「${zMeta.wealthFocus}」穩步沉澱實力並經營長期信任圈。`
+  }`;
+
+  const themeTitle =
+    ganTenGod === zhiTenGod
+      ? `${ganTenGod}純局・${gMeta.yearTag.split("・")[0]}`
+      : `${ganTenGod}轉${zhiTenGod}・${gMeta.yearTag.split("・")[0]}→${zMeta.yearTag.split("・")[1]}`;
+
+  const natalTrigger = triggers.slice(0, 2).join(" · ");
+
+  const triggerClause =
+    mRel.kind === "clash"
+      ? `沖動月令提綱（${mRel.label}），此十年必有環境換軌、跳槽轉型或跨區發展契機；`
+      : dRel.kind === "clash"
+      ? `逢日支六沖（${dRel.label}），居住變動、婚姻關係重塑或生活重心切換顯著；`
+      : mRel.kind === "combo" || dRel.kind === "combo"
+      ? `與原局成【${mRel.kind === "combo" ? mRel.label : dRel.label}】，貴人結盟與資源整合阻力大減；`
+      : dayStemCombo
+      ? `運干合動日主（${dayStemCombo[2]}），易迎來牽動人生主軸的重要合約或緣分；`
+      : `干支呈「${structureTag}」，節奏循序推進；`;
+
+  const stageAction = score >= 76 ? stage.goodHint : stage.guardHint;
+  const ziweiNote = ziweiDecadal ? `同期紫微大限走【${ziweiDecadal}】。` : "";
+
+  const summary = `${triggerClause}${stageAction}。${
+    startAge >= 17
+      ? isZXi
+        ? `此十年核心主戰場在於「${gMeta.careerFocus}」，順勢把名聲與籌碼放大。`
+        : `此十年主軸為「${stage.mission}」，宜優先聚焦「${gMeta.careerFocus}」穩健築底。`
+      : `核心焦點在於「${stage.mission}」。`
+  }${ziweiNote}`;
+
+  const caution =
+    isZJi || dRel.kind === "clash" || mRel.kind === "clash"
+      ? `風控留意：${natalTrigger}，${zMeta.cautionPlay}`
+      : `十年心法：守住「${stage.mission}」，順風時莫忘建立長期護城河。`;
+
+  return {
+    score,
+    rating,
+    stageLabel: stage.label,
+    themeTitle,
+    firstFiveYears,
+    lastFiveYears,
+    natalTrigger,
+    summary,
+    caution,
+  };
+}
+

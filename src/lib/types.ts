@@ -793,6 +793,16 @@ export interface GoldenDecadeItem {
   rating: "黃金爆發運" | "穩步攀升運" | "打底蓄能運" | "歷練防禦運";
   score: number;
   focus: string;
+  stageLabel?: string;
+  themeTitle?: string;
+  ganTenGod?: string;
+  zhiTenGod?: string;
+  firstFiveYears?: string;
+  lastFiveYears?: string;
+  natalTrigger?: string;
+  ziweiDecadal?: string;
+  peakYears?: string[];
+  caution?: string;
 }
 
 export interface PersonalDeepProfile {

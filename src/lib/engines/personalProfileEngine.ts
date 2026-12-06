@@ -14,7 +14,7 @@ import type {
   ZiWeiResult,
 } from "../types";
 import { scoreGanZhiMonth } from "./baziEngine";
-import { composeMonthlyTip } from "../data/annualNarrativeDB";
+import { composeDaYunReading, composeMonthlyTip } from "../data/annualNarrativeDB";
 
 const ELEMENT_INDUSTRY: Record<ElementName, string> = {
   木: "教育培訓、內容出版、健康醫療、品牌文創、設計美學與綠色科技",
@@ -153,28 +153,111 @@ export function buildPersonalDeepProfile(params: {
   const topMonths = sortedByScore.slice(0, 3);
   const lowMonths = sortedByScore.slice(-3).reverse();
 
-  // Golden Decades Roadmap
+  // Golden Decades Roadmap — Multi-Factor Age-Stage × Dual-TenGod × Natal-Link × ZiWei Decadal Palace
+  const STEMS_P = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+  const BRANCHES_P = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+  const ZHI_MAIN_P: Record<string, string> = {
+    子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
+    午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
+  };
+  const GAN_EL_P: Record<string, ElementName> = {
+    甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土",
+    己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水",
+  };
+  const ZHI_EL_P: Record<string, ElementName> = {
+    寅: "木", 卯: "木", 巳: "火", 午: "火", 辰: "土", 戌: "土",
+    丑: "土", 未: "土", 申: "金", 酉: "金", 亥: "水", 子: "水",
+  };
+  const getTgLocal = (g: string): string => {
+    const di = STEMS_P.indexOf(dm.gan);
+    const oi = STEMS_P.indexOf(g);
+    if (di < 0 || oi < 0) return "正印";
+    const samePol = di % 2 === oi % 2;
+    const diff = (Math.floor(oi / 2) - Math.floor(di / 2) + 5) % 5;
+    if (diff === 0) return samePol ? "比肩" : "劫財";
+    if (diff === 1) return samePol ? "食神" : "傷官";
+    if (diff === 2) return samePol ? "偏財" : "正財";
+    if (diff === 3) return samePol ? "七殺" : "正官";
+    return samePol ? "偏印" : "正印";
+  };
+
+  const natalStemsTuple: [string, string, string, string] = [
+    bazi.pillars[0].gan,
+    bazi.pillars[1].gan,
+    bazi.pillars[2].gan,
+    bazi.pillars[3].gan,
+  ];
+  const natalBranchesTuple: [string, string, string, string] = [
+    bazi.pillars[0].zhi,
+    bazi.pillars[1].zhi,
+    bazi.pillars[2].zhi,
+    bazi.pillars[3].zhi,
+  ];
+
   const goldenDecades: GoldenDecadeItem[] = bazi.daYun.map((dy) => {
-    const baseScore =
-      dy.favorability === "喜用" ? 86 : dy.favorability === "忌神" ? 52 : 70;
-    const isPeakAge = dy.startAge >= 25 && dy.startAge <= 55;
-    const score = clamp(baseScore + (isPeakAge && dy.favorability === "喜用" ? 6 : 0), 42, 95);
-    const rating: GoldenDecadeItem["rating"] =
-      score >= 85
-        ? "黃金爆發運"
-        : score >= 72
-        ? "穩步攀升運"
-        : score >= 58
-        ? "打底蓄能運"
-        : "歷練防禦運";
+    const g = dy.ganZhi[0] || dm.gan;
+    const z = dy.ganZhi[1] || dayPillar.zhi;
+    const ganTenGod = dy.ganTenGod || getTgLocal(g);
+    const zhiTenGod = getTgLocal(ZHI_MAIN_P[z] || dm.gan);
+
+    // Match overlapping ZiWei decadal palace (紫微大限)
+    const midAge = Math.round((dy.startAge + dy.endAge) / 2);
+    const matchedPalace = ziwei.palaces.find(
+      (p) => midAge >= p.decadalRange[0] && midAge <= p.decadalRange[1]
+    );
+    const ziweiDecadal = matchedPalace
+      ? `${matchedPalace.name}（${matchedPalace.majorStars.map((s) => s.name).slice(0, 2).join("・") || "借星"}）`
+      : undefined;
+
+    // Identify top 2 peak years inside this 10-year decade
+    const decadeYearScores: { yr: number; gz: string; s: number }[] = [];
+    for (let yr = dy.startYear; yr <= dy.endYear; yr++) {
+      const kMatch = bazi.fortuneKLine.find((k) => k.year === yr);
+      const yrGz =
+        kMatch?.ganZhi ||
+        STEMS_P[((yr - 4) % 10 + 10) % 10] + BRANCHES_P[((yr - 4) % 12 + 12) % 12];
+      const yrScore =
+        kMatch?.close ??
+        (60 +
+          (dm.xiYong.includes(GAN_EL_P[yrGz[0]]) ? 10 : dm.jiShen.includes(GAN_EL_P[yrGz[0]]) ? -8 : 0) +
+          (dm.xiYong.includes(ZHI_EL_P[yrGz[1]]) ? 14 : dm.jiShen.includes(ZHI_EL_P[yrGz[1]]) ? -12 : 0));
+      decadeYearScores.push({ yr, gz: yrGz, s: yrScore });
+    }
+    const peakYears = decadeYearScores
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 2)
+      .map((item) => `${item.yr} ${item.gz}`);
+
+    const reading = composeDaYunReading({
+      ganZhi: dy.ganZhi,
+      startAge: dy.startAge,
+      endAge: dy.endAge,
+      ganTenGod,
+      zhiTenGod,
+      xiYong: dm.xiYong,
+      jiShen: dm.jiShen,
+      natalStems: natalStemsTuple,
+      natalBranches: natalBranchesTuple,
+      ziweiDecadal,
+    });
 
     return {
       ganZhi: dy.ganZhi,
       ageRange: `${dy.startAge}–${dy.endAge} 歲`,
       yearRange: `${dy.startYear}–${dy.endYear}`,
-      rating,
-      score,
-      focus: dy.summary,
+      rating: reading.rating,
+      score: reading.score,
+      focus: reading.summary,
+      stageLabel: reading.stageLabel,
+      themeTitle: reading.themeTitle,
+      ganTenGod,
+      zhiTenGod,
+      firstFiveYears: reading.firstFiveYears,
+      lastFiveYears: reading.lastFiveYears,
+      natalTrigger: reading.natalTrigger,
+      ziweiDecadal,
+      peakYears,
+      caution: reading.caution,
     };
   });
 

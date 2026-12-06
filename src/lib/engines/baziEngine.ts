@@ -34,6 +34,7 @@ import {
 } from "../data/daoistMetaphysicsDB";
 import { computeTrueSolarTime } from "./trueSolarTime";
 import {
+  composeDaYunReading,
   composeKLineHighlight,
   composeMonthlyTip,
   TEN_GOD_ANNUAL_DB,
@@ -1372,6 +1373,22 @@ export function calculateBazi(input: BirthInput): BaziResult {
     const favorability: DaYunItem["favorability"] =
       favScore >= 1 ? "喜用" : favScore <= -1 ? "忌神" : "中性";
     const tenGod = getTenGod(dayGan, g);
+    const zhiMainMap: Record<string, string> = {
+      子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
+      午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
+    };
+    const zhiTenGod = getTenGod(dayGan, zhiMainMap[z] || dayGan);
+    const dyReading = composeDaYunReading({
+      ganZhi: gz,
+      startAge: dy.getStartAge(),
+      endAge: dy.getEndAge(),
+      ganTenGod: tenGod,
+      zhiTenGod,
+      xiYong,
+      jiShen,
+      natalStems: [pillars[0].gan, pillars[1].gan, pillars[2].gan, pillars[3].gan],
+      natalBranches: [pillars[0].zhi, pillars[1].zhi, pillars[2].zhi, pillars[3].zhi],
+    });
     daYun.push({
       index: i,
       startAge: dy.getStartAge(),
@@ -1382,12 +1399,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
       ganTenGod: tenGod,
       element: zEl,
       favorability,
-      summary:
-        favorability === "喜用"
-          ? `【${tenGod}】主事且大運地支【${z}${zEl}】為喜用，宜把握擴張、累積資產與關鍵突破。`
-          : favorability === "忌神"
-          ? `大運地支【${z}${zEl}】偏忌，宜守成控槓桿、重現金流與風控，避免盲目擴張。`
-          : `運勢平穩過渡，【${tenGod}】特質顯現，適合打磨技能與佈局長期籌碼。`,
+      summary: dyReading.summary,
     });
   }
 

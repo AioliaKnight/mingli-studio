@@ -193,9 +193,18 @@ export function PersonalDossierPanel({
   const [selectedMonth, setSelectedMonth] = useState<MonthlyFortuneItem>(
     () => prof.monthlyForecast.find((m) => m.month === currentCalMonth) || prof.monthlyForecast[0]
   );
+  const [selectedDecadeIdx, setSelectedDecadeIdx] = useState<number>(() => {
+    const curIdx = prof.goldenDecades.findIndex((gd) => {
+      const [sy, ey] = gd.yearRange.split("–").map(Number);
+      return data.meta.targetYear >= sy && data.meta.targetYear <= ey;
+    });
+    return curIdx >= 0 ? curIdx : 0;
+  });
 
   const activeTopic = prof.topics.find((t) => t.key === activeTopicKey) || prof.topics[0];
   const isProTopic = activeTopic.key === "wealth" || activeTopic.key === "love";
+  const activeDecade = prof.goldenDecades[selectedDecadeIdx] || prof.goldenDecades[0];
+  const peakDecade = [...prof.goldenDecades].sort((a, b) => b.score - a.score)[0];
 
   return (
     <div className="space-y-6">
@@ -396,24 +405,32 @@ export function PersonalDossierPanel({
         </div>
       </section>
 
-      {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜) */}
-      <section className="surface-card rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜 — 分齡 × 雙十神 × 前後五年 × 紫微大限) */}
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
               <Milestone className="w-4 h-4 tone-gold" />
-              人生黃金十年路線圖（八步大運全景評級）
+              人生黃金十年路線圖（八步大運分齡全景 × 紫微大限合參）
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              一目了然看出哪幾個十年屬於「黃金爆發運」，提前為人生關鍵上升週期做好籌碼準備。
+              依年齡階段、前五年天干 × 後五年地支十神、原局沖合與紫微大限獨立推演；點選任一步大運展開前後五年深度拆解。
             </p>
           </div>
+          {peakDecade && (
+            <div className="text-xs px-3 py-1.5 rounded-xl pill-jade font-bold flex items-center gap-1.5 shrink-0">
+              <Sparkles className="w-3.5 h-3.5" />
+              一生最強十年：{peakDecade.ganZhi}（{peakDecade.ageRange} · {peakDecade.score}分）
+            </div>
+          )}
         </div>
 
+        {/* Interactive 8-Decade Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-          {prof.goldenDecades.map((gd) => {
+          {prof.goldenDecades.map((gd, idx) => {
             const [sy, ey] = gd.yearRange.split("–").map(Number);
             const isCurrent = data.meta.targetYear >= sy && data.meta.targetYear <= ey;
+            const isSelected = idx === selectedDecadeIdx;
             const ratingPill =
               gd.rating === "黃金爆發運"
                 ? "pill-jade"
@@ -423,43 +440,145 @@ export function PersonalDossierPanel({
                 ? "pill-indigo"
                 : "pill-cinnabar";
             return (
-              <div
+              <button
                 key={gd.ganZhi + gd.ageRange}
-                className={`rounded-xl p-3.5 space-y-2 border ${
-                  isCurrent
-                    ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/30"
-                    : "surface-elevated border-transparent"
+                type="button"
+                onClick={() => setSelectedDecadeIdx(idx)}
+                className={`text-left rounded-xl p-3.5 space-y-2 border transition-all cursor-pointer active:scale-[0.99] flex flex-col justify-between ${
+                  isSelected
+                    ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
+                    : isCurrent
+                    ? "surface-elevated border-[var(--accent-gold)]"
+                    : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-serif-editorial text-lg font-bold tone-gold">{gd.ganZhi}</span>
-                    {isCurrent && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
+                <div className="space-y-2 w-full">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-serif-editorial text-lg font-bold tone-gold">{gd.ganZhi}</span>
+                      {isCurrent && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
+                      )}
+                    </div>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${ratingPill}`}>
+                      {gd.rating} · {gd.score}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 text-[11px]">
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {gd.ageRange}（{gd.yearRange}）
+                    </span>
+                    {gd.stageLabel && (
+                      <span className="text-[10px] font-bold tone-indigo">{gd.stageLabel}</span>
                     )}
                   </div>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${ratingPill}`}>
-                    {gd.rating}
-                  </span>
+                  <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${gd.score}%`,
+                        backgroundColor:
+                          gd.score >= 84 ? "#1b664f" : gd.score >= 71 ? "#8c5a14" : gd.score >= 58 ? "#3a5c8f" : "#a62c22",
+                      }}
+                    />
+                  </div>
+                  {gd.themeTitle && (
+                    <div className="text-[11px] font-bold text-[var(--text-main)] leading-snug">
+                      {gd.themeTitle}
+                    </div>
+                  )}
+                  <p className="text-[11px] leading-relaxed text-[var(--text-muted)] line-clamp-3">
+                    {gd.focus}
+                  </p>
                 </div>
-                <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                  {gd.ageRange}（{gd.yearRange}）
-                </div>
-                <div className="h-1.5 rounded-full bar-track overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${gd.score}%`,
-                      backgroundColor:
-                        gd.score >= 82 ? "#1b664f" : gd.score >= 68 ? "#8c5a14" : "#a62c22",
-                    }}
-                  />
-                </div>
-                <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">{gd.focus}</p>
-              </div>
+
+                {gd.natalTrigger && (
+                  <div className="pt-1.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1 text-[10px] w-full">
+                    <span className="truncate tone-gold font-semibold">{gd.natalTrigger}</span>
+                    <span className="shrink-0 text-[var(--text-muted)]">
+                      {isSelected ? "詳解中" : "看詳解 →"}
+                    </span>
+                  </div>
+                )}
+              </button>
             );
           })}
         </div>
+
+        {/* Selected Decade Deep Split Inspector (前五年天干 vs 後五年地支 + 紫微大限 + 關鍵爆發年) */}
+        {activeDecade && (
+          <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-serif-editorial text-lg font-bold tone-cinnabar">
+                    {activeDecade.ganZhi} 大運（{activeDecade.ageRange} · {activeDecade.yearRange}）
+                  </span>
+                  {activeDecade.stageLabel && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                      {activeDecade.stageLabel}
+                    </span>
+                  )}
+                  {activeDecade.ganTenGod && activeDecade.zhiTenGod && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                      天干{activeDecade.ganTenGod} × 地支{activeDecade.zhiTenGod}
+                    </span>
+                  )}
+                </div>
+                {activeDecade.themeTitle && (
+                  <div className="text-xs font-bold text-[var(--text-main)]">
+                    十年主題：{activeDecade.themeTitle}
+                  </div>
+                )}
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] text-[var(--text-muted)]">大運評級</div>
+                <div className="font-mono font-extrabold text-base tone-gold">
+                  {activeDecade.score} 分 · {activeDecade.rating}
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-main)]/94">
+              {activeDecade.focus}
+            </p>
+
+            {(activeDecade.firstFiveYears || activeDecade.lastFiveYears) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {activeDecade.firstFiveYears && (
+                  <div className="surface-card rounded-xl p-3.5 border-l-3 border-[var(--accent-gold)] space-y-1">
+                    <div className="font-bold tone-gold">① 前五年節奏（天干外顯）</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/90">{activeDecade.firstFiveYears}</p>
+                  </div>
+                )}
+                {activeDecade.lastFiveYears && (
+                  <div className="surface-card rounded-xl p-3.5 border-l-3 border-[#1b664f] space-y-1">
+                    <div className="font-bold tone-jade">② 後五年落實（地支收成）</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/90">{activeDecade.lastFiveYears}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+              <div className="flex flex-wrap items-center gap-2">
+                {activeDecade.ziweiDecadal && (
+                  <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                    紫微大限：{activeDecade.ziweiDecadal}
+                  </span>
+                )}
+                {activeDecade.peakYears && activeDecade.peakYears.length > 0 && (
+                  <span className="px-2.5 py-0.5 rounded-full pill-jade font-bold">
+                    十年最強爆發年：{activeDecade.peakYears.join("、")}
+                  </span>
+                )}
+              </div>
+              {activeDecade.caution && (
+                <span className="text-[var(--text-muted)]">{activeDecade.caution}</span>
+              )}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

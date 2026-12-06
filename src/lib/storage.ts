@@ -298,7 +298,7 @@ export function buildAnalysisCacheKey(input: {
   targetYear?: number;
 }): string {
   const sig = [
-    "v10",
+    "v11",
     (input.name || "").trim(),
     (input.formerName || "").trim(),
     input.calendarType || "solar",
