@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import type { HDCenterKey, HumanDesignResult } from "@/lib/types";
 import { HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
@@ -9,20 +8,9 @@ import { analyzeHumanDesignStructure } from "@/lib/data/humanDesignBridgingDB";
 import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
-import { Activity, Box, Compass, Fingerprint, Layers, Orbit, Sparkles, Zap } from "lucide-react";
+import { Activity, Compass, Fingerprint, Layers, Pause, Play, Sparkles, X, Zap } from "lucide-react";
 
-const HumanDesign3DCanvas = dynamic(
-  () => import("@/components/panels/HumanDesign3DCanvas").then((m) => m.HumanDesign3DCanvas),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-[460px] sm:h-[510px] rounded-2xl border border-[var(--accent-gold)]/40 bg-[#15100b] flex flex-col items-center justify-center gap-2 text-xs text-[#e5cfa0]">
-        <Orbit className="w-6 h-6 animate-spin text-[#f0c75e]" />
-        <span>正在初始化 3D 人類圖能量星陣...</span>
-      </div>
-    ),
-  }
-);
+type HDLayerFilter = "all" | "design" | "pers" | "complete";
 
 interface CenterMeta {
   key: HDCenterKey;
@@ -33,6 +21,8 @@ interface CenterMeta {
   x: number;
   y: number;
   definedColor: string;
+  definedLight: string;
+  definedDeep: string;
   definedText: string;
   undefinedText: string;
 }
@@ -47,6 +37,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 52,
     definedColor: "#d9a94e",
+    definedLight: "#f4d98c",
+    definedDeep: "#b9842c",
     definedText: "擁有穩定固定的思考與提問方式，不易被外界雜訊牽著鼻子走。",
     undefinedText: "靈感接收器！擅長感知大家在關心什麼，但須提醒自己「不必解決別人的煩惱」。",
   },
@@ -59,6 +51,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 126,
     definedColor: "#2e9e78",
+    definedLight: "#5ed0a7",
+    definedDeep: "#1e7a5b",
     definedText: "思考框架明確一致，分析問題有獨到固定模型，值得信賴。",
     undefinedText: "思維極具彈性與開放度，能從多種角度看世界，不須強迫自己事事確定。",
   },
@@ -71,6 +65,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 206,
     definedColor: "#b8742a",
+    definedLight: "#df9e54",
+    definedDeep: "#8d5218",
     definedText: "擁有穩定且具個人辨識度的表達、發聲與將想法顯化為行動的能量。",
     undefinedText: "表達風格會隨對象自動調頻，等被關注或邀請時開口，話語分量最有影響力。",
   },
@@ -83,6 +79,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 294,
     definedColor: "#dfb259",
+    definedLight: "#fae198",
+    definedDeep: "#be8a2b",
     definedText: "內建人生羅盤，對自己「是誰、要去哪裡」有清晰穩定的方向感。",
     undefinedText: "對環境與同行者極度敏感！「選對地方與選對圈子」對你比努力更關鍵。",
   },
@@ -95,6 +93,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 244,
     y: 324,
     definedColor: "#c8463e",
+    definedLight: "#eb786e",
+    definedDeep: "#992822",
     definedText: "天生自帶承諾兌現力、商業價值感與競爭動力，說到做到。",
     undefinedText: "切記「永遠不需要向任何人證明自己的價值」！別因為想證明自己而亂下過度承諾。",
   },
@@ -107,6 +107,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 68,
     y: 378,
     definedColor: "#6372a8",
+    definedLight: "#8e9fd4",
+    definedDeep: "#435184",
     definedText: "擁有極強的當下生存直覺與風險雷達，瞬間閃過的警訊往往最準。",
     undefinedText: "能敏銳察覺他人的不安全感，但有時容易對不適合的人事物過度留戀，該放手要果斷。",
   },
@@ -119,6 +121,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 292,
     y: 378,
     definedColor: "#cf8330",
+    definedLight: "#f0b063",
+    definedDeep: "#a15e18",
     definedText: "自帶高低起伏的情緒波浪與豐沛感染力，重大決定務必等情緒沉澱清明再拍板。",
     undefinedText: "你是超級同理心雷達，容易吸收別人的焦慮或興奮——做決定前先獨處釐清這是不是自己的情緒。",
   },
@@ -131,6 +135,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 390,
     definedColor: "#bd3c34",
+    definedLight: "#e56a60",
+    definedDeep: "#8f221b",
     definedText: "永動機般的生命續航引擎！投入真正熱愛的事會越做越有勁，靠身體直覺回應做選擇。",
     undefinedText: "你不適合拼長工時苦幹，而是靠策略、洞察與槓桿借力——每天記得在精疲力竭前主動收工休息。",
   },
@@ -143,6 +149,8 @@ const CENTERS_META: CenterMeta[] = [
     x: 180,
     y: 468,
     definedColor: "#935a2a",
+    definedLight: "#c1844e",
+    definedDeep: "#6c3e18",
     definedText: "擁有穩定的腎上腺素推進節奏，抗壓性高且能按自己步調化解截止壓力。",
     undefinedText: "容易被外界的「趕快、來不及了」催促感帶著跑——提醒自己慢下來，別在急迫感下倉促做決定。",
   },
@@ -219,12 +227,15 @@ function canonicalChannelId(a: number, b: number): string {
 }
 
 export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
-  const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
+  const [layerFilter, setLayerFilter] = useState<HDLayerFilter>("all");
+  const [isAnimPlaying, setIsAnimPlaying] = useState<boolean>(true);
   const [selectedCenter, setSelectedCenter] = useState<HDCenterKey>(
     hd.definedCenters[0] || "sacral"
   );
   const [selectedGate, setSelectedGate] = useState<number>(hd.personality[0]?.gate || 1);
   const [focusedChannelId, setFocusedChannelId] = useState<string | null>(null);
+  const [hoveredChannelId, setHoveredChannelId] = useState<string | null>(null);
+  const [hoveredCenter, setHoveredCenter] = useState<HDCenterKey | null>(null);
 
   const hdStructure = useMemo(() => analyzeHumanDesignStructure(hd), [hd]);
   const bridgingChannelIds = useMemo(
@@ -270,6 +281,29 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
     return "none";
   };
 
+  // Active gate count per center for quick visual telemetry
+  const centerGateCountMap = useMemo(() => {
+    const allActive = new Set([...designGateSet, ...persGateSet]);
+    const counts: Record<string, number> = {};
+    for (const g of allActive) {
+      const c = HD_GATES_DB[g]?.center;
+      if (c) counts[c] = (counts[c] || 0) + 1;
+    }
+    return counts;
+  }, [designGateSet, persGateSet]);
+
+  const getFilteredGateMode = (
+    g: number,
+    isComplete: boolean
+  ): "none" | "design" | "pers" | "both" => {
+    const raw = getGateMode(g);
+    if (raw === "none") return "none";
+    if (layerFilter === "complete") return isComplete ? raw : "none";
+    if (layerFilter === "design") return raw === "design" || raw === "both" ? "design" : "none";
+    if (layerFilter === "pers") return raw === "pers" || raw === "both" ? "pers" : "none";
+    return raw;
+  };
+
   const renderHalfSegment = (
     key: string,
     x1: number,
@@ -278,22 +312,24 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
     y2: number,
     mode: "none" | "design" | "pers" | "both",
     isComplete: boolean,
-    isEmphasized: boolean
+    isEmphasized: boolean,
+    isDimmed: boolean
   ) => {
     if (mode === "none") return null;
-    const width = isComplete ? (isEmphasized ? 5.6 : 4.2) : 2.8;
-    const redColor = "#b83227";
+    const width = isComplete ? (isEmphasized ? 6 : 4.4) : isEmphasized ? 3.8 : 2.9;
+    const redColor = "url(#hdRedStroke)";
     const inkColor = "var(--text-main)";
+    const op = isDimmed ? 0.24 : isComplete ? 0.96 : 0.78;
 
     if (mode === "both") {
       return (
-        <g key={key}>
+        <g key={key} style={{ opacity: op, transition: "opacity 240ms ease" }}>
           <line
             x1={x1}
             y1={y1}
             x2={x2}
             y2={y2}
-            stroke={redColor}
+            stroke="#c13428"
             strokeWidth={width}
             strokeLinecap="round"
           />
@@ -304,7 +340,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
             y2={y2}
             stroke={inkColor}
             strokeWidth={width}
-            strokeDasharray="4 4"
+            strokeDasharray="4.5 4.5"
             strokeLinecap="butt"
           />
         </g>
@@ -320,8 +356,9 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
         y2={y2}
         stroke={mode === "design" ? redColor : inkColor}
         strokeWidth={width}
-        strokeOpacity={isComplete ? 0.94 : 0.72}
+        strokeOpacity={op}
         strokeLinecap="round"
+        style={{ transition: "stroke-opacity 240ms ease, stroke-width 220ms ease" }}
       />
     );
   };
@@ -329,42 +366,77 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
   const renderShape = (c: CenterMeta) => {
     const isDef = definedSet.has(c.key);
     const isSel = selectedCenter === c.key;
-    const fill = isDef ? c.definedColor : "var(--bg-card)";
+    const isHov = hoveredCenter === c.key;
+    const fill = isDef ? `url(#hdGrad-${c.key})` : "var(--bg-card)";
     const stroke = isSel
       ? "var(--accent-cinnabar)"
+      : isHov
+      ? "var(--accent-gold)"
       : isDef
-      ? "var(--text-main)"
+      ? "rgba(28, 20, 12, 0.72)"
       : "var(--border-strong)";
-    const sw = isSel ? 2.8 : isDef ? 1.5 : 1.3;
+    const sw = isSel ? 2.6 : isHov ? 2.1 : isDef ? 1.45 : 1.3;
 
     let shapeEl: React.ReactNode;
+    let innerFacetEl: React.ReactNode = null;
     let haloEl: React.ReactNode = null;
+    let rippleEl: React.ReactNode = null;
 
     if (c.shape === "tri-up") {
       const pts = `${c.x},${c.y - 25} ${c.x - 27},${c.y + 21} ${c.x + 27},${c.y + 21}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
-      if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
-      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      const innerPts = `${c.x},${c.y - 19} ${c.x - 21},${c.y + 17} ${c.x + 21},${c.y + 17}`;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.98 : 0.94} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={isDef ? "url(#hdCenterShadow)" : undefined} />;
+      innerFacetEl = <polygon points={innerPts} fill="none" stroke={isDef ? "#fff6dc" : "var(--border-strong)"} strokeOpacity={isDef ? 0.36 : 0.25} strokeWidth="0.9" strokeDasharray={isDef ? undefined : "2 2"} />;
+      if (isSel) {
+        rippleEl = <polygon points={pts} fill="none" stroke={c.definedColor} strokeWidth="2.2" className="hd-center-ripple" />;
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      } else if (isDef) {
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      }
     } else if (c.shape === "tri-down") {
       const pts = `${c.x - 27},${c.y - 21} ${c.x + 27},${c.y - 21} ${c.x},${c.y + 25}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
-      if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
-      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      const innerPts = `${c.x - 21},${c.y - 17} ${c.x + 21},${c.y - 17} ${c.x},${c.y + 19}`;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.98 : 0.94} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={isDef ? "url(#hdCenterShadow)" : undefined} />;
+      innerFacetEl = <polygon points={innerPts} fill="none" stroke={isDef ? "#fff6dc" : "var(--border-strong)"} strokeOpacity={isDef ? 0.36 : 0.25} strokeWidth="0.9" strokeDasharray={isDef ? undefined : "2 2"} />;
+      if (isSel) {
+        rippleEl = <polygon points={pts} fill="none" stroke={c.definedColor} strokeWidth="2.2" className="hd-center-ripple" />;
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      } else if (isDef) {
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      }
     } else if (c.shape === "diamond") {
       const pts = `${c.x},${c.y - 28} ${c.x + 28},${c.y} ${c.x},${c.y + 28} ${c.x - 28},${c.y}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
-      if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
-      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      const innerPts = `${c.x},${c.y - 22} ${c.x + 22},${c.y} ${c.x},${c.y + 22} ${c.x - 22},${c.y}`;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.98 : 0.94} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={isDef ? "url(#hdCenterShadow)" : undefined} />;
+      innerFacetEl = <polygon points={innerPts} fill="none" stroke={isDef ? "#fff6dc" : "var(--border-strong)"} strokeOpacity={isDef ? 0.4 : 0.25} strokeWidth="0.9" strokeDasharray={isDef ? undefined : "2 2"} />;
+      if (isSel) {
+        rippleEl = <polygon points={pts} fill="none" stroke={c.definedColor} strokeWidth="2.2" className="hd-center-ripple" />;
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      } else if (isDef) {
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      }
     } else if (c.shape === "tri-right") {
       const pts = `${c.x - 22},${c.y - 26} ${c.x + 25},${c.y} ${c.x - 22},${c.y + 26}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
-      if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
-      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      const innerPts = `${c.x - 18},${c.y - 20} ${c.x + 19},${c.y} ${c.x - 18},${c.y + 20}`;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.98 : 0.94} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={isDef ? "url(#hdCenterShadow)" : undefined} />;
+      innerFacetEl = <polygon points={innerPts} fill="none" stroke={isDef ? "#fff6dc" : "var(--border-strong)"} strokeOpacity={isDef ? 0.36 : 0.25} strokeWidth="0.9" strokeDasharray={isDef ? undefined : "2 2"} />;
+      if (isSel) {
+        rippleEl = <polygon points={pts} fill="none" stroke={c.definedColor} strokeWidth="2.2" className="hd-center-ripple" />;
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      } else if (isDef) {
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      }
     } else if (c.shape === "tri-left") {
       const pts = `${c.x + 22},${c.y - 26} ${c.x - 25},${c.y} ${c.x + 22},${c.y + 26}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
-      if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
-      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      const innerPts = `${c.x + 18},${c.y - 20} ${c.x - 19},${c.y} ${c.x + 18},${c.y + 20}`;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.98 : 0.94} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={isDef ? "url(#hdCenterShadow)" : undefined} />;
+      innerFacetEl = <polygon points={innerPts} fill="none" stroke={isDef ? "#fff6dc" : "var(--border-strong)"} strokeOpacity={isDef ? 0.36 : 0.25} strokeWidth="0.9" strokeDasharray={isDef ? undefined : "2 2"} />;
+      if (isSel) {
+        rippleEl = <polygon points={pts} fill="none" stroke={c.definedColor} strokeWidth="2.2" className="hd-center-ripple" />;
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      } else if (isDef) {
+        haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
+      }
     } else {
       shapeEl = (
         <rect
@@ -372,21 +444,49 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
           y={c.y - 21}
           width={46}
           height={42}
-          rx={7}
+          rx={8}
           fill={fill}
-          fillOpacity={isDef ? 0.94 : 1}
+          fillOpacity={isDef ? 0.98 : 0.94}
           stroke={stroke}
           strokeWidth={sw}
+          filter={isDef ? "url(#hdCenterShadow)" : undefined}
+        />
+      );
+      innerFacetEl = (
+        <rect
+          x={c.x - 19}
+          y={c.y - 17}
+          width={38}
+          height={34}
+          rx={5.5}
+          fill="none"
+          stroke={isDef ? "#fff6dc" : "var(--border-strong)"}
+          strokeOpacity={isDef ? 0.36 : 0.25}
+          strokeWidth="0.9"
+          strokeDasharray={isDef ? undefined : "2 2"}
         />
       );
       if (isSel) {
+        rippleEl = (
+          <rect
+            x={c.x - 24}
+            y={c.y - 22}
+            width={48}
+            height={44}
+            rx={9}
+            fill="none"
+            stroke={c.definedColor}
+            strokeWidth="2.2"
+            className="hd-center-ripple"
+          />
+        );
         haloEl = (
           <rect
             x={c.x - 28}
             y={c.y - 26}
             width={56}
             height={52}
-            rx={10}
+            rx={11}
             fill={c.definedColor}
             className="hd-center-halo"
           />
@@ -398,7 +498,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
             y={c.y - 24}
             width={52}
             height={48}
-            rx={9}
+            rx={10}
             fill={c.definedColor}
             className="hd-defined-breathe"
           />
@@ -406,31 +506,76 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
       }
     }
 
+    const activeCount = centerGateCountMap[c.key] || 0;
+    const textOffsetY = c.shape === "tri-up" ? 8 : c.shape === "tri-down" ? -1 : 4;
+
     return (
       <g
         key={c.key}
-        className="cursor-pointer"
+        className="cursor-pointer hd-center-node"
+        onMouseEnter={() => setHoveredCenter(c.key)}
+        onMouseLeave={() => setHoveredCenter(null)}
         onClick={() => {
           setSelectedCenter(c.key);
           setFocusedChannelId(null);
         }}
       >
         <circle cx={c.x} cy={c.y} r={32} fill="transparent" />
+        {rippleEl}
         {haloEl}
         {shapeEl}
+        {innerFacetEl}
         <text
           x={c.x}
-          y={c.y + 4}
+          y={c.y + textOffsetY}
           textAnchor="middle"
           fontSize="10.5"
-          fontWeight="bold"
-          fill={isDef ? "#18130d" : "var(--text-main)"}
+          fontWeight="800"
+          letterSpacing="0.02em"
+          fill={isDef ? "#1b140d" : "var(--text-main)"}
+          style={{ pointerEvents: "none" }}
         >
           {c.short}
         </text>
+        {activeCount > 0 && (
+          <circle
+            cx={
+              c.shape === "diamond"
+                ? c.x
+                : c.shape === "tri-left"
+                ? c.x + 12
+                : c.shape === "tri-right"
+                ? c.x - 12
+                : c.x + 15
+            }
+            cy={
+              c.shape === "diamond"
+                ? c.y - 15
+                : c.shape === "tri-up"
+                ? c.y + 13
+                : c.shape === "tri-left" || c.shape === "tri-right"
+                ? c.y - 11
+                : c.y - 13
+            }
+            r={3}
+            fill={isDef ? "#fff6dc" : "var(--accent-gold)"}
+            stroke={isDef ? c.definedDeep : "var(--bg-card)"}
+            strokeWidth="1"
+            style={{ pointerEvents: "none" }}
+          />
+        )}
       </g>
     );
   };
+
+  // Active telemetry label shown cleanly beneath the 2D BodyGraph
+  const activeChannelInspectId = hoveredChannelId || focusedChannelId;
+  const activeChannelInspectMeta = activeChannelInspectId
+    ? channelMetaMap.get(activeChannelInspectId)
+    : null;
+  const hoveredCenterMeta = hoveredCenter
+    ? CENTERS_META.find((c) => c.key === hoveredCenter) || null
+    : null;
 
   return (
     <div className="space-y-5">
@@ -499,233 +644,452 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
 
       {/* Main Interactive BodyGraph + Center & Channel Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Dual-Mode Interactive 3D Holographic Star-Field ⇄ 2D Living SVG BodyGraph */}
-        <div className="lg:col-span-5 surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center space-y-3">
-          {/* 3D ⇄ 2D Mode Switcher */}
+        {/* Left: Museum-Grade 2D Living Anatomical SVG BodyGraph */}
+        <div
+          className={`lg:col-span-5 surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center space-y-3 ${
+            !isAnimPlaying ? "hd-anim-paused" : ""
+          }`}
+        >
+          {/* 2D Energy Layer Filter & Motion Control Toolbar */}
           <div className="w-full flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex p-0.5 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[11px]">
-              <button
-                type="button"
-                onClick={() => setViewMode("3d")}
-                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-all inline-flex items-center gap-1.5 ${
-                  viewMode === "3d" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                }`}
-              >
-                <Box className="w-3.5 h-3.5" />
-                3D 能量星陣
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("2d")}
-                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-all inline-flex items-center gap-1.5 ${
-                  viewMode === "2d" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                2D 解剖詳圖
-              </button>
+            <div className="inline-flex p-0.5 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[10.5px]">
+              {(
+                [
+                  ["all", "全部回路"],
+                  ["design", "紅・潛意識"],
+                  ["pers", "墨・意識"],
+                  ["complete", "已接通"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setLayerFilter(key)}
+                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-all ${
+                    layerFilter === key
+                      ? "btn-imperial shadow-xs"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <span className="tag-metric text-[10px]">
-              {hd.definedCenters.length}/9 中心 · {hd.channels.length} 通道
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsAnimPlaying((v) => !v)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg surface-elevated border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-[10.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer transition-all"
+              title={isAnimPlaying ? "暫停能量流動畫" : "播放能量流動畫"}
+            >
+              {isAnimPlaying ? <Pause className="w-3 h-3 tone-gold" /> : <Play className="w-3 h-3 tone-jade" />}
+              {isAnimPlaying ? "流動中" : "已暫停"}
+            </button>
           </div>
 
-          <AnimatePresence mode="wait">
-            {viewMode === "3d" ? (
-              <motion.div
-                key="hd-stage-3d"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.25 }}
-                className="w-full"
-              >
-                <HumanDesign3DCanvas
-                  hd={hd}
-                  selectedCenter={selectedCenter}
-                  focusedChannelId={focusedChannelId}
-                  bridgingChannelIds={bridgingChannelIds}
-                  onSelectCenter={(key) => {
-                    setSelectedCenter(key);
-                    setFocusedChannelId(null);
-                  }}
-                  onFallbackTo2D={() => setViewMode("2d")}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="hd-stage-2d"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.25 }}
-                className="w-full flex justify-center"
-              >
-                <svg
-                  viewBox="0 0 360 520"
-                  className="w-full max-w-[344px] h-auto select-none"
-                  role="img"
-                  aria-label="人類圖九大能量中心與36通道雙色解剖圖"
-                >
-                  <defs>
-                    <radialGradient id="hdAuraGrad" cx="50%" cy="46%" r="52%">
-                      <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.16" />
-                      <stop offset="65%" stopColor="var(--accent-cinnabar)" stopOpacity="0.04" />
-                      <stop offset="100%" stopColor="var(--bg-card)" stopOpacity="0" />
-                    </radialGradient>
-                    <filter id="hdPhotonGlow" x="-60%" y="-60%" width="220%" height="220%">
-                      <feGaussianBlur stdDeviation="2.4" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
+          {/* Sacred Drafting Canvas Stage */}
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full rounded-2xl p-2 sm:p-2.5 surface-elevated/70 border border-[var(--accent-gold)]/28 flex justify-center relative overflow-hidden"
+          >
+            {/* Subtle Corner Drafting Hairlines */}
+            <span className="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t border-l border-[var(--accent-gold)]/45 rounded-tl-xs" />
+            <span className="pointer-events-none absolute top-2 right-2 w-3 h-3 border-t border-r border-[var(--accent-gold)]/45 rounded-tr-xs" />
+            <span className="pointer-events-none absolute bottom-2 left-2 w-3 h-3 border-b border-l border-[var(--accent-gold)]/45 rounded-bl-xs" />
+            <span className="pointer-events-none absolute bottom-2 right-2 w-3 h-3 border-b border-r border-[var(--accent-gold)]/45 rounded-br-xs" />
 
-                  {/* Ambient Aura Field + Slow Rotating Sacred Energy Ring */}
-                  <ellipse cx="180" cy="260" rx="164" ry="244" fill="url(#hdAuraGrad)" />
-                  <ellipse
-                    cx="180"
-                    cy="260"
-                    rx="156"
-                    ry="236"
-                    fill="none"
-                    stroke="var(--accent-gold)"
-                    strokeOpacity="0.18"
-                    strokeWidth="1"
-                    strokeDasharray="3 8"
-                    className="hd-aura-orbit"
-                  />
+            <svg
+              viewBox="0 0 360 520"
+              className="w-full max-w-[352px] h-auto select-none"
+              role="img"
+              aria-label="人類圖九大能量中心與36通道雙色解剖圖"
+            >
+              <defs>
+                <radialGradient id="hdAuraGrad" cx="50%" cy="46%" r="54%">
+                  <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.22" />
+                  <stop offset="52%" stopColor="var(--accent-cinnabar)" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="var(--bg-card)" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="hdCoreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#f5d580" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#f5d580" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="hdRedStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#d44235" />
+                  <stop offset="100%" stopColor="#9e241b" />
+                </linearGradient>
+                <linearGradient id="hdMeridianGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                  <stop offset="0%" stopColor="#b8742a" stopOpacity="0.15" />
+                  <stop offset="50%" stopColor="#f0c75e" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#d9a94e" stopOpacity="0.18" />
+                </linearGradient>
+                {CENTERS_META.map((c) => (
+                  <linearGradient key={`grad-${c.key}`} id={`hdGrad-${c.key}`} x1="15%" y1="10%" x2="88%" y2="92%">
+                    <stop offset="0%" stopColor={c.definedLight} />
+                    <stop offset="52%" stopColor={c.definedColor} />
+                    <stop offset="100%" stopColor={c.definedDeep} />
+                  </linearGradient>
+                ))}
+                <filter id="hdCenterShadow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#20150a" floodOpacity="0.24" />
+                </filter>
+                <filter id="hdPhotonGlow" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="2.6" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
 
-                  {/* Graceful Classical Human Head-Neck-Shoulders-Torso Silhouette */}
-                  <path
-                    d="M 180 14
-                       C 220 14, 242 46, 238 92
-                       C 235 124, 218 150, 212 168
-                       C 248 182, 312 204, 330 256
-                       C 346 302, 344 410, 326 498
-                       L 34 498
-                       C 16 410, 14 302, 30 256
-                       C 48 204, 112 182, 148 168
-                       C 142 150, 125 124, 122 92
-                       C 118 46, 140 14, 180 14 Z"
-                    fill="var(--bg-card-elevated)"
-                    fillOpacity="0.38"
-                    stroke="var(--accent-gold)"
-                    strokeOpacity="0.34"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                  />
+              {/* Ambient Aura Field + Dual Counter-Rotating Sacred Geometry Rings */}
+              <ellipse cx="180" cy="260" rx="166" ry="246" fill="url(#hdAuraGrad)" />
+              <circle cx="180" cy="294" r="92" fill="url(#hdCoreGlow)" />
+              <ellipse
+                cx="180"
+                cy="260"
+                rx="158"
+                ry="238"
+                fill="none"
+                stroke="var(--accent-gold)"
+                strokeOpacity="0.22"
+                strokeWidth="1"
+                strokeDasharray="3 8"
+                className="hd-aura-orbit"
+              />
+              <circle
+                cx="180"
+                cy="260"
+                r="134"
+                fill="none"
+                stroke="var(--accent-gold)"
+                strokeOpacity="0.14"
+                strokeWidth="0.85"
+                strokeDasharray="1.5 9"
+                className="hd-aura-orbit-reverse"
+              />
 
-                  {/* All 36 Canonical Parallel Channels (Base Track + Red/Black + Bridging Pulse + Flowing Photon Orbs) */}
-                  {CHANNEL_TRACKS.map((tr, trIdx) => {
-                    const pa = CENTER_POS[tr.centerA];
-                    const pb = CENTER_POS[tr.centerB];
-                    const dx = pb.x - pa.x;
-                    const dy = pb.y - pa.y;
-                    const len = Math.hypot(dx, dy) || 1;
-                    const nx = (-dy / len) * tr.offset;
-                    const ny = (dx / len) * tr.offset;
+              {/* Subtle Vertical Central Meridian (Root → Head Qi Axis) */}
+              <line
+                x1="180"
+                y1="476"
+                x2="180"
+                y2="44"
+                stroke="url(#hdMeridianGrad)"
+                strokeWidth="1.4"
+                className="hd-meridian-glow"
+              />
 
-                    const x1 = pa.x + nx;
-                    const y1 = pa.y + ny;
-                    const x2 = pb.x + nx;
-                    const y2 = pb.y + ny;
-                    const mx = (x1 + x2) / 2;
-                    const my = (y1 + y2) / 2;
+              {/* Classical Vitruvian Double-Line Silhouette */}
+              <path
+                d="M 180 14
+                   C 220 14, 242 46, 238 92
+                   C 235 124, 218 150, 212 168
+                   C 248 182, 312 204, 330 256
+                   C 346 302, 344 410, 326 498
+                   L 34 498
+                   C 16 410, 14 302, 30 256
+                   C 48 204, 112 182, 148 168
+                   C 142 150, 125 124, 122 92
+                   C 118 46, 140 14, 180 14 Z"
+                fill="var(--bg-card)"
+                fillOpacity="0.52"
+                stroke="var(--accent-gold)"
+                strokeOpacity="0.4"
+                strokeWidth="1.25"
+              />
+              <path
+                d="M 180 20
+                   C 216 20, 236 50, 232 92
+                   C 229 122, 213 147, 206 168
+                   C 242 182, 305 204, 323 254
+                   C 338 298, 336 404, 319 492
+                   L 41 492
+                   C 24 404, 22 298, 37 254
+                   C 55 204, 118 182, 154 168
+                   C 147 147, 131 122, 128 92
+                   C 124 50, 144 20, 180 20 Z"
+                fill="none"
+                stroke="var(--accent-gold)"
+                strokeOpacity="0.18"
+                strokeWidth="0.8"
+                strokeDasharray="3 5"
+              />
 
-                    const modeA = getGateMode(tr.gateA);
-                    const modeB = getGateMode(tr.gateB);
-                    const isComplete = modeA !== "none" && modeB !== "none";
-                    const canonId = canonicalChannelId(tr.gateA, tr.gateB);
-                    const isFocusedChan = focusedChannelId === canonId;
-                    const isBridgingChan = bridgingChannelSet.has(canonId);
-                    const touchesSelectedCenter =
-                      tr.centerA === selectedCenter || tr.centerB === selectedCenter;
-                    const isEmphasized = isFocusedChan || (isComplete && touchesSelectedCenter);
+              {/* All 36 Canonical Parallel Channels (Interactive Click/Hover + Layer Filter + Dual Photon Orbs) */}
+              {CHANNEL_TRACKS.map((tr, trIdx) => {
+                const pa = CENTER_POS[tr.centerA];
+                const pb = CENTER_POS[tr.centerB];
+                const dx = pb.x - pa.x;
+                const dy = pb.y - pa.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = (-dy / len) * tr.offset;
+                const ny = (dx / len) * tr.offset;
 
-                    return (
-                      <g key={tr.id}>
-                        {/* Subtle Unactivated Background Channel Track */}
+                const x1 = pa.x + nx;
+                const y1 = pa.y + ny;
+                const x2 = pb.x + nx;
+                const y2 = pb.y + ny;
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2;
+
+                const rawModeA = getGateMode(tr.gateA);
+                const rawModeB = getGateMode(tr.gateB);
+                const isComplete = rawModeA !== "none" && rawModeB !== "none";
+                const modeA = getFilteredGateMode(tr.gateA, isComplete);
+                const modeB = getFilteredGateMode(tr.gateB, isComplete);
+                const isHangingA = modeA !== "none" && modeB === "none" && !isComplete;
+                const isHangingB = modeB !== "none" && modeA === "none" && !isComplete;
+                const hasVisibleEnergy = modeA !== "none" || modeB !== "none";
+
+                const canonId = canonicalChannelId(tr.gateA, tr.gateB);
+                const isFocusedChan = focusedChannelId === canonId;
+                const isHoveredChan = hoveredChannelId === canonId;
+                const isActiveInspect = isFocusedChan || isHoveredChan;
+                const isBridgingChan = bridgingChannelSet.has(canonId);
+                const touchesSelectedCenter =
+                  tr.centerA === selectedCenter || tr.centerB === selectedCenter;
+                const isEmphasized = isActiveInspect || (isComplete && touchesSelectedCenter);
+                const hasGlobalFocus = Boolean(focusedChannelId || hoveredChannelId);
+                const isDimmed = hasGlobalFocus && !isActiveInspect;
+                const isInteractive = isComplete || isBridgingChan || hasVisibleEnergy;
+
+                const hasSelectedGateA = selectedGate === tr.gateA && rawModeA !== "none";
+                const hasSelectedGateB = selectedGate === tr.gateB && rawModeB !== "none";
+                const durSec = isActiveInspect
+                  ? 1.55
+                  : 2.45 + (trIdx % 4) * 0.42;
+
+                return (
+                  <g
+                    key={tr.id}
+                    className={isInteractive ? "cursor-pointer" : undefined}
+                    onMouseEnter={() => {
+                      if (isInteractive) setHoveredChannelId(canonId);
+                    }}
+                    onMouseLeave={() => {
+                      if (isInteractive) setHoveredChannelId((prev) => (prev === canonId ? null : prev));
+                    }}
+                    onClick={() => {
+                      if (!isInteractive) return;
+                      setFocusedChannelId((prev) => (prev === canonId ? null : canonId));
+                      setSelectedCenter(tr.centerA);
+                      if (rawModeA !== "none") setSelectedGate(tr.gateA);
+                      else if (rawModeB !== "none") setSelectedGate(tr.gateB);
+                    }}
+                  >
+                    {/* Subtle Unactivated Background Channel Track */}
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke="var(--border-subtle)"
+                      strokeWidth={2.1}
+                      strokeOpacity={isDimmed ? 0.25 : 0.56}
+                      strokeLinecap="round"
+                    />
+
+                    {/* Outer Aura Ribbon for Focused / Hovered Channel */}
+                    {(isComplete || isBridgingChan || hasVisibleEnergy) && isActiveInspect && (
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={isBridgingChan && !isComplete ? "#3b82f6" : "var(--accent-gold)"}
+                        strokeWidth={10.5}
+                        strokeOpacity={0.34}
+                        strokeLinecap="round"
+                      />
+                    )}
+
+                    {/* Split-Definition Bridging Gate Indigo Resonance Arc */}
+                    {isBridgingChan && !isComplete && layerFilter !== "complete" && (
+                      <>
                         <line
                           x1={x1}
                           y1={y1}
                           x2={x2}
                           y2={y2}
-                          stroke="var(--border-subtle)"
-                          strokeWidth={2.2}
-                          strokeOpacity={0.55}
+                          stroke="#3b82f6"
+                          strokeWidth={isActiveInspect ? 4.4 : 2.8}
+                          strokeOpacity={isDimmed ? 0.25 : 0.92}
                           strokeLinecap="round"
+                          className="hd-bridging-pulse"
                         />
+                        <polygon
+                          points={`${mx},${my - 4} ${mx + 4},${my} ${mx},${my + 4} ${mx - 4},${my}`}
+                          fill="#60a5fa"
+                          stroke="#eff6ff"
+                          strokeWidth="0.9"
+                          opacity={isDimmed ? 0.25 : 0.95}
+                        />
+                      </>
+                    )}
 
-                        {/* Focused Channel Outer Golden Highlight */}
-                        {(isComplete || isBridgingChan) && isFocusedChan && (
-                          <line
-                            x1={x1}
-                            y1={y1}
-                            x2={x2}
-                            y2={y2}
-                            stroke={isBridgingChan ? "#3b82f6" : "var(--accent-gold)"}
-                            strokeWidth={9.5}
-                            strokeOpacity={0.34}
-                            strokeLinecap="round"
-                          />
-                        )}
+                    {/* Gate A & Gate B Half-Segments */}
+                    {renderHalfSegment(`${tr.id}-a`, x1, y1, mx, my, modeA, isComplete, isEmphasized, isDimmed)}
+                    {renderHalfSegment(`${tr.id}-b`, mx, my, x2, y2, modeB, isComplete, isEmphasized, isDimmed)}
 
-                        {/* Split-Definition Bridging Gate Indigo Pulse */}
-                        {isBridgingChan && !isComplete && (
-                          <line
-                            x1={x1}
-                            y1={y1}
-                            x2={x2}
-                            y2={y2}
-                            stroke="#3b82f6"
-                            strokeWidth={isFocusedChan ? 4.2 : 2.6}
-                            strokeLinecap="round"
-                            className="hd-bridging-pulse"
-                          />
-                        )}
+                    {/* Hanging Gate Midpoint Terminal Node */}
+                    {(isHangingA || isHangingB) && !isDimmed && (
+                      <circle
+                        cx={mx}
+                        cy={my}
+                        r={isActiveInspect ? 3.2 : 2.2}
+                        fill={(isHangingA ? modeA : modeB) === "design" ? "#c83b2e" : "var(--text-main)"}
+                        stroke="var(--bg-card)"
+                        strokeWidth="1"
+                      />
+                    )}
 
-                        {/* Gate A & Gate B Half-Segments */}
-                        {renderHalfSegment(`${tr.id}-a`, x1, y1, mx, my, modeA, isComplete, isEmphasized)}
-                        {renderHalfSegment(`${tr.id}-b`, mx, my, x2, y2, modeB, isComplete, isEmphasized)}
+                    {/* Selected Gate Beacon Ring right on its Segment */}
+                    {hasSelectedGateA && (
+                      <circle
+                        cx={(x1 + mx) / 2}
+                        cy={(y1 + my) / 2}
+                        r={4.2}
+                        fill="none"
+                        stroke="#f0c75e"
+                        strokeWidth="1.6"
+                        className="hd-gate-beacon"
+                      />
+                    )}
+                    {hasSelectedGateB && (
+                      <circle
+                        cx={(x2 + mx) / 2}
+                        cy={(y2 + my) / 2}
+                        r={4.2}
+                        fill="none"
+                        stroke="#f0c75e"
+                        strokeWidth="1.6"
+                        className="hd-gate-beacon"
+                      />
+                    )}
 
-                        {/* Living Golden Life-Force Pulse + Gliding Photon Orb along Complete Connected Channels */}
-                        {isComplete && (
+                    {/* Living Golden Life-Force Current + Dual Gliding Photon Orbs along Connected Channels */}
+                    {isComplete && hasVisibleEnergy && !isDimmed && (
+                      <>
+                        <line
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke="#fae4a6"
+                          strokeWidth={isActiveInspect ? 2.2 : 1.65}
+                          strokeOpacity={isActiveInspect ? 0.96 : 0.84}
+                          strokeLinecap="round"
+                          className={isActiveInspect ? "hd-channel-flow-fast" : "hd-channel-flow"}
+                        />
+                        {isAnimPlaying && (
                           <>
-                            <line
-                              x1={x1}
-                              y1={y1}
-                              x2={x2}
-                              y2={y2}
-                              stroke="#f6e0a8"
-                              strokeWidth={1.7}
-                              strokeOpacity={0.88}
-                              strokeLinecap="round"
-                              className="hd-channel-flow"
-                            />
                             <circle
-                              r={isFocusedChan ? 3.8 : 2.7}
-                              fill="#fff6d4"
+                              r={isActiveInspect ? 3.9 : 2.7}
+                              fill="#fff8dc"
                               filter="url(#hdPhotonGlow)"
                             >
                               <animateMotion
-                                dur={`${2.4 + (trIdx % 4) * 0.45}s`}
+                                dur={`${durSec}s`}
                                 repeatCount="indefinite"
                                 path={`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x1.toFixed(1)} ${y1.toFixed(1)}`}
                               />
                             </circle>
+                            <circle
+                              r={isActiveInspect ? 2.6 : 1.8}
+                              fill="#f5cf6e"
+                              opacity={0.85}
+                              filter="url(#hdPhotonGlow)"
+                            >
+                              <animateMotion
+                                dur={`${durSec}s`}
+                                begin={`${(durSec / 2).toFixed(2)}s`}
+                                repeatCount="indefinite"
+                                path={`M ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`}
+                              />
+                            </circle>
                           </>
                         )}
-                      </g>
-                    );
-                  })}
+                      </>
+                    )}
 
-                  {/* 9 Interactive Energy Centers */}
-                  {CENTERS_META.map((c) => renderShape(c))}
-                </svg>
-              </motion.div>
-            )}
+                    {/* Wide Invisible Hit Target for Effortless Direct Click/Hover */}
+                    {isInteractive && (
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke="transparent"
+                        strokeWidth={11}
+                        strokeLinecap="round"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* 9 Crystal-Cut Interactive Energy Centers */}
+              {CENTERS_META.map((c) => renderShape(c))}
+            </svg>
+          </motion.div>
+
+          {/* Interactive Live Telemetry Pill (Hovered/Focused Channel or Center Status) */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={
+                activeChannelInspectId
+                  ? `chan-${activeChannelInspectId}`
+                  : hoveredCenterMeta
+                  ? `hov-${hoveredCenterMeta.key}`
+                  : `sel-${focusedCenter.key}`
+              }
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.16 }}
+              className="w-full rounded-xl px-3 py-2 surface-elevated border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[11px]"
+            >
+              {activeChannelInspectMeta ? (
+                <>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Zap className="w-3.5 h-3.5 tone-gold shrink-0" />
+                    <span className="font-bold tone-cinnabar truncate">
+                      通道 {activeChannelInspectMeta.id} · {activeChannelInspectMeta.name}
+                    </span>
+                    <span className="hidden sm:inline text-[10px] px-1.5 py-0.2 rounded pill-indigo font-semibold shrink-0">
+                      {activeChannelInspectMeta.circuit}
+                    </span>
+                  </div>
+                  {focusedChannelId && (
+                    <button
+                      type="button"
+                      onClick={() => setFocusedChannelId(null)}
+                      className="inline-flex items-center gap-0.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-main)] shrink-0 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      清除
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Layers className="w-3.5 h-3.5 tone-indigo shrink-0" />
+                    <span className="font-bold truncate">
+                      {(hoveredCenterMeta || focusedCenter).name}
+                    </span>
+                    <span className="text-[10.5px] text-[var(--text-muted)] shrink-0">
+                      · 已啟動 {centerGateCountMap[(hoveredCenterMeta || focusedCenter).key] || 0} 閘門
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                    {hd.definedCenters.length}/9 定義 · {hd.channels.length} 通道
+                  </span>
+                </>
+              )}
+            </motion.div>
           </AnimatePresence>
 
           {/* Compact Dual-Color & Bridging Legend */}
@@ -927,7 +1291,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
               </div>
             </div>
 
-            {/* Split-Definition Structure & Deterministic Bridging Gates Calculator (Clickable to highlight on 3D/2D BodyGraph!) */}
+            {/* Split-Definition Structure & Deterministic Bridging Gates Calculator (Clickable to highlight on 2D BodyGraph) */}
             {(() => {
               const hdStruct = hdStructure;
               return (
