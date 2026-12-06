@@ -813,6 +813,38 @@ function TopicReadingCard({
         {topic.summary}
       </div>
 
+      {/* Candid Balanced Pros / Cons / Decisive Verdict Ledger */}
+      {(topic.pros || topic.cons || topic.verdict) && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-[13px]">
+            {topic.pros && (
+              <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#1b664f] space-y-1">
+                <div className="font-bold tone-jade flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  明牌優勢（好在哪裡）
+                </div>
+                <p className="leading-[1.75] text-[var(--text-main)]/92">{topic.pros}</p>
+              </div>
+            )}
+            {topic.cons && (
+              <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#a62c22] space-y-1">
+                <div className="font-bold tone-cinnabar flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  結構硬傷（壞在哪裡／真實盲區）
+                </div>
+                <p className="leading-[1.75] text-[var(--text-main)]/92">{topic.cons}</p>
+              </div>
+            )}
+          </div>
+          {topic.verdict && (
+            <div className="antique-frame rounded-xl px-4 py-2.5 text-xs sm:text-[13px] font-semibold leading-relaxed text-[var(--text-main)]">
+              <strong className="tone-cinnabar mr-1">▸ 客觀結論：</strong>
+              {topic.verdict.replace(/^直斷：/, "")}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="space-y-3 text-sm leading-[1.85] text-[var(--text-main)]/93">
         {topic.deepParagraphs.map((p, idx) => (
           <p key={idx}>{p}</p>

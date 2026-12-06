@@ -228,6 +228,9 @@ export default function HomePage() {
           cached?.bazi?.annualTransit?.monthlyRhythm?.[0]?.domainScores &&
           cached?.personalProfile?.goldenDecades?.[0]?.firstFiveYears &&
           (cached?.personalProfile?.topics?.length ?? 0) >= 6 &&
+          Boolean(cached?.personalProfile?.topics?.[0]?.verdict) &&
+          Boolean(cached?.masterSynthesis?.honestVerdict?.decisiveConclusion) &&
+          Boolean(cached?.bazi?.facetCommentaries?.[0]?.verdict) &&
           Boolean(cached?.masterSynthesis?.actionPlaybook?.[0]?.weeklyHabit) &&
           cached?.crossVerification?.consistencyAudit
       );

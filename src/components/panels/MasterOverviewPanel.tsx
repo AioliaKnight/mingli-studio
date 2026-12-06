@@ -704,6 +704,59 @@ export function MasterOverviewPanel({
         })()}
       </section>
 
+      {/* 1B. Candid & Balanced Executive Verdict (好壞明講・客觀直斷) */}
+      {syn.honestVerdict && (
+        <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 border border-[var(--border-strong)]/65">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-lg seal-stamp inline-flex items-center justify-center font-serif-editorial text-xs font-bold shrink-0">
+                直斷
+              </span>
+              <div>
+                <h3 className="font-serif-editorial text-base sm:text-lg font-bold leading-tight">
+                  十脈客觀總斷・好壞明講
+                </h3>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  不報喜不報憂，直接攤開這張命盤真正的贏面、真實硬傷與最終結論
+                </p>
+              </div>
+            </div>
+            <span className="text-xs px-3 py-1 rounded-full pill-gold font-bold">
+              {syn.honestVerdict.stanceLabel}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs sm:text-[13px]">
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[#1b664f] space-y-1.5">
+              <div className="font-serif-editorial font-bold text-sm tone-jade flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                明牌優勢（真正好在哪裡）
+              </div>
+              <p className="leading-[1.8] text-[var(--text-main)]/93">
+                {syn.honestVerdict.brightSide}
+              </p>
+            </div>
+
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[#a62c22] space-y-1.5">
+              <div className="font-serif-editorial font-bold text-sm tone-cinnabar flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                結構硬傷（必須正視的短板與代價）
+              </div>
+              <p className="leading-[1.8] text-[var(--text-main)]/93">
+                {syn.honestVerdict.hardTruth}
+              </p>
+            </div>
+          </div>
+
+          <div className="antique-frame rounded-xl px-4 py-3 text-xs sm:text-[13.5px] leading-[1.8] font-medium text-[var(--text-main)]">
+            <strong className="font-serif-editorial font-extrabold tone-cinnabar mr-1.5">
+              ▸ 最終定論：
+            </strong>
+            {syn.honestVerdict.decisiveConclusion.replace(/^最終總斷：/, "")}
+          </div>
+        </section>
+      )}
+
       {/* Lunar / Unknown-Time Notices */}
       {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
         <div className="surface-elevated rounded-xl p-3.5 text-xs space-y-1 border border-[var(--border-strong)]">
@@ -1156,7 +1209,23 @@ export function MasterOverviewPanel({
                       <p className="text-xs font-bold tone-cinnabar leading-relaxed line-clamp-2">
                         {ch.headline}
                       </p>
-                      <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
+                      {(ch.brightSide || ch.hardTruth) && (
+                        <div className="space-y-1 text-[11px] leading-relaxed">
+                          {ch.brightSide && (
+                            <div className="flex items-start gap-1.5 text-[var(--text-main)]/90 line-clamp-1">
+                              <span className="px-1.5 py-0.2 rounded pill-jade font-bold text-[10px] shrink-0">好</span>
+                              <span className="truncate">{ch.brightSide}</span>
+                            </div>
+                          )}
+                          {ch.hardTruth && (
+                            <div className="flex items-start gap-1.5 text-[var(--text-muted)] line-clamp-1">
+                              <span className="px-1.5 py-0.2 rounded pill-cinnabar font-bold text-[10px] shrink-0">壞</span>
+                              <span className="truncate">{ch.hardTruth}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <p className="text-xs text-[var(--text-main)]/88 font-medium leading-relaxed line-clamp-2">
                         {ch.keyTakeaway}
                       </p>
                     </div>
@@ -1785,6 +1854,22 @@ export function MasterOverviewPanel({
             <p className="text-sm sm:text-[15px] leading-[1.95] text-[var(--text-main)]/94">
               {modalChapter.body}
             </p>
+            {(modalChapter.brightSide || modalChapter.hardTruth) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
+                {modalChapter.brightSide && (
+                  <div className="surface-elevated rounded-xl p-3 border-l-4 border-[#1b664f] space-y-1">
+                    <div className="font-bold tone-jade">✦ 優勢明牌（好）</div>
+                    <p className="text-[var(--text-main)]/92">{modalChapter.brightSide}</p>
+                  </div>
+                )}
+                {modalChapter.hardTruth && (
+                  <div className="surface-elevated rounded-xl p-3 border-l-4 border-[#a62c22] space-y-1">
+                    <div className="font-bold tone-cinnabar">⚠ 結構硬傷（壞）</div>
+                    <p className="text-[var(--text-main)]/92">{modalChapter.hardTruth}</p>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="rounded-xl p-3.5 surface-elevated text-xs sm:text-[13px] leading-relaxed border-l-4 border-[var(--accent-gold)]">
               <strong className="tone-gold">▸ 核心結論：</strong>
               {modalChapter.keyTakeaway}

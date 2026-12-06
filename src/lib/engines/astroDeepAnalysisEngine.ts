@@ -10,6 +10,7 @@
  */
 
 import type { NatalAspect, NatalChartResult, NatalPlanetPosition } from "../types";
+import { getZodiacEditorial } from "../data/editorialCommentaryDB";
 
 export type TraditionalPlanetKey =
   | "Sun"
@@ -734,28 +735,33 @@ export function buildAstroDeepAnalysis(
   const tightestHarmony = chart.aspects.find((a) => a.nature === "和諧");
   const retroPlanets = chart.planets.filter((p) => p.name.includes("℞")).map((p) => p.name);
 
+  const moonEd = getZodiacEditorial(chart.moonSign);
+  const venusPlanet = chart.planets.find((p) => p.key === "Venus");
+  const venusEd = getZodiacEditorial(venusPlanet?.sign || chart.sunSign);
+  const weakestDignity = [...dignities].sort((a, b) => a.score - b.score)[0];
+
   const masterCommentary = {
     archetypeHeadline: `${sect.type === "diurnal" ? "日生" : "夜生"}${chart.sunSign} × ${lunarPhase.archetype}（命主${chartRuler.planetName}落第${chartRuler.house}宮）`,
-    coreIdentity: `${chart.bigThreeSummary} 本命屬「${lunarPhase.name}」，${lunarPhase.insight} ${chartRuler.summary}${
-      finalDispositor ? ` 全盤能量最終收束於定位核心【${finalDispositor}】。` : ""
-    }`,
-    careerAndWealth: `天頂落於【${chart.midheavenSign} ${chart.midheavenDegree}°】，結合「精神點 ⊙（第 ${sData.house} 宮・${sData.sign}）」與「福點 ⊗（第 ${fData.house} 宮・${fData.sign}）」，你最適合把專業影響力建立在【第 ${sData.house} 宮】賽道，並從【第 ${fData.house} 宮】收穫最順手的財務回報。全盤先天尊貴最強之星為【${strongestDignity.symbol}${strongestDignity.name}（${strongestDignity.statusTag}・第 ${strongestDignity.house} 宮）】，${
+    coreIdentity: `【優勢明牌】${chart.bigThreeSummary} 本命屬「${lunarPhase.name}」，${lunarPhase.insight} ${chartRuler.summary}${
+      finalDispositor ? ` 全盤能量收束於定位核心【${finalDispositor}】，目標感集中。` : ""
+    } 【結構硬傷】但月亮落【${chart.moonSign}】，${moonEd.moonTruth} 【直斷結論】你外在形象與內在情緒需求有明顯溫差，先把內在安全感安頓好，外在格局才會真正舒展。`,
+    careerAndWealth: `【優勢明牌】天頂落【${chart.midheavenSign} ${chart.midheavenDegree}°】，精神點 ⊙ 落第 ${sData.house} 宮、福點 ⊗ 落第 ${fData.house} 宮；先天尊貴最強的【${strongestDignity.symbol}${strongestDignity.name}（${strongestDignity.statusTag}・第 ${strongestDignity.house} 宮）】${
       tightestHarmony
-        ? `加上【${tightestHarmony.planetA} ${tightestHarmony.type} ${tightestHarmony.planetB}（容許度 ${tightestHarmony.orb}°）】的流暢通路，是你最省力的核心長板。`
-        : "是你在關鍵競爭中脫穎而出的王牌武器。"
-    }`,
-    tensionAndBreakthrough: `${
+        ? `配【${tightestHarmony.planetA} ${tightestHarmony.type} ${tightestHarmony.planetB}（容許度 ${tightestHarmony.orb}°）】`
+        : ""
+    }是你最省力的核心武器。【結構代價】但尊貴偏弱的【${weakestDignity.symbol}${weakestDignity.name}（${weakestDignity.statusTag}・第 ${weakestDignity.house} 宮）】與金星【${venusPlanet?.sign || chart.sunSign}】提醒：${venusEd.venusTruth} 【直斷結論】把主攻火力集中在第 ${sData.house} 宮專業輸出，並從第 ${fData.house} 宮變現，切忌用短板去跟別人硬拚。`,
+    tensionAndBreakthrough: `【結構張力】${
       tightestTension
-        ? `本命最顯著的成長張力來自【${tightestTension.planetA} ${tightestTension.type} ${tightestTension.planetB}（容許度 ${tightestTension.orb}°）】，${tightestTension.note}。`
-        : "本命主要相位以融合順流為主，留意主動給自己設定具挑戰性的里程碑以避免安逸。"
-    } ${
+        ? `全盤最真實的摩擦點落在【${tightestTension.planetA} ${tightestTension.type} ${tightestTension.planetB}（容許度 ${tightestTension.orb}°）】，${tightestTension.note}——這不是小毛病，而是你反覆卡關的慣性劇本。`
+        : "全盤雖少劇烈刑沖，但反面代價就是容易因太順遂而缺乏危機感與跳出舒適圈的推力。"
+    } 【逆行與宗派】${
       retroPlanets.length > 0
-        ? `本命共有 ${retroPlanets.length} 顆逆行行星（${retroPlanets.join("、")}），代表你在這些領域習慣先內化反芻再出手，屬於「大器晚成、越老越值錢」的反共識思考者。`
-        : "本命無逆行行星，能量外顯直接、執行節奏明快。"
-    } 依${sect.type === "diurnal" ? "日生盤" : "夜生盤"}宗派法則，日常風控宜特別留意【${sect.maleficContrary}】引發的過度消耗。`,
-    timingGuidance: `依波斯古典「法達星限（Firdaria）」，你目前實歲約 ${currentAge} 歲，正行【${currentMajor.symbol}${currentMajor.zhName}主限（${currentMajor.startAge}–${currentMajor.endAge} 歲）】${
+        ? `本命帶 ${retroPlanets.length} 顆逆行行星（${retroPlanets.join("、")}），好處是思想獨立不隨波逐流，壞處是前期常因猶豫內耗而慢半拍。`
+        : "本命無逆行行星，好處是決斷快、行動直爽，壞處是容易少了二次複核就衝太快。"
+    } 依${sect.type === "diurnal" ? "日生盤" : "夜生盤"}宗派法則，【${sect.maleficContrary}】是你最須設停損線的凶星破口。【直斷結論】與其幻想消除張力，不如把刑沖能量導入具挑戰性的高難度專案。`,
+    timingGuidance: `【流運定調】依波斯古典「法達星限（Firdaria）」，實歲約 ${currentAge} 歲正行【${currentMajor.symbol}${currentMajor.zhName}主限（${currentMajor.startAge}–${currentMajor.endAge} 歲）】${
       currentSub ? `×【${currentSub.symbol}${currentSub.zhName}次限】` : ""
-    }，核心運勢主旋律為「${currentMajor.theme}」。建議與下方的希臘歲運主星、印度 27 月宿交叉比對，順勢加碼當令主星所在宮位。`,
+    }，主旋律為「${currentMajor.theme}」。【好壞對照】當令主星若落強宮即為順風放大期，若逢本命弱勢或逆行則意味著『先修內功、莫急收割』。【直斷結論】務必交叉比對下方希臘歲運與印度吠陀大運，三者同向才重倉加碼，方向分歧就先小步驗證。`,
   };
 
   return {

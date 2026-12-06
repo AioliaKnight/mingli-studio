@@ -42,6 +42,11 @@ import {
   yearToGanZhi,
   ZHI_MAIN_STEM,
 } from "../utils/ganZhiCore";
+import {
+  getDayMasterEditorial,
+  getPatternEditorial,
+  getZodiacEditorial,
+} from "../data/editorialCommentaryDB";
 
 const DAY_MASTER_ARCHETYPE: Record<string, { title: string; image: string }> = {
   甲: { title: "參天喬木・棟樑開疆", image: "甲木參天" },
@@ -384,88 +389,118 @@ export function buildMasterSynthesis(params: {
       ? `${annualGZ}${annualGanTenGod}乘風起，守住${hdShortAuth}補${xiMain}通`
       : `${annualGZ}藏鋒修內功，以${xiMain}為藥靜待龍`;
 
-  // --- 2. Four Master Editorial Commentary Chapters (Enriched with All 10 Systems!) ---
+  // --- 2. Four Master Editorial Commentary Chapters (Rich, Balanced, Candid Pros & Cons + Clear Conclusions!) ---
+  const dmEd = getDayMasterEditorial(dm.gan);
+  const patEd = getPatternEditorial(dm.patternName);
+  const moonEd = getZodiacEditorial(natalChart.moonSign);
+  const dmStrong = dm.strengthScore >= 52;
+  const divergentCount = crossDimensions.filter((d) => d.signalType === "矛盾信號").length;
+
+  const honestVerdict = {
+    stanceLabel:
+      overallScore >= 80 && !highPressure
+        ? "中立直斷：高配順風局（但忌膨脹）"
+        : highPressure || isJiYear
+        ? "中立直斷：機會與摩擦並存（須控風險）"
+        : "中立直斷：潛力紮實、勝負全看紀律",
+    brightSide: `真正能幫你拉開差距的明牌有兩張：一是【${dm.gan}${dm.element}・${dmEd.archetype}】搭【${dm.patternName}】與紫微【${ziwei.patternBadges[0]}】——${patEd.upside} 二是 ${targetYear} 年在【${peakMonths.slice(0, 2).map((m) => `${m.monthName}${m.ganZhi}`).join("、") || "喜用旺月"}】能量高度集中，搭配人類圖【${humanDesign.type}】策略，能打出高溢價代表作。`,
+    hardTruth: `但把醜話說在前面：${dmEd.shadow} 加上格局本身暗傷——${patEd.downside} 今年（${targetYear}）還要直面忌神【${dm.jiShen.join("、")}】與紫微壓力 ${pressureScore}/100${taiSuiTypes.length ? `（並逢${taiSuiTypes[0]}）` : ""}${divergentCount > 0 ? `、以及跨體系 ${divergentCount} 項矛盾拉扯` : ""}；若順風時貪快擴張或在守成月硬扛，前功很容易吐回一半。`,
+    decisiveConclusion: `最終總斷：${patEd.verdict.replace(/^直斷：/, "")} ${targetYear} 年定性為【${currentPhaseTag}】——${
+      currentPhaseTag === "順風擴張期"
+        ? "該攻就攻、主戰場別手軟，但每次獲利立刻抽三成落袋鎖利。"
+        : currentPhaseTag === "結構突破期"
+        ? "能破局但代價不小，只押注最核心一條賽道，把所有邊緣雜務與情緒內耗砍乾淨。"
+        : currentPhaseTag === "穩健築底期"
+        ? "別和市場比快，今年拼的是現金流厚度、作品品質與專業護城河，明年起自然收割。"
+        : "今年首要目標是『不犯致命大錯』：守住本金、睡眠與核心團隊，熬過壓力窗就是你的反彈主場。"
+    }`,
+  };
+
   const chapters: MasterCommentaryChapter[] = [
     {
       numeral: "壹",
       title: "本命底盤與天賦結構",
-      subtitle: "你是什麼樣的人・十脈原局根基總判",
-      headline: `${dm.gan}${dm.element}${dm.strengthLabel}配「${dm.patternName}」，天生自帶【${ziwei.patternBadges[0]}】與【${humanDesign.type} ${humanDesign.profile}】能量底色`,
-      body: `${userName}此造以【${bazi.pillars[2].ganZhi}】為日柱（${
+      subtitle: "你是什麼樣的人・優勢明牌與性格硬傷直斷",
+      headline: `${dm.gan}${dm.element}【${dmEd.archetype}】× ${dm.patternName}：${dmStrong ? "底氣厚實敢開疆，但要防剛猛過頭" : "細膩靈活善借力，最怕硬扛透支"}`,
+      body: `先說真實的底色：${userName}以【${bazi.pillars[2].ganZhi}】為日柱（${
         dayPillarClassic
-          ? `《三命通會》稱「${dayPillarClassic.archetype}」：${dayPillarClassic.classicalNote}`
+          ? `《三命通會》評「${dayPillarClassic.archetype}」：${dayPillarClassic.classicalNote}`
           : `${dm.gan}${dm.element}日主`
-      }），生於${bazi.pillars[1].zhi}月（${dm.deLing ? "得令當旺" : "月令未直接生扶"}），綜合根氣評分 ${dm.strengthScore}/100，定性為「${dm.strengthLabel}・${dm.patternName}」${
-        bazi.daoistProfile?.boneWeight ? `，袁天罡稱骨重量為【${bazi.daoistProfile.boneWeight.label}】` : ""
-      }。紫微斗數命宮落【${mingPalace.earthlyBranch}宮】坐【${mingStarsText}】${
+      }），生於${bazi.pillars[1].zhi}月（${dm.deLing ? "得令當旺" : "月令未直接生扶"}，根氣 ${dm.strengthScore}/100，屬「${dm.strengthLabel}・${dm.patternName}」）。${dmEd.gift} 紫微命宮坐【${mingStarsText}】${
         topMainStarClassic ? `（${topMainStar}：${topMainStarClassic.huaQi}）` : ""
-      }，屬「${ziwei.fiveElementsClass}」，與西洋星盤「太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}」${
-        vedicNakshatra ? `及印度 27 月宿【${vedicNakshatra.nameZh}】` : ""
-      }高度呼應。人類圖更揭示你的原廠設定為「${humanDesign.type}（${humanDesign.profile} ${humanDesign.profileName}）」，擁有 ${humanDesign.channels.length} 條貫通通道${
-        birthRune ? `，並與北歐本命盧恩【${birthRune.rune.nameZh.split("（")[0]}】共振` : ""
-      }，適合建立高度契合原廠機制的長期主場。`,
-      keyTakeaway: `天賦公式：以【${dm.patternName}】立專業壁壘，用【${natalChart.midheavenSign}】天頂方向做事業定位，並依循人類圖「${humanDesign.strategy}」篩選機會。`,
+      }配西洋「太陽${natalChart.sunSign} × 月亮${natalChart.moonSign} × 上升${natalChart.ascendantSign}」${
+        vedicNakshatra ? `與印度月宿【${vedicNakshatra.nameZh}】` : ""
+      }，外顯辨識度極高。但誠實點出反面代價：${dmEd.shadow} 且月亮落【${natalChart.moonSign}】，${moonEd.moonTruth} 人類圖【${humanDesign.type} ${humanDesign.profile}（${humanDesign.channels.length} 條通道）】也佐證了這點——你不是沒能力，而是常把高配能量浪費在違背原廠節奏的人事拉扯上。`,
+      brightSide: `${patEd.upside} 搭配紫微【${ziwei.patternBadges[0]}】與天頂【${natalChart.midheavenSign}】，中長期極具不可替代性。`,
+      hardTruth: `${dmEd.shadow} 若沒有意識到這點，實力再強也容易卡在「人際摩擦或情緒內耗」。`,
+      keyTakeaway: `總斷結論：${dmEd.bottomLine} 用【${dm.patternName}】立專業壁壘，用人類圖「${humanDesign.strategy}」過濾雜音。`,
       sources: ["八字九典", "紫微十二宮", "NASA星盤", "人類圖64閘門", "月宿與盧恩"],
     },
     {
       numeral: "貳",
       title: `${targetYear} 大運交會與攻防資源配比`,
-      subtitle: `${annualGZ}年【${annualGanTenGod}×${annualZhiTenGod}】・歲運結構轉換實戰`,
-      headline: `${currentPhaseTag}｜大運【${currentDaYun?.ganZhi || "本命"}】交會 ${targetYear}【${annualGZ}】（流年 ${annualScore}分）`,
-      body: `你正處「${currentDaYunBrief}」的十年主軌道。今年（${annualGZ}・納音${annualPanorama.naYin}）與大運形成「${
+      subtitle: `${annualGZ}年【${annualGanTenGod}×${annualZhiTenGod}】・今年該衝還是該守`,
+      headline: `${currentPhaseTag}｜大運【${currentDaYun?.ganZhi || "本命"}】交會 ${targetYear}【${annualGZ}】（流年 ${annualScore}分・壓力 ${pressureScore}/100）`,
+      body: `你正行「${currentDaYunBrief}」。把今年（${annualGZ}・納音${annualPanorama.naYin}）攤開來看，好壞界線非常清楚：${
         currentDaYun?.favorability === "喜用" && !isJiYear
-          ? "歲運雙喜共振——屬於少見的放大槓桿窗，適合把 70% 精力壓在核心主業與關鍵代表作，30% 留作現金安全墊"
+          ? "今年屬於少見的『歲運雙喜』順風段，推力夠、貴人響應快；但順風年最大的陷阱往往是自信過頭、攤子鋪太散，建議 70% 重壓核心變現主線、30% 強制鎖進安全底倉。"
           : isJiYear
-          ? "歲運考驗換檔——今年不是比誰衝最快，而是比誰少犯致命錯誤；建議 60% 守核心現金流與既有口碑、40% 投入深造與結構升級"
-          : "歲運互補拉鋸——有突破點也伴隨結構摩擦，採取『單點深挖、絕不同時開三條戰線』勝率最高"
-      }」。實戰資源節奏上，把關鍵談判、新品上線與職涯異動集中排在【${
-        peakMonths.map((m) => `${m.monthName}(${m.score}分)`).join("、") || "喜用旺月"
+          ? "坦白講，今年流年五行偏向忌神考驗，不是比誰跑得最快、而是比誰少踩致命深坑；建議 60% 守死現金流與核心客戶交付、40% 用來修煉硬技能與重整架構，絕不賭身家。"
+          : "今年是典型的『結構拉鋸年』——有利好出口，也有明顯阻力與內耗點；最聰明的資源配比是單點突破，絕不同時開三條副業或跨行戰線。"
+      } 具體節奏上，全年最值得重兵押注的窗口在【${
+        peakMonths.map((m) => `${m.monthName}${m.ganZhi}(${m.score}分)`).join("、") || "喜用旺月"
       }】；反之在【${
-        cautionMonths.map((m) => `${m.monthName}(${m.score}分)`).join("、") || "忌神守月"
-      }】預先鎖死固定支出、只做交付與盤點。${
-        natalTriggers.length > 0 ? ` 原局今年被直接點亮的關鍵觸發點為「${natalTriggers[0]}」，相關領域的變動宜主動規劃、切勿被動挨打。` : ""
+        cautionMonths.map((m) => `${m.monthName}${m.ganZhi}(${m.score}分)`).join("、") || "忌神守月"
+      }】必須提前降槓桿、凍結非必要開支。${
+        natalTriggers.length > 0 ? ` 特別點名原局今年觸發「${natalTriggers[0]}」，該領域的變動躲不掉，主動規劃遠比被動挨打划算。` : ""
       }${
         nextKPoint
-          ? ` 展望明年 ${nextKPoint.year} 年（${nextKPoint.ganZhi}・K 線 ${nextKPoint.close}），${nextKPoint.highlight}，今年第四季起即可提前卡位。`
+          ? ` 銜接明年 ${nextKPoint.year}（${nextKPoint.ganZhi}・K線 ${nextKPoint.close}），${nextKPoint.highlight}，今年 Q4 即可提早卡位。`
           : ""
       }`,
-      keyTakeaway: `${targetYear} 攻防配比：旺月（${peakMonths[0]?.monthName || "喜用月"}）全力推進「${ganTgProfile.careerFocus}」，守月（${cautionMonths[0]?.monthName || "忌神月"}）只做現金流風控與覆盤。`,
+      brightSide: `流年天干【${annualGanTenGod}】推動「${ganTgProfile.careerFocus}」，且旺月（${peakMonths[0]?.monthName || "喜用月"}）轉化率明顯高於平日。`,
+      hardTruth: `${isJiYear ? "流年忌神干擾實質存在，容易付出多、短期回報慢；" : ""}${highPressure ? `紫微流年壓力達 ${pressureScore}/100，心理負荷與突發瑣事偏重，` : ""}守月（${cautionMonths[0]?.monthName || "忌神月"}）若硬衝極易白忙一場。`,
+      keyTakeaway: `總斷結論：${targetYear} 不是盲目努力就會贏的一年——旺月打主力戰、守月鎖風險，才拿得到淨利。`,
       sources: ["十年大運交會", "五虎遁月十二流月", "道教太歲檔案", "紫微流年壓力"],
     },
     {
       numeral: "參",
       title: "核心盲點與風險防線",
-      subtitle: "最容易內耗或失分的結構警示與反證檢核",
-      headline: `嚴防忌神【${dm.jiShen.join("、")}】＋今年【${annualGanTenGod}】盲點與人類圖「${humanDesign.notSelf}」訊號`,
-      body: `專業命理不只報喜，更要幫你提前排雷。第一層風險來自八字結構與今年流年：日主忌神落在【${dm.jiShen.join("、")}】，且今年【${annualGZ}】走【${annualGanTenGod}】，${ganTgProfile.cautionPlay}；第二層來自紫微四化與道教太歲：${
-        ziwei.huaJiAlerts[0]?.description || "流年四化交會處易生反覆執著，需防在錯的戰場耗損心力"
-      }（太歲狀態：${taiSuiStatus}）；第三層來自星盤與人類圖內在機制：${
+      subtitle: "不說客套話・最容易讓你翻船的三個真實破口",
+      headline: `直指暗傷：忌神【${dm.jiShen.join("、")}】＋【${dm.patternName}】代價 ＋「${humanDesign.notSelf}」失控陷阱`,
+      body: `命盤沒有完美無缺，提早認清自己的破口比求十張開運符更有用。第一層硬傷在八字與流年：${patEd.downside} 加上今年【${annualGZ}】走【${annualGanTenGod}】，${ganTgProfile.cautionPlay} 第二層在紫微與太歲：${
+        ziwei.huaJiAlerts[0]?.description || "流年四化交會處最怕執念過重，在已經沒有邊際回報的人事上繼續投入沉沒成本"
+      }（太歲狀態：${taiSuiStatus}）。第三層在心理與決策盲區：${
         primaryTension
-          ? `星盤存在【${primaryTension.planetA} ${primaryTension.type} ${primaryTension.planetB}】張力相位（容許度 ${primaryTension.orb}°），`
+          ? `星盤存在【${primaryTension.planetA} ${primaryTension.type} ${primaryTension.planetB}】（容許度 ${primaryTension.orb}°），`
           : ""
-      }當你違背「${humanDesign.authority.split("（")[0]}」而焦急做決定時，會立刻落入「${humanDesign.notSelf}」負向循環。此外，目前康熙五格姓名四維綜合評分為 ${nameology.baziMatchScore}/100（三才【${nameology.sanCai}・${nameology.sanCaiFlow?.classicalLuck || "平"}】），${
+      }當你焦急想證明自己、跳過人類圖「${humanDesign.authority.split("（")[0]}」草率拍板時，幾乎必定掉進「${humanDesign.notSelf}」惡性循環。此外，康熙五格姓名四維核帳為 ${nameology.baziMatchScore}/100（三才【${nameology.sanCai}・${nameology.sanCaiFlow?.classicalLuck || "平"}】），${
         nameology.baziMatchScore >= 75
-          ? "名局已具明顯助力，可善用本名建立長期品牌"
-          : "名局仍有調優空間，建議對外事業名、英文名或品牌字號補納喜用五行與生肖喜用字根"
+          ? "本名結構紮實，反倒要防「名大於實」的虛榮包袱"
+          : "名局補益力道偏弱，對外事業名、英文名或品牌字號值得系統性補入喜用五行"
       }。`,
-      keyTakeaway: `停損紅線：凡出現「${humanDesign.notSelf}」情緒、且遇【${cautionMonths.map((m) => m.monthName).join("／") || "忌神月"}】或忌神【${dm.jiShen[0]}】重疊時，強制延後 48 小時再簽約。`,
+      brightSide: `你的風險多屬「可預見、可透過制度防堵的行為風險」，而非無法化解的絕境，只要事前立規就能避開八成坑。`,
+      hardTruth: `你最容易翻船的瞬間，幾乎都是「明明直覺覺得不對勁，卻因面子、貪快或人情硬著頭皮簽下去」。`,
+      keyTakeaway: `總斷結論：凡出現「${humanDesign.notSelf}」且逢【${cautionMonths.map((m) => m.monthName).join("／") || "忌神月"}】，所有簽約、加倉與大額承諾強制冷靜 48 小時。`,
       sources: ["十脈反證檢核", "紫微化忌", "星盤刑沖", "康熙五格四維核帳"],
     },
     {
       numeral: "肆",
       title: "十脈合參破局心法",
-      subtitle: "可落地的五行開運、風水方位與決策協議",
-      headline: `以【${dm.xiYong.join("・")}】為藥引，結合「${humanDesign.strategy}」× 風水旺方【${fengShui?.annualHighlights.topProsperityDir.split("（")[0] || qimen.auspiciousDirection}】`,
-      body: `綜合東西方十大命理系統，${targetYear} 年對你回報率最高的破局公式極其清晰：對外，把資源集中在【${dm.xiYong.join("、")}】五行對應的賽道與合作夥伴，搭配日常「${ELEMENT_COLORS[dm.xiYong[0]]}」視覺氣場；空間佈局上，${
+      subtitle: "拿掉玄學空話・真正能把運勢變現的四條鐵律",
+      headline: `以【${dm.xiYong.join("・")}】為實戰槓桿，結合「${humanDesign.strategy}」× 旺方【${fengShui?.annualHighlights.topProsperityDir.split("（")[0] || qimen.auspiciousDirection}】`,
+      body: `客觀來說，命理只能算出風向與地形，真正拉開人生差距的是「順風時敢加碼、逆風時會踩煞車」。對外佈局上，把 80% 資源押在【${dm.xiYong.join("、")}】五行產業與互補夥伴，用「${ELEMENT_COLORS[dm.xiYong[0]]}」建立穩定日常視覺錨點；空間環境上，${
         fengShui
-          ? `今年九宮飛星（${annualCenterStar.theme}）最強當旺方在【${fengShui.annualHighlights.topProsperityDir}】、偏財方在【${fengShui.annualHighlights.topWealthDir}】，切記避開五黃煞方【${fengShui.annualHighlights.avoidFiveYellowDir}】動土久坐，`
+          ? `今年九宮飛星（${annualCenterStar.theme}）最強當旺方在【${fengShui.annualHighlights.topProsperityDir}】、偏財方在【${fengShui.annualHighlights.topWealthDir}】，核心工位盡量避開五黃煞方【${fengShui.annualHighlights.avoidFiveYellowDir}】，`
           : ""
-      }重要談判則優先借勢奇門利方【${qimen.auspiciousDirection}】（${qimen.dunType}${qimen.juNumber}局・值使${qimen.zhiShiDoor.split("（")[0]}）；對內，所有重大抉擇嚴格通過人類圖【${humanDesign.authority}】檢驗，${
+      }重大談判優先借勢奇門利方【${qimen.auspiciousDirection}】（${qimen.dunType}${qimen.juNumber}局）。對內治理上，所有關鍵決定必須過人類圖【${humanDesign.authority}】檢驗，${
         primaryHarmony
-          ? `並充分放大星盤【${primaryHarmony.planetA} ${primaryHarmony.type} ${primaryHarmony.planetB}】的順風天賦；`
+          ? `放大星盤【${primaryHarmony.planetA} ${primaryHarmony.type} ${primaryHarmony.planetB}】的順風長板；`
           : ""
-      }微觀執行則可搭配今日小六壬【${dailyFortune.palace}・${dailyFortune.luckLevel}】與「未來 7 日專屬擇吉」精準出手。`,
-      keyTakeaway: `開運四要：補【${dm.xiYong.join("／")}】氣場、守【${humanDesign.authority.split("（")[0]}】決策、借【${fengShui?.annualHighlights.topProsperityDir.split("（")[0] || qimen.auspiciousDirection.split("（")[0]}】旺方、抓【${peakMonths[0]?.monthName || targetYear}】高峰窗。`,
+      }切記：改運不是等天掉餡餅，而是把每週微習慣與停損紀律執行到位。`,
+      brightSide: `東西十脈對你的破局路徑指向一致（共振 ${overallResonanceScore}%），不必左右搖擺，照著喜用與旺窗執行就能見效。`,
+      hardTruth: `如果你看完分析依然不改作息、不立財務分帳、不設社交邊界，再準的流年窗口也只是擦肩而過。`,
+      keyTakeaway: `總斷結論：補【${dm.xiYong.join("／")}】主賽道＋守【${humanDesign.authority.split("（")[0]}】拍板＋抓【${peakMonths[0]?.monthName || targetYear}】旺窗＝今年最高勝率解方。`,
       sources: ["《窮通寶典》調候", "玄空飛星八宅", "人類圖策略", "奇門與小六壬"],
     },
   ];
@@ -804,6 +839,7 @@ export function buildMasterSynthesis(params: {
     luckyElementsGuide,
     annualPanorama,
     proStrategicDossier,
+    honestVerdict,
     plainTextBrief,
   };
 }

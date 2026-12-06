@@ -1594,7 +1594,7 @@ export function BaziPanel({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {bazi.facetCommentaries.map((f, idx) => (
                     <motion.article
                       key={f.key}
@@ -1627,9 +1627,32 @@ export function BaziPanel({
                         <p className="text-xs sm:text-[13px] leading-[1.8] text-[var(--text-main)]/92">
                           {f.analysis}
                         </p>
+
+                        {(f.pros || f.cons) && (
+                          <div className="space-y-1.5 pt-1 text-xs leading-relaxed">
+                            {f.pros && (
+                              <div className="surface-elevated rounded-lg px-3 py-2 border-l-3 border-[#1b664f]">
+                                <span className="font-bold tone-jade mr-1.5">【好】優勢明牌：</span>
+                                <span className="text-[var(--text-main)]/92">{f.pros}</span>
+                              </div>
+                            )}
+                            {f.cons && (
+                              <div className="surface-elevated rounded-lg px-3 py-2 border-l-3 border-[#a62c22]">
+                                <span className="font-bold tone-cinnabar mr-1.5">【壞】結構硬傷：</span>
+                                <span className="text-[var(--text-main)]/92">{f.cons}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-2 pt-2.5 border-t border-[var(--border-subtle)]">
+                        {f.verdict && (
+                          <div className="antique-frame rounded-lg px-3 py-2 text-xs font-semibold leading-relaxed text-[var(--text-main)]">
+                            <strong className="tone-cinnabar mr-1">▸ 結論：</strong>
+                            {f.verdict.replace(/^直斷：/, "")}
+                          </div>
+                        )}
                         <div className="text-xs px-3 py-2 rounded-lg pill-jade leading-relaxed font-medium">
                           <strong>▸ 實戰建議：</strong>
                           {f.advice}

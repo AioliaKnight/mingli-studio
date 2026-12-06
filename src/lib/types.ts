@@ -163,6 +163,9 @@ export interface BaziFacetItem {
   score: number;
   badge: string;
   analysis: string;
+  pros?: string;
+  cons?: string;
+  verdict?: string;
   advice: string;
   basis: string;
 }
@@ -671,6 +674,8 @@ export interface MasterCommentaryChapter {
   subtitle: string;
   headline: string;
   body: string;
+  brightSide?: string;
+  hardTruth?: string;
   keyTakeaway: string;
   sources: string[];
 }
@@ -774,6 +779,12 @@ export interface MasterSynthesisReport {
   };
   annualPanorama?: MasterAnnualPanorama;
   proStrategicDossier?: ProStrategicDossier;
+  honestVerdict?: {
+    stanceLabel: string;
+    brightSide: string;
+    hardTruth: string;
+    decisiveConclusion: string;
+  };
   plainTextBrief: string;
 }
 
@@ -809,6 +820,9 @@ export interface PersonalTopicReading {
   score: number;
   archetypeBadge: string;
   summary: string;
+  pros?: string;
+  cons?: string;
+  verdict?: string;
   deepParagraphs: string[];
   actionTips: string[];
   practicalScenario?: string;
