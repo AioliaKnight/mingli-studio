@@ -12,6 +12,7 @@ import {
   SEPHIROTH_NODES,
   SERPENT_OF_WISDOM_NODES,
   SERPENT_OF_WISDOM_PATHS,
+  type ColorScaleKey,
   type KabbalahSpreadReport,
   type SephirahId,
 } from "@/lib/data/kabbalahTreeDB";
@@ -21,6 +22,7 @@ export type KabbalahPathLabelMode = "tarot" | "path" | "letter" | "clean";
 interface KabbalahTree3DCanvasProps {
   report: KabbalahSpreadReport;
   flowMode: "lightning" | "serpent";
+  colorScale: ColorScaleKey;
   showThreeVeils: boolean;
   qliphothMode: boolean;
   pathLabelMode: KabbalahPathLabelMode;
@@ -70,6 +72,7 @@ function buildPathCurve3D(
 export function KabbalahTree3DCanvas({
   report,
   flowMode,
+  colorScale,
   showThreeVeils,
   qliphothMode,
   pathLabelMode,
@@ -108,6 +111,7 @@ export function KabbalahTree3DCanvas({
   const propsRef = useRef({
     report,
     flowMode,
+    colorScale,
     showThreeVeils,
     qliphothMode,
     pathLabelMode,
@@ -119,6 +123,7 @@ export function KabbalahTree3DCanvas({
   propsRef.current = {
     report,
     flowMode,
+    colorScale,
     showThreeVeils,
     qliphothMode,
     pathLabelMode,
@@ -436,7 +441,7 @@ export function KabbalahTree3DCanvas({
       pathEntries[p.pathNumber] = { curve, mesh, mat, hitMesh, labelPoint };
     }
 
-    // 6. Build 3 Hermetic Veils (3D Translucent Energy Discs + Glowing Rings)
+    // 6. Build 3 Hermetic Veils (3D Translucent Energy Discs + Glowing Rings) + 3 Negative Existence Crown Arcs above Kether
     const veilsGroup = new THREE.Group();
     const veilDiscs: THREE.Mesh[] = [];
     for (const veil of HERMETIC_THREE_VEILS) {
@@ -471,6 +476,25 @@ export function KabbalahTree3DCanvas({
       veilsGroup.add(vGroup);
       veilDiscs.push(rim);
     }
+
+    // Three Veils of Negative Existence (0 Ain / 00 Ain Soph / 000 Ain Soph Aur) crown halos above Kether
+    [
+      { r: 1.05, y: 5.05, op: 0.55 },
+      { r: 1.48, y: 5.26, op: 0.38 },
+      { r: 1.92, y: 5.48, op: 0.24 },
+    ].forEach((arc) => {
+      const arcGeo = new THREE.TorusGeometry(arc.r, 0.015, 8, 56, Math.PI);
+      const arcMat = new THREE.MeshBasicMaterial({
+        color: 0xfef3c7,
+        transparent: true,
+        opacity: arc.op,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+      arcMesh.position.set(0, arc.y - 0.55, 0.35);
+      veilsGroup.add(arcMesh);
+    });
     treeGroup.add(veilsGroup);
 
     // 7. Build Lightning Flash Conduit & Serpent of Wisdom CurvePath + Streaming Energy Comets
@@ -669,6 +693,7 @@ export function KabbalahTree3DCanvas({
       const {
         report: curReport,
         flowMode: curFlow,
+        colorScale: curColorScale,
         showThreeVeils: curVeils,
         qliphothMode: curQliphoth,
         pathLabelMode: curLabelMode,
@@ -741,12 +766,14 @@ export function KabbalahTree3DCanvas({
           entry.halo.material.map = crimsonGlowTex;
           entry.halo.material.color.setHex(0xf43f5e);
         } else {
-          entry.coreMat.color.set(node.queenScaleHex);
-          entry.coreMat.emissive.set(node.kingScaleHex);
+          const activeHex = node.fourScales[curColorScale]?.hex || node.queenScaleHex;
+          const auraHex = curColorScale === "king" ? node.kingScaleHex : activeHex;
+          entry.coreMat.color.set(activeHex);
+          entry.coreMat.emissive.set(auraHex);
           entry.coreMat.emissiveIntensity =
-            isSelected || isHovered ? 1.05 : isActive ? 0.72 : node.isHidden ? 0.52 : 0.24;
+            isSelected || isHovered ? 1.05 : isActive ? 0.72 : node.isHidden ? 0.52 : 0.28;
           entry.halo.material.map = node.isHidden ? violetGlowTex : goldGlowTex;
-          entry.halo.material.color.set(node.kingScaleHex);
+          entry.halo.material.color.set(auraHex);
         }
 
         const haloScale = entry.baseRadius * (isSelected || isHovered ? 6.2 : isActive ? 5.2 : 3.6);

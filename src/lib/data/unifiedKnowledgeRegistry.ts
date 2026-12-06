@@ -32,7 +32,9 @@ import {
   KABBALAH_22_PATHS,
   LURIANIC_CORE_CONCEPTS,
   SEPHIROTH_NODES,
+  THREE_NEGATIVE_VEILS,
 } from "./kabbalahTreeDB";
+import { SACRED_GEMATRIA_LEXICON } from "../engines/kabbalahGematriaEngine";
 import { KANGXI_CHAR_DB, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
 import { SANCAI_125_DB, ZODIAC_RADICAL_RULES } from "./nameologyDeepDB";
 import { TAROT_78_DECK } from "./tarot78DB";
@@ -78,7 +80,7 @@ export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.5" },
   { id: "pythagorean-numerology", label: "畢達哥拉斯生命靈數（含11/22/33大師數）× 9年流年數", sourceRepo: "Pythagorean Numerology", camp: "西方占星與身心", domain: "生命靈數", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "tarot-master-v60", label: "Tarot Master v6.0（全78張1910偉特圖像符號與榮格光明/陰影雙面原型庫・全陣意象共鳴・實體牌入陣・1-10數字進程・三層不衝突流派）", sourceRepo: "daman-ovo-0404/tarot-skill & alrex5401/claude-tarot & SemantikosLab/semantikoslab-tarot & henryperkins/tarot & King7D/Tarot & trailofbits/skills", camp: "西方占星與身心", domain: "偉特塔羅", engineFile: "tarotVisualJungDB.ts", version: "v6.0" },
-  { id: "kabbalah-lurianic-tree", label: "3D WebGL 卡巴拉生命之樹（Three.js 星際光柱×10質點＋三層紗Da'at×22希伯來路徑×3/7/12字母與Gematria數秘×Liber 777王后界色票×天使階級×逆樹陰影Qliphoth×真實閃電之徑與智慧之蛇×盧里亞修復）", sourceRepo: "marcoshermeticum/interactive-kabbalah-front & mdnm/kaabalah & gloriaowowo/esoteric-tarot-3d & ctrlaltjakub/Toth-Tarot-Handbook & nazdridoy/world-religions-wiki", camp: "西方占星與身心", domain: "卡巴拉生命之樹", engineFile: "KabbalahTree3DCanvas.tsx", version: "v2.0" },
+  { id: "kabbalah-lurianic-tree", label: "3D WebGL 卡巴拉生命之樹 × Liber 777 實證全表 × 希伯來 Gematria 數秘引擎（Three.js星際光柱×無極三幕0/00/000×10質點＋三層紗Da'at×22路徑×四界色階即時切換×187欄Liber 777靈性異象/寶石/薰香/脈輪/五魂/易經橋接×四制Gematria與Atbash密文×逆樹陰影Qliphoth×盧里亞修復）", sourceRepo: "adamblvck/open_777 (★47) & aj07mm/liber777json (★27) & avi-perl/Hebrew (★47) & yellis/Gematria (★23) & kennethreitz/kennethreitz.org (★16) & ctrlaltjakub/Toth-Tarot-Handbook (★10) & mdnm/kaabalah (★5) & nazdridoy/world-religions-wiki", camp: "西方占星與身心", domain: "卡巴拉生命之樹", engineFile: "kabbalahGematriaEngine.ts", version: "v3.0" },
   { id: "vedic-nakshatra-27", label: "印度吠陀占星 Lahiri 恆星歲差 27 月宿 Nakshatra", sourceRepo: "prisriorg/jyotish", camp: "北歐與印度古占", domain: "印度占星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "runes-elder-futhark", label: "北歐古弗薩克 24 盧恩符文（15可逆/9對稱・本命半月符・可重現洗石）", sourceRepo: "dajiaohuang/divination-skills & sapuyou45-bit/oraclebone & evoluteur/rune-reading", camp: "北歐與印度古占", domain: "盧恩神諭", engineFile: "runesEngine.ts", version: "v1.0" },
   { id: "cross-verification-10", label: "東西十脈加權交叉驗證・時間精準動態配權與分歧仲裁", sourceRepo: "weizeW/mingli-skills", camp: "跨體系演算法", domain: "十脈交叉驗證", engineFile: "multiSystemEngine.ts", version: "v8.5" },
@@ -119,12 +121,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "kabbalah_tree",
-      label: "卡巴拉生命之樹（10質點＋Da'at・22路徑・四世界・盧里亞心法）",
+      label: "卡巴拉生命之樹（無極三幕・10質點＋Da'at・22路徑・Liber 777四界色階・24聖典Gematria詞條・盧里亞心法）",
       count:
+        THREE_NEGATIVE_VEILS.length +
         SEPHIROTH_NODES.length +
         KABBALAH_22_PATHS.length +
         FOUR_WORLDS.length +
-        LURIANIC_CORE_CONCEPTS.length,
+        LURIANIC_CORE_CONCEPTS.length +
+        SACRED_GEMATRIA_LEXICON.length,
       domain: "卡巴拉",
     },
     { key: "runes24", label: "古弗薩克 24 盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },

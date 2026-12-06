@@ -18,22 +18,33 @@ import {
   ShieldAlert,
   BookOpen,
   ArrowRight,
+  Palette,
+  Hash,
+  Gem,
 } from "lucide-react";
 import {
   analyzeKabbalahSpread,
+  COLOR_SCALES_META,
   HERMETIC_THREE_VEILS,
   KABBALAH_22_PATHS,
   KABBALAH_SVG_HEIGHT,
   KABBALAH_SVG_WIDTH,
   LIGHTNING_FLASH_SEQUENCE,
   PATH_BY_NUMBER,
+  SEPHIROTH_10_NODES,
   SEPHIROTH_MAP,
   SEPHIROTH_NODES,
   SERPENT_OF_WISDOM_NODES,
+  THREE_NEGATIVE_VEILS,
+  type ColorScaleKey,
   type KabbalahPathDef,
   type SephirahId,
   type SephirahNode,
 } from "@/lib/data/kabbalahTreeDB";
+import {
+  calculateHebrewGematria,
+  SACRED_GEMATRIA_LEXICON,
+} from "@/lib/engines/kabbalahGematriaEngine";
 import { getTarotArtworkPath } from "@/lib/data/tarot78DB";
 import type { DrawnTarotCard } from "@/lib/types";
 import { AppDialog } from "@/components/common/AppDialog";
@@ -55,8 +66,6 @@ const KabbalahTree3DCanvas = dynamic(
 interface KabbalahTreeVisualizerProps {
   cards: DrawnTarotCard[];
 }
-
-const SEPHIROTH_10_NODES = SEPHIROTH_NODES.filter((n) => !n.isHidden);
 
 const LIGHTNING_POLYLINE_2D = LIGHTNING_FLASH_SEQUENCE.map((id) => {
   const n = SEPHIROTH_MAP[id];
@@ -82,18 +91,38 @@ type ModalInspectTarget =
   | { kind: "path"; pathNumber: number }
   | null;
 
+const GEMATRIA_PRESETS = [
+  { label: "קבלה 卡巴拉 (137)", value: "קבלה" },
+  { label: "אור 光 (207)", value: "אור" },
+  { label: "אהבה 愛 (13)", value: "אהבה" },
+  { label: "יהוה 四字神名 (26)", value: "יהוה" },
+  { label: "חסד 慈悲 (72)", value: "חסד" },
+  { label: "מלכות 王國 (496)", value: "מלכות" },
+  { label: "כתר 王冠 (620)", value: "כתר" },
+  { label: "נחש 智慧之蛇 (358)", value: "נחש" },
+  { label: "תיקון 修復 (566)", value: "תיקון" },
+];
+
 export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
   const report = useMemo(() => analyzeKabbalahSpread(cards), [cards]);
 
   const [renderMode, setRenderMode] = useState<"3d" | "2d">("3d");
   const [flowMode, setFlowMode] = useState<"lightning" | "serpent">(report.flowRoute.mode);
+  const [colorScale, setColorScale] = useState<ColorScaleKey>("queen");
   const [pathLabelMode, setPathLabelMode] = useState<KabbalahPathLabelMode>("tarot");
   const [showThreeVeils, setShowThreeVeils] = useState(false);
   const [qliphothMode, setQliphothMode] = useState(false);
 
   // Zero-scroll AppDialog popup target
   const [modalTarget, setModalTarget] = useState<ModalInspectTarget>(null);
+  const [gematriaModalOpen, setGematriaModalOpen] = useState(false);
+  const [gematriaInput, setGematriaInput] = useState("קבלה");
   const [directoryTab, setDirectoryTab] = useState<"spheres" | "paths">("spheres");
+
+  const gematriaResult = useMemo(
+    () => calculateHebrewGematria(gematriaInput),
+    [gematriaInput],
+  );
 
   const visibleSpheres: SephirahNode[] = showThreeVeils ? SEPHIROTH_NODES : SEPHIROTH_10_NODES;
 
@@ -109,11 +138,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
     ? PATH_BY_NUMBER[selectedPathNumber] || null
     : null;
 
-  // Connected paths for the currently inspected sphere
   const connectedPathsForSphere = useMemo(() => {
     if (!inspectedSphere) return [];
     if (inspectedSphere.id === "daath") {
-      // Da'at sits on Path 13 (Gimel) and bridges Chokhmah ↔ Binah (Path 14)
       return KABBALAH_22_PATHS.filter((p) => p.pathNumber === 13 || p.pathNumber === 14);
     }
     return KABBALAH_22_PATHS.filter(
@@ -121,7 +148,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
     );
   }, [inspectedSphere]);
 
-  // Prev / Next navigation inside AppDialog
   const handleStepModal = (delta: -1 | 1) => {
     if (!modalTarget) return;
     if (modalTarget.kind === "sphere") {
@@ -164,7 +190,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 tone-gold shrink-0" />
             <span className="font-serif-editorial font-bold text-sm sm:text-base">
-              卡巴拉生命之樹 × 盧里亞靈光修復（3D 星際光柱版）
+              卡巴拉生命之樹 × Liber 777 聖典 × 盧里亞修復（3D 星際光柱版）
             </span>
           </div>
           <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${phasePillClass}`}>
@@ -184,111 +210,147 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
       </div>
 
       {/* Unified Sleek Control Deck */}
-      <div className="surface-card rounded-2xl p-3 border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
-        {/* Render Engine Toggle (3D Three.js vs 2D SVG) */}
-        <div className="flex items-center gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => setRenderMode("3d")}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
-              renderMode === "3d"
-                ? "btn-imperial shadow-xs"
-                : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            3D 星際光柱
-          </button>
-          <button
-            type="button"
-            onClick={() => setRenderMode("2d")}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
-              renderMode === "2d"
-                ? "btn-imperial shadow-xs"
-                : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            <Grid className="w-3.5 h-3.5" />
-            2D 聖典圖譜
-          </button>
-        </div>
-
-        {/* Energy Flow Mode + Advanced Layers */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFlowMode("lightning")}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition-colors ${
-              flowMode === "lightning"
-                ? "pill-gold border border-[var(--accent-gold)]"
-                : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            ⚡ 閃電之徑 (1→10)
-          </button>
-          <button
-            type="button"
-            onClick={() => setFlowMode("serpent")}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition-colors ${
-              flowMode === "serpent"
-                ? "pill-jade border border-[var(--accent-jade)]"
-                : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-          >
-            🐍 智慧之蛇 (32→12)
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowThreeVeils((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
-              showThreeVeils
-                ? "pill-indigo border border-violet-400/70"
-                : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-            title="展開深淵帷幕（含隱秘知識 Da'at）、聖殿布幔 Paroketh、彩虹帷幕 Qesheth"
-          >
-            {showThreeVeils ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-            三層紗＋Da&apos;at
-          </button>
-          <button
-            type="button"
-            onClick={() => setQliphothMode((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
-              qliphothMode
-                ? "pill-cinnabar border border-rose-500/70"
-                : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            }`}
-            title="切換逆樹陰影（Qliphoth Tree of Death）透視各質點失衡殼層"
-          >
-            <ShieldAlert className="w-3 h-3" />
-            逆樹陰影
-          </button>
-        </div>
-
-        {/* Path Badge Display Mode */}
-        <div className="flex items-center gap-1 text-[10.5px]">
-          <span className="text-[var(--text-muted)] font-semibold hidden sm:inline">路徑標示：</span>
-          {(
-            [
-              ["tarot", "塔羅+字母"],
-              ["path", "路徑+字母"],
-              ["letter", "希伯來文"],
-              ["clean", "極簡"],
-            ] as const
-          ).map(([mode, lbl]) => (
+      <div className="surface-card rounded-2xl p-3 border border-[var(--border-subtle)] space-y-2.5">
+        {/* Row 1: Render Engine + Flow + Advanced Overlays + Gematria Lab */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)]">
             <button
-              key={mode}
               type="button"
-              onClick={() => setPathLabelMode(mode)}
-              className={`px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
-                pathLabelMode === mode
-                  ? "pill-indigo"
+              onClick={() => setRenderMode("3d")}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                renderMode === "3d"
+                  ? "btn-imperial shadow-xs"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              3D 星際光柱
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenderMode("2d")}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                renderMode === "2d"
+                  ? "btn-imperial shadow-xs"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              <Grid className="w-3.5 h-3.5" />
+              2D 聖典圖譜
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFlowMode("lightning")}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition-colors ${
+                flowMode === "lightning"
+                  ? "pill-gold border border-[var(--accent-gold)]"
                   : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              {lbl}
+              ⚡ 閃電之徑 (1→10)
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setFlowMode("serpent")}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition-colors ${
+                flowMode === "serpent"
+                  ? "pill-jade border border-[var(--accent-jade)]"
+                  : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              🐍 智慧之蛇 (32→12)
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowThreeVeils((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                showThreeVeils
+                  ? "pill-indigo border border-violet-400/70"
+                  : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+              title="展開無極三幕（Ain/Ain Soph/Ain Soph Aur）與三層赫密斯帷幕（含隱秘知識 Da'at）"
+            >
+              {showThreeVeils ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+              三層紗＋Da&apos;at
+            </button>
+            <button
+              type="button"
+              onClick={() => setQliphothMode((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                qliphothMode
+                  ? "pill-cinnabar border border-rose-500/70"
+                  : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+              title="切換逆樹陰影（Qliphoth Tree of Death）透視各質點失衡殼層"
+            >
+              <ShieldAlert className="w-3 h-3" />
+              逆樹陰影
+            </button>
+            <button
+              type="button"
+              onClick={() => setGematriaModalOpen(true)}
+              className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 pill-gold border border-[var(--accent-gold)]/70 hover:opacity-90 transition-opacity"
+            >
+              <Hash className="w-3 h-3" />
+              Gematria 數秘實驗室
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Liber 777 Four Color Scales Switcher + Path Badge Display Mode */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]/70 text-[10.5px]">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[var(--text-muted)] font-semibold inline-flex items-center gap-1 mr-0.5">
+              <Palette className="w-3 h-3 tone-gold" />
+              Liber 777 四界色階：
+            </span>
+            {COLOR_SCALES_META.map((sc) => (
+              <button
+                key={sc.key}
+                type="button"
+                onClick={() => {
+                  setQliphothMode(false);
+                  setColorScale(sc.key);
+                }}
+                title={`${sc.enLabel} (${sc.worldLabel})`}
+                className={`px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                  !qliphothMode && colorScale === sc.key
+                    ? "pill-gold border border-[var(--accent-gold)]/70"
+                    : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                {sc.zhLabel}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <span className="text-[var(--text-muted)] font-semibold hidden sm:inline">路徑標示：</span>
+            {(
+              [
+                ["tarot", "塔羅+字母"],
+                ["path", "路徑+字母"],
+                ["letter", "希伯來文"],
+                ["clean", "極簡"],
+              ] as const
+            ).map(([mode, lbl]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPathLabelMode(mode)}
+                className={`px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                  pathLabelMode === mode
+                    ? "pill-indigo"
+                    : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -300,6 +362,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             <KabbalahTree3DCanvas
               report={report}
               flowMode={flowMode}
+              colorScale={colorScale}
               showThreeVeils={showThreeVeils}
               qliphothMode={qliphothMode}
               pathLabelMode={pathLabelMode}
@@ -359,7 +422,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       x1="230"
                       y1="26"
                       x2="230"
-                      y2="656"
+                      y2="670"
                       stroke={qliphothMode ? "#fb7185" : "var(--accent-gold)"}
                       strokeDasharray="3 6"
                       strokeWidth="1"
@@ -590,11 +653,12 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       : node.id === "tiphareth" || node.id === "kether"
                       ? 29
                       : 26;
+                    const scaleHex = node.fourScales[colorScale]?.hex || node.colorHex;
                     const fillHex = qliphothMode
                       ? isActive
                         ? "#581022"
                         : "#260b14"
-                      : node.colorHex;
+                      : scaleHex;
                     const isFilled = isActive || Boolean(node.isHidden) || qliphothMode;
                     const darkFill = qliphothMode || (isFilled && isDarkHex(fillHex));
 
@@ -607,8 +671,8 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       >
                         <title>
                           {node.isHidden
-                            ? `隱秘知識 Da'at（深淵之橋）— 點擊查看詳解`
-                            : `第 ${node.number} 質點 · ${node.zhName} ${node.name}（${node.hebrew}）— 點擊查看詳解`}
+                            ? `隱秘知識 Da'at（深淵之橋 · Gematria=${node.hebrewGematria}）— 點擊查看詳解`
+                            : `第 ${node.number} 質點 · ${node.zhName} ${node.name}（${node.hebrew} · Gematria=${node.hebrewGematria}）— 點擊查看詳解`}
                         </title>
                         {(isActive || isSelected || node.isHidden) && (
                           <circle
@@ -727,30 +791,88 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           )}
 
-          {/* 3 Hermetic Veils Summary Cards when enabled */}
+          {/* 3 Hermetic Veils + 3 Negative Existence Veils Summary Cards when enabled */}
           {showThreeVeils && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
-              {HERMETIC_THREE_VEILS.map((v) => (
-                <div
-                  key={v.id}
-                  className="surface-elevated rounded-xl p-2.5 space-y-1 border-l-3"
-                  style={{ borderColor: v.strokeColor }}
-                >
-                  <div className="font-bold flex items-center justify-between gap-1" style={{ color: v.strokeColor }}>
-                    <span>{v.zhName}</span>
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
+                {THREE_NEGATIVE_VEILS.map((nv) => (
+                  <div
+                    key={nv.id}
+                    className="surface-elevated rounded-xl p-2.5 space-y-0.5 border border-[var(--accent-gold)]/45"
+                  >
+                    <div className="flex items-center justify-between font-bold tone-gold">
+                      <span>
+                        {nv.zeroCode} · {nv.name}
+                      </span>
+                      <span className="font-mono text-[10px]">
+                        {nv.hebrew} = {nv.gematria}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-[var(--text-main)]">{nv.zhName}</div>
+                    <p className="text-[var(--text-muted)] leading-snug">{nv.meaning}</p>
                   </div>
-                  <p className="text-[var(--text-muted)] leading-snug">{v.meaning}</p>
-                </div>
-              ))}
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
+                {HERMETIC_THREE_VEILS.map((v) => (
+                  <div
+                    key={v.id}
+                    className="surface-elevated rounded-xl p-2.5 space-y-1 border-l-3"
+                    style={{ borderColor: v.strokeColor }}
+                  >
+                    <div className="font-bold" style={{ color: v.strokeColor }}>
+                      {v.zhName}
+                    </div>
+                    <p className="text-[var(--text-muted)] leading-snug">{v.meaning}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* Energy Flow Verdict Banner */}
-          <div className="surface-elevated rounded-xl px-3.5 py-2.5 text-[11.5px] flex items-start gap-2 border border-[var(--border-subtle)]">
-            <Zap className="w-4 h-4 tone-gold shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold tone-gold">{report.flowRoute.label}：</span>
-              <span className="text-[var(--text-main)]/90">{report.flowRoute.summary}</span>
+          {/* Energy Flow Verdict + Spread Gematria Signature */}
+          <div className="surface-elevated rounded-xl px-3.5 py-2.5 text-[11.5px] space-y-2 border border-[var(--border-subtle)]">
+            <div className="flex items-start gap-2">
+              <Zap className="w-4 h-4 tone-gold shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold tone-gold">{report.flowRoute.label}：</span>
+                <span className="text-[var(--text-main)]/90">{report.flowRoute.summary}</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]/70">
+              <div className="text-[11px] text-[var(--text-muted)]">
+                <strong className="text-[var(--text-main)]">✦ 本局希伯來數秘簽章：</strong>
+                {report.gematriaSignature.litLetters.length > 0 ? (
+                  <>
+                    點亮字母{" "}
+                    <span className="font-mono font-bold tone-gold">
+                      {report.gematriaSignature.litLetters.join(" + ")}
+                    </span>{" "}
+                    ＝ <strong>{report.gematriaSignature.pathLettersSum}</strong>
+                  </>
+                ) : (
+                  <>
+                    點亮質點總值 <strong>{report.gematriaSignature.activeSpheresSum}</strong>
+                  </>
+                )}
+                （單數根 <strong>{report.gematriaSignature.combinedRoot}</strong>
+                {report.gematriaSignature.primaryResonance
+                  ? ` · 共振「${report.gematriaSignature.primaryResonance.zhName} ${report.gematriaSignature.primaryResonance.hebrew}=${report.gematriaSignature.primaryResonance.standard}」`
+                  : ""}
+                ）
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (report.gematriaSignature.litLetters.length > 0) {
+                    setGematriaInput(report.gematriaSignature.litLetters.join(""));
+                  }
+                  setGematriaModalOpen(true);
+                }}
+                className="text-[10.5px] px-2.5 py-1 rounded-lg pill-indigo font-bold cursor-pointer hover:opacity-90 shrink-0"
+              >
+                深入解析數秘 →
+              </button>
             </div>
           </div>
         </div>
@@ -794,6 +916,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               <div className="grid grid-cols-2 gap-1.5">
                 {visibleSpheres.map((s) => {
                   const hit = report.activeSpheres[s.id] || 0;
+                  const swatchHex = qliphothMode
+                    ? "#e11d48"
+                    : s.fourScales[colorScale]?.hex || s.queenScaleHex;
                   return (
                     <button
                       key={s.id}
@@ -808,14 +933,16 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       <div className="min-w-0 flex items-center gap-2">
                         <span
                           className="w-3 h-3 rounded-full shrink-0 border border-white/40 shadow-2xs"
-                          style={{ backgroundColor: qliphothMode ? "#e11d48" : s.queenScaleHex }}
+                          style={{ backgroundColor: swatchHex }}
                         />
                         <div className="min-w-0">
                           <div className="text-[11px] font-bold text-[var(--text-main)] truncate">
                             {s.isHidden ? "✦" : `${s.number}.`} {s.zhName} {s.name}
                           </div>
                           <div className="text-[9.5px] text-[var(--text-muted)] truncate">
-                            {qliphothMode ? s.qliphothName : s.planetOrElement}
+                            {qliphothMode
+                              ? s.qliphothName.split("（")[0]
+                              : `${s.hebrew} · G=${s.hebrewGematria}`}
                           </div>
                         </div>
                       </div>
@@ -861,7 +988,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             )}
 
             <div className="text-[10.5px] text-[var(--text-muted)] pt-0.5">
-              💡 直接點擊 3D 星球／光徑或上方快捷鍵，立即以彈出視窗閱讀 Liber 777 四界色票、天使階級、數秘 Gematria 與逆樹陰影。
+              💡 整合 open_777 與 liber777json 實證典籍：點選任一質點／路徑即彈出完整四界色階、寶石、薰香、脈輪、五魂與易經橋接。
             </div>
           </div>
 
@@ -942,7 +1069,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
           inspectedPath
             ? `${inspectedPath.wisdomTitle} · ${inspectedPath.astroAttribution}`
             : inspectedSphere
-            ? `${inspectedSphere.pillarLabel} · ${inspectedSphere.planetOrElement}`
+            ? `${inspectedSphere.pillarLabel} · ${inspectedSphere.planetOrElement} · Gematria = ${inspectedSphere.hebrewGematria}`
             : undefined
         }
         icon={<Compass className="w-4 h-4 text-amber-50" />}
@@ -973,7 +1100,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
       >
         {inspectedPath ? (
           <div className="p-5 space-y-4">
-            {/* Header Card with RWS Artwork + Classical Liber 777 Badges */}
             <div className="flex flex-col sm:flex-row items-start gap-4">
               <img
                 src={getTarotArtworkPath(inspectedPath.cardId)}
@@ -992,7 +1118,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     {inspectedPath.letterType}
                   </span>
                   <span className="text-[10.5px] px-2.5 py-0.5 rounded-full surface-elevated border border-[var(--border-subtle)] font-mono font-bold">
-                    Gematria = {inspectedPath.gematria}
+                    Gematria = {inspectedPath.gematria} · 三角數 {inspectedPath.mysticNumber}
                   </span>
                 </div>
 
@@ -1003,18 +1129,11 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
 
                 <div className="text-xs text-[var(--text-muted)]">
                   <strong className="text-[var(--text-main)]">占星／元素歸屬：</strong>
-                  {inspectedPath.astroAttribution} ·{" "}
-                  <span className="inline-flex items-center gap-1 align-middle">
-                    <span
-                      className="inline-block w-3 h-3 rounded-full border border-white/40"
-                      style={{ backgroundColor: inspectedPath.kingScaleHex }}
-                    />
-                    Liber 777 王界色票
-                  </span>
+                  {inspectedPath.astroAttribution}
                 </div>
 
                 {/* Clickable Endpoint Sephiroth Bridge */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className="text-[11px] font-bold text-[var(--text-muted)]">連接質點：</span>
                   <button
                     type="button"
@@ -1039,7 +1158,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             </div>
 
-            {/* Spread Status Highlight */}
             {report.pathCardMap[inspectedPath.pathNumber] ? (
               <div className="rounded-xl px-3.5 py-2.5 pill-cinnabar text-xs font-bold">
                 ✦ 本局牌陣點亮此路徑：{report.pathCardMap[inspectedPath.pathNumber].positionLabel} —{" "}
@@ -1053,8 +1171,44 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             )}
 
+            {/* Verified Liber 777 Path Correspondences */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="surface-elevated rounded-xl p-3 space-y-1.5">
+                <div className="text-[10.5px] font-bold text-[var(--text-muted)]">
+                  Liber 777 王界／后界雙色票
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-white/50"
+                      style={{ backgroundColor: inspectedPath.kingScaleHex }}
+                    />
+                    {inspectedPath.kingScaleLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-white/50"
+                      style={{ backgroundColor: inspectedPath.queenScaleHex }}
+                    />
+                    {inspectedPath.queenScaleLabel}
+                  </span>
+                </div>
+              </div>
+              <div className="surface-elevated rounded-xl p-3 space-y-1">
+                <div className="text-[10.5px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                  <Gem className="w-3 h-3 tone-gold" />
+                  對應寶石 × 聖香（Col XL / XLII）
+                </div>
+                <div className="text-[11.5px] font-bold text-[var(--text-main)]">
+                  {inspectedPath.preciousStone} ｜ {inspectedPath.perfume}
+                </div>
+              </div>
+            </div>
+
             <div className="surface-elevated rounded-2xl p-3.5 space-y-2">
-              <div className="text-xs font-extrabold tone-gold">路徑核心啟示</div>
+              <div className="text-xs font-extrabold tone-gold">
+                路徑核心啟示 × 靈性潛能（Col XLV：{inspectedPath.magicalPower}）
+              </div>
               <p className="text-xs sm:text-[13px] text-[var(--text-main)] leading-relaxed">
                 {inspectedPath.keyPhrase}
               </p>
@@ -1064,9 +1218,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
 
             <div className="surface-elevated rounded-2xl p-3.5 border-l-3 border-[var(--accent-jade)] space-y-1">
-              <div className="text-xs font-extrabold tone-jade">
-                盧里亞 Tikkun 靈光修復實踐
-              </div>
+              <div className="text-xs font-extrabold tone-jade">盧里亞 Tikkun 靈光修復實踐</div>
               <p className="text-xs sm:text-[13px] text-[var(--text-main)]/95 leading-relaxed">
                 {inspectedPath.lurianicTikkun}
               </p>
@@ -1074,31 +1226,30 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
           </div>
         ) : inspectedSphere ? (
           <div className="p-5 space-y-4">
-            {/* Essence + Dual Liber 777 Color Scales */}
+            {/* Essence + Gematria + Mystic Triangular Number */}
             <div className="surface-elevated rounded-2xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-5 h-5 rounded-full border border-white/50 shadow-sm"
-                    style={{ backgroundColor: inspectedSphere.kingScaleHex }}
-                    title="King Scale（原型界色票）"
-                  />
-                  <span
-                    className="w-5 h-5 rounded-full border border-white/50 shadow-sm"
-                    style={{ backgroundColor: inspectedSphere.queenScaleHex }}
-                    title="Queen Scale（創造界色票）"
-                  />
-                  <span className="text-[11px] font-bold text-[var(--text-muted)]">
-                    Liber 777 王界／后界色票
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                    {inspectedSphere.world.toUpperCase()} · {inspectedSphere.tarotGroup}
                   </span>
+                  <span className="text-[10.5px] px-2 py-0.5 rounded-full surface-card border border-[var(--border-subtle)] font-mono font-bold">
+                    {inspectedSphere.hebrew} = {inspectedSphere.hebrewGematria}
+                  </span>
+                  {inspectedSphere.mysticNumber > 0 && (
+                    <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-indigo font-mono font-bold">
+                      神秘三角數 T({inspectedSphere.number}) = {inspectedSphere.mysticNumber}
+                    </span>
+                  )}
                 </div>
-                <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
-                  {inspectedSphere.world.toUpperCase()} · {inspectedSphere.tarotGroup}
-                </span>
               </div>
               <p className="text-xs sm:text-[13.5px] text-[var(--text-main)] leading-relaxed font-medium">
                 {inspectedSphere.essence}
               </p>
+              <div className="text-[11.5px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]/70">
+                <strong className="tone-gold">✦ 靈性異象（Liber 777 Col XLV）：</strong>
+                {inspectedSphere.spiritualExperience}
+              </div>
             </div>
 
             {/* Spread Hits */}
@@ -1115,8 +1266,38 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             )}
 
+            {/* Liber 777 Four Color Scales Grid (Col XV–XVIII) */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                <Palette className="w-3.5 h-3.5 tone-gold" />
+                Liber 777 四世界色階（Col XV–XVIII）
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px]">
+                {COLOR_SCALES_META.map((sc) => {
+                  const sw = inspectedSphere.fourScales[sc.key];
+                  return (
+                    <div
+                      key={sc.key}
+                      className="surface-elevated rounded-xl p-2 space-y-1 border border-[var(--border-subtle)]"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-white/50 shrink-0"
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                        <span className="font-bold text-[var(--text-main)]">{sc.zhLabel}</span>
+                      </div>
+                      <div className="text-[9.5px] text-[var(--text-muted)] leading-tight">
+                        {sw.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Classical Correspondences Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div className="surface-elevated rounded-xl p-3 space-y-0.5">
                 <div className="text-[10.5px] text-[var(--text-muted)]">神聖名（Divine Name）</div>
                 <div className="font-bold text-[var(--text-main)]">{inspectedSphere.divineName}</div>
@@ -1128,15 +1309,51 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                 </div>
               </div>
               <div className="surface-elevated rounded-xl p-3 space-y-0.5">
-                <div className="text-[10.5px] text-[var(--text-muted)]">盧里亞神聖面相（Partzuf）</div>
-                <div className="font-bold tone-gold">{inspectedSphere.partzuf}</div>
-              </div>
-              <div className="surface-elevated rounded-xl p-3 space-y-0.5">
-                <div className="text-[10.5px] text-[var(--text-muted)]">顯化美德 vs 失衡盲點</div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">五層靈魂 × 脈輪身體（Col CXVIII）</div>
                 <div className="font-bold text-[var(--text-main)]">
-                  {inspectedSphere.virtue} ／ <span className="tone-cinnabar">{inspectedSphere.vice}</span>
+                  {inspectedSphere.soulLevel}
+                </div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">
+                  {inspectedSphere.chakraAndBody}
                 </div>
               </div>
+              <div className="surface-elevated rounded-xl p-3 space-y-0.5">
+                <div className="text-[10.5px] text-[var(--text-muted)]">盧里亞面相 × 易經橋接（Col XLVI）</div>
+                <div className="font-bold tone-gold">{inspectedSphere.partzuf}</div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">
+                  易經對照：{inspectedSphere.ichingBridge}
+                </div>
+              </div>
+              <div className="surface-elevated rounded-xl p-3 space-y-0.5">
+                <div className="text-[10.5px] text-[var(--text-muted)]">寶石 × 薰香 × 行星金屬</div>
+                <div className="font-bold text-[var(--text-main)]">
+                  {inspectedSphere.preciousStone}
+                </div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">
+                  香：{inspectedSphere.perfume} ｜ 金屬：{inspectedSphere.planetaryMetal}
+                </div>
+              </div>
+              <div className="surface-elevated rounded-xl p-3 space-y-0.5">
+                <div className="text-[10.5px] text-[var(--text-muted)]">植物 × 神獸 × 象徵法器</div>
+                <div className="font-bold text-[var(--text-main)]">
+                  {inspectedSphere.sacredPlant} · {inspectedSphere.symbolicAnimal}
+                </div>
+                <div className="text-[10.5px] text-[var(--text-muted)]">
+                  法器：{inspectedSphere.magicalWeapon}
+                </div>
+              </div>
+            </div>
+
+            {/* Virtue vs Vice */}
+            <div className="surface-elevated rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong className="tone-jade">顯化美德：</strong>
+                {inspectedSphere.virtue}
+              </span>
+              <span>
+                <strong className="tone-cinnabar">失衡盲點：</strong>
+                {inspectedSphere.vice}
+              </span>
             </div>
 
             {/* Lurianic Commentary */}
@@ -1151,7 +1368,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             <div className="surface-elevated rounded-2xl p-3.5 border-l-3 border-rose-500/80 space-y-1">
               <div className="text-xs font-extrabold text-rose-500 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                逆樹殼層陰影（Qliphoth）：{inspectedSphere.qliphothName}
+                逆樹殼層陰影（Qliphoth · Col VIII）：{inspectedSphere.qliphothName}
               </div>
               <p className="text-xs text-[var(--text-main)]/90 leading-relaxed">
                 {inspectedSphere.qliphothShadow}
@@ -1190,6 +1407,149 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             )}
           </div>
         ) : null}
+      </AppDialog>
+
+      {/* Interactive Hebrew Gematria & Temurah Lab Modal */}
+      <AppDialog
+        open={gematriaModalOpen}
+        onOpenChange={setGematriaModalOpen}
+        title="卡巴拉希伯來數秘 × Temurah 實驗室"
+        description="支援 Mispar Hechrachi（標準值）、Mispar Gadol（尾字母大值）、Mispar Katan（縮減根）、Siduri 序數與 Atbash 鏡像密文"
+        icon={<Hash className="w-4 h-4 text-amber-50" />}
+        maxWidthClass="sm:max-w-2xl"
+      >
+        <div className="p-5 space-y-4">
+          {/* Input & Quick Presets */}
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={gematriaInput}
+                onChange={(e) => setGematriaInput(e.target.value)}
+                placeholder="輸入希伯來詞（如 קבלה、אור）或任意整數（如 72、137、496）"
+                className="flex-1 rounded-xl px-3.5 py-2.5 text-sm font-mono surface-elevated border border-[var(--border-strong)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-gold)]/50"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {GEMATRIA_PRESETS.map((pr) => (
+                <button
+                  key={pr.value}
+                  type="button"
+                  onClick={() => setGematriaInput(pr.value)}
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${
+                    gematriaInput === pr.value
+                      ? "pill-gold border border-[var(--accent-gold)]"
+                      : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  {pr.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 4-System Gematria Score Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="surface-elevated rounded-xl p-2.5 border border-[var(--accent-gold)]/45">
+              <div className="text-[10px] text-[var(--text-muted)]">標準值 Hechrachi</div>
+              <div className="font-mono font-extrabold text-xl tone-gold">
+                {gematriaResult.standard}
+              </div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border border-[var(--border-subtle)]">
+              <div className="text-[10px] text-[var(--text-muted)]">尾字母大值 Gadol</div>
+              <div className="font-mono font-extrabold text-xl text-[var(--text-main)]">
+                {gematriaResult.gadol}
+              </div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border border-[var(--border-subtle)]">
+              <div className="text-[10px] text-[var(--text-muted)]">縮減值 Katan / 根</div>
+              <div className="font-mono font-extrabold text-xl tone-indigo">
+                {gematriaResult.katan} / {gematriaResult.digitalRoot}
+              </div>
+            </div>
+            <div className="surface-elevated rounded-xl p-2.5 border border-[var(--border-subtle)]">
+              <div className="text-[10px] text-[var(--text-muted)]">Atbash 鏡像密文</div>
+              <div className="font-mono font-extrabold text-base tone-jade truncate">
+                {gematriaResult.atbash || "—"}
+              </div>
+              {gematriaResult.atbashStandard > 0 && (
+                <div className="text-[9.5px] text-[var(--text-muted)]">
+                  值 = {gematriaResult.atbashStandard}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Letter-by-Letter Breakdown */}
+          {gematriaResult.breakdown.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-[var(--text-muted)]">
+                逐字拆解（希伯來由右至左書寫，此處依輸入序顯示）：
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {gematriaResult.breakdown.map((b, idx) => (
+                  <div
+                    key={`${b.char}-${idx}`}
+                    className="px-2.5 py-1.5 rounded-xl surface-elevated border border-[var(--border-subtle)] text-center min-w-[54px]"
+                  >
+                    <div className="font-mono text-base font-extrabold tone-gold">{b.char}</div>
+                    <div className="text-[9.5px] text-[var(--text-muted)]">{b.name}</div>
+                    <div className="text-[10px] font-mono font-bold text-[var(--text-main)]">
+                      {b.standard}
+                      {b.gadol !== b.standard ? ` (${b.gadol})` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sacred Resonances */}
+          {gematriaResult.resonances.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-bold tone-gold">✦ 聖典數秘共振詞條</div>
+              <div className="space-y-1.5">
+                {gematriaResult.resonances.map((r) => (
+                  <div
+                    key={`${r.hebrew}-${r.standard}`}
+                    className="surface-elevated rounded-xl p-3 border border-[var(--border-subtle)] flex items-start justify-between gap-2"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-bold text-[var(--text-main)]">
+                        {r.hebrew} · {r.transliteration}（{r.zhName}）＝{" "}
+                        <span className="font-mono tone-gold">{r.standard}</span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                        {r.meaning}
+                      </p>
+                    </div>
+                    {r.linkedSephirahId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGematriaModalOpen(false);
+                          setModalTarget({
+                            kind: "sphere",
+                            id: r.linkedSephirahId as SephirahId,
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg pill-indigo text-[10.5px] font-bold cursor-pointer shrink-0"
+                      >
+                        看質點 →
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Reference Lexicon Summary */}
+          <div className="text-[10.5px] text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+            內建 {SACRED_GEMATRIA_LEXICON.length} 組經程式數學核對的卡巴拉聖典詞條（涵蓋無極三幕 0/00/000、十質點與盧里亞核心詞彙），演算法對齊 GitHub 開源庫 avi-perl/Hebrew 與 yellis/Gematria。
+          </div>
+        </div>
       </AppDialog>
     </div>
   );
