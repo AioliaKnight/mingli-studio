@@ -211,16 +211,35 @@ await test("10. Unified 10-System Analysis (6x10 matrix, 100% zero-conflict audi
   assert.equal(timing.length, 7, "Must compute 7 auspicious timing days");
 });
 
-await test("11. ZiWei Northern-School Flying-Star SiHua (48 canons) & BaZi 24 ShenSha Canon DB", async () => {
+await test("11. ZiWei Northern-School Flying-Star SiHua (48 canons) & BaZi 40 ShenSha Canon DB (100% engine coverage)", async () => {
   const { TEN_STEM_SIHUA_TABLE, ZIWEI_SIHUA_48_DB } = await import("@/lib/data/ziweiSiHuaFeiXingDB");
-  const { BAZI_SHENSHA_24_DB, lookupBaziShenShaCanon } = await import("@/lib/data/baziShenShaCanonDB");
+  const { BAZI_SHENSHA_40_DB, lookupBaziShenShaCanon } = await import("@/lib/data/baziShenShaCanonDB");
   const { calculateZiWei } = await import("@/lib/engines/ziweiEngine");
+  const { calculateBazi } = await import("@/lib/engines/baziEngine");
 
   assert.equal(Object.keys(TEN_STEM_SIHUA_TABLE).length, 10, "Must cover all 10 Heavenly Stems");
   assert.equal(Object.keys(ZIWEI_SIHUA_48_DB).length, 48, "Must have all 48 SiHua x 12-palace canons");
-  assert.equal(Object.keys(BAZI_SHENSHA_24_DB).length, 24, "Must have all 24 classical BaZi ShenSha entries");
+  assert.equal(Object.keys(BAZI_SHENSHA_40_DB).length, 40, "Must have all 40 classical BaZi ShenSha entries");
   assert.ok(Boolean(lookupBaziShenShaCanon("天乙")), "Must resolve alias 天乙 -> 天乙貴人");
   assert.ok(Boolean(lookupBaziShenShaCanon("紅豔")), "Must resolve alias 紅豔 -> 紅豔煞");
+  assert.ok(Boolean(lookupBaziShenShaCanon("天德合")), "Must resolve 天德合");
+  assert.ok(Boolean(lookupBaziShenShaCanon("空亡")), "Must resolve 空亡");
+
+  // Verify 100% 1-to-1 coverage: EVERY ShenSha emitted by calculateBazi must exist in BAZI_SHENSHA_40_DB
+  const testDates = [
+    sampleInput,
+    { ...sampleInput, birthDate: "1988-03-12", birthTime: "06:15" },
+    { ...sampleInput, birthDate: "1995-11-28", birthTime: "21:45" },
+  ];
+  for (const inp of testDates) {
+    const bz = calculateBazi(inp);
+    assert.ok(bz.shenSha.length > 0, "Chart must compute ShenSha");
+    for (const s of bz.shenSha) {
+      const canon = lookupBaziShenShaCanon(s.name);
+      assert.ok(Boolean(canon), `Emitted ShenSha '${s.name}' MUST have a canon entry in BAZI_SHENSHA_40_DB`);
+      assert.ok(canon.checkRule.length > 5 && canon.classicalVerse.length > 5, `Canon '${s.name}' must have checkRule & classicalVerse`);
+    }
+  }
 
   const zw = calculateZiWei(sampleInput);
   assert.equal(zw.flyingSiHua?.mingPalace?.traces.length, 4, "Ming Palace flying SiHua must trace all 4 mutagens");

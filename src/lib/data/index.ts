@@ -37,7 +37,12 @@ export {
   ZIWEI_SIHUA_48_DB,
   computeZiWeiFlyingSiHua,
 } from "./ziweiSiHuaFeiXingDB";
-export { BAZI_SHENSHA_24_DB, lookupBaziShenShaCanon } from "./baziShenShaCanonDB";
+export {
+  BAZI_SHENSHA_40_DB,
+  BAZI_SHENSHA_24_DB,
+  lookupBaziShenShaCanon,
+  getShenShaPillarGuidance,
+} from "./baziShenShaCanonDB";
 export { ZODIAC_DECANS_36_DB, BEHENIAN_FIXED_STARS_15_DB, analyzeAstroClassics } from "./astroClassicsCanonDB";
 export { QIMEN_81_PATTERNS_DB, lookupQimen81Pattern } from "./qimen81PatternsDB";
 export {

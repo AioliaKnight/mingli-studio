@@ -54,7 +54,7 @@ import {
 import { VIMSHOTTARI_9_DASHAS_DB } from "./vedicDasha9DB";
 import { ZIWEI_CLASSICS_36_DB } from "./ziweiClassicsCanonDB";
 import { ZIWEI_SIHUA_48_DB } from "./ziweiSiHuaFeiXingDB";
-import { BAZI_SHENSHA_24_DB } from "./baziShenShaCanonDB";
+import { BAZI_SHENSHA_40_DB } from "./baziShenShaCanonDB";
 import {
   BEHENIAN_FIXED_STARS_15_DB,
   ZODIAC_DECANS_36_DB,
@@ -176,14 +176,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "jiazi60",
-      label: "六十甲子・30納音・12司令分野・12夫妻宮・10神變現・24大神煞原典庫",
+      label: "六十甲子・30納音・12司令分野・12夫妻宮・10神變現・40大神煞原典庫",
       count:
         Object.keys(SIXTY_JIAZI_DB).length +
         Object.keys(NAYIN_30_CLASSICAL_DB).length +
         Object.keys(MONTH_COMMANDER_SCHEDULE).length +
         Object.keys(SPOUSE_PALACE_12_DB).length +
         Object.keys(TEN_GOD_WEALTH_MODES).length +
-        Object.keys(BAZI_SHENSHA_24_DB).length,
+        Object.keys(BAZI_SHENSHA_40_DB).length,
       domain: "八字",
     },
     {

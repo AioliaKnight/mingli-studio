@@ -13,6 +13,8 @@ import { TermExplain } from "@/components/common/TermExplain";
 import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
 import { BaziNameologyTab } from "@/components/panels/BaziNameologyTab";
 import { BaziDaoistLuckTab } from "@/components/panels/BaziDaoistLuckTab";
+import { BaziShenShaExplorer } from "@/components/panels/bazi/BaziShenShaExplorer";
+import { lookupBaziShenShaCanon } from "@/lib/data/baziShenShaCanonDB";
 import {
   ArrowRight,
   BookOpen,
@@ -49,24 +51,13 @@ const EL_COLOR: Record<ElementName, string> = {
   水: "pill-indigo",
 };
 
-const CAUTION_SHENSHA = new Set([
-  "真羊刃",
-  "劫煞",
-  "亡神",
-  "孤辰",
-  "寡宿",
-  "紅豔煞",
-  "流霞",
-  "十惡大敗",
-  "陰差陽錯",
-  "天羅地網",
-]);
-
-const DYNAMIC_SHENSHA = new Set(["驛馬", "咸池桃花", "華蓋", "紅鸞星", "天喜星", "童子星"]);
-
 function getShenShaToneClass(name: string): string {
-  if (CAUTION_SHENSHA.has(name)) return "pill-cinnabar";
-  if (DYNAMIC_SHENSHA.has(name)) return "pill-indigo";
+  const canon = lookupBaziShenShaCanon(name);
+  if (canon) {
+    if (canon.category === "煞星磨練") return "pill-cinnabar";
+    if (canon.category === "中性動能") return "pill-indigo";
+    return "pill-jade";
+  }
   return "pill-jade";
 }
 
@@ -1358,39 +1349,54 @@ export function BaziPanel({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+                <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
                   <div className="text-xs font-semibold text-[var(--text-muted)] flex items-center justify-between gap-1.5">
                     <span className="flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 tone-gold" />
-                      原局神煞詳解（共 {bazi.shenSha.length} 條）
+                      四柱神煞速覽（共 {bazi.shenSha.length} 條）
                     </span>
-                    <span className="text-[10px]">點擊神煞看典籍釋義</span>
+                    <span className="text-[10px]">下方展開 40 神煞原典辨證</span>
                   </div>
-                  <div className="space-y-1.5 max-h-[290px] overflow-y-auto pr-1">
-                    {bazi.shenSha.length > 0 ? (
-                      bazi.shenSha.map((s) => (
+                  <div className="grid grid-cols-2 gap-2">
+                    {bazi.pillars.map((p) => {
+                      const pList = getPillarShenShaList(p, bazi);
+                      return (
                         <div
-                          key={`${s.name}-${s.pillar}`}
-                          className="text-xs px-3 py-1.5 rounded-lg surface-elevated flex items-center justify-between gap-2"
+                          key={`quick-ss-${p.label}`}
+                          className="rounded-xl p-2.5 surface-elevated border border-[var(--border-subtle)]/80 space-y-1.5"
                         >
-                          <span className="shrink-0 flex items-center gap-1.5">
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${getShenShaToneClass(s.name)}`}>
-                              <TermExplain term={s.name} label={s.name} className="font-bold" />
-                            </span>
-                            <span className="text-[10.5px] text-[var(--text-muted)]">{s.pillar}</span>
-                          </span>
-                          <span className="text-[11px] text-[var(--text-muted)] text-right leading-snug">
-                            {s.meaning}
-                          </span>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <strong className="tone-cinnabar">{p.label}（{p.ganZhi}）</strong>
+                            <span className="font-mono text-[10px] text-[var(--text-muted)]">{pList.length} 顆</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {pList.length > 0 ? (
+                              pList.map((ss) => (
+                                <span
+                                  key={`${p.label}-${ss}`}
+                                  className={`tag-slip text-[10px] font-bold ${getShenShaToneClass(ss)}`}
+                                >
+                                  <TermExplain term={ss} label={ss} className="font-bold" />
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-[10px] text-[var(--text-muted)]">清純無雜</span>
+                            )}
+                          </div>
                         </div>
-                      ))
-                    ) : (
-                      <span className="text-xs text-[var(--text-muted)]">命局清純，以正格十神論斷為主</span>
-                    )}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
             </section>
+
+            {/* 3B-2. Interactive 40-Star BaZi ShenSha Encyclopedia & Dialectical Canon Decoder */}
+            <BaziShenShaExplorer
+              shenSha={bazi.shenSha}
+              xiYong={dayMaster.xiYong}
+              jiShen={dayMaster.jiShen}
+            />
 
             {/* 3C. Interactive Five Ten-God Cluster Distribution */}
             {bazi.tenGodDistribution && bazi.tenGodDistribution.length > 0 && (

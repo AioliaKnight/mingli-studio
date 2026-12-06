@@ -13,6 +13,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,15 @@ const CURATED_REPOS = [
   { repo: "Renhuai123/ziwei-doushu", domain: "紫微斗數・天紀古籍", camp: "東方古法", books: ["紫微斗數全書", "骨髓賦", "倪海廈天紀", "北派飛星四化"] },
   { repo: "jangviktor-web/nihaixia", domain: "天紀紫微・易經與中醫辨證", camp: "東方古法", books: ["天紀紫微", "易經八卦", "黃帝內經"] },
   { repo: "FANzR-arch/Numerologist_skills", domain: "防幻覺確定性術數工程框架", camp: "跨體系演算法", books: ["奇門遁甲", "紫微斗數確定性排盤"] },
-  { repo: "china-testing/bazi", domain: "四柱八字刑沖合會與神煞", camp: "東方古法", books: ["淵海子平", "三命通會24神煞", "合婚演算法"] },
+  { repo: "china-testing/bazi", domain: "四柱八字刑沖合會與神煞", camp: "東方古法", books: ["淵海子平", "三命通會40神煞", "合婚演算法"] },
+  { repo: "6tail/lunar-javascript", domain: "萬年曆・八字十神與神煞宜忌核心庫", camp: "東方古法", books: ["老黃曆", "協紀辨方書", "八字神煞宜忌"] },
+  { repo: "6tail/tyme4ts", domain: "新一代 TypeScript 曆法干支與節氣精算", camp: "東方古法", books: ["精準節氣", "干支紀年曆法"] },
+  { repo: "cantian-ai/bazi-mcp", domain: "四柱八字結構化排盤 MCP 伺服器", camp: "東方古法", books: ["四柱八字", "神煞藏干十神"] },
+  { repo: "waterbeside/lunisolar", domain: "TypeScript 八字四柱・神煞宜忌與納音引擎", camp: "東方古法", books: ["八字神煞", "建除十二神", "五行納音"] },
+  { repo: "qianye-wuyu/yueyuan-bazi", domain: "躍淵子平八字研究系統（規則分層與反證）", camp: "東方古法", books: ["子平真詮", "人元司令分野", "變格四態"] },
+  { repo: "HeiGeAi/HeiGe-SuanMing", domain: "可審計確定性八字紫微奇門腳本排盤", camp: "跨體系演算法", books: ["八字神煞", "紫微斗數", "奇門梅花"] },
+  { repo: "mystilight/mystilight-8char", domain: "《淵海子平》完整神煞體系純 JS 八字引擎", camp: "東方古法", books: ["淵海子平", "星平會海完整神煞"] },
+  { repo: "Ficere/bonefate", domain: "袁天罡八字稱骨重量精算", camp: "東方古法", books: ["袁天罡稱骨歌"] },
   { repo: "SylarLong/iztro", domain: "紫微斗數排盤引擎", camp: "東方古法", books: ["中州派紫微", "三合四化"] },
   { repo: "SylarLong/react-iztro", domain: "紫微星盤 React 元件", camp: "東方古法", books: ["紫微斗數十二宮"] },
   { repo: "learnwithu/mingli-master", domain: "紫微命盤深解技能", camp: "東方古法", books: ["紫微斗數實盤解讀"] },
@@ -79,13 +88,22 @@ const DISCOVERY_TOPICS = [
   { topic: "偉特塔羅與卡巴拉", query: "rider-waite tarot dataset OR tarot meanings json" },
 ];
 
+let cachedGhToken = process.env.GITHUB_TOKEN || "";
+if (!cachedGhToken && MODE === "sync") {
+  try {
+    cachedGhToken = execSync("gh auth token", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    cachedGhToken = "";
+  }
+}
+
 function ghHeaders() {
   const headers = {
     "User-Agent": "mingli-studio-kb-sync",
     Accept: "application/vnd.github+json",
   };
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  if (cachedGhToken) {
+    headers.Authorization = `Bearer ${cachedGhToken}`;
   }
   return headers;
 }
@@ -217,8 +235,8 @@ async function auditLocalDatabases() {
 
   const ssTxt = fs.readFileSync(path.join(DATA_DIR, "baziShenShaCanonDB.ts"), "utf8");
   const ssCount = (ssTxt.match(/^\s*"(吉神|中性動能|煞星磨練)",/gm) || []).length;
-  if (ssCount !== 24) {
-    throw new Error(`Expected 24 BaZi classical ShenSha entries, found ${ssCount}`);
+  if (ssCount !== 40) {
+    throw new Error(`Expected 40 BaZi classical ShenSha entries, found ${ssCount}`);
   }
 
   const asTxt = fs.readFileSync(path.join(DATA_DIR, "astroClassicsCanonDB.ts"), "utf8");
@@ -352,6 +370,11 @@ async function main() {
   const deadCurated = syncedCurated.filter((r) => !r.live);
   if (deadCurated.length > 0) {
     console.warn("⚠ Non-200 repos skipped:", deadCurated.map((d) => `${d.repo} (${d.status})`).join(", "));
+  }
+  if (liveCurated.length < Math.floor(CURATED_REPOS.length * 0.5)) {
+    throw new Error(
+      `Aborting catalog overwrite: only ${liveCurated.length}/${CURATED_REPOS.length} repos returned HTTP 200 (likely GitHub API rate limit). Set GITHUB_TOKEN or authenticate gh CLI.`
+    );
   }
 
   console.log("→ Discovering additional high-star open-source metaphysics repositories...");
