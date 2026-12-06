@@ -485,8 +485,8 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
 
               <div className="relative mx-auto max-w-[490px]">
                 <svg
-                  viewBox={`0 ${showThreeVeils ? -20 : 0} ${KABBALAH_SVG_WIDTH} ${
-                    showThreeVeils ? KABBALAH_SVG_HEIGHT + 20 : KABBALAH_SVG_HEIGHT
+                  viewBox={`0 ${showThreeVeils ? -28 : 0} ${KABBALAH_SVG_WIDTH} ${
+                    showThreeVeils ? KABBALAH_SVG_HEIGHT + 28 : KABBALAH_SVG_HEIGHT
                   }`}
                   className="w-full h-auto select-none overflow-visible"
                   role="img"
@@ -536,14 +536,14 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   {showThreeVeils && (
                     <g opacity="0.72">
                       <path
-                        d="M 186 24 A 46 24 0 0 1 274 24"
+                        d="M 188 8 A 44 16 0 0 1 272 8"
                         fill="none"
                         stroke="#d97706"
                         strokeWidth="1.2"
                         strokeDasharray="3 3"
                       />
                       <path
-                        d="M 166 16 A 66 32 0 0 1 294 16"
+                        d="M 166 1 A 66 22 0 0 1 294 1"
                         fill="none"
                         stroke="#b45309"
                         strokeWidth="1"
@@ -551,7 +551,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       />
                       <text
                         x="230"
-                        y="-7"
+                        y="-15"
                         textAnchor="middle"
                         fontSize="8.2"
                         fontWeight="700"
@@ -562,37 +562,37 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     </g>
                   )}
 
-                  {/* Three Pillar Headers + Soft Pillar Guide Lines */}
+                  {/* Three Pillar Headers + Soft Pillar Guide Lines — dynamically aligned to SEPHIROTH_MAP */}
                   <g opacity={qliphothMode ? "0.65" : "0.52"}>
                     <line
-                      x1="88"
+                      x1={SEPHIROTH_MAP.binah.x}
                       y1="26"
-                      x2="88"
-                      y2="500"
+                      x2={SEPHIROTH_MAP.hod.x}
+                      y2={SEPHIROTH_MAP.hod.y + 44}
                       stroke={qliphothMode ? "#f43f5e" : "var(--accent-cinnabar)"}
                       strokeDasharray="3 6"
                       strokeWidth="1"
                     />
                     <line
-                      x1="230"
+                      x1={SEPHIROTH_MAP.kether.x}
                       y1="26"
-                      x2="230"
-                      y2="670"
+                      x2={SEPHIROTH_MAP.malkuth.x}
+                      y2={SEPHIROTH_MAP.malkuth.y + 38}
                       stroke={qliphothMode ? "#fb7185" : "var(--accent-gold)"}
                       strokeDasharray="3 6"
                       strokeWidth="1"
                     />
                     <line
-                      x1="372"
+                      x1={SEPHIROTH_MAP.chokhmah.x}
                       y1="26"
-                      x2="372"
-                      y2="500"
+                      x2={SEPHIROTH_MAP.netzach.x}
+                      y2={SEPHIROTH_MAP.netzach.y + 44}
                       stroke={qliphothMode ? "#c084fc" : "var(--accent-jade)"}
                       strokeDasharray="3 6"
                       strokeWidth="1"
                     />
                     <text
-                      x="88"
+                      x={SEPHIROTH_MAP.binah.x}
                       y="19"
                       textAnchor="middle"
                       fontSize="9.8"
@@ -602,7 +602,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       嚴厲左柱 Boaz
                     </text>
                     <text
-                      x="230"
+                      x={SEPHIROTH_MAP.kether.x}
                       y="19"
                       textAnchor="middle"
                       fontSize="9.8"
@@ -612,7 +612,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       平衡中柱 Shekhinah
                     </text>
                     <text
-                      x="372"
+                      x={SEPHIROTH_MAP.chokhmah.x}
                       y="19"
                       textAnchor="middle"
                       fontSize="9.8"

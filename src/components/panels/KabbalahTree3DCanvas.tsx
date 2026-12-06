@@ -233,10 +233,10 @@ export function KabbalahTree3DCanvas({
   const cameraStateRef = useRef({
     theta: 0.16,
     phi: 1.48,
-    radius: 15.6,
+    radius: 16.0,
     targetTheta: 0.16,
     targetPhi: 1.48,
-    targetRadius: 15.6,
+    targetRadius: 16.0,
     isDragging: false,
     dragMoved: 0,
     lastX: 0,
@@ -277,7 +277,7 @@ export function KabbalahTree3DCanvas({
   const handleResetView = () => {
     cameraStateRef.current.targetTheta = 0.16;
     cameraStateRef.current.targetPhi = 1.48;
-    cameraStateRef.current.targetRadius = 15.6;
+    cameraStateRef.current.targetRadius = 16.0;
     cameraStateRef.current.userTouched = false;
     setAutoRotate(true);
   };
@@ -376,11 +376,17 @@ export function KabbalahTree3DCanvas({
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    // 2. Three Sacred Pillar Light Columns
+    // 2. Three Sacred Pillar Light Columns — derived directly from SEPHIROTH_MAP for exact dead-center alignment!
+    const sideTop = SEPHIROTH_MAP.chokhmah.y3d;
+    const sideBot = SEPHIROTH_MAP.netzach.y3d;
+    const sideMid = (sideTop + sideBot) / 2;
+    const sideLen = sideTop - sideBot + 1.0;
+    const midTop = SEPHIROTH_MAP.kether.y3d;
+    const midBot = SEPHIROTH_MAP.malkuth.y3d;
     const pillarConfigs = [
-      { x: -2.35, z: -0.45, color: 0xf43f5e, h: 7.4, y: 0.85 },
-      { x: 0, z: 0.35, color: 0xfbbf24, h: 10.1, y: 0.05 },
-      { x: 2.35, z: -0.45, color: 0x38bdf8, h: 7.4, y: 0.85 },
+      { x: SEPHIROTH_MAP.binah.x3d, z: SEPHIROTH_MAP.binah.z3d, color: 0xf43f5e, h: sideLen, y: sideMid },
+      { x: SEPHIROTH_MAP.kether.x3d, z: SEPHIROTH_MAP.kether.z3d, color: 0xfbbf24, h: midTop - midBot + 0.9, y: (midTop + midBot) / 2 },
+      { x: SEPHIROTH_MAP.chokhmah.x3d, z: SEPHIROTH_MAP.chokhmah.z3d, color: 0x38bdf8, h: sideLen, y: sideMid },
     ];
     for (const pc of pillarConfigs) {
       const geo = new THREE.CylinderGeometry(0.03, 0.03, pc.h, 12, 1, true);
@@ -396,9 +402,9 @@ export function KabbalahTree3DCanvas({
       treeGroup.add(mesh);
     }
 
-    // Sacred Dual-Ring Mandala Ground Halo below Malkuth
+    // Sacred Dual-Ring Mandala Ground Halo aligned cleanly below Malkuth
     const mandalaGroup = new THREE.Group();
-    mandalaGroup.position.set(0, -5.08, 0.15);
+    mandalaGroup.position.set(0, SEPHIROTH_MAP.malkuth.y3d - 0.68, SEPHIROTH_MAP.malkuth.z3d);
     mandalaGroup.rotation.x = Math.PI / 2;
     const outerRing = new THREE.Mesh(
       new THREE.RingGeometry(2.68, 2.77, 64),
@@ -671,9 +677,9 @@ export function KabbalahTree3DCanvas({
     }
 
     [
-      { r: 1.05, y: 5.05, op: 0.58 },
-      { r: 1.48, y: 5.26, op: 0.40 },
-      { r: 1.92, y: 5.48, op: 0.25 },
+      { r: 1.02, dy: 0.12, op: 0.58 },
+      { r: 1.44, dy: 0.32, op: 0.40 },
+      { r: 1.86, dy: 0.52, op: 0.25 },
     ].forEach((arc) => {
       const arcMesh = new THREE.Mesh(
         new THREE.TorusGeometry(arc.r, 0.015, 8, 56, Math.PI),
@@ -685,7 +691,7 @@ export function KabbalahTree3DCanvas({
           depthWrite: false,
         }),
       );
-      arcMesh.position.set(0, arc.y - 0.55, 0.35);
+      arcMesh.position.set(0, SEPHIROTH_MAP.kether.y3d + arc.dy, SEPHIROTH_MAP.kether.z3d);
       veilsGroup.add(arcMesh);
     });
     treeGroup.add(veilsGroup);
@@ -914,7 +920,7 @@ export function KabbalahTree3DCanvas({
         st.radius * Math.cos(st.phi),
         st.radius * Math.sin(st.phi) * Math.cos(st.theta),
       );
-      camera.lookAt(0, -0.18, 0);
+      camera.lookAt(0, 0, 0);
 
       stars.rotation.y = t * 0.015;
       mandalaGroup.rotation.z = t * 0.1;
