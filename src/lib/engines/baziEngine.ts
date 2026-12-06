@@ -78,6 +78,38 @@ const YANG_REN_TRUE: Record<string, string> = {
   甲: "卯", 丙: "午", 戊: "午", 庚: "酉", 壬: "子",
 };
 
+// 太極貴人（《三命通會》：悟性、玄學與深度洞察吉神）
+const TAI_JI_GUIREN: Record<string, string[]> = {
+  甲: ["子", "午"], 乙: ["子", "午"],
+  丙: ["卯", "酉"], 丁: ["卯", "酉"],
+  戊: ["辰", "戌", "丑", "未"], 己: ["辰", "戌", "丑", "未"],
+  庚: ["寅", "亥"], 辛: ["寅", "亥"],
+  壬: ["巳", "申"], 癸: ["巳", "申"],
+};
+
+// 國印貴人（掌權公信力、誠信穩重）
+const GUO_YIN_GUIREN: Record<string, string> = {
+  甲: "戌", 乙: "亥", 丙: "丑", 丁: "寅", 戊: "丑",
+  己: "寅", 庚: "辰", 辛: "巳", 壬: "未", 癸: "申",
+};
+
+// 月德貴人（依月支查四柱天干，逢凶化吉護身吉星）
+const YUE_DE_GUIREN: Record<string, string> = {
+  寅: "丙", 午: "丙", 戌: "丙",
+  申: "壬", 子: "壬", 辰: "壬",
+  亥: "甲", 卯: "甲", 未: "甲",
+  巳: "庚", 酉: "庚", 丑: "庚",
+};
+
+// 紅鸞星（依年支查四柱地支，主感情喜慶人緣）
+const HONG_LUAN: Record<string, string> = {
+  子: "卯", 丑: "寅", 寅: "丑", 卯: "子", 辰: "亥", 巳: "戌",
+  午: "酉", 未: "申", 申: "未", 酉: "午", 戌: "巳", 亥: "辰",
+};
+
+// 魁罡四日柱（庚辰、庚戌、壬辰、戊戌：剛毅決斷領袖格）
+const KUI_GANG_DAYS = new Set(["庚辰", "庚戌", "壬辰", "戊戌"]);
+
 // Authentic Verbatim《滴天髓·天干》十天干總論原文
 const DI_TIAN_SUI_STEM: Record<string, string> = {
   甲: "「甲木參天，脫胎要火。春不容金，秋不容土。火熾乘龍，水宕騎虎。地潤天和，植立千古。」",
@@ -280,21 +312,72 @@ function determinePattern(
   };
 }
 
-// Detect real Earthly Branch Interactions (六沖 / 六合 / 三合局)
-function detectBranchInteractions(pillars: PillarDetail[]): string[] {
+// Detect Full Stem & Earthly Branch Interactions (天干五合 / 三會方局 / 三合局 / 六合 / 六沖 / 三刑自刑 / 六害)
+// Returns both human-readable interaction notes and elemental resonance bonuses for accurate Day Master scoring
+function detectStemAndBranchInteractions(pillars: PillarDetail[]): {
+  notes: string[];
+  elementBoosts: Partial<Record<ElementName, number>>;
+} {
+  const stems = pillars.map((p) => p.gan);
   const branches = pillars.map((p) => p.zhi);
   const bSet = new Set(branches);
   const notes: string[] = [];
+  const elementBoosts: Partial<Record<ElementName, number>> = {};
 
-  const sanHe: [string[], string][] = [
-    [["申", "子", "辰"], "申子辰三合水局"],
-    [["寅", "午", "戌"], "寅午戌三合火局"],
-    [["亥", "卯", "未"], "亥卯未三合木局"],
-    [["巳", "酉", "丑"], "巳酉丑三合金局"],
+  const addBoost = (el: ElementName, val: number) => {
+    elementBoosts[el] = (elementBoosts[el] || 0) + val;
+  };
+
+  // 1. 天干五合（相鄰柱優先，全盤亦檢出）
+  const stemCombos: [string, string, string, ElementName][] = [
+    ["甲", "己", "甲己中正合土", "土"],
+    ["乙", "庚", "乙庚仁義合金", "金"],
+    ["丙", "辛", "丙辛威制合水", "水"],
+    ["丁", "壬", "丁壬淫匿合木", "木"],
+    ["戊", "癸", "戊癸無情合火", "火"],
   ];
-  for (const [triple, label] of sanHe) {
-    if (triple.every((b) => bSet.has(b))) notes.push(label);
+  for (let i = 0; i < stems.length; i++) {
+    for (let j = i + 1; j < stems.length; j++) {
+      for (const [x, y, lbl, el] of stemCombos) {
+        if ((stems[i] === x && stems[j] === y) || (stems[i] === y && stems[j] === x)) {
+          notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}干${lbl}`);
+          if (j === i + 1) addBoost(el, 0.5);
+        }
+      }
+    }
   }
+
+  // 2. 地支三會方局（氣勢最強）
+  const sanHui: [string[], string, ElementName][] = [
+    [["寅", "卯", "辰"], "寅卯辰三會東方木局", "木"],
+    [["巳", "午", "未"], "巳午未三會南方火局", "火"],
+    [["申", "酉", "戌"], "申酉戌三會西方金局", "金"],
+    [["亥", "子", "丑"], "亥子丑三會北方水局", "水"],
+  ];
+  for (const [triple, label, el] of sanHui) {
+    if (triple.every((b) => bSet.has(b))) {
+      notes.push(label);
+      addBoost(el, 1.8);
+    }
+  }
+
+  // 3. 地支三合局
+  const sanHe: [string[], string, ElementName][] = [
+    [["申", "子", "辰"], "申子辰三合水局", "水"],
+    [["寅", "午", "戌"], "寅午戌三合火局", "火"],
+    [["亥", "卯", "未"], "亥卯未三合木局", "木"],
+    [["巳", "酉", "丑"], "巳酉丑三合金局", "金"],
+  ];
+  for (const [triple, label, el] of sanHe) {
+    if (triple.every((b) => bSet.has(b))) {
+      notes.push(label);
+      addBoost(el, 1.2);
+    }
+  }
+
+  // 4. 地支三刑（無恩之刑、恃勢之刑）
+  if (["寅", "巳", "申"].every((b) => bSet.has(b))) notes.push("寅巳申三刑（無恩之刑・慎防合約與急變）");
+  if (["丑", "戌", "未"].every((b) => bSet.has(b))) notes.push("丑戌未三刑（恃勢之刑・土旺忌執拗）");
 
   const sixCombos: [string, string, string][] = [
     ["子", "丑", "子丑六合土"], ["寅", "亥", "寅亥六合木"], ["卯", "戌", "卯戌六合火"],
@@ -304,12 +387,25 @@ function detectBranchInteractions(pillars: PillarDetail[]): string[] {
     ["子", "午", "子午相沖"], ["丑", "未", "丑未相沖"], ["寅", "申", "寅申相沖"],
     ["卯", "酉", "卯酉相沖"], ["辰", "戌", "辰戌相沖"], ["巳", "亥", "巳亥相沖"],
   ];
+  const sixHarms: [string, string, string][] = [
+    ["子", "未", "子未相害"], ["丑", "午", "丑午相害"], ["寅", "巳", "寅巳刑害"],
+    ["卯", "辰", "卯辰相害"], ["申", "亥", "申亥相害"], ["酉", "戌", "酉戌相害"],
+  ];
+  const selfPunish = new Set(["辰", "午", "酉", "亥"]);
 
   for (let i = 0; i < pillars.length; i++) {
     for (let j = i + 1; j < pillars.length; j++) {
       const a = pillars[i].zhi;
       const b = pillars[j].zhi;
-      if (a === b) continue;
+      if (a === b) {
+        if (selfPunish.has(a)) {
+          notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${a}${b}自刑`);
+        }
+        continue;
+      }
+      if ((a === "子" && b === "卯") || (a === "卯" && b === "子")) {
+        notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}逢子卯無禮之刑`);
+      }
       for (const [x, y, lbl] of sixCombos) {
         if ((a === x && b === y) || (a === y && b === x)) {
           notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${lbl}`);
@@ -320,9 +416,14 @@ function detectBranchInteractions(pillars: PillarDetail[]): string[] {
           notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}逢${lbl}`);
         }
       }
+      for (const [x, y, lbl] of sixHarms) {
+        if ((a === x && b === y) || (a === y && b === x)) {
+          notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${lbl}`);
+        }
+      }
     }
   }
-  return Array.from(new Set(notes)).slice(0, 4);
+  return { notes: Array.from(new Set(notes)).slice(0, 6), elementBoosts };
 }
 
 function yearGanZhi(year: number): string {
@@ -412,6 +513,12 @@ export function calculateBazi(input: BirthInput): BaziResult {
     }
   });
 
+  // Apply authentic 三會 / 三合 / 天干五合 elemental transformation boosts before normalizing weights
+  const { notes: interactions, elementBoosts } = detectStemAndBranchInteractions(pillars);
+  for (const [el, boost] of Object.entries(elementBoosts)) {
+    if (boost) weights[el as ElementName] += boost;
+  }
+
   const totalW = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
   const elements = (["木", "火", "土", "金", "水"] as ElementName[]).reduce((acc, el) => {
     acc[el] = {
@@ -479,13 +586,23 @@ export function calculateBazi(input: BirthInput): BaziResult {
   // Authentic《子平真詮》透干取格 +《三命通會》六十甲子日柱精批
   const pattern = determinePattern(dayGan, monthZhi, pillars[1].hiddenStems, [yearGan, monthGan, timeGan]);
   const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi);
-  const interactions = detectBranchInteractions(pillars);
   const jiaziInfo = SIXTY_JIAZI_DB[pillars[2].ganZhi];
 
-  // Authentic ShenSha scan (including 十干祿神 & true Yang-stem 羊刃)
+  // Authentic ShenSha scan (十干祿神、真羊刃、天乙/太極/國印/月德貴人、紅鸞、魁罡、文昌、驛馬、桃花、華蓋)
   const shenSha: BaziResult["shenSha"] = [];
   const allBranches = pillars.map((p) => ({ label: p.label, zhi: p.zhi }));
   const tianYiTargets = TIAN_YI[dayGan] || [];
+  const taiJiTargets = TAI_JI_GUIREN[dayGan] || [];
+  const yueDeTarget = YUE_DE_GUIREN[monthZhi];
+
+  if (KUI_GANG_DAYS.has(pillars[2].ganZhi)) {
+    shenSha.push({ name: "魁罡貴人", pillar: "日柱", meaning: "剛毅果斷、掌權領袖氣場極強，最喜純粹有制、忌刑沖混雜" });
+  }
+  for (const p of pillars) {
+    if (yueDeTarget && p.gan === yueDeTarget) {
+      shenSha.push({ name: "月德貴人", pillar: p.label, meaning: "天然護身福德吉神，遇險易化險為夷、得正向口碑加持" });
+    }
+  }
   for (const b of allBranches) {
     if (tianYiTargets.includes(b.zhi)) {
       shenSha.push({ name: "天乙貴人", pillar: b.label, meaning: "逢凶化吉、關鍵時刻易得貴人提攜（最尊吉神）" });
@@ -496,8 +613,17 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (WEN_CHANG[dayGan] === b.zhi) {
       shenSha.push({ name: "文昌貴人", pillar: b.label, meaning: "思維敏銳、利於學習研究與內容表達輸出" });
     }
+    if (GUO_YIN_GUIREN[dayGan] === b.zhi) {
+      shenSha.push({ name: "國印貴人", pillar: b.label, meaning: "誠信可靠、具組織掌權印信與長遠公信力" });
+    }
+    if (taiJiTargets.includes(b.zhi)) {
+      shenSha.push({ name: "太極貴人", pillar: b.label, meaning: "悟性深厚、擅長洞察底層規律與哲思研究" });
+    }
     if (YANG_REN_TRUE[dayGan] === b.zhi) {
       shenSha.push({ name: "真羊刃", pillar: b.label, meaning: "陽干剛烈魄力極強，宜制化為權，防急躁冒進" });
+    }
+    if (HONG_LUAN[yearZhi] === b.zhi) {
+      shenSha.push({ name: "紅鸞星", pillar: b.label, meaning: "主情感喜慶、審美魅力與良緣互動升溫" });
     }
     if (getYiMa(yearZhi) === b.zhi || getYiMa(dayZhi) === b.zhi) {
       shenSha.push({ name: "驛馬", pillar: b.label, meaning: "主變動遠行、跨境發展或頻繁轉場求財" });
@@ -511,7 +637,7 @@ export function calculateBazi(input: BirthInput): BaziResult {
   }
   const uniqueShenSha = Array.from(
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
-  ).slice(0, 8);
+  ).slice(0, 10);
 
   // Authentic Nine-Classics Verbatim Citations + Modern Plain-Language Translations
   const citations: ClassicalCitation[] = [

@@ -2,6 +2,20 @@ import { astro } from "iztro";
 import type { BirthInput, ZiWeiPalaceView, ZiWeiResult } from "../types";
 import { computeTrueSolarTime } from "./trueSolarTime";
 
+// Canonical Ten-Stem ZiWei Flying SiHua table (中州/三合標準十干四化表: 祿, 權, 科, 忌)
+const TEN_STEM_SIHUA: Record<string, [string, string, string, string]> = {
+  甲: ["廉貞", "破軍", "武曲", "太陽"],
+  乙: ["天機", "天梁", "紫微", "太陰"],
+  丙: ["天同", "天機", "文昌", "廉貞"],
+  丁: ["太陰", "天同", "天機", "巨門"],
+  戊: ["貪狼", "太陰", "右弼", "天機"],
+  己: ["武曲", "貪狼", "天梁", "文曲"],
+  庚: ["太陽", "武曲", "太陰", "天同"],
+  辛: ["巨門", "太陽", "文曲", "文昌"],
+  壬: ["天梁", "紫微", "左輔", "武曲"],
+  癸: ["破軍", "巨門", "太陰", "貪狼"],
+};
+
 export function calculateZiWei(input: BirthInput): ZiWeiResult {
   const trueSolar = computeTrueSolarTime(
     input.date,
@@ -177,28 +191,67 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
     pressureScore -= 10;
   }
 
-  // Authentic Classical ZiWei Pattern Recognition
+  // Flying Star Self-Mutagen (飛星四化・宮干離心自化忌 / 自化祿) on 4 core palaces
+  const coreSelfCheckNames = new Set(["命宮", "財帛", "官祿", "夫妻"]);
+  for (const p of palaces) {
+    if (!coreSelfCheckNames.has(p.name)) continue;
+    const stemRule = TEN_STEM_SIHUA[p.heavenlyStem];
+    if (!stemRule) continue;
+    const nativeNames = new Set(
+      p.majorStars.filter((s) => !s.borrowed).concat(p.minorStars).map((s) => s.name)
+    );
+    const [luStar, , , jiStar] = stemRule;
+    if (nativeNames.has(jiStar)) {
+      pressureScore += 6;
+      huaJiAlerts.push({
+        level: "留意",
+        description: `飛星四化檢出【${p.name}（${p.heavenlyStem}${p.earthlyBranch}）】宮干引發「${jiStar}離心自化忌」，此領域資源容易來去匆匆或心態反覆，宜建立制度化鎖定機制防止漏財／耗損。`,
+        basis: `飛星四化 · ${p.name}${p.heavenlyStem}干自化忌(${jiStar})`,
+      });
+    } else if (nativeNames.has(luStar)) {
+      pressureScore -= 3;
+    }
+  }
+
+  // Authentic Classical ZiWei Pattern Recognition (20+《紫微斗數全書》canonical patterns)
   const mingPalace = palaces.find((p) => p.name === "命宮") || palaces[0];
+  const prevPalace = palaces[(mingPalace.index + 11) % 12];
+  const nextPalace = palaces[(mingPalace.index + 1) % 12];
+  const neighborStars = new Set<string>([
+    ...prevPalace.majorStars.map((s) => s.name),
+    ...prevPalace.minorStars.map((s) => s.name),
+    ...nextPalace.majorStars.map((s) => s.name),
+    ...nextPalace.minorStars.map((s) => s.name),
+  ]);
   const sanFangStars = new Set<string>();
   const sanFangAllStars = new Set<string>();
+  const sanFangHasLu = mingPalace.sanFangIndices.some((idx) =>
+    palaces[idx].majorStars.concat(palaces[idx].minorStars).some((s) => s.mutagen === "祿")
+  );
   for (const idx of mingPalace.sanFangIndices) {
     for (const s of palaces[idx].majorStars) {
       sanFangStars.add(s.name);
       sanFangAllStars.add(s.name);
     }
     for (const s of palaces[idx].minorStars) sanFangAllStars.add(s.name);
+    for (const s of palaces[idx].adjectiveStars) sanFangAllStars.add(s);
   }
   const mingMajorSet = new Set(mingPalace.majorStars.map((s) => s.name));
   const patternBadges: string[] = [];
 
+  if (mingMajorSet.has("紫微") && mingMajorSet.has("天府")) {
+    patternBadges.push("紫府同宮尊貴格");
+  } else if (sanFangStars.has("紫微") && sanFangStars.has("天府")) {
+    patternBadges.push("紫府朝垣統御格");
+  }
+  if (mingMajorSet.has("紫微") && sanFangAllStars.has("左輔") && sanFangAllStars.has("右弼")) {
+    patternBadges.push("君臣慶會領袖格");
+  }
   if (sanFangStars.has("七殺") && sanFangStars.has("破軍") && sanFangStars.has("貪狼")) {
     patternBadges.push("殺破狼變動開創格");
   }
   if (sanFangStars.has("天機") && sanFangStars.has("太陰") && sanFangStars.has("天同") && sanFangStars.has("天梁")) {
     patternBadges.push("機月同梁策劃格");
-  }
-  if (sanFangStars.has("紫微") && sanFangStars.has("天府")) {
-    patternBadges.push("紫府朝垣統御格");
   }
   if (sanFangStars.has("天府") && sanFangStars.has("天相")) {
     patternBadges.push("府相朝垣穩健格");
@@ -209,14 +262,38 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
   if (mingMajorSet.has("武曲") && mingMajorSet.has("貪狼")) {
     patternBadges.push("武貪同行大器晚成格");
   }
+  if (mingMajorSet.has("貪狼") && (sanFangAllStars.has("火星") || sanFangAllStars.has("鈴星"))) {
+    patternBadges.push("火鈴貪暴發突破格");
+  }
+  if (mingMajorSet.has("太陽") && mingPalace.earthlyBranch === "午") {
+    patternBadges.push("日麗中天尊榮格");
+  }
   if (mingMajorSet.has("太陽") && mingPalace.earthlyBranch === "卯") {
     patternBadges.push("日照雷門富貴格");
   }
   if (mingMajorSet.has("太陰") && mingPalace.earthlyBranch === "亥") {
     patternBadges.push("月朗天門清貴格");
   }
+  if (mingMajorSet.has("巨門") && (mingPalace.earthlyBranch === "子" || mingPalace.earthlyBranch === "午")) {
+    patternBadges.push("石中隱玉大器格");
+  }
+  if (mingMajorSet.has("天機") && mingMajorSet.has("巨門")) {
+    patternBadges.push("機巨同臨謀略格");
+  }
   if (sanFangStars.has("太陽") && sanFangStars.has("巨門")) {
     patternBadges.push("巨日會照論辯格");
+  }
+  if (sanFangHasLu && sanFangAllStars.has("祿存")) {
+    patternBadges.push("雙祿交流富厚格");
+  }
+  if ((sanFangHasLu || sanFangAllStars.has("祿存")) && sanFangAllStars.has("天馬")) {
+    patternBadges.push("祿馬交馳遠財格");
+  }
+  if (neighborStars.has("左輔") && neighborStars.has("右弼")) {
+    patternBadges.push("左右夾命得助格");
+  }
+  if (neighborStars.has("文昌") && neighborStars.has("文曲")) {
+    patternBadges.push("昌曲夾命才華格");
   }
   if (mingPalace.isEmptyPalace) {
     patternBadges.push(`命無正曜（借${mingPalace.borrowedFrom}星 · 彈性高）`);

@@ -15,8 +15,15 @@ import {
   VEDIC_NAKSHATRAS_27_DB,
 } from "./fengShuiAndCyclesDB";
 import { ICHING_64_DB } from "./iching64Hexagrams";
+import {
+  FOUR_WORLDS,
+  KABBALAH_22_PATHS,
+  LURIANIC_CORE_CONCEPTS,
+  SEPHIROTH_NODES,
+} from "./kabbalahTreeDB";
 import { EXTRA_KANGXI_STROKES, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
 import { TAROT_78_DECK } from "./tarot78DB";
+import { TAROT_78_VISUAL_JUNG_DB } from "./tarotVisualJungDB";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "./ziweiStarsDB";
 import { ELDER_FUTHARK_24 } from "../engines/runesEngine";
 import { GLOSSARY_LIST } from "../glossary";
@@ -39,9 +46,9 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命）", sourceRepo: "jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v8.5" },
-  { id: "bazi-kline-solar", label: "真太陽時・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v8.5" },
-  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數十二宮與疊沖", sourceRepo: "Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v8.5" },
+  { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命・三會五合三刑六害・十神神煞全掃描）", sourceRepo: "cantian-ai/bazi-mcp & 6tail/lunar-typescript & jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v9.5" },
+  { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
+  { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數（20+經典格局・宮干自化忌祿・三層四化疊沖）", sourceRepo: "SylarLong/iztro & Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v9.5" },
   { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
   { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.5" },
   { id: "meihua-tiyong", label: "邵康節《梅花易數》先天體用生克速占", sourceRepo: "muyen/meihua-yishu & lihongjie0209/meihua-app", camp: "東方古法", domain: "心易速占", engineFile: "meihuaEngine.ts", version: "v8.5" },
@@ -89,6 +96,22 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
       domain: "跨體系百科",
     },
     { key: "tarot78", label: "1910 偉特塔羅全牌組（含正逆位）", count: TAROT_78_DECK.length, domain: "塔羅" },
+    {
+      key: "tarot_visual_jung",
+      label: "78 張偉特圖像密碼與榮格光明／陰影原型庫",
+      count: Object.keys(TAROT_78_VISUAL_JUNG_DB).length,
+      domain: "塔羅榮格",
+    },
+    {
+      key: "kabbalah_tree",
+      label: "卡巴拉生命之樹（10質點＋Da'at・22路徑・四世界・盧里亞心法）",
+      count:
+        SEPHIROTH_NODES.length +
+        KABBALAH_22_PATHS.length +
+        FOUR_WORLDS.length +
+        LURIANIC_CORE_CONCEPTS.length,
+      domain: "卡巴拉",
+    },
     { key: "runes24", label: "古弗薩克 24 盧恩符文石", count: ELDER_FUTHARK_24.length, domain: "盧恩" },
     { key: "iching64", label: "《周易》六十四卦原典與決策", count: Object.keys(ICHING_64_DB).length, domain: "易經" },
     { key: "jiazi60", label: "六十甲子日柱納音與神煞", count: Object.keys(SIXTY_JIAZI_DB).length, domain: "八字" },
@@ -366,6 +389,43 @@ export function searchUnifiedKnowledge(rawQuery: string, limit = 18): UnifiedSea
         subtitle: h.axis,
         snippet: `${h.domain} — ${h.practicalNote}`,
         targetTab: "numhd",
+      });
+    }
+  }
+
+  for (const s of SEPHIROTH_NODES) {
+    if (
+      s.name.toLowerCase().includes(q) ||
+      s.zhName.includes(q) ||
+      s.partzuf.toLowerCase().includes(q) ||
+      s.essence.includes(q) ||
+      s.lurianicNote.includes(q)
+    ) {
+      hits.push({
+        id: `seph-${s.id}`,
+        source: `卡巴拉生命之樹 · ${s.pillarLabel}`,
+        title: `${s.isHidden ? "深淵" : `第 ${s.number} 質點`} ${s.zhName} ${s.name} (${s.hebrew})`,
+        subtitle: `${s.partzuf} · ${s.tarotGroup}`,
+        snippet: `${s.essence} ${s.lurianicNote}`,
+        targetTab: "glossary",
+      });
+    }
+  }
+
+  for (const lc of LURIANIC_CORE_CONCEPTS) {
+    if (
+      lc.term.toLowerCase().includes(q) ||
+      lc.zhTitle.includes(q) ||
+      lc.summary.includes(q) ||
+      lc.tarotApplication.includes(q)
+    ) {
+      hits.push({
+        id: `lurianic-${lc.key}`,
+        source: `盧里亞卡巴拉 · ${lc.term}`,
+        title: `${lc.zhTitle} (${lc.hebrew})`,
+        subtitle: lc.term,
+        snippet: `${lc.summary} ▸ ${lc.tarotApplication}`,
+        targetTab: "glossary",
       });
     }
   }
