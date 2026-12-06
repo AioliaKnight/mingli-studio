@@ -58,9 +58,10 @@ const CAUTION_SHENSHA = new Set([
   "流霞",
   "十惡大敗",
   "陰差陽錯",
+  "天羅地網",
 ]);
 
-const DYNAMIC_SHENSHA = new Set(["驛馬", "咸池桃花", "華蓋", "紅鸞星", "天喜星"]);
+const DYNAMIC_SHENSHA = new Set(["驛馬", "咸池桃花", "華蓋", "紅鸞星", "天喜星", "童子星"]);
 
 function getShenShaToneClass(name: string): string {
   if (CAUTION_SHENSHA.has(name)) return "pill-cinnabar";
@@ -1477,6 +1478,95 @@ export function BaziPanel({
                     </AnimatePresence>
                   </div>
                 </div>
+              </section>
+            )}
+
+            {/* 3C.2 Dedicated Spouse Palace × ZhengYuan Windows + Ten-God Monetization Blueprint */}
+            {(bazi.spousePalaceInsight || bazi.wealthMonetization) && (
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {bazi.spousePalaceInsight && (
+                  <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 tone-cinnabar" />
+                        日支夫妻宮【{bazi.spousePalaceInsight.branch}】伴侶氣質 × 未來良緣窗口
+                      </h3>
+                      <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                        {bazi.spousePalaceInsight.archetype}
+                      </span>
+                    </div>
+                    <div className="surface-elevated rounded-xl p-3 space-y-1.5 text-xs">
+                      <p className="text-[var(--text-main)]/92">
+                        <strong className="tone-gold">外顯氣質：</strong>
+                        {bazi.spousePalaceInsight.appearanceVibe}
+                      </p>
+                      <p className="text-[var(--text-main)]/92">
+                        <strong className="tone-gold">內在性格：</strong>
+                        {bazi.spousePalaceInsight.temperament}
+                      </p>
+                      <div className="text-[11px] px-2.5 py-1.5 rounded-lg pill-jade font-medium">
+                        ▸ 相處密碼：{bazi.spousePalaceInsight.harmonyKey}
+                      </div>
+                    </div>
+                    {bazi.spousePalaceInsight.windows.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-[var(--text-muted)]">
+                          未來 6 年紅鸞／天喜／夫妻宮合動良緣年份：
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {bazi.spousePalaceInsight.windows.map((w) => (
+                            <div key={w.year} className="surface-elevated rounded-xl p-2.5 text-[11px] space-y-1 border border-[var(--border-subtle)]/70">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-serif-editorial font-bold text-xs text-[var(--text-main)]">
+                                  {w.year}（{w.ganZhi}）
+                                </span>
+                                <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-bold ${w.strength === "強良緣窗口" ? "pill-cinnabar" : "pill-gold"}`}>
+                                  {w.strength}
+                                </span>
+                              </div>
+                              <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
+                                {w.reasons.join("；")}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {bazi.wealthMonetization && (
+                  <div className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 border border-[var(--border-subtle)]">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                          <Flame className="w-4 h-4 tone-gold" />
+                          十神生財賽道與專屬變現模型
+                        </h3>
+                        <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                          主導十神：{bazi.wealthMonetization.primaryTenGod}
+                        </span>
+                      </div>
+                      <div className="surface-elevated rounded-xl p-3.5 space-y-2 border-l-4 border-[var(--accent-gold)] text-xs">
+                        <div className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                          {bazi.wealthMonetization.modeTitle}
+                        </div>
+                        <p className="text-[var(--text-main)]/92 leading-relaxed">
+                          <strong className="tone-jade">核心變現槓桿：</strong>
+                          {bazi.wealthMonetization.coreLeverage}
+                        </p>
+                        <p className="text-[var(--text-main)]/90 leading-relaxed">
+                          <strong className="tone-cinnabar">財務避坑提醒：</strong>
+                          {bazi.wealthMonetization.pitfall}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="surface-elevated rounded-xl p-3 text-xs leading-relaxed text-[var(--text-main)]/90 border border-[var(--border-subtle)]/70">
+                      <strong className="tone-gold">身強／身弱致富心法：</strong>
+                      {bazi.wealthMonetization.strengthNote}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 

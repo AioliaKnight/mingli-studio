@@ -14,6 +14,8 @@ import {
 import {
   MONTH_COMMANDER_SCHEDULE,
   NAYIN_30_CLASSICAL_DB,
+  SPOUSE_PALACE_12_DB,
+  TEN_GOD_WEALTH_MODES,
 } from "./baziClassicalDeepDB";
 import {
   BAZHAI_KUA_8_DB,
@@ -128,11 +130,13 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     { key: "iching64", label: "《周易》六十四卦原典與決策", count: Object.keys(ICHING_64_DB).length, domain: "易經" },
     {
       key: "jiazi60",
-      label: "六十甲子日柱精批・30組納音精義・12月人元司令分野",
+      label: "六十甲子・30納音・12司令分野・12夫妻宮・10神變現庫",
       count:
         Object.keys(SIXTY_JIAZI_DB).length +
         Object.keys(NAYIN_30_CLASSICAL_DB).length +
-        Object.keys(MONTH_COMMANDER_SCHEDULE).length,
+        Object.keys(MONTH_COMMANDER_SCHEDULE).length +
+        Object.keys(SPOUSE_PALACE_12_DB).length +
+        Object.keys(TEN_GOD_WEALTH_MODES).length,
       domain: "八字",
     },
     {

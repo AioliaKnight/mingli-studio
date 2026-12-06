@@ -288,6 +288,28 @@ export interface ClassicalComboInfo {
   remedy: string;
 }
 
+export interface SpousePalaceInsight {
+  branch: string;
+  archetype: string;
+  appearanceVibe: string;
+  temperament: string;
+  harmonyKey: string;
+  windows: {
+    year: number;
+    ganZhi: string;
+    strength: "強良緣窗口" | "互動升溫年";
+    reasons: string[];
+  }[];
+}
+
+export interface WealthMonetizationInsight {
+  primaryTenGod: string;
+  modeTitle: string;
+  coreLeverage: string;
+  pitfall: string;
+  strengthNote: string;
+}
+
 export interface BaziResult {
   solarText: string;
   lunarText: string;
@@ -309,6 +331,8 @@ export interface BaziResult {
   patternAudit?: PatternAuditInfo;
   classicalCombos?: ClassicalComboInfo[];
   dayNaYinDetail?: { name: string; element: ElementName; imagery: string; trait: string };
+  spousePalaceInsight?: SpousePalaceInsight;
+  wealthMonetization?: WealthMonetizationInsight;
   dayMaster: {
     gan: string;
     element: ElementName;

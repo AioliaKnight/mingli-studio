@@ -477,3 +477,142 @@ export const NAYIN_30_CLASSICAL_DB: Record<string, { element: ElementName; image
   石榴木: { element: "木", imagery: "多子碩果、堅毅豐收", trait: "外剛內實、生命力旺盛，不怕環境磨練，中晚年果實格外豐碩。" },
   大海水: { element: "水", imagery: "百川歸海、宏大格局", trait: "胸懷極廣、能容納多元觀點與大體量資源，格局越大越顯從容。" },
 };
+
+// ---------------------------------------------------------------------------
+// 5. Twelve Earthly Branches Spouse Palace Archetypes (日支夫妻宮 12 地支伴侶特質庫)
+// ---------------------------------------------------------------------------
+export interface SpousePalaceProfile {
+  branch: string;
+  archetype: string;
+  appearanceVibe: string;
+  temperament: string;
+  harmonyKey: string;
+}
+
+export const SPOUSE_PALACE_12_DB: Record<string, SpousePalaceProfile> = {
+  子: { branch: "子", archetype: "靈動清秀・機敏慧黠型", appearanceVibe: "眉眼靈動有神、氣質清爽俐落、具書卷或都會靈氣", temperament: "反應敏捷、好奇心強、懂得察言觀色與生活情調", harmonyKey: "保持深度精神對話與新鮮感，切忌冷戰悶氣。" },
+  丑: { branch: "丑", archetype: "穩重端莊・踏實守護型", appearanceVibe: "輪廓端正穩健、氣場沉穩可靠、給人濃厚安全感", temperament: "內斂務實、扛責耐力強、不愛浮誇花言巧語而重實際行動", harmonyKey: "主動給予溫柔肯定與耐心傾聽，讓對方卸下硬撐外殼。" },
+  寅: { branch: "寅", archetype: "挺拔開朗・志氣向上型", appearanceVibe: "身姿挺拔陽光、氣色明亮、具專業自信與爽朗氣度", temperament: "重理想抱負、執行力強、待人真誠大方且具保護欲", harmonyKey: "欣賞對方的進取心並共享成長藍圖，避免過度細節瑣碎控制。" },
+  卯: { branch: "卯", archetype: "溫雅秀美・審美細膩型", appearanceVibe: "氣質溫潤典雅、重視穿搭儀態、自帶親切美感", temperament: "心思細膩共情力高、重視氛圍儀式感與和平溝通", harmonyKey: "講話語氣柔和、重視日常小浪漫與情緒價值，關係自然長甜。" },
+  辰: { branch: "辰", archetype: "大氣沉穩・格局開闊型", appearanceVibe: "氣宇軒昂大方、神態從容有份量、耐看且具信任感", temperament: "主見清晰、善於規劃資源與長遠目標、外柔內剛", harmonyKey: "重大決策以平等夥伴姿態共同商量，尊重彼此原則底線。" },
+  巳: { branch: "巳", archetype: "明豔聰慧・魅力敏銳型", appearanceVibe: "眼神明亮專注、品味出眾、具高辨識度與都會時尚感", temperament: "直覺極準、思維細密且熱情專一、討厭敷衍欺瞞", harmonyKey: "溝通務必透明真誠，給予足夠專注與高質感雙人時光。" },
+  午: { branch: "午", archetype: "陽光耀眼・直爽熱忱型", appearanceVibe: "笑容有感染力、五官立體明朗、自帶舞台存在感", temperament: "熱情直率、講義氣不愛拐彎抹角、情緒來得快去得也快", harmonyKey: "遇爭執先降溫 10 分鐘再談，多讚美對方付出即可迅速回暖。" },
+  未: { branch: "未", archetype: "溫厚體貼・顧家質感型", appearanceVibe: "氣質溫和耐看、待人親切謙和、具暖心治癒氣場", temperament: "細水長流型伴侶、重生活品質與家庭默契、內心其實有堅持", harmonyKey: "別把對方的體貼視為理所當然，明確回饋感謝與穩定承諾。" },
+  申: { branch: "申", archetype: "俐落幹練・機智幽默型", appearanceVibe: "氣質精明俐落、談吐流暢有條理、具現代職場精英感", temperament: "聰明應變快、重效率與邏輯、喜歡能並肩切磋的聰明伴侶", harmonyKey: "把對方當作人生最佳戰友，保持共同學習與財務透明。" },
+  酉: { branch: "酉", archetype: "精緻典雅・高標準審美型", appearanceVibe: "五官精緻乾淨、講究細節質感、自帶高雅貴氣感", temperament: "自律要求高、重承諾與品質、不隨便妥協但一旦認定極為忠誠", harmonyKey: "重視個人儀態與生活秩序，對事不對人、多表達實質欣賞。" },
+  戌: { branch: "戌", archetype: "忠厚重義・堅定護短型", appearanceVibe: "眼神堅定誠懇、氣場正直踏實、極具可靠伴侶感", temperament: "重原則信用、對信任的人無比忠誠守護、內心偏慢熱防備", harmonyKey: "言出必行建立鐵打信任感，切忌在人前讓對方丟面子。" },
+  亥: { branch: "亥", archetype: "溫潤包容・慧根浪漫型", appearanceVibe: "氣質柔和大氣、眼神清澈溫柔、具藝術人文氣息", temperament: "包容力強、富同情心與想像力、追求靈魂深層共鳴", harmonyKey: "給予穩定生活節奏與安全邊界，一起培養美學或旅行興趣。" },
+};
+
+// ---------------------------------------------------------------------------
+// 6. Ten-God Monetization & Career Wealth Modes (十神專屬賺錢與變現路徑 10/10)
+// ---------------------------------------------------------------------------
+export interface TenGodWealthMode {
+  tenGod: string;
+  modeTitle: string;
+  coreLeverage: string;
+  pitfall: string;
+}
+
+export const TEN_GOD_WEALTH_MODES: Record<string, TenGodWealthMode> = {
+  比肩: { tenGod: "比肩", modeTitle: "獨立執業・合夥平權變現", coreLeverage: "靠個人硬實力、口碑介紹與同業聯盟建立穩定客源", pitfall: "忌盲目義氣擔保或權責不清的口頭合夥。" },
+  劫財: { tenGod: "劫財", modeTitle: "社群流量・快攻資源撮合", coreLeverage: "擅長組局帶動人氣、跨界撮合商機與開拓高競爭市場", pitfall: "忌衝動消費、盲目跟風加槓桿導致現金流外流。" },
+  食神: { tenGod: "食神", modeTitle: "作品複利・知識美學變現", coreLeverage: "將技術、設計、內容或產品打磨成高口碑長青資產（食神生財）", pitfall: "忌過度安逸或停留在純替人代工、忘了提高客單價與定價權。" },
+  傷官: { tenGod: "傷官", modeTitle: "破框創新・高毛利個人 IP", coreLeverage: "靠差異化創意、反共識觀點、專利技術或自媒體影響力溢價收費", pitfall: "忌只顧炫技批判而忽略市場真實付費需求與商業閉環。" },
+  正財: { tenGod: "正財", modeTitle: "專業定價・結構化複利現金流", coreLeverage: "靠高信用專業服務、穩定訂閱制收入與紀律資產配置滾大淨值", pitfall: "忌過度保守錯失主升段，或因小失大耗費過多時間成本。" },
+  偏財: { tenGod: "偏財", modeTitle: "跨界商機・資本與趨勢波段", coreLeverage: "商業嗅覺敏銳，擅長資源整合、多元副業矩陣與順週期波段佈局", pitfall: "忌戰線過長分散本金，高勝率關鍵在嚴設止盈停損紀律。" },
+  正官: { tenGod: "正官", modeTitle: "平台治理・高公信力顧問管理", coreLeverage: "在大平台累積職級權威、專業執照或合規治理能力換取高薪與股權", pitfall: "忌過度迎合體制內耗，應把職位影響力沉澱為可帶走的個人信用。" },
+  七殺: { tenGod: "七殺", modeTitle: "高壓破局・危機操盤與創業領航", coreLeverage: "承接別人搞不定的高難度任務、轉型專案或高門檻創業項目獲超額回報", pitfall: "忌單兵透支硬扛或急於求快跳過風控檢查。" },
+  正印: { tenGod: "正印", modeTitle: "專業背書・系統智庫與教學授權", coreLeverage: "靠學歷證照、深度研究、品牌信譽與體系化培訓顧問穩定變現", pitfall: "忌只學不做、過度追求完美準備而延遲市場交付。" },
+  偏印: { tenGod: "偏印", modeTitle: "冷門利基・硬核技術與獨家洞察", coreLeverage: "深耕高門檻小眾領域（演算法、策略分析、玄學心理、專業顧問）形成壟斷優勢", pitfall: "忌思慮過重陷入自我否定，務必以實際交付結果驗證市場價值。" },
+};
+
+// ---------------------------------------------------------------------------
+// 7. Authentic Relationship / ZhengYuan Window Predictor (未來 6 年正緣與關係升溫年份掃描)
+// ---------------------------------------------------------------------------
+export interface RelationshipWindowItem {
+  year: number;
+  ganZhi: string;
+  strength: "強良緣窗口" | "互動升溫年";
+  reasons: string[];
+}
+
+const SIX_COMBINE_MAP: Record<string, string> = {
+  子: "丑", 丑: "子", 寅: "亥", 亥: "寅", 卯: "戌", 戌: "卯",
+  辰: "酉", 酉: "辰", 巳: "申", 申: "巳", 午: "未", 未: "午",
+};
+const HONG_LUAN_MAP: Record<string, string> = {
+  子: "卯", 丑: "寅", 寅: "丑", 卯: "子", 辰: "亥", 巳: "戌",
+  午: "酉", 未: "申", 申: "未", 酉: "午", 戌: "巳", 亥: "辰",
+};
+const TIAN_XI_MAP: Record<string, string> = {
+  子: "酉", 丑: "申", 寅: "未", 卯: "午", 辰: "巳", 巳: "辰",
+  午: "卯", 未: "寅", 申: "丑", 酉: "子", 戌: "亥", 亥: "戌",
+};
+const TAO_HUA_BY_BRANCH = (b: string) =>
+  "申子辰".includes(b) ? "酉" : "寅午戌".includes(b) ? "卯" : "巳酉丑".includes(b) ? "午" : "子";
+
+const STEMS_LIST = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+const BRANCHES_LIST = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+const ZHI_MAIN_STEM: Record<string, string> = {
+  子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
+  午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
+};
+
+export function predictRelationshipWindows(params: {
+  startYear: number;
+  yearZhi: string;
+  dayZhi: string;
+  gender: "male" | "female";
+  getTenGodFn: (targetGan: string) => string;
+}): RelationshipWindowItem[] {
+  const { startYear, yearZhi, dayZhi, gender, getTenGodFn } = params;
+  const hongLuan = HONG_LUAN_MAP[yearZhi];
+  const tianXi = TIAN_XI_MAP[yearZhi];
+  const taoHua = TAO_HUA_BY_BRANCH(dayZhi);
+  const spouseCombine = SIX_COMBINE_MAP[dayZhi];
+  const spouseStars = gender === "male" ? ["正財", "偏財"] : ["正官", "七殺"];
+
+  const windows: RelationshipWindowItem[] = [];
+  for (let y = startYear; y < startYear + 6; y++) {
+    const offset = ((y - 4) % 60 + 60) % 60;
+    const g = STEMS_LIST[offset % 10];
+    const z = BRANCHES_LIST[offset % 12];
+    const reasons: string[] = [];
+    let pts = 0;
+
+    if (z === hongLuan) {
+      reasons.push("流年紅鸞星動（主正緣喜慶與良緣定局）");
+      pts += 3;
+    }
+    if (z === tianXi) {
+      reasons.push("流年天喜星照（利感情升溫、公開定情或添喜）");
+      pts += 2;
+    }
+    if (z === spouseCombine) {
+      reasons.push(`流年【${z}】與日支夫妻宮【${dayZhi}】六合（合動配偶宮）`);
+      pts += 3;
+    }
+    if (z === taoHua) {
+      reasons.push("流年咸池桃花臨身（社交與異性緣魅力大增）");
+      pts += 2;
+    }
+    const gTg = getTenGodFn(g);
+    const zTg = getTenGodFn(ZHI_MAIN_STEM[z] || g);
+    if (spouseStars.includes(gTg) || spouseStars.includes(zTg)) {
+      reasons.push(`${gender === "male" ? "財星" : "官星"}（配偶星）入流年引動情感機緣`);
+      pts += 2;
+    }
+
+    if (pts >= 2) {
+      windows.push({
+        year: y,
+        ganZhi: g + z,
+        strength: pts >= 4 ? "強良緣窗口" : "互動升溫年",
+        reasons,
+      });
+    }
+  }
+  return windows.slice(0, 4);
+}
+

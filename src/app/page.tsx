@@ -219,6 +219,8 @@ export default function HomePage() {
           cached?.bazi?.daoistProfile?.boneWeight?.components &&
           cached?.bazi?.monthCommander &&
           cached?.bazi?.patternAudit &&
+          cached?.bazi?.spousePalaceInsight &&
+          cached?.bazi?.wealthMonetization &&
           cached?.bazi?.tenGodDistribution &&
           cached?.crossVerification?.consistencyAudit
       );

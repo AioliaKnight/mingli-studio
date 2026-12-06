@@ -18,7 +18,10 @@ import {
   auditPatternIntegrity,
   detectClassicalCombinations,
   NAYIN_30_CLASSICAL_DB,
+  predictRelationshipWindows,
   resolveMonthCommander,
+  SPOUSE_PALACE_12_DB,
+  TEN_GOD_WEALTH_MODES,
 } from "../data/baziClassicalDeepDB";
 import {
   calculateBoneWeight,
@@ -590,6 +593,25 @@ function detectStemAndBranchInteractions(pillars: PillarDetail[]): {
     }
   }
 
+  // 1.5 天干爭合與妒合檢測（必須與日主緊貼：月干與時干同合日主！）
+  // 二陽合一陰＝爭合（陽氣競逐）、二陰合一陽＝妒合（情感或資源牽扯）
+  const dmStem = stems[2];
+  const mStem = stems[1];
+  const hStem = stems[3];
+  if (mStem === hStem) {
+    const isBound = stemCombos.some(
+      ([x, y]) => (dmStem === x && mStem === y) || (dmStem === y && mStem === x)
+    );
+    if (isBound) {
+      const flankIsYang = GAN_POLARITY[mStem] === "陽";
+      notes.push(
+        flankIsYang
+          ? `月時雙${mStem}「爭合」日主${dmStem}（二陽爭合一陰・競爭互動與情感張力強）`
+          : `月時雙${mStem}「妒合」日主${dmStem}（二陰妒合一陽・主多線選擇與界線課題）`
+      );
+    }
+  }
+
   // 2. 地支三會方局（氣勢最強）
   const sanHui: [string[], string, ElementName][] = [
     [["寅", "卯", "辰"], "寅卯辰三會東方木局", "木"],
@@ -634,6 +656,10 @@ function detectStemAndBranchInteractions(pillars: PillarDetail[]): {
     ["子", "未", "子未相害"], ["丑", "午", "丑午相害"], ["寅", "巳", "寅巳刑害"],
     ["卯", "辰", "卯辰相害"], ["申", "亥", "申亥相害"], ["酉", "戌", "酉戌相害"],
   ];
+  const sixBreaks: [string, string, string][] = [
+    ["子", "酉", "子酉相破"], ["卯", "午", "卯午相破"], ["辰", "丑", "辰丑相破"],
+    ["未", "戌", "未戌相破"], ["寅", "亥", "寅亥合中帶破"], ["巳", "申", "巳申合中帶破"],
+  ];
   const selfPunish = new Set(["辰", "午", "酉", "亥"]);
 
   for (let i = 0; i < pillars.length; i++) {
@@ -662,6 +688,13 @@ function detectStemAndBranchInteractions(pillars: PillarDetail[]): {
       for (const [x, y, lbl] of sixHarms) {
         if ((a === x && b === y) || (a === y && b === x)) {
           notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${lbl}`);
+        }
+      }
+      for (const [x, y, lbl] of sixBreaks) {
+        if ((a === x && b === y) || (a === y && b === x)) {
+          if (!lbl.includes("合中帶破")) {
+            notes.push(`${pillars[i].label[0]}${pillars[j].label[0]}見${lbl}`);
+          }
         }
       }
     }
@@ -904,7 +937,15 @@ export function calculateBazi(input: BirthInput): BaziResult {
   }
   for (const b of allBranches) {
     if (tianYiTargets.includes(b.zhi)) {
-      shenSha.push({ name: "天乙貴人", pillar: b.label, meaning: "逢凶化吉、關鍵時刻易得貴人提攜（最尊吉神）" });
+      const tianYiPosNote =
+        b.label === "年柱"
+          ? "年柱天乙：早年家蔭長輩提攜、遇事常得前輩指路（最尊吉神）"
+          : b.label === "月柱"
+          ? "月柱天乙：職場伯樂與同儕貴人強助，事業轉型最易遇良師"
+          : b.label === "日柱"
+          ? "日柱天乙：貼身護佑與伴侶貴人極旺，一生逢凶化吉氣場最強"
+          : "時柱天乙：中晚年福澤安康，得晚輩部屬敬重與長線收成助力";
+      shenSha.push({ name: "天乙貴人", pillar: b.label, meaning: tianYiPosNote });
     }
     if (LU_SHEN[dayGan] === b.zhi) {
       shenSha.push({ name: "祿神", pillar: b.label, meaning: "衣祿自足、根氣深厚，主憑自身專業立身致富" });
@@ -975,6 +1016,40 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (LIU_XIA[dayGan] === b.zhi) {
       shenSha.push({ name: "流霞", pillar: b.label, meaning: "行程緊湊或高壓時期宜留意交通與作息安全，保持沉著節奏" });
     }
+  }
+  // 天羅地網（戌亥並見為天門天羅、辰巳並見為地戶地網：道佛靈性悟性 × 關鍵風控提醒）
+  const branchListOnly = allBranches.map((x) => x.zhi);
+  if (branchListOnly.includes("戌") && branchListOnly.includes("亥")) {
+    const targetPillar = allBranches.find((x) => x.zhi === "戌" || x.zhi === "亥")?.label || "日柱";
+    shenSha.push({ name: "天羅地網", pillar: targetPillar, meaning: "戌亥天門並見：具深厚哲思與道佛靈性悟性，重大決策宜守規防範約束阻力" });
+  }
+  if (branchListOnly.includes("辰") && branchListOnly.includes("巳")) {
+    const targetPillar = allBranches.find((x) => x.zhi === "辰" || x.zhi === "巳")?.label || "日柱";
+    shenSha.push({ name: "天羅地網", pillar: targetPillar, meaning: "辰巳地戶並見：直覺敏銳善察微知著，合約與合作宜留安全緩衝空間" });
+  }
+  // 童子星（正統口訣：春秋寅子貴、冬夏卯未辰；金木馬卯合、水火雞犬多；土命逢辰巳）
+  const birthSeason = getSeasonKey(monthZhi);
+  const yearNaYinEl = (SIXTY_JIAZI_DB[pillars[0].ganZhi]?.naYin || pillars[0].naYin).slice(-1);
+  const tongZiTargets = new Set<string>(
+    birthSeason === "春" || birthSeason === "秋" ? ["寅", "子"] : ["卯", "未", "辰"]
+  );
+  if (yearNaYinEl === "金" || yearNaYinEl === "木") {
+    tongZiTargets.add("午");
+    tongZiTargets.add("卯");
+  } else if (yearNaYinEl === "水" || yearNaYinEl === "火") {
+    tongZiTargets.add("酉");
+    tongZiTargets.add("戌");
+  } else if (yearNaYinEl === "土") {
+    tongZiTargets.add("辰");
+    tongZiTargets.add("巳");
+  }
+  if (tongZiTargets.has(dayZhi) || tongZiTargets.has(timeZhi)) {
+    const tzPillar = tongZiTargets.has(timeZhi) ? "時柱" : "日柱";
+    shenSha.push({
+      name: "童子星",
+      pillar: tzPillar,
+      meaning: "道家稱「仙緣印記」：心思純淨敏銳、審美與靈性天賦高，對親密關係重精神純粹度",
+    });
   }
   const allUniqueShenSha = Array.from(
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
@@ -1176,6 +1251,37 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const dayNaYinDetail = dayNaYinEntry
     ? { name: pillars[2].naYin, ...dayNaYinEntry }
     : undefined;
+
+  // 日支夫妻宮伴侶特質 × 未來 6 年正緣與良緣窗口
+  const spouseBase = SPOUSE_PALACE_12_DB[dayZhi] || SPOUSE_PALACE_12_DB["寅"];
+  const spousePalaceInsight: BaziResult["spousePalaceInsight"] = {
+    ...spouseBase,
+    windows: predictRelationshipWindows({
+      startYear: targetYearVal,
+      yearZhi,
+      dayZhi,
+      gender: input.gender,
+      getTenGodFn: (tg) => getTenGod(dayGan, tg),
+    }),
+  };
+
+  // 十神專屬賺錢與變現路徑（依主導透干十神／月令格局十神匹配）
+  const dominantVisTG =
+    pillars[1].tenGod !== "日主"
+      ? pillars[1].tenGod
+      : pillars[3].tenGod !== "日主"
+      ? pillars[3].tenGod
+      : pillars[0].tenGod;
+  const wealthModeBase = TEN_GOD_WEALTH_MODES[dominantVisTG] || TEN_GOD_WEALTH_MODES["食神"];
+  const wealthMonetization: BaziResult["wealthMonetization"] = {
+    primaryTenGod: dominantVisTG,
+    modeTitle: wealthModeBase.modeTitle,
+    coreLeverage: wealthModeBase.coreLeverage,
+    pitfall: wealthModeBase.pitfall,
+    strengthNote: isStrong
+      ? `日主${strengthLabel}（${strengthScore}分），屬「主動開源扛壓型」——敢於承擔業務波動與高難度交付，利於放大個人定價權與主動資產配置。`
+      : `日主${strengthLabel}（${strengthScore}分），屬「借平台與系統複利型」——切忌單兵硬扛高槓桿，透過優質團隊、自動化產品或高信任顧問模式最能穩健致富。`,
+  };
 
   // Authentic Nine-Classics Verbatim Citations + Modern Plain-Language Translations
   const citations: ClassicalCitation[] = [
@@ -1394,6 +1500,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const stemCombineCheck: [string, string, string][] = [
     ["甲", "己", "合土"], ["乙", "庚", "合金"], ["丙", "辛", "合水"], ["丁", "壬", "合木"], ["戊", "癸", "合火"],
   ];
+  const sixBreakCheck: [string, string][] = [
+    ["子", "酉"], ["卯", "午"], ["辰", "丑"], ["未", "戌"],
+  ];
   pillars.forEach((p) => {
     const sc = stemCombineCheck.find(([a, b]) => (tyGan === a && p.gan === b) || (tyGan === b && p.gan === a));
     if (sc) natalInteractions.push(`流年天干【${tyGan}】與${p.label}【${p.gan}】五合${sc[2]}（牽動合作與主題資源）`);
@@ -1404,6 +1513,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (cb) natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】六合${cb[2]}（利合作結盟與資源匯聚）`);
     const sh = sanHeCheck.find(([a, b]) => (tyZhi === a && p.zhi === b) || (tyZhi === b && p.zhi === a));
     if (sh) natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】${sh[2]}（放大對應五行聲勢）`);
+    if (sixBreakCheck.some(([a, b]) => (tyZhi === a && p.zhi === b) || (tyZhi === b && p.zhi === a))) {
+      natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】相破（90° 側向節奏干擾，留意既有計畫與細節微調）`);
+    }
   });
 
   // DaYun × Target Year resonance
@@ -1568,6 +1680,8 @@ export function calculateBazi(input: BirthInput): BaziResult {
     patternAudit,
     classicalCombos,
     dayNaYinDetail,
+    spousePalaceInsight,
+    wealthMonetization,
     dayMaster: {
       gan: dayGan,
       element: dmEl,
