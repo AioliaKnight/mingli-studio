@@ -1501,7 +1501,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               {/* 20 Integrated Skills Registry */}
               <div className="surface-elevated rounded-2xl p-4 space-y-2.5">
                 <div className="font-serif-editorial font-bold text-sm tone-indigo">
-                  已整合 {kbStats.skillCount} 套開源命理 Skills 與演算法註冊表（v9.0）
+                  已收錄 {kbStats.skillCount} 套東西方命理典籍與推演脈絡總覽
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {INTEGRATED_SKILLS_REGISTRY.map((sk) => (

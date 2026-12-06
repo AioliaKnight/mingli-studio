@@ -254,10 +254,10 @@ export function CrossVerificationPanel({
   return (
     <div className="space-y-5">
       <InfoExplainer
-        title="東西十脈加權交叉驗證與智能仲裁演算法（v8.0）如何計算？"
-        summary="單一命理斷語只是假設；v8.0 引擎讓【東方五脈（八字・紫微・姓名・奇門・玄空風水）× 西方全球五脈（星盤希臘歲運・人類圖・塔羅・印度27月宿・靈數北歐盧恩）】在六大人生維度獨立投票，並依出生時辰精準度動態配權與分歧仲裁。"
+        title="東西十脈加權交叉驗證與分歧權衡如何運作？"
+        summary="單一命理斷語只是假設；本站讓【東方五脈（八字・紫微・姓名・奇門・玄空風水）× 西方全球五脈（星盤希臘歲運・人類圖・塔羅・印度27月宿・靈數北歐盧恩）】在六大人生維度獨立投票，並依出生時辰精準度動態調權與客觀分歧權衡。"
         details={[
-          "若勾選「不確定出生時辰」，演算法會自動調降對時辰敏感的紫微／奇門權重，並拉高八字三柱、星盤日月、人類圖與靈魂牌比重，同步標示排盤精準係數。",
+          "若勾選「不確定出生時辰」，系統會自動調降對時辰敏感的紫微／奇門權重，並拉高八字三柱、星盤日月、人類圖與靈魂牌比重，同步標示排盤精準係數。",
           "「強共識信號（松石綠）」代表超過 60% 加權票數方向一致且分歧度低；「矛盾信號（硃砂紅）」則代表不同體系同時存在 >= 25% 利好與 >= 25% 警示，誠實揭露機會與風險並存。",
           "點擊下方「6 × 7 投票熱力矩陣」任一格，即可即時查看該體系在該維度的精準判語與典籍依據。",
         ]}
@@ -370,7 +370,7 @@ export function CrossVerificationPanel({
         {cv.systemSummaries && cv.systemSummaries.length > 0 && (
           <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
             <div className="text-[11px] font-bold text-[var(--text-muted)]">
-              十大獨立演算法動態權重與綜合評分一覽（東方五脈 × 西方及跨文化五脈）
+              東西十脈獨立推演權重與綜合評分一覽（東方五脈 × 西方及跨文化五脈）
             </div>
             <div className="flex flex-nowrap overflow-x-auto gap-2 pb-1 no-scrollbar">
               {cv.systemSummaries.map((sys) => (
@@ -409,7 +409,7 @@ export function CrossVerificationPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-serif-editorial font-extrabold text-sm sm:text-base flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 tone-cinnabar" />
-              v8.0 十脈智能分歧仲裁與年度行動姿態
+              十脈分歧權衡與年度行動姿態
             </div>
             <span
               className={`text-xs px-3 py-1 rounded-full font-extrabold ${

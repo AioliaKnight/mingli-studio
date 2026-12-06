@@ -278,8 +278,8 @@ export function buildCrossVerification(
       };
   const precisionIndex = unknownTime ? 82 : 100;
   const precisionNote = unknownTime
-    ? "因出生時辰待定，v8.0 智能演算法已自動調降時辰敏感的【紫微／奇門】權重，並強化不受時辰影響的【八字三柱／八宅風水／本命塔羅／印度月宿／生命靈數與北歐盧恩】比重，使整體可信精度仍維持 82%。"
-    : "已依真太陽時精確排盤，東西十脈（東方五脈 55% × 西方及跨文化五脈 45%）按標準動態權重全量參與六維交叉驗證與智能分歧仲裁。";
+    ? "因出生時辰待定，十脈交叉驗證引擎已自動調降時辰敏感的【紫微／奇門】權重，並強化不受時辰影響的【八字三柱／八宅風水／本命塔羅／印度月宿／生命靈數與北歐盧恩】比重，使整體可信精度仍維持 82%。"
+    : "已依真太陽時精確排盤，東西十脈（東方五脈 55% × 西方及跨文化五脈 45%）按標準動態權重全量參與六維交叉驗證與權重分歧仲裁。";
 
   const doubleGoodPalaces = fengShui
     ? fengShui.palaces.filter((p) => p.personalMatch === "雙吉疊旺（年度首選）").length
@@ -875,7 +875,7 @@ export function buildCrossVerification(
               camp: "西方" as const,
               score: 60 + (yearCardStrong ? 16 : yearCardChallenging ? -14 : 5) + (yearCardMatchesXi ? 8 : 0),
               finding: `${targetYear} 年度牌【${natalTarot.yearCard.roman}. ${natalTarot.yearCard.name}（${natalTarot.yearCard.element}象）】`,
-              basis: "Mary K. Greer 流年演算法",
+              basis: "Mary K. Greer 流年推算法",
             },
           ]
         : []),
@@ -1230,7 +1230,7 @@ export function runUnifiedAnalysis(input: BirthInput): UnifiedAnalysisResponse {
       engineVersion: "MingLi-Studio v8.0 (10-System Consensus × 20-Skill Unified Intelligence Engine)",
       calendarConvertedFrom: convertedFrom,
       unknownTimeNotice: resolved.unknownTime
-        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；v8.0 演算法已自動強化不受時辰影響的八字三柱、八宅風水、生命靈數、本命盧恩與印度月宿權重。"
+        ? "你已勾選「不確定出生時辰」，系統暫以午時 (12:00) 推演；十脈系統已自動強化不受時辰影響的八字三柱、八宅風水、生命靈數、本命盧恩與印度月宿權重。"
         : undefined,
       integratedSkills: INTEGRATED_SKILL_LABELS,
     },

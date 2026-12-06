@@ -77,7 +77,7 @@ export function FortuneKLineChart({
         bullets={[
           "完整 45 年逐年 OHLC 蠟燭圖（支援紅漲綠跌／綠漲紅跌切換）",
           "逐年標記「喜用大運」「沖日支波動」與十神關鍵標籤",
-          "一鍵複製／下載標準 JSON，直接串接 AI 或個人覆盤系統",
+          "一鍵複製／下載標準 JSON，方便個人覆盤與長期數位典藏",
         ]}
         onUpgradeClick={onUpgradeClick}
       >

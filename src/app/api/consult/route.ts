@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { UnifiedAnalysisResponse } from "@/lib/types";
+import { TAROT_78_VISUAL_JUNG_DB } from "@/lib/data/tarotVisualJungDB";
 
 interface ConsultRequest {
   question: string;
@@ -16,8 +17,9 @@ interface ConsultResponse {
   actionStep: string;
 }
 
-function detectIntent(q: string): "career" | "wealth" | "love" | "timing" | "decade" | "stress" | "fengshui_rune" | "general" {
+function detectIntent(q: string): "career" | "wealth" | "love" | "timing" | "decade" | "stress" | "fengshui_rune" | "tarot_jung" | "general" {
   const s = q.toLowerCase();
+  if (/塔羅|靈魂牌|年度牌|榮格|原型|陰影面|光明面|圖像/.test(s)) return "tarot_jung";
   if (/風水|方位|辦公桌|床頭|飛星|八宅|五黃|文昌|盧恩|符文|月宿|靈數|歲運/.test(s)) return "fengshui_rune";
   if (/工作|轉職|換工作|創業|升遷|職場|事業|合夥|副業|跳槽|專案/.test(s)) return "career";
   if (/財|錢|投資|股票|加密|幣|買房|理財|賺錢|副業|收入|虧損|槓桿/.test(s)) return "wealth";
@@ -47,7 +49,7 @@ function buildDeterministicConsult(req: ConsultRequest): ConsultResponse {
       mode: "nine_system_engine",
       topicLabel: "事業轉型與賽道決策",
       verdictHeadline: `${year} 年屬【${syn.currentPhaseTag}】，事業策略宜「${syn.currentPhaseTag === "順風擴張期" || syn.currentPhaseTag === "結構突破期" ? "聚焦主戰場主動突破" : "先固本盤、小步驗證再跳槽"}」`,
-      answer: `${name}你好，針對你的問題「${question}」，交叉比對九脈原局與 ${year} 流年：\n\n1. 原局定位：你的八字為【${dm.patternName}】（喜用 ${dm.xiYong.join("、")}），搭配紫微官祿宮與星盤天頂【${analysis.natalChart.midheavenSign}】，核心優勢在於「${careerTopic.idealMatchOrTrack}」。\n2. 流年節奏：${syn.currentPhaseSummary}\n3. 決策把關：執行前務必對照人類圖【${analysis.humanDesign.authority.split("（")[0]}】與策略「${analysis.humanDesign.strategy}」——凡讓你內在立刻感到「${analysis.humanDesign.notSelf}」的邀約，即便條件看似優渥也應果斷婉拒。`,
+      answer: `${name}你好，針對你的問題「${question}」，交叉比對十脈原局與 ${year} 流年：\n\n1. 原局定位：你的八字為【${dm.patternName}】（喜用 ${dm.xiYong.join("、")}），搭配紫微官祿宮與星盤天頂【${analysis.natalChart.midheavenSign}】，核心優勢在於「${careerTopic.idealMatchOrTrack}」。\n2. 流年節奏：${syn.currentPhaseSummary}\n3. 決策把關：執行前務必對照人類圖【${analysis.humanDesign.authority.split("（")[0]}】與策略「${analysis.humanDesign.strategy}」——凡讓你內在立刻感到「${analysis.humanDesign.notSelf}」的邀約，即便條件看似優渥也應果斷婉拒。`,
       evidences: [
         `八字：${dm.gan}${dm.element}（${dm.strengthLabel}）· ${dm.patternName}`,
         `紫微：${analysis.ziwei.patternBadges[0]} · 流年壓力 ${analysis.ziwei.targetYearInfo.pressureScore}/100`,
@@ -143,12 +145,31 @@ function buildDeterministicConsult(req: ConsultRequest): ConsultResponse {
     };
   }
 
+  if (intent === "tarot_jung") {
+    const soul = analysis.natalTarot.soulCard;
+    const yr = analysis.natalTarot.yearCard;
+    const soulVJ = TAROT_78_VISUAL_JUNG_DB[`major-${soul.number}`];
+    const yrVJ = TAROT_78_VISUAL_JUNG_DB[`major-${yr.number}`];
+    return {
+      mode: "nine_system_engine",
+      topicLabel: `${year} 本命靈魂牌 × 榮格心理原型解碼`,
+      verdictHeadline: `本命【${soul.roman}. ${soul.name}（${soulVJ?.jungianArchetype || soul.element + "象"}）】× 流年【${yr.roman}. ${yr.name}】`,
+      answer: `${name}你好，結合你的本命塔羅靈魂牌、${year} 流年年度牌與榮格心理原型雙面鏡來回應「${question}」：\n\n1. 本命靈魂原型：你的靈魂牌為【${soul.roman}. ${soul.name}（${soulVJ?.jungianFamily || "核心原型"}）】。光明顯化在於「${soulVJ?.lightExpression || soul.meaning}」；但當壓力升高時最容易滑入陰影盲點：「${soulVJ?.shadowExpression || "留意失衡消耗"}」。\n2. ${year} 年度主旋律：流年牌走入【${yr.roman}. ${yr.name}（${yrVJ?.jungianArchetype || yr.element + "象"}）】——畫面核心意象提醒你留意「${yrVJ?.symbolicElements.map((s) => s.symbol).join("、") || yr.name}」，成熟做法是「${yrVJ?.lightExpression || yr.meaning}」。\n3. 東西氣場呼應：${analysis.natalTarot.tarotElementAdvice}`,
+      evidences: [
+        `本命靈魂牌：${soul.roman}. ${soul.name}（${soulVJ?.jungianFamily || soul.astro}）`,
+        `${year} 流年牌：${yr.roman}. ${yr.name}（${yrVJ?.jungianArchetype || yr.astro}）`,
+        `八字喜用：${dm.xiYong.join("、")}｜人類圖權威：${analysis.humanDesign.authority.split("（")[0]}`,
+      ],
+      actionStep: `前往「塔羅盧恩」抽一組「陰影療癒探索陣」或「五張小十字陣」，細看單牌的榮格光明／陰影雙面鏡，並把今日的第一直覺記在覺察筆記裡。`,
+    };
+  }
+
   if (intent === "stress") {
     return {
       mode: "nine_system_engine",
       topicLabel: "卡關解套與身心調候",
       verdictHeadline: `目前流年壓力值 ${analysis.ziwei.targetYearInfo.pressureScore}/100｜破局鑰匙在於退出「${analysis.humanDesign.notSelf}」循環`,
-      answer: `${name}你好，當你感到卡關、緊繃或內耗時，九脈命盤其實已經指明真正的能量漏口：\n\n1. 壓力來源：紫微流年壓力為 ${analysis.ziwei.targetYearInfo.pressureScore}/100，加上八字忌神【${dm.jiShen.join("、")}】引動時，最容易讓人陷入過度用力卻事倍功半。\n2. 調候藥引：依《窮通寶典》建議：${dm.tiaoHou}。\n3. 立刻止血法：人類圖顯示你此刻只要回歸【${analysis.humanDesign.authority}】並做減法（砍掉 2 件最消耗你情緒卻沒回報的支線），能量會在兩週內顯著回升。`,
+      answer: `${name}你好，當你感到卡關、緊繃或內耗時，十脈命盤其實已經指明真正的能量漏口：\n\n1. 壓力來源：紫微流年壓力為 ${analysis.ziwei.targetYearInfo.pressureScore}/100，加上八字忌神【${dm.jiShen.join("、")}】引動時，最容易讓人陷入過度用力卻事倍功半。\n2. 調候藥引：依《窮通寶典》建議：${dm.tiaoHou}。\n3. 立刻止血法：人類圖顯示你此刻只要回歸【${analysis.humanDesign.authority}】並做減法（砍掉 2 件最消耗你情緒卻沒回報的支線），能量會在兩週內顯著回升。`,
       evidences: [
         `紫微年度壓力：${analysis.ziwei.targetYearInfo.pressureScore}/100`,
         `《窮通寶典》調候：補【${dm.xiYong.join("、")}】氣場`,
@@ -161,9 +182,9 @@ function buildDeterministicConsult(req: ConsultRequest): ConsultResponse {
   // General holistic question
   return {
     mode: "nine_system_engine",
-    topicLabel: "九脈合參綜合問事",
+    topicLabel: "十脈合參綜合問事",
     verdictHeadline: `【${syn.archetypeTitle}】· 綜合氣場 ${syn.overallScore}/100（${syn.currentPhaseTag}）`,
-    answer: `${name}你好，針對「${question}」，整合你的九大命理體系核心判讀如下：\n\n1. 全盤定調：${syn.poeticCouplet[0]}，${syn.poeticCouplet[1]}。你正處於「${syn.currentPhaseTag}」，${syn.currentPhaseSummary}\n2. 優勢放大：你的最強長板在於【${syn.coreStrengths[0]?.title}】與【${syn.coreStrengths[1]?.title}】。\n3. 避雷底線：牢記防線「${syn.riskGuardrails[0]?.title}」，並把年度關鍵衝刺押在【${top2.map((m) => m.monthLabel).join("、")}】。`,
+    answer: `${name}你好，針對「${question}」，整合你的十脈命理體系核心判讀如下：\n\n1. 全盤定調：${syn.poeticCouplet[0]}，${syn.poeticCouplet[1]}。你正處於「${syn.currentPhaseTag}」，${syn.currentPhaseSummary}\n2. 優勢放大：你的最強長板在於【${syn.coreStrengths[0]?.title}】與【${syn.coreStrengths[1]?.title}】。\n3. 避雷底線：牢記防線「${syn.riskGuardrails[0]?.title}」，並把年度關鍵衝刺押在【${top2.map((m) => m.monthLabel).join("、")}】。`,
     evidences: [
       `全盤共振度：${analysis.crossVerification.overallResonanceScore}%（${analysis.crossVerification.strongSignalsCount} 項強共識）`,
       `現行大運：${syn.currentDaYunBrief}`,

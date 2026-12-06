@@ -212,7 +212,7 @@ export function RunesPanel({
         details={[
           "24 枚古弗薩克符文分為三大群組（Aettir）：弗雷亞之組（物質財富與啟動）、海姆達爾之組（變局洗牌與守護）、提爾之組（策略行動與基業傳承）。",
           "正統符文禮制中，有 9 枚幾何對稱符文（蓋博ᚷ、哈格拉茲ᚺ、諾蒂茲ᚾ、伊薩ᛁ、耶拉ᛃ、艾瓦茲ᛇ、索維羅ᛊ、英格瓦茲ᛜ、達格茲ᛞ）永遠不會翻成真正逆位，僅其餘 15 枚具 Merkstave 逆位。",
-          "所有抽符皆採可稽核 CSPRNG 演算法與種子碼（Seed）生成，並自動與你的「本命半月盧恩」及「八字喜用神」進行東西跨系統連動校驗。",
+          "每次抽石皆以無放回隨機洗石並附可重現符石編號，並自動與你的「本命半月盧恩」及「八字喜用神」進行東西跨體系參照。",
         ]}
       />
 
@@ -245,7 +245,7 @@ export function RunesPanel({
           <div>
             <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
               <Compass className="w-4 h-4 tone-gold" />
-              北歐古弗薩克 24 盧恩神諭抽石（CSPRNG 可稽核演算法）
+              北歐古弗薩克 24 盧恩神諭抽石
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {RUNE_SPREAD_META[spreadId].subtitle}

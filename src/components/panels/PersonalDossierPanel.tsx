@@ -64,7 +64,7 @@ function generateAntiqueShareCardPng(data: UnifiedAnalysisResponse, userName: st
   ctx.textAlign = "left";
   ctx.fillStyle = "#241b13";
   ctx.font = "bold 46px serif";
-  ctx.fillText("天機玄樞 · 九脈合參命格印卡", 204, 140);
+  ctx.fillText("天機玄樞 · 十脈合參命格印卡", 204, 140);
   ctx.fillStyle = "#6e5c49";
   ctx.font = "24px sans-serif";
   ctx.fillText(`命造：${userName} ｜ ${data.meta.targetYear} 流年卷 ｜ ${syn.overallGrade}`, 204, 178);
@@ -166,7 +166,7 @@ function generateAntiqueShareCardPng(data: UnifiedAnalysisResponse, userName: st
   ctx.fillStyle = "#6e5c49";
   ctx.font = "19px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("天機玄樞 · MingLi Studio ｜ 東西九脈命理精算平台（僅供自我探索參考）", 540, 1292);
+  ctx.fillText("天機玄樞 · MingLi Studio ｜ 東西十脈命理精算平台（僅供自我探索參考）", 540, 1292);
 
   const link = document.createElement("a");
   link.download = `mingli-card-${userName}-${data.meta.targetYear}.png`;

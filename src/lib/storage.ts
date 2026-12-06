@@ -130,23 +130,46 @@ function extractLogsFromKey(key: string, value: unknown): { kind: DivinationKind
   }
 
   if (key === STORAGE_KEYS.CONSULT_HISTORY && value && typeof value === "object") {
-    const obj = value as { messages?: { role?: string; content?: string }[]; updatedAt?: string };
-    const msgs = Array.isArray(obj.messages) ? obj.messages : [];
+    const obj = value as {
+      turns?: { role?: string; text?: string; verdictHeadline?: string }[];
+      messages?: { role?: string; content?: string }[];
+      updatedAt?: string;
+    };
+    const tsStr = obj.updatedAt || "";
     const logs: UnifiedDivinationLog[] = [];
-    for (let i = 0; i < msgs.length; i++) {
-      const m = msgs[i];
-      if (m.role === "user" && m.content) {
-        const reply = msgs[i + 1]?.role === "assistant" ? String(msgs[i + 1].content || "") : "";
-        const tsStr = obj.updatedAt || "";
-        logs.push({
-          id: `consult:${i}:${m.content.slice(0, 16)}`,
-          kind: "consult",
-          title: "一對一十脈問事",
-          question: m.content,
-          summary: reply.replace(/\s+/g, " ").slice(0, 96),
-          createdAt: tsStr ? tsStr.slice(0, 16).replace("T", " ") : "近期",
-          sortTs: parseTimestamp(tsStr) - i,
-        });
+
+    if (Array.isArray(obj.turns)) {
+      for (let i = 0; i < obj.turns.length; i++) {
+        const t = obj.turns[i];
+        if (t.role === "user" && t.text) {
+          const reply = obj.turns[i + 1]?.role === "master" ? obj.turns[i + 1] : undefined;
+          const summaryTxt = reply?.verdictHeadline || reply?.text || "";
+          logs.push({
+            id: `consult:${i}:${t.text.slice(0, 16)}`,
+            kind: "consult",
+            title: "天機問事閣・十脈聯動",
+            question: t.text,
+            summary: summaryTxt.replace(/\s+/g, " ").slice(0, 96),
+            createdAt: tsStr ? tsStr.slice(0, 16).replace("T", " ") : "近期",
+            sortTs: parseTimestamp(tsStr) - i,
+          });
+        }
+      }
+    } else if (Array.isArray(obj.messages)) {
+      for (let i = 0; i < obj.messages.length; i++) {
+        const m = obj.messages[i];
+        if (m.role === "user" && m.content) {
+          const reply = obj.messages[i + 1]?.role === "assistant" ? String(obj.messages[i + 1].content || "") : "";
+          logs.push({
+            id: `consult:${i}:${m.content.slice(0, 16)}`,
+            kind: "consult",
+            title: "天機問事閣・十脈聯動",
+            question: m.content,
+            summary: reply.replace(/\s+/g, " ").slice(0, 96),
+            createdAt: tsStr ? tsStr.slice(0, 16).replace("T", " ") : "近期",
+            sortTs: parseTimestamp(tsStr) - i,
+          });
+        }
       }
     }
     return { kind: "consult", logs };
@@ -359,15 +382,17 @@ export function getVaultStats(): MingliVaultStats {
     return Array.isArray(v) ? v.length : 0;
   };
 
-  // Accurate count for CONSULT_HISTORY (supports both object { messages } and legacy array)
+  // Accurate count for CONSULT_HISTORY (supports turns[], messages[], and legacy array)
   const consultRaw = readStorage<unknown>(STORAGE_KEYS.CONSULT_HISTORY, null);
   let consultRecords = 0;
   if (Array.isArray(consultRaw)) {
     consultRecords = consultRaw.length;
   } else if (consultRaw && typeof consultRaw === "object") {
-    const msgs = (consultRaw as { messages?: { role?: string }[] }).messages;
-    if (Array.isArray(msgs)) {
-      consultRecords = msgs.filter((m) => m.role === "user").length;
+    const obj = consultRaw as { turns?: { role?: string }[]; messages?: { role?: string }[] };
+    if (Array.isArray(obj.turns)) {
+      consultRecords = obj.turns.filter((t) => t.role === "user").length;
+    } else if (Array.isArray(obj.messages)) {
+      consultRecords = obj.messages.filter((m) => m.role === "user").length;
     }
   }
 

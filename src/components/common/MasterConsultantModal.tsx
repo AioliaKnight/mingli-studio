@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import type { UnifiedAnalysisResponse } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
+import { toast } from "sonner";
 import { Crown, MessageSquareText, Send, Sparkles, Trash2, X } from "lucide-react";
 
 interface ChatTurn {
@@ -19,10 +20,11 @@ interface ChatTurn {
 const QUICK_QUESTIONS = [
   "今年適合換工作、轉型或創業嗎？",
   "今年財運與投資風控該怎麼抓節奏？",
+  "從本命靈魂牌與流年塔羅看，我此刻的榮格心理原型與盲點？",
   "我的感情正緣與伴侶合拍關鍵是什麼？",
   "今年哪幾個月最適合衝刺？哪幾個月要防守？",
   "我這輩子的黃金十年大運落在哪個階段？",
-  "最近有點卡關焦慮，依命盤該怎麼破局？",
+  "今年風水財位、文昌位與本命盧恩要怎麼運用？",
 ];
 
 const FREE_QUOTA = 3;
@@ -30,15 +32,16 @@ const FREE_QUOTA = 3;
 const WELCOME_TURN: ChatTurn = {
   id: "welcome",
   role: "master",
-  topicLabel: "九脈實時聯動問事",
+  topicLabel: "十脈全卷聯動問事",
   verdictHeadline: "歡迎來到天機問事閣",
-  text: "我已載入你的九大命理體系完整數據（八字六十日柱、紫微十二宮、NASA 星盤、人類圖 64 閘門與未來 12 個月流月）。直接點選下方常見問題，或輸入你最關心的事業、財運、感情與抉擇問題（對話將自動記憶於本機）。",
+  text: "我已載入你的東西十脈完整命盤數據（八字六十日柱、紫微十二宮、NASA 星盤、人類圖 64 閘門、玄空飛星羅盤、北歐本命盧恩、塔羅榮格原型與未來 12 個月流月）。直接點選下方常見問題，或輸入你最關心的事業、財運、感情與抉擇題目（對話將自動歸檔至本機資料庫）。",
 };
 
 interface StoredConsultData {
   profileKey: string;
   usedCount: number;
   turns: ChatTurn[];
+  updatedAt?: string;
 }
 
 export function MasterConsultantModal({
@@ -81,7 +84,9 @@ export function MasterConsultantModal({
       profileKey,
       usedCount,
       turns: [WELCOME_TURN],
+      updatedAt: new Date().toISOString(),
     });
+    toast.info("已清空本次問事對話紀錄");
   };
 
   if (!open) return null;
@@ -129,6 +134,7 @@ export function MasterConsultantModal({
           profileKey,
           usedCount: nextUsed,
           turns: nextTurns,
+          updatedAt: new Date().toISOString(),
         });
         return nextTurns;
       });
@@ -248,7 +254,7 @@ export function MasterConsultantModal({
           {loading && (
             <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] px-2">
               <Sparkles className="w-3.5 h-3.5 tone-gold animate-pulse" />
-              正在交叉比對九脈命盤與流月數據...
+              正在交叉比對十脈命盤與流月數據...
             </div>
           )}
         </div>

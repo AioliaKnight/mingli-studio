@@ -286,10 +286,10 @@ export function buildMasterSynthesis(params: {
     },
     {
       numeral: "肆",
-      title: "九脈合參破局心法",
+      title: "十脈合參破局心法",
       subtitle: "可落地的開運改運與實戰總結",
       headline: `以【${dm.xiYong.join("・")}】為能量藥引，結合「${humanDesign.strategy}」與奇門利方【${qimen.auspiciousDirection}】`,
-      body: `綜合東西方九大系統，對你回報率最高的破局公式極其清晰：對外，把事業重心鎖定在【${dm.xiYong.join("、")}】五行對應的產業、資源與合作夥伴，工作環境與穿搭可適量納入「${ELEMENT_COLORS[dm.xiYong[0]]}」，重要談判與佈局優先借勢奇門遁甲利方【${qimen.auspiciousDirection}】（${qimen.dunType}${qimen.juNumber}局・值使${qimen.zhiShiDoor.split("（")[0]}）；對內，所有重大抉擇嚴格通過人類圖【${humanDesign.authority}】檢驗，${primaryHarmony ? `並充分放大你星盤【${primaryHarmony.planetA} ${primaryHarmony.type} ${primaryHarmony.planetB}】的天然順風優勢；` : ""}日常行動則可搭配今日小六壬【${dailyFortune.palace}・${dailyFortune.luckLevel}】與本網站的「未來 7 日專屬擇吉」踩準微觀節奏。命盤是地圖，紀律是方向盤——走對大運、避開忌坑，人生複利自然拉開差距。`,
+      body: `綜合東西方十大命理系統，對你回報率最高的破局公式極其清晰：對外，把事業重心鎖定在【${dm.xiYong.join("、")}】五行對應的產業、資源與合作夥伴，工作環境與穿搭可適量納入「${ELEMENT_COLORS[dm.xiYong[0]]}」，重要談判與佈局優先借勢奇門遁甲利方【${qimen.auspiciousDirection}】（${qimen.dunType}${qimen.juNumber}局・值使${qimen.zhiShiDoor.split("（")[0]}）；對內，所有重大抉擇嚴格通過人類圖【${humanDesign.authority}】檢驗，${primaryHarmony ? `並充分放大你星盤【${primaryHarmony.planetA} ${primaryHarmony.type} ${primaryHarmony.planetB}】的天然順風優勢；` : ""}日常行動則可搭配今日小六壬【${dailyFortune.palace}・${dailyFortune.luckLevel}】與本網站的「未來 7 日專屬擇吉」踩準微觀節奏。命盤是地圖，紀律是方向盤——走對大運、避開忌坑，人生複利自然拉開差距。`,
       keyTakeaway: `開運四要：補【${dm.xiYong.join("／")}】氣場、守【${humanDesign.authority.split("（")[0]}】決策、借【${qimen.auspiciousDirection.split("（")[0]}】方位、盯【${targetYear}】流年節點。`,
       sources: ["《窮通寶典》調候", "人類圖策略", "奇門遁甲", "小六壬速占"],
     },
@@ -495,7 +495,7 @@ export function buildMasterSynthesis(params: {
 
   // --- 5. Copyable Plain-Text Master Dossier Summary ---
   const plainTextBrief = [
-    `【天機玄樞 · 九脈合參全盤總論】`,
+    `【天機玄樞 · 十脈合參全盤總論】`,
     `命造：${userName}｜推算流年：${targetYear} 年（${kPoint?.ganZhi || ""}）`,
     `命格定調：${dmMeta.title}（${overallGrade}・綜合指數 ${overallScore}/100）`,
     `古典批詩：${coupletLine1}；${coupletLine2}。`,
