@@ -111,7 +111,7 @@ function sectorPath(cx: number, cy: number, rInner: number, rOuter: number, star
   ].join(" ");
 }
 
-type SensorMode = "sim" | "requesting" | "live" | "denied" | "unsupported";
+type SensorMode = "initializing" | "needs_permission" | "sim" | "requesting" | "live" | "denied" | "unsupported";
 type LuopanLayerMode = "hybrid" | "fengshui" | "qimen";
 type RotationMode = "needle" | "dial";
 type InsightTab = "detail" | "rooms" | "schedule" | "grid";
@@ -165,7 +165,9 @@ export function FengShuiLuopan({
   const initialDeg = DIRECTION_TO_DEG[selectedDirection] ?? 135;
   const [heading, setHeading] = useState<number>(initialDeg);
   const [visualDeg, setVisualDeg] = useState<number>(initialDeg);
-  const [sensorMode, setSensorMode] = useState<SensorMode>("sim");
+  const [sensorMode, setSensorMode] = useState<SensorMode>("initializing");
+  const [hasLiveSignal, setHasLiveSignal] = useState(false);
+  const autoStartRef = useRef(true);
   const [compassAccuracy, setCompassAccuracy] = useState<number | null>(null);
   const [tiltState, setTiltState] = useState<{ x: number; y: number; isLevel: boolean }>({
     x: 0,
@@ -388,6 +390,34 @@ export function FengShuiLuopan({
     setMounted(true);
     setNowDate(new Date());
     const timer = window.setInterval(() => setNowDate(new Date()), 60_000);
+
+    // Default-on mobile compass auto-activation:
+    // - Android / direct DeviceOrientation mobile browsers start live sensing immediately on mount.
+    // - iOS/iPadOS 13+ Safari surfaces a 1-tap inline permission banner (WebKit requires user gesture).
+    // - Desktop browsers without mobile magnetometer fall back silently to interactive simulation mode.
+    if (typeof window !== "undefined") {
+      const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+      const isTouchMobile =
+        /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+        (typeof navigator !== "undefined" &&
+          navigator.maxTouchPoints > 0 &&
+          Boolean(window.matchMedia?.("(pointer: coarse)").matches));
+
+      if (!isTouchMobile || !("DeviceOrientationEvent" in window)) {
+        autoStartRef.current = false;
+        setSensorMode("unsupported");
+      } else {
+        const DOE = window.DeviceOrientationEvent as unknown as DeviceOrientationConstructorWithPermission;
+        if (typeof DOE.requestPermission === "function") {
+          autoStartRef.current = false;
+          setSensorMode("needs_permission");
+        } else {
+          autoStartRef.current = true;
+          setSensorMode("live");
+        }
+      }
+    }
+
     return () => window.clearInterval(timer);
   }, []);
 
@@ -476,7 +506,10 @@ export function FengShuiLuopan({
 
   // Real-time magnetometer sensor loop
   useEffect(() => {
-    if (sensorMode !== "live") return;
+    if (sensorMode !== "live") {
+      setHasLiveSignal(false);
+      return;
+    }
     stopSpring();
     let receivedAnyReading = false;
     let rafId = 0;
@@ -519,7 +552,11 @@ export function FengShuiLuopan({
         rawDeg = normDeg(360 - e.alpha + screenAngle);
       }
       if (rawDeg === null) return;
-      receivedAnyReading = true;
+      if (!receivedAnyReading) {
+        receivedAnyReading = true;
+        autoStartRef.current = false;
+        setHasLiveSignal(true);
+      }
 
       const ring = sensorRingRef.current;
       ring.push(rawDeg);
@@ -577,10 +614,14 @@ export function FengShuiLuopan({
 
     const fallbackTimer = window.setTimeout(() => {
       if (!receivedAnyReading) {
+        const wasAutoStart = autoStartRef.current;
+        autoStartRef.current = false;
         setSensorMode("unsupported");
-        toast.info("未偵測到手機磁力計（常見於桌面版），已自動啟用互動模擬轉盤");
+        if (!wasAutoStart) {
+          toast.info("未偵測到手機磁力計（常見於桌機瀏覽器），已維持互動模擬轉盤");
+        }
       }
-    }, 2400);
+    }, 1800);
 
     return () => {
       window.clearTimeout(fallbackTimer);
@@ -592,17 +633,18 @@ export function FengShuiLuopan({
   const requestMobileCompass = useCallback(async () => {
     if (typeof window === "undefined") return;
     setIsLocked(false);
+    autoStartRef.current = false;
 
     if (sensorMode === "live") {
       setSensorMode("sim");
       setShowCompassModal(false);
-      toast.info("已停用實景感測，切回互動模擬轉盤");
+      toast.info("已暫停實景感測，切回手動互動轉盤");
       return;
     }
 
     if (!("DeviceOrientationEvent" in window)) {
       setSensorMode("unsupported");
-      toast.warning("此瀏覽器不支援磁力計，請直接使用下方拖曳轉盤");
+      toast.warning("此裝置無磁力計感測器，請直接使用互動模擬轉盤或改用手機開啟");
       return;
     }
 
@@ -614,19 +656,19 @@ export function FengShuiLuopan({
         if (res === "granted") {
           setSensorMode("live");
           setShowCompassModal(false);
-          toast.success("實景磁力計已連線！請水平持握手機測向");
+          toast.success("手機實景磁力計已連線！平握手機轉身即可實時測向");
         } else {
           setSensorMode("denied");
-          toast.error("未授予方向感測器權限，已維持互動模擬模式");
+          toast.error("未授予方向感測器權限，可隨時於 Safari 設定重新允許");
         }
       } else {
         setSensorMode("live");
         setShowCompassModal(false);
-        toast.success("已啟動油浸穩流磁力計，平握畫 ∞ 字即可校準");
+        toast.success("已啟動油浸穩流磁力計，平握手機即可實時測向");
       }
     } catch {
       setSensorMode("denied");
-      toast.warning("需於手機 HTTPS 環境授權感測器，已切換為模擬轉盤");
+      toast.warning("需於手機 HTTPS 環境授權感測器，已暫切互動模擬轉盤");
     }
   }, [sensorMode]);
 
@@ -888,15 +930,27 @@ export function FengShuiLuopan({
   const cy = 200;
 
   const signalHealthLabel =
-    sensorMode !== "live"
-      ? "互動模擬"
+    sensorMode === "initializing"
+      ? "偵測感測器…"
+      : sensorMode === "needs_permission"
+      ? "待授權感測"
+      : sensorMode === "requesting"
+      ? "請求授權中…"
+      : sensorMode === "denied"
+      ? "未授權（模擬）"
+      : sensorMode === "unsupported"
+      ? "桌機模擬"
+      : sensorMode === "sim"
+      ? "手動預覽"
+      : !hasLiveSignal
+      ? "感測連線中…"
       : !tiltState.isLevel
       ? "請放平手機"
       : compassAccuracy !== null && compassAccuracy > 20
       ? `請畫 ∞ (±${compassAccuracy}°)`
       : compassAccuracy !== null
       ? `實景 ±${compassAccuracy}°`
-      : "油浸穩流中";
+      : "實景穩流中";
 
   return (
     <div className="space-y-5">
@@ -939,26 +993,45 @@ export function FengShuiLuopan({
           <button
             type="button"
             onClick={() => {
-              if (sensorMode === "live") {
-                requestMobileCompass();
-              } else {
+              if (sensorMode === "unsupported") {
                 setModalTab("sensor");
                 setShowCompassModal(true);
+              } else {
+                requestMobileCompass();
               }
             }}
             className={`col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
-              sensorMode === "live" ? "pill-jade ring-1 ring-[var(--accent-jade)]/45" : "btn-imperial"
+              sensorMode === "live"
+                ? "pill-jade ring-1 ring-[var(--accent-jade)]/45"
+                : sensorMode === "needs_permission" || sensorMode === "sim" || sensorMode === "denied"
+                ? "btn-imperial"
+                : "surface-elevated hover:border-[var(--border-strong)]"
             }`}
           >
             {sensorMode === "live" ? (
               <>
                 <LocateFixed className="w-3.5 h-3.5 animate-pulse" />
-                實景感測中
+                {hasLiveSignal ? "實景感測中（點此暫停）" : "磁力計自動連線中…"}
+              </>
+            ) : sensorMode === "needs_permission" ? (
+              <>
+                <Smartphone className="w-3.5 h-3.5" />
+                一鍵授權手機測向
+              </>
+            ) : sensorMode === "sim" ? (
+              <>
+                <LocateFixed className="w-3.5 h-3.5" />
+                恢復實景感測
+              </>
+            ) : sensorMode === "denied" ? (
+              <>
+                <Smartphone className="w-3.5 h-3.5" />
+                重新授權實景測向
               </>
             ) : (
               <>
-                <Smartphone className="w-3.5 h-3.5" />
-                手機實景測向
+                <Smartphone className="w-3.5 h-3.5 tone-gold" />
+                手機實景說明
               </>
             )}
           </button>
@@ -1173,11 +1246,84 @@ export function FengShuiLuopan({
                   style={{ transform: `translate(${tiltState.x * 0.4}px, ${tiltState.y * 0.4}px)` }}
                 />
               </div>
-              <span className="text-[10.5px] font-semibold text-[var(--text-muted)]">
+              <span
+                className={`text-[10.5px] font-semibold ${
+                  sensorMode === "live" && hasLiveSignal
+                    ? "tone-jade"
+                    : sensorMode === "needs_permission"
+                    ? "tone-cinnabar"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
                 {signalHealthLabel}
               </span>
             </div>
           </div>
+
+          {/* Default-On Sensor Status & 1-Tap iOS Permission Banner */}
+          {mounted && sensorMode === "needs_permission" && (
+            <button
+              type="button"
+              onClick={requestMobileCompass}
+              className="w-full rounded-xl px-3 py-2.5 bg-[var(--accent-cinnabar)]/9 border border-[var(--accent-cinnabar)]/35 hover:border-[var(--accent-cinnabar)] text-left flex items-center justify-between gap-2 cursor-pointer transition-all active:scale-[0.99] z-10"
+            >
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11.5px] font-bold tone-cinnabar flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                  iPhone 實景感測已就緒（需點此授權）
+                </div>
+                <p className="text-[10.5px] text-[var(--text-muted)]">
+                  受限於 iOS 系統安全規範，輕觸一次允許方向感測器即自動隨身測向
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg btn-imperial text-[10.5px] font-bold shrink-0">
+                立即開啟
+              </span>
+            </button>
+          )}
+          {mounted && sensorMode === "live" && hasLiveSignal && (
+            <div className="w-full rounded-xl px-3 py-2 bg-[var(--accent-jade)]/8 border border-[var(--accent-jade)]/30 text-[11px] flex items-center justify-between gap-2 z-10">
+              <span className="tone-jade font-semibold">
+                已自動開啟手機實景磁力計 · 平握轉身即同步測向
+              </span>
+              <button
+                type="button"
+                onClick={requestMobileCompass}
+                className="text-[10.5px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] underline underline-offset-2 shrink-0 cursor-pointer"
+              >
+                暫停改手動
+              </button>
+            </div>
+          )}
+          {mounted && sensorMode === "sim" && (
+            <div className="w-full rounded-xl px-3 py-2 surface-card border border-[var(--border-subtle)] text-[11px] flex items-center justify-between gap-2 z-10">
+              <span className="text-[var(--text-muted)]">
+                目前為手動模擬預覽（滑動盤面或點場景卡即可切換）
+              </span>
+              <button
+                type="button"
+                onClick={requestMobileCompass}
+                className="text-[10.5px] font-bold tone-jade hover:underline underline-offset-2 shrink-0 cursor-pointer"
+              >
+                恢復實景感測
+              </button>
+            </div>
+          )}
+          {mounted && sensorMode === "unsupported" && (
+            <div className="w-full rounded-xl px-3 py-1.5 surface-card/75 border border-[var(--border-subtle)] text-[10.5px] text-[var(--text-muted)] flex items-center justify-between gap-2 z-10">
+              <span>預設開啟手機感測｜偵測為桌機環境，已自動切為互動模擬轉盤</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalTab("sensor");
+                  setShowCompassModal(true);
+                }}
+                className="tone-indigo font-semibold hover:underline shrink-0 cursor-pointer"
+              >
+                說明
+              </button>
+            </div>
+          )}
 
           {/* Interactive Horological Brass Luopan Dial */}
           <div
@@ -2378,18 +2524,18 @@ export function FengShuiLuopan({
               {[
                 {
                   step: "①",
-                  title: "水平持握手機・讓氣泡居綠圈中央",
-                  desc: "螢幕朝上平放掌心並觀察羅盤右上角水平儀氣泡，避開磁吸支架與金屬桌面。",
+                  title: "進入頁面自動開啟實景感測（無須重複設定）",
+                  desc: "Android 手機進入羅盤頁即自動啟動磁力計；iPhone（iOS Safari）依蘋果系統安全規範，輕點畫面上方「立即開啟」授權一次即可啟動；桌機無磁力計時自動無縫切為互動模擬轉盤。",
                 },
                 {
                   step: "②",
-                  title: "空中輕畫 ∞ 字型 2 次校準",
-                  desc: "啟動後若精度超過 ±20°，持手機緩慢畫兩次「8」字，油浸濾波即穩在 ±5° 內。",
+                  title: "水平持握手機・讓氣泡居綠圈中央",
+                  desc: "螢幕朝上平放掌心並觀察羅盤右上角水平儀氣泡，避開磁吸手機殼、車架與金屬桌面以免干擾磁場。",
                 },
                 {
                   step: "③",
-                  title: "磁針對準目標後點擊「鎖定」",
-                  desc: "磁針所指即為向山與即時奇門門神；鎖定後可安心細讀白話建議與空間佈置。",
+                  title: "畫 ∞ 字校準・對準目標後點「鎖定」",
+                  desc: "若讀數精度高於 ±20°，空中緩慢畫兩次「8」字即可穩在 ±5° 內；對準大門或書桌方位後點「鎖定」，即可安心細讀白話佈局建議。若手動拖曳盤面會自動切為預覽模式，隨時可一鍵恢復實景感測。",
                 },
               ].map((item) => (
                 <div
@@ -2413,7 +2559,7 @@ export function FengShuiLuopan({
                   className="flex-1 min-h-[44px] px-4 rounded-xl btn-imperial font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
                 >
                   <Smartphone className="w-4 h-4" />
-                  立即授權並啟動實景羅盤
+                  {sensorMode === "live" ? "目前實景感測中（點此暫停）" : "立即授權並啟動實景羅盤"}
                 </button>
                 <button
                   type="button"
@@ -2423,7 +2569,7 @@ export function FengShuiLuopan({
                   }}
                   className="min-h-[44px] px-4 rounded-xl surface-elevated font-semibold cursor-pointer active:scale-[0.98]"
                 >
-                  改用模擬轉盤
+                  維持模擬轉盤
                 </button>
               </div>
             </div>
