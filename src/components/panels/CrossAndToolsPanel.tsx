@@ -17,7 +17,8 @@ import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { AppDialog } from "@/components/common/AppDialog";
 import { FengShuiLuopan } from "@/components/panels/FengShuiLuopan";
-import { Calendar, CheckCircle2, Compass, Download, HeartHandshake, Scale, Sparkles } from "lucide-react";
+import { QimenStudioPanel } from "@/components/panels/QimenStudioPanel";
+import { Calendar, CheckCircle2, Compass, Download, Grid3X3, HeartHandshake, Scale, Sparkles } from "lucide-react";
 
 function ResonanceDualRingGauge({
   resonance,
@@ -715,7 +716,7 @@ export function CompatAndTimingPanel({
   const [timingDays, setTimingDays] = useState<AuspiciousDayItem[] | null>(null);
   const [loadingCompat, setLoadingCompat] = useState(false);
   const [loadingTiming, setLoadingTiming] = useState(false);
-  const [toolsSubTab, setToolsSubTab] = useState<"luopan" | "compat_timing">("luopan");
+  const [toolsSubTab, setToolsSubTab] = useState<"luopan" | "qimen_studio" | "compat_timing">("luopan");
   const fengShui = data.fengShui;
   const defaultProsperityDir: FengShuiAnnualPalace["direction"] =
     fengShui?.palaces.find((p) => p.starNumber === 9)?.direction || "東南";
@@ -794,12 +795,12 @@ export function CompatAndTimingPanel({
 
   return (
     <div className="space-y-5">
-      {/* Clean Compact 2-Tab Pill Switcher */}
-      <div className="inline-flex p-1 rounded-xl surface-card border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
+      {/* Clean 3-Tab Pill Switcher: Luopan × Qimen Nine-Palace Studio × Compat/Timing */}
+      <div className="inline-flex flex-wrap p-1 rounded-xl surface-card border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => setToolsSubTab("luopan")}
-          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+          className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
             toolsSubTab === "luopan"
               ? "btn-imperial shadow-xs"
               : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -810,8 +811,20 @@ export function CompatAndTimingPanel({
         </button>
         <button
           type="button"
+          onClick={() => setToolsSubTab("qimen_studio")}
+          className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+            toolsSubTab === "qimen_studio"
+              ? "btn-imperial shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+          }`}
+        >
+          <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+          奇門遁甲九宮占決
+        </button>
+        <button
+          type="button"
           onClick={() => setToolsSubTab("compat_timing")}
-          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+          className={`flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
             toolsSubTab === "compat_timing"
               ? "btn-imperial shadow-xs"
               : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -837,7 +850,7 @@ export function CompatAndTimingPanel({
             </section>
           )}
 
-          {/* Quiet Collapsible Birth-Hour Qimen Reference Strip */}
+          {/* Quiet Collapsible Birth-Hour Qimen Reference Strip with Quick Link to Full 9-Palace Workbench */}
           <details className="surface-card rounded-2xl px-4 py-3 text-xs group">
             <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)]">
               <span className="flex items-center gap-2 min-w-0">
@@ -849,10 +862,23 @@ export function CompatAndTimingPanel({
               <span className="text-[10.5px] tone-gold shrink-0 group-open:hidden">詳解</span>
               <span className="text-[10.5px] tone-gold shrink-0 hidden group-open:inline">收合</span>
             </summary>
-            <p className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] text-xs leading-relaxed text-[var(--text-main)]/90">
-              {data.qimen.strategyNote}
-            </p>
+            <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
+              <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                {data.qimen.strategyNote}
+              </p>
+              <button
+                type="button"
+                onClick={() => setToolsSubTab("qimen_studio")}
+                className="px-3 py-1.5 rounded-lg pill-indigo text-[11px] font-bold cursor-pointer hover:opacity-90"
+              >
+                開啟完整奇門遁甲九宮占決盤（主客生剋・擊刑門迫・81剋應）→
+              </button>
+            </div>
           </details>
+        </div>
+      ) : toolsSubTab === "qimen_studio" ? (
+        <div className="animate-tab-enter">
+          <QimenStudioPanel bazi={data.bazi} />
         </div>
       ) : (
         <div className="space-y-5 animate-tab-enter">

@@ -26,6 +26,8 @@ import type {
 import { INTEGRATED_SKILL_LABELS } from "../data/unifiedKnowledgeRegistry";
 import { analyzeWuXingTongGuan } from "../data/wuxingDeepDB";
 import { buildAstroDeepAnalysis } from "./astroDeepAnalysisEngine";
+import { calculateLiveQimenBoard } from "./qimenLiveEngine";
+import { QIMEN_DOORS_CANON, QIMEN_STARS_CANON } from "../data/qimenCanonDeepDB";
 import { calculateBazi, ELEMENT_CONTROLS, ELEMENT_PRODUCES, GAN_ELEMENT } from "./baziEngine";
 import {
   calculateAnnualProfection,
@@ -102,94 +104,33 @@ export function calculateWesternAstro(
   };
 }
 
-// Authentic 時家奇門二十四節氣陽遁/陰遁三元定局表 (《奇門遁甲統宗》正宗拆補定局)
-const QIMEN_JIEQI_JU: Record<string, { dun: "陽遁" | "陰遁"; ju: [number, number, number] }> = {
-  冬至: { dun: "陽遁", ju: [1, 7, 4] }, 小寒: { dun: "陽遁", ju: [2, 8, 5] }, 大寒: { dun: "陽遁", ju: [3, 9, 6] },
-  立春: { dun: "陽遁", ju: [8, 5, 2] }, 雨水: { dun: "陽遁", ju: [9, 6, 3] }, 驚蟄: { dun: "陽遁", ju: [1, 7, 4] },
-  惊蛰: { dun: "陽遁", ju: [1, 7, 4] }, 春分: { dun: "陽遁", ju: [3, 9, 6] }, 清明: { dun: "陽遁", ju: [4, 1, 7] },
-  穀雨: { dun: "陽遁", ju: [5, 2, 8] }, 谷雨: { dun: "陽遁", ju: [5, 2, 8] }, 立夏: { dun: "陽遁", ju: [4, 1, 7] },
-  小滿: { dun: "陽遁", ju: [5, 2, 8] }, 小满: { dun: "陽遁", ju: [5, 2, 8] }, 芒種: { dun: "陽遁", ju: [6, 3, 9] },
-  芒种: { dun: "陽遁", ju: [6, 3, 9] },
-  夏至: { dun: "陰遁", ju: [9, 3, 6] }, 小暑: { dun: "陰遁", ju: [8, 2, 5] }, 大暑: { dun: "陰遁", ju: [7, 1, 4] },
-  立秋: { dun: "陰遁", ju: [2, 5, 8] }, 處暑: { dun: "陰遁", ju: [1, 4, 7] }, 处暑: { dun: "陰遁", ju: [1, 4, 7] },
-  白露: { dun: "陰遁", ju: [9, 3, 6] }, 秋分: { dun: "陰遁", ju: [7, 1, 4] }, 寒露: { dun: "陰遁", ju: [6, 9, 3] },
-  霜降: { dun: "陰遁", ju: [5, 8, 2] }, 立冬: { dun: "陰遁", ju: [6, 9, 3] }, 小雪: { dun: "陰遁", ju: [5, 8, 2] },
-  大雪: { dun: "陰遁", ju: [4, 7, 1] },
-};
-
-const PALACE_STAR: Record<number, string> = {
-  1: "天蓬", 2: "天芮", 3: "天沖", 4: "天輔", 5: "天禽（寄坤二）", 6: "天心", 7: "天柱", 8: "天任", 9: "天英",
-};
-const PALACE_DOOR: Record<number, string> = {
-  1: "休門（利休整貴人）", 2: "死門（宜守不宜進）", 3: "傷門（利競逐主動）", 4: "杜門（利技術深耕）",
-  5: "死門（中五寄坤二）", 6: "開門（利開創談判）", 7: "驚門（防口舌變動）", 8: "生門（利求財生發）", 9: "景門（利文案傳播）",
-};
-const PALACE_DIR: Record<number, string> = {
-  1: "正北（坎一宮）", 2: "西南（坤二宮）", 3: "正東（震三宮）", 4: "東南（巽四宮）",
-  5: "西南（中五寄坤）", 6: "西北（乾六宮）", 7: "正西（兌七宮）", 8: "東北（艮八宮）", 9: "正南（離九宮）",
-};
-
-// Calculate exact 符頭 (甲/己日) for 拆補法三元 (子午卯酉上元0, 寅申巳亥中元1, 辰戌丑未下元2)
-function getChaiBuYuanIndex(dayGan: string, dayZhi: string): { yuanIdx: 0 | 1 | 2; yuanName: string } {
-  const stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
-  const branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  const gIdx = stems.indexOf(dayGan);
-  const bIdx = branches.indexOf(dayZhi);
-  // Step back (gIdx % 5) days to reach the nearest preceding 甲 or 己 (符頭)
-  const stepBack = gIdx >= 0 ? gIdx % 5 : 0;
-  const fuTouZhi = branches[(bIdx - stepBack + 12) % 12];
-  if ("子午卯酉".includes(fuTouZhi)) return { yuanIdx: 0, yuanName: "上元" };
-  if ("寅申巳亥".includes(fuTouZhi)) return { yuanIdx: 1, yuanName: "中元" };
-  return { yuanIdx: 2, yuanName: "下元" };
-}
-
 export function calculateQimen(bazi: BaziResult): QimenSnapshot {
   const { year, month, day, hour, minute } = bazi.trueSolar.solarDate;
-  const solar = Solar.fromYmdHms(year, month, day, hour, minute, 0);
-  const lunar = solar.getLunar();
-  const prevJie = lunar.getPrevJieQi(false);
-  const jieName = prevJie?.getName() || "冬至";
-  const cfg = QIMEN_JIEQI_JU[jieName] || { dun: "陽遁" as const, ju: [1, 7, 4] as [number, number, number] };
+  const birthDate = new Date(year, month - 1, day, hour, minute, 0);
+  const board = calculateLiveQimenBoard(birthDate);
 
-  const dayGan = bazi.pillars[2].gan;
-  const dayZhi = bazi.pillars[2].zhi;
-  const { yuanIdx, yuanName } = getChaiBuYuanIndex(dayGan, dayZhi);
-  const juNumber = cfg.ju[yuanIdx];
+  const starCanon = QIMEN_STARS_CANON[board.zhiFuStar.replace(/\(.*\)/, "")];
+  const doorCanon = QIMEN_DOORS_CANON[board.zhiShiDoor];
+  const zhiFuLabel = starCanon
+    ? `${board.zhiFuStar}（${starCanon.trait.slice(0, 8)}）`
+    : board.zhiFuStar;
+  const zhiShiLabel = doorCanon
+    ? `${board.zhiShiDoor}（${doorCanon.archetype.split("（")[0]}）`
+    : board.zhiShiDoor;
 
-  // Authentic 時干支旬首 (甲子戊0..甲寅癸5) -> 地盤旬首落宮 -> 值符星 & 值使門
-  const stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
-  const branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  const timeGanIdx = stems.indexOf(bazi.pillars[3].gan);
-  const timeZhiIdx = branches.indexOf(bazi.pillars[3].zhi);
-  // 旬首地支 index: (timeZhiIdx - timeGanIdx + 12) % 12 -> 子0(戊0), 戌10(己1), 申8(庚2), 午6(辛3), 辰4(壬4), 寅2(癸5)
-  const xunHeadZhiIdx = (timeZhiIdx - timeGanIdx + 12) % 12;
-  const liuYiStepsMap: Record<number, number> = { 0: 0, 10: 1, 8: 2, 6: 3, 4: 4, 2: 5 };
-  const liuYiStep = liuYiStepsMap[xunHeadZhiIdx] ?? 0;
-
-  // 地盤飛布: 陽遁順飛 (+step), 陰遁逆飛 (-step) in 1..9 Lo Shu palaces
-  const xunPalace =
-    cfg.dun === "陽遁"
-      ? ((juNumber - 1 + liuYiStep) % 9) + 1
-      : (((juNumber - 1 - liuYiStep) % 9) + 9) % 9 + 1;
-
-  // 值使門 moves by timeGanIdx steps from xunPalace
-  const zhiShiPalace =
-    cfg.dun === "陽遁"
-      ? ((xunPalace - 1 + timeGanIdx) % 9) + 1
-      : (((xunPalace - 1 - timeGanIdx) % 9) + 9) % 9 + 1;
-
-  const zhiFuStar = PALACE_STAR[xunPalace];
-  const zhiShiDoor = PALACE_DOOR[xunPalace];
-  const auspiciousDirection = PALACE_DIR[zhiShiPalace];
-  const isAuspiciousDoor = [1, 6, 8, 9].includes(xunPalace);
+  const zhiShiPalaceObj = board.palaces.find((p) => p.isZhiShi);
+  const auspiciousDirection = zhiShiPalaceObj
+    ? `${zhiShiPalaceObj.direction}（${zhiShiPalaceObj.palaceName}）`
+    : `${board.bestDoorDirection}`;
+  const isAuspiciousDoor = ["開門", "休門", "生門", "景門"].includes(board.zhiShiDoor);
 
   return {
-    dunType: cfg.dun,
-    juNumber,
-    zhiFuStar,
-    zhiShiDoor,
+    dunType: board.dunType,
+    juNumber: board.juNumber,
+    zhiFuStar: zhiFuLabel,
+    zhiShiDoor: zhiShiLabel,
     auspiciousDirection,
-    strategyNote: `【${jieName}${yuanName}・${cfg.dun}${juNumber}局】（拆補法正宗定局）值符【${zhiFuStar}】、值使【${zhiShiDoor.split("（")[0]}】落${auspiciousDirection}。${
+    strategyNote: `【${board.jieQi}${board.yuanName}・${board.dunType}${board.juNumber}局${board.boardFormation !== "常規活局" ? `・${board.boardFormation}` : ""}】（拆補轉盤正宗定局）值符【${board.zhiFuStar}】、值使【${board.zhiShiDoor}】落${auspiciousDirection}；主客呈「${board.hostGuestRelation.relationLabel}」。${
       isAuspiciousDoor
         ? "三吉門或景門當令，格局偏吉，利於主動出擊、合作談判與品牌曝光。"
         : "值使偏守成或競逐，宜深耕系統壁壘、嚴守風險底線並避開無謂消耗。"

@@ -49,6 +49,13 @@ export { computeIChingFourTransforms } from "./ichingTransformDB";
 export { analyzeHumanDesignStructure } from "./humanDesignBridgingDB";
 export { QIMEN_81_PATTERNS_DB, lookupQimen81Pattern } from "./qimen81PatternsDB";
 export {
+  QIMEN_DOORS_CANON,
+  QIMEN_STARS_CANON,
+  QIMEN_DEITIES_CANON,
+  auditQimenPalaceConditions,
+  evaluateQimenHostGuestRelation,
+} from "./qimenCanonDeepDB";
+export {
   PERIOD9_24_MOUNTAIN_DB,
   calculateMonthlyFlyingStar,
   evaluateAnnualMonthlyCombo,

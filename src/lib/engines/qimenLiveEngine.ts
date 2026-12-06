@@ -1,5 +1,10 @@
 import { Solar } from "lunar-typescript";
 import type { ElementName, FengShuiAnnualPalace } from "../types";
+import {
+  auditQimenPalaceConditions,
+  evaluateQimenHostGuestRelation,
+} from "../data/qimenCanonDeepDB";
+import { lookupQimen81Pattern } from "../data/qimen81PatternsDB";
 
 /**
  * MingLi Studio v9.0 — Deterministic Live Qimen Dunjia (時家轉盤奇門・拆補定局)
@@ -20,13 +25,21 @@ export interface QimenPalaceLive {
   palaceName: string; // e.g., 巽四宮
   earthStem: string; // 地盤奇儀 (戊己庚辛壬癸丁丙乙)
   heavenStem: string; // 天盤奇儀
-  star: string; // 九星 (天蓬..天英)
+  carriedStem?: string; // 天禽寄天芮隨行寄干（中五宮地盤奇儀）
+  star: string; // 九星 (天蓬..天英，天芮附天禽)
   door: string; // 八門 (休生傷杜景死驚開 / 中宮)
   deity: string; // 八神 (值符騰蛇太陰六合白虎玄武九地九天)
   isVoid: boolean; // 時旬空亡
   isHorse: boolean; // 時支驛馬
   isZhiFu: boolean;
   isZhiShi: boolean;
+  isDayStemPalace?: boolean; // 日干落宮（求測人／我方）
+  isTimeStemPalace?: boolean; // 時干落宮（所問事／事體）
+  jiXing?: string | null; // 六儀擊刑
+  menPo?: string | null; // 八門門迫
+  ruMu?: string | null; // 天盤入墓
+  jiuDun?: string[]; // 命中之九遁吉格
+  patternName?: string; // 81 剋應格局簡名
   rating: QimenDoorRating;
   score: number;
   plainAction: string;
@@ -46,6 +59,14 @@ export interface LiveQimenBoard {
   zhiFuStar: string;
   zhiShiDoor: string;
   zhiShiDirection: FengShuiAnnualPalace["direction"];
+  boardFormation: "常規活局" | "星門伏吟局" | "星伏吟" | "門伏吟" | "星門反吟局" | "星反吟" | "門反吟";
+  dayStemPalace: number;
+  timeStemPalace: number;
+  hostGuestRelation: {
+    relationLabel: string;
+    verdict: string;
+    tone: "jade" | "gold" | "cinnabar" | "indigo";
+  };
   bestDoorDirection: Exclude<FengShuiAnnualPalace["direction"], "中宮">;
   bestDoorSummary: string;
   palaces: QimenPalaceLive[]; // Ordered in Traditional South-Top Lo Shu 3x3 (4,9,2 / 3,5,7 / 8,1,6)
@@ -252,7 +273,15 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
   const timeZhi = timeGZ[1] || "子";
 
   const prevJie = lunar.getPrevJieQi(false);
-  const jieQi = prevJie?.getName() || "冬至";
+  const rawJieQi = prevJie?.getName() || "冬至";
+  const JIEQI_TRAD: Record<string, string> = {
+    惊蛰: "驚蟄",
+    谷雨: "穀雨",
+    小满: "小滿",
+    芒种: "芒種",
+    处暑: "處暑",
+  };
+  const jieQi = JIEQI_TRAD[rawJieQi] || rawJieQi;
   const cfg = QIMEN_JIEQI_JU[jieQi] || { dun: "陽遁" as const, ju: [1, 7, 4] as [number, number, number] };
   const { yuanIdx, yuanName } = getChaiBuYuan(dayGan, dayZhi);
   const juNumber = cfg.ju[yuanIdx];
@@ -314,8 +343,9 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
   const zhiShiDestPalace = zhiShiRawPalace === 5 ? 2 : zhiShiRawPalace;
   const zhiShiDestRingIdx = RING_ORDER.indexOf(zhiShiDestPalace as (typeof RING_ORDER)[number]);
 
-  // 5. Rotate Stars + Heaven Stems (值符隨時干), Doors (值使隨時宮), Deities (陽順陰逆)
+  // 5. Rotate Stars + Heaven Stems (值符隨時干，天禽隨天芮帶中宮寄干), Doors (值使隨時宮), Deities (陽順陰逆)
   const heavenPlate: Record<number, string> = { 5: earthPlate[5] };
+  const carriedPlate: Record<number, string | undefined> = {};
   const starPlate: Record<number, string> = { 5: "天禽" };
   const doorPlate: Record<number, string> = { 5: "中宮" };
   const deityPlate: Record<number, string> = { 5: "中樞" };
@@ -326,8 +356,13 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
     const destP = RING_ORDER[destRingIdx];
     const srcP = RING_ORDER[srcRingIdx];
 
-    starPlate[destP] = RING_STARS[srcRingIdx];
+    const starName = RING_STARS[srcRingIdx];
+    starPlate[destP] = starName === "天芮" ? "天芮(禽)" : starName;
     heavenPlate[destP] = earthPlate[srcP];
+    // 正宗時家轉盤：中五宮地盤奇儀隨天禽寄天芮飛行！
+    if (srcP === 2) {
+      carriedPlate[destP] = earthPlate[5];
+    }
 
     const doorDestRingIdx = (zhiShiDestRingIdx + offset) % 8;
     const doorDestP = RING_ORDER[doorDestRingIdx];
@@ -340,6 +375,43 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
     deityPlate[RING_ORDER[deityDestRingIdx]] = EIGHT_DEITIES[offset];
   }
 
+  // Detect 全盤伏吟 / 反吟 (Star & Door Home/Opposite Positions)
+  const starFuYin = starPlate[1] === "天蓬";
+  const doorFuYin = doorPlate[1] === "休門";
+  const starFanYin = starPlate[9] === "天蓬";
+  const doorFanYin = doorPlate[9] === "休門";
+  const boardFormation: LiveQimenBoard["boardFormation"] =
+    starFuYin && doorFuYin
+      ? "星門伏吟局"
+      : starFanYin && doorFanYin
+      ? "星門反吟局"
+      : starFuYin
+      ? "星伏吟"
+      : doorFuYin
+      ? "門伏吟"
+      : starFanYin
+      ? "星反吟"
+      : doorFanYin
+      ? "門反吟"
+      : "常規活局";
+
+  // Resolve 日干落宮（求測人）& 時干落宮（所問事）on Heaven Plate (甲遁於當旬六儀)
+  const dayGanIdx = Math.max(0, STEMS.indexOf(dayGan as (typeof STEMS)[number]));
+  const dayZhiIdx = Math.max(0, BRANCHES.indexOf(dayZhi as (typeof BRANCHES)[number]));
+  const dayXunHeadIdx = (dayZhiIdx - dayGanIdx + 12) % 12;
+  const effectiveDayStem = dayGan === "甲" ? (xunMap[dayXunHeadIdx]?.liuYi || "戊") : dayGan;
+  const effectiveTimeStem = targetStemForZhiFu;
+
+  const findHeavenPalace = (stem: string): number => {
+    for (const pNum of RING_ORDER) {
+      if (heavenPlate[pNum] === stem || carriedPlate[pNum] === stem) return pNum;
+    }
+    return 2;
+  };
+  const dayStemPalace = findHeavenPalace(effectiveDayStem);
+  const timeStemPalace = findHeavenPalace(effectiveTimeStem);
+  const hostGuestRelation = evaluateQimenHostGuestRelation(dayStemPalace, timeStemPalace);
+
   // Void palaces & Horse palace
   const voidPalaces = new Set(xunInfo.voidBranches.map((b) => BRANCH_TO_PALACE[b]));
   const horsePalace = BRANCH_TO_PALACE[HORSE_BY_TIME_ZHI[timeZhi] || "寅"];
@@ -349,30 +421,58 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
     const door = doorPlate[pNum];
     const deity = deityPlate[pNum];
     const star = starPlate[pNum];
+    const hStem = heavenPlate[pNum];
+    const eStem = earthPlate[pNum];
+    const cStem = carriedPlate[pNum];
     const isVoid = voidPalaces.has(pNum);
     const isHorse = horsePalace === pNum;
     const doorInfo = DOOR_PLAIN[door] || DOOR_PLAIN["中宮"];
     const deityDelta = DEITY_BONUS[deity] ?? 0;
+
+    const condAudit = auditQimenPalaceConditions({
+      palaceNum: pNum,
+      heavenStem: hStem,
+      earthStem: eStem,
+      carriedStem: cStem,
+      door,
+      deity,
+    });
+    const pat81 = pNum === 5 ? null : lookupQimen81Pattern(hStem, eStem);
+    const patDelta =
+      pat81?.tier === "大吉格" ? 6 : pat81?.tier === "中吉格" ? 2 : pat81?.tier === "凶格警戒" ? -5 : 0;
+
     const rawScore = Math.max(
-      24,
-      Math.min(98, doorInfo.baseScore + deityDelta + (isVoid ? -8 : 0) + (isHorse ? 3 : 0))
+      20,
+      Math.min(
+        98,
+        doorInfo.baseScore +
+          deityDelta +
+          condAudit.scoreDelta +
+          patDelta +
+          (isVoid ? -8 : 0) +
+          (isHorse ? 3 : 0)
+      )
     );
 
     const rating: QimenDoorRating =
       pNum === 5
         ? "平穩策略"
-        : rawScore >= 84
+        : rawScore >= 82
         ? "大吉奇門"
-        : rawScore >= 70
+        : rawScore >= 68
         ? "吉門利方"
-        : rawScore >= 54
+        : rawScore >= 52
         ? "平穩策略"
         : "凶門宜守";
 
     const extraTags: string[] = [];
+    if (condAudit.jiuDun.length > 0) extraTags.push(...condAudit.jiuDun);
     if (deity === "值符" || deity === "九天" || deity === "六合" || deity === "太陰") {
       extraTags.push(`${deity}護持`);
     }
+    if (condAudit.jiXing) extraTags.push(condAudit.jiXing);
+    if (condAudit.menPo) extraTags.push(condAudit.menPo);
+    if (condAudit.ruMu) extraTags.push(condAudit.ruMu);
     if (isHorse) extraTags.push("驛馬動能");
     if (isVoid) extraTags.push("旬空宜求實");
 
@@ -380,8 +480,9 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
       palaceNum: pNum,
       direction: meta.direction,
       palaceName: meta.palaceName,
-      earthStem: earthPlate[pNum],
-      heavenStem: heavenPlate[pNum],
+      earthStem: eStem,
+      heavenStem: hStem,
+      carriedStem: cStem,
       star,
       door,
       deity,
@@ -389,6 +490,13 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
       isHorse,
       isZhiFu: pNum === zhiFuDestPalace,
       isZhiShi: pNum === zhiShiDestPalace,
+      isDayStemPalace: pNum === dayStemPalace,
+      isTimeStemPalace: pNum === timeStemPalace,
+      jiXing: condAudit.jiXing,
+      menPo: condAudit.menPo,
+      ruMu: condAudit.ruMu,
+      jiuDun: condAudit.jiuDun,
+      patternName: pat81?.patternName.split("・")[0],
       rating,
       score: rawScore,
       plainAction: `${doorInfo.desc}${extraTags.length ? `（${extraTags.join("・")}）` : ""}`,
@@ -419,11 +527,15 @@ export function calculateLiveQimenBoard(targetDate: Date = new Date()): LiveQime
     zhiFuStar,
     zhiShiDoor,
     zhiShiDirection: PALACE_META[zhiShiDestPalace].direction,
+    boardFormation,
+    dayStemPalace,
+    timeStemPalace,
+    hostGuestRelation,
     bestDoorDirection: bestPalace.direction as Exclude<FengShuiAnnualPalace["direction"], "中宮">,
     bestDoorSummary: `${bestPalace.door}・${bestPalace.deity}落${bestPalace.direction}（${bestPalace.palaceName}）`,
     palaces,
     byDirection,
-    summaryNote: `【${jieQi}${yuanName}・${cfg.dun}${juNumber}局・${timeGZ}時】值符${zhiFuStar}、值使${zhiShiDoor}落${PALACE_META[zhiShiDestPalace].direction}；本時辰最優奇門方位為【${bestPalace.direction}・${bestPalace.door}＋${bestPalace.deity}】，${DOOR_PLAIN[bestPalace.door]?.suit || "聚焦推進"}首選。`,
+    summaryNote: `【${jieQi}${yuanName}・${cfg.dun}${juNumber}局・${timeGZ}時${boardFormation !== "常規活局" ? `・${boardFormation}` : ""}】值符${zhiFuStar}、值使${zhiShiDoor}落${PALACE_META[zhiShiDestPalace].direction}；主客呈「${hostGuestRelation.relationLabel}」，最優方位為【${bestPalace.direction}・${bestPalace.door}＋${bestPalace.deity}】。`,
   };
 }
 

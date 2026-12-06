@@ -196,6 +196,7 @@ async function auditLocalDatabases() {
     "ichingTransformDB.ts",
     "humanDesignBridgingDB.ts",
     "qimen81PatternsDB.ts",
+    "qimenCanonDeepDB.ts",
     "fengShuiXuanKongDB.ts",
     "ichingClassicsCanonDB.ts",
     "daliurenCanonDB.ts",

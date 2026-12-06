@@ -330,6 +330,38 @@ await test("13. GitHub-Integrated Engines: Astro Dignities & Hellenistic Lots, I
   assert.ok(hdStruct.definitionPlainGuide.length > 10, "Must provide plain definition guide");
 });
 
+await test("14. Qimen Dunjia ChaiBu Rotating Plate: JieQi boundary, TianQin carriedStem, JiXing/MenPo/JiuDun & Host-Guest", async () => {
+  const { calculateLiveQimenBoard } = await import("@/lib/engines/qimenLiveEngine");
+  const { auditQimenPalaceConditions } = await import("@/lib/data/qimenCanonDeepDB");
+  const { calculateBazi } = await import("@/lib/engines/baziEngine");
+  const { calculateQimen } = await import("@/lib/engines/multiSystemEngine");
+
+  // 2026-12-07 10:52:32 is exact 大雪 -> 00:30 must still be 小雪, 12:00 must be 大雪
+  const preDaXue = calculateLiveQimenBoard(new Date(2026, 11, 7, 0, 30, 0));
+  const postDaXue = calculateLiveQimenBoard(new Date(2026, 11, 7, 12, 0, 0));
+  assert.equal(preDaXue.jieQi, "小雪", "Before 2026 大雪 moment must stay 小雪");
+  assert.equal(postDaXue.jieQi, "大雪", "After 2026 大雪 moment must switch to 大雪");
+  assert.equal(postDaXue.dunType, "陰遁", "大雪 must be 陰遁");
+
+  // Authentic 天禽隨天芮寄干: exactly 1 outer palace must carry earthPlate[5] on 天芮(禽)
+  const centerEarthStem = postDaXue.palaces.find((p) => p.palaceNum === 5)?.earthStem;
+  const tianRuiPalace = postDaXue.palaces.find((p) => p.star === "天芮(禽)");
+  assert.ok(Boolean(tianRuiPalace), "Outer ring must include 天芮(禽)");
+  assert.equal(tianRuiPalace?.carriedStem, centerEarthStem, "天芮(禽) must carry center palace earth stem as 寄干");
+
+  // Verify 擊刑, 門迫 & 天遁 deterministic canon rules
+  const jx = auditQimenPalaceConditions({ palaceNum: 3, heavenStem: "戊", earthStem: "乙", door: "開門", deity: "值符" });
+  assert.equal(jx.jiXing, "戊擊刑", "戊 in 震3宮 must trigger 戊擊刑");
+  assert.equal(jx.menPo, "開門迫宮", "開門 in 震3宮 must trigger 開門迫宮");
+  const td = auditQimenPalaceConditions({ palaceNum: 8, heavenStem: "丙", earthStem: "丁", door: "生門", deity: "九天" });
+  assert.ok(td.jiuDun.includes("天遁") && td.jiuDun.includes("神遁"), "丙+丁+生門+九天 must detect 天遁 & 神遁");
+
+  // Verify unified Birth-Hour Qimen never leaks 中宮 as auspiciousDirection
+  const bz = calculateBazi(sampleInput);
+  const birthQm = calculateQimen(bz);
+  assert.ok(!birthQm.auspiciousDirection.includes("中宮"), "Birth Qimen must寄坤二 and never output 中宮");
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ENGINE TESTS COMPLETE: ${results.length - failed.length}/${results.length} passed ===`);
 if (failed.length > 0) process.exit(1);
