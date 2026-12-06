@@ -46,9 +46,9 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命・三會五合三刑六害・十神神煞全掃描）", sourceRepo: "cantian-ai/bazi-mcp & 6tail/lunar-typescript & jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v9.5" },
+  { id: "bazi-nine-classics", label: "九典八字原典（子平扶抑×窮通調候零衝突合參・滴天髓・三命・三會五合三刑六害・十神神煞全掃描）", sourceRepo: "cantian-ai/bazi-mcp & 6tail/lunar-typescript & jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v9.6" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
-  { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥 × 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-mingli & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.0" },
+  { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥（嚴格排除忌神橋樑）× 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-wuxing-name-master & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.5" },
   { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數（20+經典格局・宮干自化忌祿・三層四化疊沖）", sourceRepo: "SylarLong/iztro & Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v9.5" },
   { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
   { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.5" },
@@ -58,7 +58,7 @@ export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "qimen-anti-hallucination", label: "防幻覺確定性三段式排盤與奇門斷局規範", sourceRepo: "FANzR-arch/Numerologist_skills & dxbuyi/qimen.skill", camp: "東方古法", domain: "奇門風控", engineFile: "qimenLiveEngine.ts", version: "v9.0" },
   { id: "zeji-twelve-shichen", label: "當日十二時辰青龍黃道吉時 × 建除十二神 × 個人喜用共振", sourceRepo: "guanfujushi/guanfu-zeri-zeji", camp: "東方古法", domain: "時辰擇吉", engineFile: "qimenLiveEngine.ts", version: "v9.0" },
   { id: "xiaoliuren-daily", label: "小六壬大安留連速喜赤口小吉空亡每日速占", sourceRepo: "hhszzzz/taibu & Brhiza/mingyu", camp: "東方古法", domain: "每日運勢", engineFile: "nameologyEngine.ts", version: "v8.5" },
-  { id: "kangxi-nameology", label: "康熙字典五格剖象（960+ 實查字）・三才配置・81數理", sourceRepo: "kangxiAnd81DB (Classical)", camp: "東方古法", domain: "姓名學", engineFile: "kangxiAnd81DB.ts", version: "v8.5" },
+  { id: "kangxi-nameology", label: "康熙字典五格剖象（960+ 實查字）・三才生克流向・81數理 × 八字字義五格統一口徑計分", sourceRepo: "bazi-wuxing-name-master & kangxiAnd81DB (Classical)", camp: "東方古法", domain: "姓名學", engineFile: "nameologyEngine.ts", version: "v9.6" },
   { id: "nasa-astronomy-natal", label: "NASA VSOP87 真黃道星曆西洋本命星盤 × 古典先天尊貴・晝夜宗派・入廟互容・希臘阿拉伯點・相位格局矩陣・75年法達星限", sourceRepo: "astronomy-engine & mdnm/kaabalah & g-battaglia/kerykeion & katelouie/stellium & 0xStarcat/circular-natal-horoscope-js", camp: "西方占星與身心", domain: "西洋星盤", engineFile: "astroDeepAnalysisEngine.ts", version: "v9.5" },
   { id: "hellenistic-profections", label: "古典希臘歲運推進法（Annual Profections 12宮）", sourceRepo: "Hellenistic Classical Astrology", camp: "西方占星與身心", domain: "流年主星", engineFile: "fengShuiAndCyclesDB.ts", version: "v8.5" },
   { id: "human-design-64", label: "人類圖 BodyGraph・64閘門・36通道與內在權威", sourceRepo: "Rave I-Ching 64 Gates", camp: "西方占星與身心", domain: "人類圖", engineFile: "humanDesignEngine.ts", version: "v8.5" },

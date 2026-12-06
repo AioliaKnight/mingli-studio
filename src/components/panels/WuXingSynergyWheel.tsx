@@ -303,8 +303,8 @@ export function WuXingSynergyWheel({
               );
             })}
 
-            {/* Outer Generative Pentagon (相生流光環: 木->火->土->金->水->木 + TongGuan Bridge Highlight) */}
-            {ELEMENTS_ORDER.map((el) => {
+            {/* Outer Generative Pentagon (Framer Motion Animated Path-Drawing + TongGuan Bridge Glow) */}
+            {ELEMENTS_ORDER.map((el, idx) => {
               const from = coordMap[el];
               const nextEl = EL_META[el].produces;
               const to = coordMap[nextEl];
@@ -316,7 +316,7 @@ export function WuXingSynergyWheel({
                   (el === tongGuan.bridgeElement && nextEl === tongGuan.clashPair[1]));
               const isHighlighted = el === activeEl || nextEl === activeEl || Boolean(isBridgeEdge);
               return (
-                <line
+                <motion.line
                   key={`gen-${el}`}
                   x1={from.x}
                   y1={from.y}
@@ -325,6 +325,9 @@ export function WuXingSynergyWheel({
                   stroke={isBridgeEdge ? "#1b664f" : isHighlighted ? "#1b664f" : "var(--accent-gold)"}
                   strokeOpacity={isBridgeEdge ? 0.98 : isHighlighted ? 0.9 : 0.45}
                   strokeWidth={isBridgeEdge ? 3.2 : isHighlighted ? 2.6 : 1.6}
+                  initial={{ pathLength: 0, opacity: 0.25 }}
+                  animate={{ pathLength: 1, opacity: isBridgeEdge ? 0.98 : isHighlighted ? 0.9 : 0.45 }}
+                  transition={{ duration: 0.75, delay: idx * 0.08, ease: "easeOut" }}
                   className="wuxing-flow-line"
                 />
               );

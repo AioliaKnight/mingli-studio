@@ -191,37 +191,64 @@ export function analyzeNameology(
   const tianEl = numToElement(tian);
   const renEl = numToElement(ren);
   const diEl = numToElement(di);
+  const waiEl = numToElement(wai);
+  const zongEl = numToElement(zong);
   const sanCai = `${tianEl} · ${renEl} · ${diEl}`;
 
-  let score = 68;
+  // Unified WuXing Energy Tally (Matches WuXingSynergyWheel 100%: Chars x2 + All 5 Grids x1)
+  let score = 64;
+  const charHitsXi: ElementName[] = [];
+  const gridHitsXi: ElementName[] = [];
   const hitsXiYong: ElementName[] = [];
   const hitsJiShen: ElementName[] = [];
 
   for (const c of breakdown) {
     if (xiYong.includes(c.element)) {
-      score += 8;
+      score += 7;
+      if (!charHitsXi.includes(c.element)) charHitsXi.push(c.element);
       if (!hitsXiYong.includes(c.element)) hitsXiYong.push(c.element);
     } else if (jiShen.includes(c.element)) {
-      score -= 5;
+      score -= 4;
       if (!hitsJiShen.includes(c.element)) hitsJiShen.push(c.element);
     }
   }
 
-  if (xiYong.includes(renEl) || xiYong.includes(diEl)) score += 9;
-  if (ELEMENT_PRODUCES[tianEl] === renEl || ELEMENT_PRODUCES[renEl] === diEl) score += 7;
-  if (ELEMENT_CONTROLS[tianEl] === renEl && ELEMENT_CONTROLS[renEl] === diEl) score -= 8;
-  if (GREAT_LUCK_NUMS.has(((ren - 1) % 81) + 1)) score += 5;
-  if (GREAT_LUCK_NUMS.has(((zong - 1) % 81) + 1)) score += 5;
+  const allGridEls: [string, ElementName, number][] = [
+    ["天格", tianEl, 2],
+    ["人格", renEl, 6],
+    ["地格", diEl, 5],
+    ["外格", waiEl, 2],
+    ["總格", zongEl, 5],
+  ];
+  for (const [, gEl, wt] of allGridEls) {
+    if (xiYong.includes(gEl)) {
+      score += wt;
+      if (!gridHitsXi.includes(gEl)) gridHitsXi.push(gEl);
+      if (!hitsXiYong.includes(gEl)) hitsXiYong.push(gEl);
+    } else if (jiShen.includes(gEl)) {
+      score -= Math.round(wt * 0.45);
+      if (!hitsJiShen.includes(gEl)) hitsJiShen.push(gEl);
+    }
+  }
+
+  if (ELEMENT_PRODUCES[tianEl] === renEl || ELEMENT_PRODUCES[renEl] === diEl) score += 6;
+  if (ELEMENT_CONTROLS[tianEl] === renEl && ELEMENT_CONTROLS[renEl] === diEl) score -= 7;
+  if (GREAT_LUCK_NUMS.has(((ren - 1) % 81) + 1)) score += 4;
+  if (GREAT_LUCK_NUMS.has(((zong - 1) % 81) + 1)) score += 4;
 
   score = Math.min(98, Math.max(42, Math.round(score)));
 
   const unverifiedCount = profiles.filter((p) => !p.verified).length;
   const verifyNote = unverifiedCount > 0 ? `（註：有 ${unverifiedCount} 字未在內建康熙常用表，採結構估算）` : "（全字經康熙字典部首畫數核實）";
 
+  const sourceDetailParts: string[] = [];
+  if (charHitsXi.length > 0) sourceDetailParts.push(`字義含【${charHitsXi.join("、")}】`);
+  if (gridHitsXi.length > 0) sourceDetailParts.push(`五格數理含【${gridHitsXi.join("、")}】`);
+
   const baziMatchSummary =
     hitsXiYong.length > 0
-      ? `姓名「${clean}」${isCompound ? "（複姓結構）" : ""}包含【${hitsXiYong.join("、")}】能量，呼應八字喜用神（${xiYong.join("、")}），對個人品牌氣場與貴人運有加分效果。${verifyNote}`
-      : `姓名「${clean}」${isCompound ? "（複姓結構）" : ""}三才配置為【${sanCai}】，五行偏向中性平穩，與最核心喜用神【${xiYong.join("、")}】呼應度較輕，可透過字號、筆名或英文名補齊。${verifyNote}`;
+      ? `姓名「${clean}」${isCompound ? "（複姓結構）" : ""}透過${sourceDetailParts.join("與")}，合計精準補強八字喜用【${hitsXiYong.join("、")}】（核心喜用：${xiYong.join("、")}），對個人品牌氣場與貴人運有實質加分。${verifyNote}`
+      : `姓名「${clean}」${isCompound ? "（複姓結構）" : ""}三才配置為【${sanCai}】，字義與五格五行偏向中性，與最核心喜用神【${xiYong.join("、")}】呼應度較輕，可透過字號、筆名或英文名補齊。${verifyNote}`;
 
   const formerNote = formerName?.trim()
     ? ` 另偵測到曾用名／字號「${formerName.trim()}」，日常高頻被稱呼的名稱同樣參與能量共振。`
@@ -238,9 +265,6 @@ export function analyzeNameology(
       ? "金、玉、銳利果決意象，色系偏白金銀"
       : "水、氵、海、流動智慧意象，色系偏深海藍黑"
   }）。${formerNote}`;
-
-  const waiEl = numToElement(wai);
-  const zongEl = numToElement(zong);
 
   const fitTag = (el: ElementName): NameGridDetail["baziFit"] =>
     xiYong.includes(el) ? "喜用加分" : jiShen.includes(el) ? "偏忌宜調" : "中性平穩";

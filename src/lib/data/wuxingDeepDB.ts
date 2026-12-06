@@ -203,27 +203,47 @@ export function analyzeWuXingTongGuan(bazi: BaziResult): TongGuanDiagnosis {
   const excessElements = els.filter((e) => pctMap[e] >= 30);
   const deficitElements = els.filter((e) => pctMap[e] <= 10);
 
-  // Detect strongest active Controlling Clash:
-  // Case A: Both A and B are strong (>=20%) and A controls B ("兩強交戰")
-  // Case B: Dominant element (>=32%) heavily suppresses a key element (especially Day Master or XiYong)
+  // Detect strongest active Controlling Clash while RESPECTING BaZi XiYong / JiShen (Zero Algorithm Conflict!):
+  // Pass 1: Prefer clashes whose TongGuan bridge element IS in bazi.dayMaster.xiYong
+  // Pass 2: Otherwise accept clashes whose bridge is NOT in bazi.dayMaster.jiShen
   let clashPair: [ElementName, ElementName] | undefined;
   let bridgeElement: ElementName | undefined;
+  const xiSet = new Set(bazi.dayMaster.xiYong);
+  const jiSet = new Set(bazi.dayMaster.jiShen);
 
   for (const attacker of sorted) {
     const defender = CONTROLS[attacker];
-    if (pctMap[attacker] >= 22 && pctMap[defender] >= 18) {
+    const candidateBridge = PRODUCES[attacker];
+    if (pctMap[attacker] >= 22 && pctMap[defender] >= 18 && xiSet.has(candidateBridge)) {
       clashPair = [attacker, defender];
-      bridgeElement = PRODUCES[attacker]; // attacker -> bridge -> defender!
+      bridgeElement = candidateBridge;
       break;
+    }
+  }
+
+  if (!clashPair) {
+    for (const attacker of sorted) {
+      const defender = CONTROLS[attacker];
+      const candidateBridge = PRODUCES[attacker];
+      if (pctMap[attacker] >= 24 && pctMap[defender] >= 18 && !jiSet.has(candidateBridge)) {
+        clashPair = [attacker, defender];
+        bridgeElement = candidateBridge;
+        break;
+      }
     }
   }
 
   if (!clashPair) {
     const top = sorted[0];
     const target = CONTROLS[top];
-    if (pctMap[top] >= 32 && (target === bazi.dayMaster.element || bazi.dayMaster.xiYong.includes(target))) {
+    const candidateBridge = PRODUCES[top];
+    if (
+      pctMap[top] >= 32 &&
+      (target === bazi.dayMaster.element || xiSet.has(target)) &&
+      !jiSet.has(candidateBridge)
+    ) {
       clashPair = [top, target];
-      bridgeElement = PRODUCES[top];
+      bridgeElement = candidateBridge;
     }
   }
 

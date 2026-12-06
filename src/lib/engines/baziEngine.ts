@@ -228,20 +228,41 @@ function getSeasonKey(monthBranch: string): SeasonKey {
   return "冬";
 }
 
-function getSeasonalTiaoHou(dayGan: string, monthBranch: string): { text: string; excerpt: string; yong: string } {
+function getSeasonalTiaoHou(
+  dayGan: string,
+  monthBranch: string,
+  xiYong: ElementName[],
+  jiShen: ElementName[],
+  strengthLabel: string,
+  strengthScore: number
+): { text: string; excerpt: string; yong: string } {
   const season = getSeasonKey(monthBranch);
   const entry = QIONG_TONG_MATRIX[dayGan]?.[season];
   if (entry) {
+    // Reconcile《窮通寶典》seasonal TiaoHou with《子平》扶抑喜用神 so they NEVER contradict each other!
+    const stemMatches = entry.yong.match(/[甲乙丙丁戊己庚辛壬癸]/g) || [];
+    const alignedStems = stemMatches.filter((st) => xiYong.includes(GAN_ELEMENT[st]));
+    const conflictStems = stemMatches.filter((st) => jiShen.includes(GAN_ELEMENT[st]));
+
+    let reconcileNote = "";
+    if (alignedStems.length > 0 && conflictStems.length > 0) {
+      reconcileNote = `【扶抑×調候合參校準】本局日主${strengthLabel}（${strengthScore}分），應優先取與喜用神同向之【${alignedStems.join("、")}】為核心藥引；古典調候所列【${conflictStems.join("、")}】屬本局忌神方向，僅作環境微調參考、切忌過度加重耗身。`;
+    } else if (alignedStems.length > 0) {
+      reconcileNote = `【扶抑×調候高度共振】古典調候【${alignedStems.join("、")}】與你的核心喜用神（${xiYong.join("、")}）完全同向，雙重加持力道最強！`;
+    } else if (conflictStems.length > 0) {
+      reconcileNote = `【扶抑優先校準】本局日主${strengthLabel}（${strengthScore}分），須先以扶抑喜用神【${xiYong.join("、")}】穩住全局根基，再適量借季節溫潤調候，不可盲從單一調候而傷身。`;
+    }
+
     return {
-      yong: entry.yong,
-      text: `${entry.text}（優先調候用神：${entry.yong}）`,
-      excerpt: `《窮通寶典·論${season}月${dayGan}日》：${dayGan}生${monthBranch}月，調候首取【${entry.yong}】，寒暖燥濕既平，方論富貴清濁。`,
+      yong: alignedStems.length > 0 ? `${alignedStems.join("、")}（調候×扶抑雙合）` : entry.yong,
+      text: `${entry.text} ${reconcileNote}`,
+      excerpt: `《窮通寶典·論${season}月${dayGan}日》：${dayGan}生${monthBranch}月，古法調候論【${entry.yong}】，合參本局衰旺當以【${xiYong.join("、")}】為總綱。`,
     };
   }
   return {
-    yong: "水火既濟",
-    text: "依月令寒暖燥濕平衡調候，重視五行流通。",
-    excerpt: "《窮通寶典》：先論調候寒暖，次論抑扶格局。",
+    yong: xiYong.join("、"),
+    text: `依月令寒暖燥濕平衡調候，並以核心喜用神【${xiYong.join("、")}】為總綱。`,
+    excerpt: "《窮通寶典》：先觀寒暖燥濕，合參抑扶格局。",
   };
 }
 
@@ -583,9 +604,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     jiShen = [powerEl, wealthEl, outputEl];
   }
 
-  // Authentic《子平真詮》透干取格 +《三命通會》六十甲子日柱精批
+  // Authentic《子平真詮》透干取格 +《三命通會》六十甲子日柱精批 + 扶抑×調候無衝突合參
   const pattern = determinePattern(dayGan, monthZhi, pillars[1].hiddenStems, [yearGan, monthGan, timeGan]);
-  const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi);
+  const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi, xiYong, jiShen, strengthLabel, strengthScore);
   const jiaziInfo = SIXTY_JIAZI_DB[pillars[2].ganZhi];
 
   // Authentic ShenSha scan (十干祿神、真羊刃、天乙/太極/國印/月德貴人、紅鸞、魁罡、文昌、驛馬、桃花、華蓋)
