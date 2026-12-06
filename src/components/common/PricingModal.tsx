@@ -25,15 +25,15 @@ interface PricingModalProps {
 }
 
 const COMPARE_ROWS: { label: string; free: string; pro: string; master: string }[] = [
-  { label: "全盤總論・六維雷達・PDF 列印", free: "完整開放", pro: "完整開放", master: "完整開放" },
-  { label: "七脈 6×7 交叉驗證熱力矩陣", free: "前 3 維", pro: "全部 6 維＋分歧調停", master: "全部 6 維＋JSON 匯出" },
-  { label: "未來三年戰略藍圖 × 四季攻守曆", free: "—", pro: "完整專卷", master: "完整專卷" },
-  { label: "財官攻防矩陣 × 重大決策協議", free: "—", pro: "完整專卷", master: "完整專卷" },
-  { label: "個人剖析（財富守財／伴侶畫像）", free: "性格・事業", pro: "四大專論全開", master: "四大專論全開" },
-  { label: "八字九典原文詳批・45年 K 線", free: "近 7 年預覽", pro: "45 年完整全圖", master: "45 年完整全圖" },
-  { label: "紫微化忌疊沖・雙人合盤・7日擇吉", free: "基礎命盤", pro: "完整解鎖", master: "完整解鎖" },
+  { label: "全盤總論・六維雷達・古風命格印卡", free: "完整開放", pro: "完整開放", master: "完整開放" },
+  { label: "東西十脈 6×10 交叉驗證熱力矩陣", free: "前 3 維", pro: "全部 6 維＋分歧調停", master: "全部 6 維＋原典權重明細" },
+  { label: "78 張實圖三軸塔羅・3D 卡巴拉・24 盧恩", free: "完整開放", pro: "完整開放", master: "完整開放＋命理師解析模式" },
+  { label: "未來三年戰略藍圖 × 四季攻守曆 × 財官矩陣", free: "—", pro: "完整專卷", master: "完整專卷" },
+  { label: "個人剖析六大人生專論（含財富／伴侶）", free: "性格・事業・健康・貴人", pro: "六大專論全開", master: "六大專論全開" },
+  { label: "八字古籍原典詳批・45年運勢 K 線", free: "近 7 年預覽", pro: "45 年完整全圖", master: "45 年完整全圖" },
+  { label: "紫微三代疊宮・雙人合盤・7日個人擇吉", free: "基礎命盤", pro: "完整解鎖", master: "完整解鎖" },
   { label: "天機一對一問事顧問", free: "體驗 3 次", pro: "無限次深度問答", master: "無限次＋自訂 LLM" },
-  { label: "商業結構化 JSON / API 預留權限", free: "—", pro: "—", master: "完整開放" },
+  { label: "客戶檔案管理・Markdown/JSON・自訂署名報告", free: "2 組命造", pro: "無限親友命造", master: "完整命理師工作台開放" },
 ];
 
 export function PricingModal({
@@ -122,7 +122,7 @@ export function PricingModal({
               天機玄樞・尊榮會員方案
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
-              解鎖未來三年戰略藍圖、四季攻守曆、財官攻防矩陣與七脈完整深度解析
+              兼顧大眾自我探索與專業命理師實務工作台：解鎖東西十脈 6×10 深析、45 年運勢 K 線與顧問級命書匯出
             </p>
           </div>
           <button
@@ -253,17 +253,21 @@ export function PricingModal({
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-serif-editorial font-extrabold text-base">{plan.name}</h4>
-                      {plan.badge && (
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                            isPro ? "seal-stamp" : "pill-gold"
-                          }`}
-                        >
-                          {plan.badge}
-                        </span>
-                      )}
+                    <div className="space-y-1.5">
+                      <div className="min-h-[22px] flex items-center">
+                        {plan.badge ? (
+                          <span
+                            className={`text-[10px] px-2.5 py-0.5 rounded-md font-bold whitespace-nowrap ${
+                              isPro ? "seal-stamp" : "tag-slip pill-gold"
+                            }`}
+                          >
+                            {plan.badge}
+                          </span>
+                        ) : (
+                          <span className="tag-slip text-[10px] text-[var(--text-muted)]">入門免費</span>
+                        )}
+                      </div>
+                      <h4 className="font-serif-editorial font-extrabold text-base leading-snug">{plan.name}</h4>
                     </div>
                     <p className="text-xs text-[var(--text-muted)] leading-snug">{plan.tagline}</p>
 

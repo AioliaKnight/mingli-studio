@@ -518,6 +518,30 @@ export interface NatalAspect {
   note: string;
 }
 
+export interface NatalLiveTransitHit {
+  transitPlanet: string;
+  transitSign: string;
+  transitDegree: number;
+  natalPlanet: string;
+  aspectType: NatalAspect["type"];
+  nature: NatalAspect["nature"];
+  orb: number;
+  headline: string;
+  advice: string;
+}
+
+export interface NatalLiveTransitSnapshot {
+  computedDate: string;
+  skyPositions: {
+    key: string;
+    label: string;
+    sign: string;
+    degree: number;
+    house: number;
+  }[];
+  activeAspects: NatalLiveTransitHit[];
+}
+
 export interface NatalChartResult {
   sunSign: string;
   moonSign: string;
@@ -530,6 +554,7 @@ export interface NatalChartResult {
   elementsBalance: Record<"火" | "土" | "風" | "水", number>;
   bigThreeSummary: string;
   dominantElementNote: string;
+  liveTransits?: NatalLiveTransitSnapshot;
 }
 
 export type HDCenterKey =

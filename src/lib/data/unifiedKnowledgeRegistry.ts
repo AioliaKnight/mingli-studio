@@ -39,6 +39,8 @@ import { KANGXI_CHAR_DB, NUMEROLOGY_81_DB } from "./kangxiAnd81DB";
 import { SANCAI_125_DB, ZODIAC_RADICAL_RULES } from "./nameologyDeepDB";
 import { TAROT_78_DECK } from "./tarot78DB";
 import { TAROT_78_VISUAL_JUNG_DB } from "./tarotVisualJungDB";
+import { RWS_PICTORIAL_78_DB } from "./tarotPictorialInteractionDB";
+import { KB_MANIFEST } from "./kbManifest.generated";
 import { ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "./ziweiStarsDB";
 import {
   DITIANSUI_10_STEMS_DB,
@@ -117,6 +119,11 @@ export interface KnowledgeBaseStats {
   totalRecords: number;
   kangxiCharCount: number;
   skillCount: number;
+  dbModuleCount: number;
+  totalKb: number;
+  curatedLiveRepoCount: number;
+  curatedTotalStars: number;
+  syncedAt: string;
   tables: {
     key: string;
     label: string;
@@ -136,8 +143,8 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     { key: "tarot78", label: "1910 偉特塔羅全牌組（含正逆位）", count: TAROT_78_DECK.length, domain: "塔羅" },
     {
       key: "tarot_visual_jung",
-      label: "78 張偉特圖像密碼與榮格光明／陰影原型庫",
-      count: Object.keys(TAROT_78_VISUAL_JUNG_DB).length,
+      label: "78 張偉特圖像密碼・實圖三軸互動與榮格雙面原型庫",
+      count: Object.keys(TAROT_78_VISUAL_JUNG_DB).length + Object.keys(RWS_PICTORIAL_78_DB).length,
       domain: "塔羅榮格",
     },
     {
@@ -258,6 +265,11 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     totalRecords: tables.filter((t) => t.key !== "kangxi_chars").reduce((s, t) => s + t.count, 0),
     kangxiCharCount: Object.keys(KANGXI_CHAR_DB).length,
     skillCount: INTEGRATED_SKILLS_REGISTRY.length,
+    dbModuleCount: KB_MANIFEST.dbFileCount,
+    totalKb: KB_MANIFEST.totalKb,
+    curatedLiveRepoCount: KB_MANIFEST.curatedLiveRepoCount,
+    curatedTotalStars: KB_MANIFEST.curatedTotalStars,
+    syncedAt: KB_MANIFEST.syncedAt,
     tables,
   };
 }

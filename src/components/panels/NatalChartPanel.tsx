@@ -286,10 +286,68 @@ export function NatalChartPanel({
           ))}
         </div>
 
-        <p className="text-xs sm:text-sm leading-relaxed surface-elevated rounded-xl p-3.5 border-l-3 border-[var(--accent-cyan)]">
+        <p className="editorial-callout callout-indigo text-xs sm:text-sm leading-relaxed">
           <strong className="tone-gold mr-1.5">【{deep.masterCommentary.archetypeHeadline}】</strong>
           {chart.bigThreeSummary}
         </p>
+
+        {/* Live NASA VSOP87 Outer-Planet Transits vs Natal Chart */}
+        {chart.liveTransits && (
+          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="section-kicker tone-indigo">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-cyan)]" />
+                即時 NASA 天象行運過境（{chart.liveTransits.computedDate} 外行星 × 本命盤）
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {chart.liveTransits.skyPositions.map((sp) => (
+                  <span key={sp.key} className="tag-slip text-[10px] font-mono">
+                    {sp.label.replace("行運", "")} {sp.sign.slice(0, 2)} {sp.degree}° · 第{sp.house}宮
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {chart.liveTransits.activeAspects.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                {chart.liveTransits.activeAspects.slice(0, 3).map((hit, idx) => (
+                  <div
+                    key={`${hit.transitPlanet}-${hit.natalPlanet}-${idx}`}
+                    className={`editorial-callout space-y-1 ${
+                      hit.nature === "和諧"
+                        ? "callout-jade"
+                        : hit.nature === "張力"
+                        ? "callout-cinnabar"
+                        : "callout-gold"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                      <span className="font-bold text-[11.5px] text-[var(--text-main)]">
+                        {hit.transitPlanet} {hit.aspectType} {hit.natalPlanet}
+                      </span>
+                      <span
+                        className={`tag-metric text-[9.5px] px-1.5 py-0 font-mono ${
+                          hit.nature === "和諧"
+                            ? "pill-jade"
+                            : hit.nature === "張力"
+                            ? "pill-cinnabar"
+                            : "pill-gold"
+                        }`}
+                      >
+                        {hit.nature} · {hit.orb}°
+                      </span>
+                    </div>
+                    <p className="text-[11px] leading-[1.7] text-[var(--text-muted)]">{hit.advice}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-[11.5px] text-[var(--text-muted)] surface-elevated rounded-xl px-3.5 py-2">
+                目前五大外行星與本命個人行星未形成緊密精確相位（容許度 4.5° 內），屬平穩自主推進期，以流年主星與本命格局節奏為主。
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Main Astrolabe Wheel + Focused Planet & Aspect Inspector */}

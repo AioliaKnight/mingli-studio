@@ -1,6 +1,13 @@
 import * as Astronomy from "astronomy-engine";
 import { ASTRO_HOUSES_DB } from "../data/astroAndHumanDesignDB";
-import type { BirthInput, NatalAspect, NatalChartResult, NatalPlanetPosition } from "../types";
+import type {
+  BirthInput,
+  NatalAspect,
+  NatalChartResult,
+  NatalLiveTransitHit,
+  NatalLiveTransitSnapshot,
+  NatalPlanetPosition,
+} from "../types";
 
 const ZODIAC_SIGNS: { name: string; symbol: string; element: "火" | "土" | "風" | "水" }[] = [
   { name: "牡羊座", symbol: "♈", element: "火" },
@@ -263,6 +270,95 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     水: "水象能量最旺：洞察人性與情緒流動極深，直覺準但須設好心理界線",
   };
 
+  // Compute Real-Time NASA VSOP87 Outer & Social Planet Transits vs Natal Chart
+  const now = new Date();
+  const targetYear = input.targetYear || now.getUTCFullYear();
+  const transitDate =
+    targetYear === now.getUTCFullYear()
+      ? now
+      : new Date(Date.UTC(targetYear, now.getUTCMonth(), Math.min(28, now.getUTCDate()), 12, 0, 0));
+  const computedDate = transitDate.toISOString().slice(0, 10);
+  const ascSignIdx = ascSignObj.idx;
+
+  const transitBodies: { key: string; label: string; theme: string }[] = [
+    { key: "Jupiter", label: "♃ 行運木星", theme: "貴人擴張與機遇放大" },
+    { key: "Saturn", label: "♄ 行運土星", theme: "現實考驗、結構重整與責任定型" },
+    { key: "Uranus", label: "♅ 行運天王", theme: "突發突破、路線革新與去舊立新" },
+    { key: "Neptune", label: "♆ 行運海王", theme: "靈感想像、願景重塑與邊界考驗" },
+    { key: "Pluto", label: "♇ 行運冥王", theme: "深層洗牌、權力轉化與底層重生" },
+  ];
+
+  const skyPositions = transitBodies.map((tb) => {
+    const tLon = getGeocentricLongitude(tb.key, transitDate);
+    const tSignIdx = Math.floor(tLon / 30) % 12;
+    const tDeg = Math.round((tLon % 30) * 10) / 10;
+    const house = ((tSignIdx - ascSignIdx + 12) % 12) + 1;
+    return {
+      key: tb.key,
+      label: tb.label,
+      sign: ZODIAC_SIGNS[tSignIdx].name,
+      degree: tDeg,
+      house,
+      lon: tLon,
+      theme: tb.theme,
+    };
+  });
+
+  const transitAspectDefs: { type: NatalAspect["type"]; angle: number; maxOrb: number; nature: NatalAspect["nature"] }[] = [
+    { type: "合相", angle: 0, maxOrb: 4.5, nature: "融合" },
+    { type: "三分拱", angle: 120, maxOrb: 4.0, nature: "和諧" },
+    { type: "六分相", angle: 60, maxOrb: 3.5, nature: "和諧" },
+    { type: "四分刑", angle: 90, maxOrb: 4.0, nature: "張力" },
+    { type: "二分沖", angle: 180, maxOrb: 4.5, nature: "張力" },
+  ];
+
+  const activeAspects: NatalLiveTransitHit[] = [];
+  const personalNatal = planets.slice(0, 7); // Sun..Saturn
+  for (const tp of skyPositions) {
+    for (const np of personalNatal) {
+      let diff = Math.abs(tp.lon - np.longitude);
+      if (diff > 180) diff = 360 - diff;
+      for (const ad of transitAspectDefs) {
+        const orb = Math.abs(diff - ad.angle);
+        if (orb <= ad.maxOrb) {
+          const cleanNatalName = `${np.symbol}本命${np.name.replace("℞", "")}`;
+          const headline = `${tp.label} ${ad.type} ${cleanNatalName}（容許度 ${Math.round(orb * 10) / 10}°）`;
+          const advice =
+            ad.nature === "和諧"
+              ? `${tp.theme}正順流接通你的「${np.name.replace("℞", "")}（第${np.house}宮）」領域，適合主動提案、拓展合作與放大原有優勢。`
+              : ad.nature === "張力"
+              ? `${tp.theme}對你的「${np.name.replace("℞", "")}（第${np.house}宮）」形成壓力點，勿硬碰硬或情緒反應，先修正過時做法與邊界即可化險為夷。`
+              : `${tp.theme}與你的「${np.name.replace("℞", "")}（第${np.house}宮）」正面重疊，屬近期極具份量的轉折觸發點，宜集中資源專注把一件事做深。`;
+          activeAspects.push({
+            transitPlanet: tp.label,
+            transitSign: tp.sign,
+            transitDegree: tp.degree,
+            natalPlanet: cleanNatalName,
+            aspectType: ad.type,
+            nature: ad.nature,
+            orb: Math.round(orb * 10) / 10,
+            headline,
+            advice,
+          });
+          break;
+        }
+      }
+    }
+  }
+  activeAspects.sort((a, b) => a.orb - b.orb);
+
+  const liveTransits: NatalLiveTransitSnapshot = {
+    computedDate,
+    skyPositions: skyPositions.map(({ key, label, sign, degree, house }) => ({
+      key,
+      label,
+      sign,
+      degree,
+      house,
+    })),
+    activeAspects: activeAspects.slice(0, 6),
+  };
+
   return {
     sunSign: sun.sign,
     moonSign: moon.sign,
@@ -275,5 +371,6 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     elementsBalance,
     bigThreeSummary: `太陽【${sun.sign} ${sun.degreeInSign}°】（核心自我）× 月亮【${moon.sign} ${moon.degreeInSign}°】（內在情緒）× 上升【${ascSignObj.name} ${ascSignObj.degreeInSign}°】（外顯氣場與人生起點）。`,
     dominantElementNote: `${elDesc[dominantEl]}；相對較弱的元素為【${weakestEl}象】，可透過團隊互補或刻意練習補強。`,
+    liveTransits,
   };
 }

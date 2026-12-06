@@ -20,6 +20,8 @@ import {
 } from "@/lib/storage";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
+import { ProWorkbenchBar } from "@/components/common/ProWorkbenchBar";
+import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
 import type { CommercialTab } from "@/components/common/CommercialInfoModal";
 import { AppDialog } from "@/components/common/AppDialog";
 
@@ -115,6 +117,7 @@ import {
 } from "@/components/layout/MobileBottomNav";
 import {
   BookMarked,
+  Briefcase,
   Coins,
   Compass,
   Crown,
@@ -124,6 +127,7 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   TrendingUp,
   User,
@@ -172,6 +176,9 @@ function formStateToBirthInput(s: BirthFormState): BirthInput {
 
 export default function HomePage() {
   const [inkNightMode, setInkNightMode] = useState(false); // default = 宣紙墨韻古風
+  const [workspaceMode, setWorkspaceMode] = useState<"explorer" | "pro">("explorer");
+  const [studioSignature, setStudioSignature] = useState("");
+  const [clientNotesMap, setClientNotesMap] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [westernOracleMode, setWesternOracleMode] = useState<"tarot" | "runes">("tarot");
   const [tier, setTier] = useState<PlanTier>("free");
@@ -232,6 +239,7 @@ export default function HomePage() {
           Boolean(cached?.masterSynthesis?.honestVerdict?.decisiveConclusion) &&
           Boolean(cached?.bazi?.facetCommentaries?.[0]?.verdict) &&
           Boolean(cached?.masterSynthesis?.actionPlaybook?.[0]?.weeklyHabit) &&
+          Boolean(cached?.natalChart?.liveTransits?.skyPositions?.length) &&
           cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {
@@ -286,6 +294,13 @@ export default function HomePage() {
       const savedTheme = readStorage<"paper" | "ink" | null>(STORAGE_KEYS.THEME, null);
       if (savedTheme === "ink") setInkNightMode(true);
       else if (savedTheme === "paper") setInkNightMode(false);
+
+      const savedMode = readStorage<"explorer" | "pro" | null>(STORAGE_KEYS.WORKSPACE_MODE, null);
+      if (savedMode === "pro" || savedMode === "explorer") setWorkspaceMode(savedMode);
+      const savedSig = readStorage<string>(STORAGE_KEYS.PRACTITIONER_SIG, "");
+      if (typeof savedSig === "string") setStudioSignature(savedSig);
+      const savedNotes = readStorage<Record<string, string>>(STORAGE_KEYS.CLIENT_NOTES, {});
+      if (savedNotes && typeof savedNotes === "object") setClientNotesMap(savedNotes);
 
       const params = new URLSearchParams(window.location.search);
       const urlTab = params.get("tab") as TabKey | null;
@@ -347,6 +362,32 @@ export default function HomePage() {
       const next = !v;
       writeStorage(STORAGE_KEYS.THEME, next ? "ink" : "paper");
       toast.info(next ? "已切換為墨玉金箋（深色護眼）" : "已切換為宣紙墨韻（日間模式）");
+      return next;
+    });
+  };
+
+  const handleSetWorkspaceMode = (nextMode: "explorer" | "pro") => {
+    setWorkspaceMode(nextMode);
+    writeStorage(STORAGE_KEYS.WORKSPACE_MODE, nextMode);
+    toast.info(
+      nextMode === "pro"
+        ? "已切換為「專業命理師工作台」：開啟顧問報告匯出、自訂署名與論命備註"
+        : "已切換為「大眾白話探索模式」：精簡工具條，聚焦直覺閱讀"
+    );
+  };
+
+  const clientNoteKey = `${form.name.trim() || "緣主"}|${form.year}-${pad2(form.month)}-${pad2(form.day)}`;
+  const currentClientNote = clientNotesMap[clientNoteKey] || "";
+
+  const handleChangeStudioSignature = (sig: string) => {
+    setStudioSignature(sig);
+    writeStorage(STORAGE_KEYS.PRACTITIONER_SIG, sig);
+  };
+
+  const handleChangeClientNote = (note: string) => {
+    setClientNotesMap((prev) => {
+      const next = { ...prev, [clientNoteKey]: note };
+      writeStorage(STORAGE_KEYS.CLIENT_NOTES, next);
       return next;
     });
   };
@@ -487,7 +528,7 @@ export default function HomePage() {
                 </span>
                 <span className="hidden md:inline-block h-3.5 w-px bg-[var(--border-strong)]" />
                 <span className="hidden md:inline-block text-[11px] tracking-[0.08em] text-[var(--text-muted)] font-medium truncate">
-                  東西十脈典籍排盤 · 16 座古籍原典庫
+                  東西十脈典籍排盤 · {KB_MANIFEST.dbFileCount} 座原典庫
                 </span>
               </div>
             </button>
@@ -600,6 +641,40 @@ export default function HomePage() {
                     ✦ {tierLabel} 尊榮權限啟用中
                   </div>
                 )}
+
+                {/* Dual-Audience Mode Switcher: Mass Explorer vs Pro Practitioner Workbench */}
+                <div
+                  className="grid grid-cols-2 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[10.5px]"
+                  role="group"
+                  aria-label="介面視角切換"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSetWorkspaceMode("explorer")}
+                    className={`py-1.5 px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                      workspaceMode === "explorer"
+                        ? "surface-card text-[var(--text-main)] shadow-2xs border border-[var(--border-strong)]/60"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                    title="大眾白話探索模式：直覺簡明閱讀"
+                  >
+                    <Sparkles className="w-3 h-3 tone-gold shrink-0" />
+                    白話探索
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetWorkspaceMode("pro")}
+                    className={`py-1.5 px-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                      workspaceMode === "pro"
+                        ? "pill-indigo shadow-2xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                    title="專業命理師工作台：開啟報告匯出、工作室署名與論命備註"
+                  >
+                    <Briefcase className="w-3 h-3 shrink-0" />
+                    專業工作台
+                  </button>
+                </div>
               </div>
 
               {/* Clean 1-Line Navigation Index */}
@@ -783,6 +858,37 @@ export default function HomePage() {
                 <div className="rounded-xl p-4 pill-cinnabar text-sm font-medium">
                   {error}
                 </div>
+              )}
+
+              {/* Global Consistent Time-Precision Degradation Banner across ALL Tabs */}
+              {analysis?.meta?.unknownTimeNotice && activeTab !== "overview" && (
+                <div className="editorial-callout callout-gold text-xs flex flex-wrap items-center justify-between gap-2 no-print">
+                  <div className="leading-relaxed">
+                    <strong className="tone-gold mr-1">⏱ 未知出生時辰・自動降權模式：</strong>
+                    {analysis.meta.unknownTimeNotice}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormExpanded(true)}
+                    className="tag-slip pill-gold text-[10.5px] font-bold cursor-pointer hover:opacity-90 shrink-0"
+                  >
+                    補填時辰提升精準度 →
+                  </button>
+                </div>
+              )}
+
+              {/* Pro Practitioner Workbench Floating Utility Bar (Only visible in Pro Mode!) */}
+              {workspaceMode === "pro" && analysis && (
+                <ProWorkbenchBar
+                  data={analysis}
+                  userName={form.name || "緣主"}
+                  tier={tier}
+                  studioSignature={studioSignature}
+                  onChangeStudioSignature={handleChangeStudioSignature}
+                  clientNote={currentClientNote}
+                  onChangeClientNote={handleChangeClientNote}
+                  onUpgradeClick={() => setShowPricing(true)}
+                />
               )}
 
               {/* Active Module Content with Framer Motion Spring Choreography */}
