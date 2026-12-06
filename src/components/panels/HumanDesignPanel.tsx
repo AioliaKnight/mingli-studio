@@ -1333,7 +1333,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                           >
                             <div className="flex items-center justify-between gap-1.5 flex-wrap">
                               <span className="font-bold tone-indigo">
-                                ⚡ 橋接閘門 {bg.gate}（{bg.iching}）
+                                橋接閘門 {bg.gate}（{bg.iching}）
                               </span>
                               <span className="tag-slip pill-gold font-mono text-[10px]">
                                 接通 {bg.channelId} {bg.channelName}

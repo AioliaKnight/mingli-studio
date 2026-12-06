@@ -337,7 +337,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              ⚡ 閃電之徑 (1→10)
+              閃電之徑 (1→10)
             </button>
             <button
               type="button"
@@ -348,7 +348,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              🐍 智慧之蛇 (32→12)
+              智慧之蛇 (32→12)
             </button>
             <button
               type="button"
@@ -1234,7 +1234,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             )}
 
             <div className="text-[10.5px] text-[var(--text-muted)] pt-0.5">
-              💡 嚴格對照 Liber 777（open_777 / liber777json）132 組四界色階，包含王國 Malkuth 四元素分割與皇后界星點／放射色紋。
+              典籍對照：嚴格依循 Liber 777（open_777 / liber777json）132 組四界色階，包含王國 Malkuth 四元素分割與皇后界星點／放射色紋。
             </div>
           </div>
 

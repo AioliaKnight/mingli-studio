@@ -783,7 +783,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
                   <p className="text-xs font-semibold text-[var(--text-main)]">{item.short}</p>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed">{item.detail}</p>
                   <div className="text-[11px] px-3 py-2 rounded-lg pill-gold font-medium">
-                    💡 實戰怎麼看：{item.practicalTip}
+                    <span className="font-bold mr-1">實戰判讀：</span>{item.practicalTip}
                   </div>
                 </div>
               ))

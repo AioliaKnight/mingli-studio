@@ -1977,7 +1977,7 @@ export function BaziPanel({
                     <div className="surface-card rounded-xl p-4 sm:p-5 border border-[var(--accent-gold)]/35 space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-cinnabar tracking-wide">
-                          📖 《窮通寶鑑（欄江網）》· {qtAudit.entry.dayMaster}{qtAudit.ditiansui.element}日主生於{qtAudit.entry.monthBranch}月（{qtAudit.entry.season}令）
+                          《窮通寶鑑（欄江網）》· {qtAudit.entry.dayMaster}{qtAudit.ditiansui.element}日主生於{qtAudit.entry.monthBranch}月（{qtAudit.entry.season}令）
                         </span>
                         <div className="flex items-center gap-1 text-[10.5px]">
                           <span className="text-[var(--text-muted)]">優先調候：</span>
@@ -2021,7 +2021,7 @@ export function BaziPanel({
                     <div className="surface-card rounded-xl p-4 sm:p-5 border border-[var(--accent-gold)]/35 space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-cinnabar tracking-wide">
-                          📜 明・萬民英《三命通會》· {smEntry.dayStem}日{smEntry.hourBranch}時「{smEntry.classicalPattern}」
+                          明・萬民英《三命通會》· {smEntry.dayStem}日{smEntry.hourBranch}時「{smEntry.classicalPattern}」
                         </span>
                         <span
                           className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
@@ -2057,7 +2057,7 @@ export function BaziPanel({
                     <div className="surface-card rounded-xl p-4 sm:p-5 border border-[var(--accent-indigo)]/35 space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-serif-editorial font-extrabold tone-indigo tracking-wide">
-                          ✒️ {qtAudit.ditiansui.sourceBook} · {qtAudit.ditiansui.stem}{qtAudit.ditiansui.element}日主「{qtAudit.ditiansui.title}」
+                          {qtAudit.ditiansui.sourceBook} · {qtAudit.ditiansui.stem}{qtAudit.ditiansui.element}日主「{qtAudit.ditiansui.title}」
                         </span>
                         <span className="text-[10.5px] px-2 py-0.5 rounded-full surface-elevated font-semibold text-[var(--text-muted)]">
                           {qtAudit.ditiansui.yinYang}{qtAudit.ditiansui.element}

@@ -988,7 +988,7 @@ export default function HomePage() {
               {analysis?.meta?.unknownTimeNotice && activeTab !== "overview" && (
                 <div className="editorial-callout callout-gold text-xs flex flex-wrap items-center justify-between gap-2 no-print">
                   <div className="leading-relaxed">
-                    <strong className="tone-gold mr-1">⏱ 未知出生時辰・自動降權模式：</strong>
+                    <strong className="tone-gold mr-1">未知出生時辰・自動降權模式：</strong>
                     {analysis.meta.unknownTimeNotice}
                   </div>
                   <button

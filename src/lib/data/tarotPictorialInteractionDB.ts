@@ -1060,16 +1060,16 @@ function classifyPairInteraction(
   const itemBName = metaB.keyItems[0] || "牌面關鍵物品";
 
   if ((itemA === "right" || itemA === "both") && (itemB === "left" || itemB === "both")) {
-    itemInteractionBadge = "⚔ 雙邊物品正面交會";
+    itemInteractionBadge = "雙邊物品正面交會";
     itemInteractionNote = `【${a.name}】的「${itemAName}」向右延伸，正好與【${b.name}】向左伸出的「${itemBName}」正面交接——代表實質資源交換、關鍵工具對接，或雙方籌碼直接碰撞！`;
   } else if (itemA === "right") {
-    itemInteractionBadge = "🎁 前牌物品遞入後牌 ➔";
+    itemInteractionBadge = "前牌物品遞入後牌 →";
     itemInteractionNote = `【${a.name}】畫面中的「${itemAName}」直接朝右側延伸送入【${b.name}】——意味前牌的行動、資源或情緒遺緒會直接注入下一個階段。`;
   } else if (itemB === "left") {
-    itemInteractionBadge = "🔦 後牌物品回照前牌 ⟵";
+    itemInteractionBadge = "後牌物品回照前牌 ←";
     itemInteractionNote = `【${b.name}】畫面中的「${itemBName}」向左延伸指向【${a.name}】——代表後階段的真相、工具或突發力量正回頭檢驗並改寫前牌局面。`;
   } else if (a.cardId === "cups-5" && !a.isReversed) {
-    itemInteractionBadge = "🌉 身後隱藏希望接壤後牌";
+    itemInteractionBadge = "身後隱藏希望接壤後牌";
     itemInteractionNote = `【聖杯五】主角盯著左側翻倒三杯，但背後右側完好的兩只聖杯與小橋正緊鄰【${b.name}】——只要肯轉身，解方就在下一張牌裡！`;
   }
 
@@ -1078,7 +1078,7 @@ function classifyPairInteraction(
   if (metaA.isSplitVector || metaB.isSplitVector) {
     const splitCard = metaA.isSplitVector ? a : b;
     const splitMeta = metaA.isSplitVector ? metaA : metaB;
-    splitVectorAlert = `⚡【${splitCard.name}】呈現罕見的「身眼分離」構圖（${splitMeta.bodyFacingLabel}，雙眼卻${splitMeta.gazeLabel.split("（")[0]}）——直指當事人『嘴上／行動往一邊走，心裡卻忍不住回頭提防或牽掛另一邊』的矛盾張力！`;
+    splitVectorAlert = `【${splitCard.name}】呈現罕見的「身眼分離」構圖（${splitMeta.bodyFacingLabel}，雙眼卻${splitMeta.gazeLabel.split("（")[0]}）——直指當事人『嘴上／行動往一邊走，心裡卻忍不住回頭提防或牽掛另一邊』的矛盾張力！`;
   }
 
   // Tone transition check

@@ -763,12 +763,15 @@ export function MasterOverviewPanel({
         <div className="surface-elevated rounded-xl p-3.5 text-xs space-y-1 border border-[var(--border-strong)]">
           {data.meta.calendarConvertedFrom && (
             <div>
-              📅 <strong className="tone-gold">農曆自動換算：</strong>
+              <strong className="tone-gold">農曆自動換算：</strong>
               {data.meta.calendarConvertedFrom}
             </div>
           )}
           {data.meta.unknownTimeNotice && (
-            <div className="tone-ochre font-semibold">⚠️ {data.meta.unknownTimeNotice}</div>
+            <div className="tone-ochre font-semibold flex items-start gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{data.meta.unknownTimeNotice}</span>
+            </div>
           )}
         </div>
       )}

@@ -1645,11 +1645,13 @@ export function TarotPanel({
               {/* Dual Tug-of-War Bar */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="tone-cinnabar">
-                    🅰️ {liveChoiceComparison.optionALabel} · {liveChoiceComparison.optionAScore} 分
+                  <span className="tone-cinnabar inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full pill-cinnabar text-[10px] font-mono font-extrabold">A</span>
+                    {liveChoiceComparison.optionALabel} · {liveChoiceComparison.optionAScore} 分
                   </span>
-                  <span className="tone-indigo">
-                    🅱️ {liveChoiceComparison.optionBLabel} · {liveChoiceComparison.optionBScore} 分
+                  <span className="tone-indigo inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full pill-indigo text-[10px] font-mono font-extrabold">B</span>
+                    {liveChoiceComparison.optionBLabel} · {liveChoiceComparison.optionBScore} 分
                   </span>
                 </div>
                 <div className="h-3 rounded-full overflow-hidden flex bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
@@ -1673,8 +1675,9 @@ export function TarotPanel({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div className="surface-elevated rounded-xl p-3.5 border border-[var(--accent-cinnabar)]/30 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-serif-editorial font-bold text-sm tone-cinnabar">
-                      🅰️ {liveChoiceComparison.optionALabel}
+                    <div className="font-serif-editorial font-bold text-sm tone-cinnabar inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full pill-cinnabar text-[11px] font-mono font-extrabold">A</span>
+                      {liveChoiceComparison.optionALabel}
                     </div>
                     {remainingClarifiers > 0 && (
                       <button
@@ -1700,8 +1703,9 @@ export function TarotPanel({
 
                 <div className="surface-elevated rounded-xl p-3.5 border border-[var(--accent-indigo)]/30 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-serif-editorial font-bold text-sm tone-indigo">
-                      🅱️ {liveChoiceComparison.optionBLabel}
+                    <div className="font-serif-editorial font-bold text-sm tone-indigo inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full pill-indigo text-[11px] font-mono font-extrabold">B</span>
+                      {liveChoiceComparison.optionBLabel}
                     </div>
                     {remainingClarifiers > 0 && (
                       <button
@@ -1981,7 +1985,7 @@ export function TarotPanel({
                                   </span>
                                   {pMeta.isSplitVector && (
                                     <span className="px-2 py-0.5 rounded-full pill-cinnabar font-bold text-[10.5px]">
-                                      ⚡ 身眼分離
+                                      身眼分離
                                     </span>
                                   )}
                                 </div>
@@ -2809,7 +2813,8 @@ export function TarotPanel({
               {readingTab === "hidden" && (
                 <div className="space-y-3 animate-tab-enter text-xs">
                   <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)] surface-elevated rounded-xl px-3.5 py-2.5">
-                    💡 {result.auxiliaryRoleNote ||
+                    <strong className="tone-gold mr-1">輔助說明：</strong>
+                    {result.auxiliaryRoleNote ||
                       "「隱藏牌」就像桌子底下的背景音樂，代表潛意識顧慮或次要氛圍；僅佔 ≤15% 輔助權重，絕不推翻主牌陣本身的好壞與勝負結論。"}
                   </p>
 

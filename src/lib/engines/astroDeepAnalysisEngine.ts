@@ -37,7 +37,20 @@ const ZODIAC_ORDER = [
   "雙魚座",
 ] as const;
 
-const ZODIAC_SYMBOLS = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"] as const;
+const ZODIAC_SYMBOLS = [
+  "♈\uFE0E",
+  "♉\uFE0E",
+  "♊\uFE0E",
+  "♋\uFE0E",
+  "♌\uFE0E",
+  "♍\uFE0E",
+  "♎\uFE0E",
+  "♏\uFE0E",
+  "♐\uFE0E",
+  "♑\uFE0E",
+  "♒\uFE0E",
+  "♓\uFE0E",
+] as const;
 const ZODIAC_ELEMENTS: ("火" | "土" | "風" | "水")[] = [
   "火", "土", "風", "水", "火", "土", "風", "水", "火", "土", "風", "水",
 ];
@@ -61,8 +74,8 @@ export const PLANET_SYMBOL: Record<string, string> = {
   Sun: "☉",
   Moon: "☽",
   Mercury: "☿",
-  Venus: "♀",
-  Mars: "♂",
+  Venus: "♀\uFE0E",
+  Mars: "♂\uFE0E",
   Jupiter: "♃",
   Saturn: "♄",
   Uranus: "♅",

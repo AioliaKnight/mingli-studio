@@ -281,7 +281,7 @@ export function QimenStudioPanel({ bazi }: { bazi: BaziResult }) {
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] px-1">
             <span>傳統南上北下洛書九宮（點擊任一宮展開詳解）</span>
-            <span className="font-mono">日=求測人 · 時=事體 · 符=值符 · 使=值使 · ○空 🐎馬</span>
+            <span className="font-mono">日=求測人 · 時=事體 · 符=值符 · 使=值使 · ○空 · 馬=驛馬</span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
@@ -357,7 +357,11 @@ export function QimenStudioPanel({ bazi }: { bazi: BaziResult }) {
                           使
                         </span>
                       )}
-                      {p.isHorse && <span title="時支驛馬">🐎</span>}
+                      {p.isHorse && (
+                        <span className="px-1 rounded pill-indigo font-bold text-[9px]" title="時支驛馬">
+                          馬
+                        </span>
+                      )}
                       {p.isVoid && (
                         <span className="font-bold tone-cinnabar" title="時旬空亡">
                           ○
@@ -518,7 +522,7 @@ export function QimenStudioPanel({ bazi }: { bazi: BaziResult }) {
               )}
               {activePalace.isHorse && (
                 <div className="editorial-callout callout-indigo text-[11.5px]">
-                  <strong className="tone-indigo">🐎 驛馬星動：</strong>
+                  <strong className="tone-indigo">驛馬星動：</strong>
                   本宮帶驛馬加速動能，變化快速、利於出差推進與遠方聯繫。
                 </div>
               )}

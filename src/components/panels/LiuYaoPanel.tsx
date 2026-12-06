@@ -849,7 +849,7 @@ export function LiuYaoPanel() {
           <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-serif-editorial font-bold text-sm sm:text-base tone-gold">
-                📖 《周易・大象傳》第 {struct.number} 卦「{struct.name}」× 錯綜互卦多維透視
+                《周易・大象傳》第 {struct.number} 卦「{struct.name}」× 錯綜互卦多維透視
               </h4>
               <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
                 十翼象傳 × 《增刪卜易》

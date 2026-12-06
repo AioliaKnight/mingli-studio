@@ -1356,8 +1356,8 @@ export function KabbalahTree3DCanvas({
         <div className="px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/15 text-[11px] text-amber-100/95 truncate max-w-[78%]">
           {hoveredInfo ||
             (flowMode === "lightning"
-              ? "⚡ 閃電之徑（1→10）：拖曳旋轉 3D 聖殿，點擊任一質點／路徑展開 Liber 777 詳解"
-              : "🐍 智慧之蛇（32→30→27→24→22→19→16→14→12）：沿真實希伯來路徑蜿蜒覺醒")}
+              ? "閃電之徑（1→10）：拖曳旋轉 3D 聖殿，點擊任一質點／路徑展開 Liber 777 詳解"
+              : "智慧之蛇（32→30→27→24→22→19→16→14→12）：沿真實希伯來路徑蜿蜒覺醒")}
         </div>
         <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/58 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 shrink-0">
           <span className="flex items-center gap-1">

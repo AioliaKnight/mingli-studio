@@ -859,7 +859,7 @@ export function ZiWeiGrid({
                     className="rounded-lg px-2.5 py-1.5 bg-[var(--accent-cinnabar)]/7 border border-[var(--accent-cinnabar)]/20 text-[11px] leading-relaxed"
                   >
                     <strong className="tone-cinnabar">
-                      ⚡ {m.name}
+                      ▸ {m.name}
                       {m.brightness ? `(${m.brightness})` : ""}：
                     </strong>
                     <span className="text-[var(--text-main)]/92">

@@ -31,7 +31,7 @@ export interface TarotCardDef {
 export const MAJOR_ARCANA: TarotCardDef[] = [
   {
     id: "major-0", number: 0, roman: "0", name: "愚者", nameEn: "The Fool",
-    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "天王星", symbol: "☀",
+    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "天王星", symbol: "☉",
     classicalEssence: "無限潛能的零點、帶著赤子信任踏入未知旅程，也是愚人之旅的起點。",
     uprightKeywords: ["全新起點", "赤子之心", "無畏探索", "信任直覺"],
     reversedKeywords: ["輕率冒進", "忽視警訊", "猶豫裹足", "準備不足"],
@@ -64,7 +64,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-3", number: 3, roman: "III", name: "皇后", nameEn: "The Empress",
-    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "金星", symbol: "♀",
+    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "金星", symbol: "♀︎",
     classicalEssence: "大地之母的豐饒滋養、感官美學、孕育創造與順應自然生長的生命力。",
     uprightKeywords: ["豐盛滋養", "美感創造", "溫暖包容", "自然成長"],
     reversedKeywords: ["過度付出", "創意停滯", "依賴失衡", "忽略自我"],
@@ -75,7 +75,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-4", number: 4, roman: "IV", name: "皇帝", nameEn: "The Emperor",
-    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "牡羊座", symbol: "♈",
+    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "牡羊座", symbol: "♈︎",
     classicalEssence: "秩序、邊界、保護力與理性承擔，將混亂局面整理為穩定架構的統御者。",
     uprightKeywords: ["秩序架構", "紀律邊界", "理性決斷", "穩固承擔"],
     reversedKeywords: ["過度控制", "固執僵化", "缺乏紀律", "權威衝突"],
@@ -86,7 +86,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-5", number: 5, roman: "V", name: "教皇", nameEn: "The Hierophant",
-    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "金牛座", symbol: "♉",
+    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "金牛座", symbol: "♉︎",
     classicalEssence: "傳統智慧、師承教育、社群共同信念與經過時間考驗的倫理價值。",
     uprightKeywords: ["正統傳承", "良師指引", "共同價值", "穩健承諾"],
     reversedKeywords: ["突破教條", "另闢蹊徑", "質疑權威", "墨守成規"],
@@ -97,7 +97,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-6", number: 6, roman: "VI", name: "戀人", nameEn: "The Lovers",
-    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "雙子座", symbol: "♊",
+    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "雙子座", symbol: "♊︎",
     classicalEssence: "不只是愛情吸引，更是面對人生十字路口時，與真實價值觀一致的清醒抉擇。",
     uprightKeywords: ["心靈共鳴", "價值抉擇", "真誠結合", "和諧對齊"],
     reversedKeywords: ["價值衝突", "猶豫搖擺", "關係失衡", "逃避選擇"],
@@ -108,7 +108,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-7", number: 7, roman: "VII", name: "戰車", nameEn: "The Chariot",
-    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "巨蟹座", symbol: "♋",
+    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "巨蟹座", symbol: "♋︎",
     classicalEssence: "憑藉專注意志駕馭內在黑白兩股對立拉扯，在考驗中昂然推進的勝利者。",
     uprightKeywords: ["意志突破", "目標鎖定", "駕馭對立", "果斷前行"],
     reversedKeywords: ["方向失控", "內在拉扯", "急躁冒進", "動力散失"],
@@ -119,7 +119,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-8", number: 8, roman: "VIII", name: "力量", nameEn: "Strength",
-    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "獅子座", symbol: "♌",
+    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "獅子座", symbol: "♌︎",
     classicalEssence: "不是靠蠻力壓制，而是以慈悲、勇氣與內在定力溫柔馴服本能焦慮與外在阻力。",
     uprightKeywords: ["以柔克剛", "內在勇氣", "溫柔定力", "長效韌性"],
     reversedKeywords: ["自我懷疑", "情緒波動", "過度硬撐", "精力耗竭"],
@@ -130,7 +130,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-9", number: 9, roman: "IX", name: "隱者", nameEn: "The Hermit",
-    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "處女座", symbol: "♍",
+    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "處女座", symbol: "♍︎",
     classicalEssence: "暫別塵囂、高提內在明燈獨自登峰沉思，透過真實自省找到屬於自己的答案。",
     uprightKeywords: ["深度自省", "獨立思考", "內在明燈", "沉澱修煉"],
     reversedKeywords: ["過度孤立", "逃避人群", "拒絕求助", "鑽牛角尖"],
@@ -152,7 +152,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-11", number: 11, roman: "XI", name: "正義", nameEn: "Justice",
-    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "天秤座", symbol: "♎",
+    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "天秤座", symbol: "♎︎",
     classicalEssence: "因果相應、客觀誠實與明晰裁斷——不偏袒情緒，只依事實與良知做出公正選擇。",
     uprightKeywords: ["公平誠實", "因果清晰", "客觀權衡", "責任擔當"],
     reversedKeywords: ["偏頗失衡", "逃避責任", "自欺欺人", "標準不一"],
@@ -174,7 +174,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-13", number: 13, roman: "XIII", name: "死神", nameEn: "Death",
-    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "天蠍座", symbol: "♏",
+    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "天蠍座", symbol: "♏︎",
     classicalEssence: "自然而徹底的結束與蛻變，唯有告別枯萎的舊階段，黎明與新生才能真正降臨。",
     uprightKeywords: ["徹底蛻變", "舊章落幕", "斷捨重生", "必然轉換"],
     reversedKeywords: ["抗拒改變", "拖泥帶水", "害怕告別", "停滯不前"],
@@ -185,7 +185,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-14", number: 14, roman: "XIV", name: "節制", nameEn: "Temperance",
-    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "射手座", symbol: "♐",
+    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "射手座", symbol: "♐︎",
     classicalEssence: "內在煉金術的調和與中道，將看似對立的元素耐心融合為更高層次的平和。",
     uprightKeywords: ["中道平衡", "耐心融合", "溫和療癒", "節奏協調"],
     reversedKeywords: ["極端失衡", "急躁失度", "身心失調", "磨合受阻"],
@@ -196,7 +196,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-15", number: 15, roman: "XV", name: "惡魔", nameEn: "The Devil",
-    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "摩羯座", symbol: "♑",
+    suit: "major", suitLabel: "大阿爾克那", element: "土", astro: "摩羯座", symbol: "♑︎",
     classicalEssence: "映照內心慾望、依附執念與自我設限的陰影面——頸上的鎖鏈其實是鬆的，隨時可以摘下。",
     uprightKeywords: ["慾望考驗", "執念依附", "陰影覺察", "誘惑束縛"],
     reversedKeywords: ["覺醒掙脫", "重掌主權", "戒除依賴", "看穿幻象"],
@@ -207,7 +207,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-16", number: 16, roman: "XVI", name: "高塔", nameEn: "The Tower",
-    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "火星", symbol: "♂",
+    suit: "major", suitLabel: "大阿爾克那", element: "火", astro: "火星", symbol: "♂︎",
     classicalEssence: "突如其來的真相雷擊，震碎建立在虛假假設上的高牆，迫使靈魂回到真實地基。",
     uprightKeywords: ["真相震撼", "舊殼崩解", "突發轉折", "徹底覺醒"],
     reversedKeywords: ["延後變革", "內部震盪", "危機緩衝", "迴避真相"],
@@ -218,7 +218,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-17", number: 17, roman: "XVII", name: "星星", nameEn: "The Star",
-    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "水瓶座", symbol: "♒",
+    suit: "major", suitLabel: "大阿爾克那", element: "風", astro: "水瓶座", symbol: "♒︎",
     classicalEssence: "風暴過後的靜謐星光，象徵心靈復原、純粹信念、靈感湧流與長遠願景的指引。",
     uprightKeywords: ["希望曙光", "深層療癒", "靈感清澈", "真誠願景"],
     reversedKeywords: ["信心動搖", "暫時迷惘", "過度悲觀", "忘記初心"],
@@ -229,7 +229,7 @@ export const MAJOR_ARCANA: TarotCardDef[] = [
   },
   {
     id: "major-18", number: 18, roman: "XVIII", name: "月亮", nameEn: "The Moon",
-    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "雙魚座", symbol: "♓",
+    suit: "major", suitLabel: "大阿爾克那", element: "水", astro: "雙魚座", symbol: "♓︎",
     classicalEssence: "夜色微光中的夢境與潛意識之海，照出內心的不安投射，也提醒辨別表象與真實。",
     uprightKeywords: ["迷霧未知", "潛意識夢", "直覺敏感", "辨明幻象"],
     reversedKeywords: ["迷霧漸散", "真相浮現", "走出焦慮", "心境轉明"],

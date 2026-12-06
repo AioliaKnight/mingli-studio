@@ -73,7 +73,7 @@ export const VERIFIED_GITHUB_REPOS: VerifiedGitHubRepo[] = [
     "pushedAt": "2026-12-06",
     "license": "MIT",
     "language": "TypeScript",
-    "description": "⭐支持多语言轻量级获取紫微斗数排盘信息的javascript开源库。This is a lightweight kit for generating astrolabes for Zi Wei Dou Shu (The Purple Star Astrology), an ancient Chinese astrolo",
+    "description": "支持多语言轻量级获取紫微斗数排盘信息的javascript开源库。This is a lightweight kit for generating astrolabes for Zi Wei Dou Shu (The Purple Star Astrology), an ancient Chinese astrolo",
     "htmlUrl": "https://github.com/SylarLong/iztro"
   },
   {
@@ -137,7 +137,7 @@ export const VERIFIED_GITHUB_REPOS: VerifiedGitHubRepo[] = [
     "pushedAt": "2026-12-06",
     "license": "MIT",
     "language": "Python",
-    "description": "🔮 An engineering framework to stop LLM hallucinations in Chinese astrology. / 给“赛博半仙”戴上紧箍咒：减少幻觉、固定排盘步骤的奇门遁甲与紫微斗数 AI skills。",
+    "description": "An engineering framework to stop LLM hallucinations in Chinese astrology. / 给“赛博半仙”戴上紧箍咒：减少幻觉、固定排盘步骤的奇门遁甲与紫微斗数 AI skills。",
     "htmlUrl": "https://github.com/FANzR-arch/Numerologist_skills"
   },
   {
@@ -246,7 +246,7 @@ export const VERIFIED_GITHUB_REPOS: VerifiedGitHubRepo[] = [
     "pushedAt": "2026-12-04",
     "license": "AGPL-3.0",
     "language": "Python",
-    "description": "Data-Driven Astrology 💫 Kerykeion is a Python library for astrology. It generates SVG charts and extracts detailed structured data for birth charts, synastry, ",
+    "description": "Data-Driven Astrology Kerykeion is a Python library for astrology. It generates SVG charts and extracts detailed structured data for birth charts, synastry, ",
     "htmlUrl": "https://github.com/g-battaglia/kerykeion"
   },
   {
@@ -307,7 +307,7 @@ export const VERIFIED_GITHUB_REPOS: VerifiedGitHubRepo[] = [
     "pushedAt": "2026-11-17",
     "license": "MIT",
     "language": "TypeScript",
-    "description": "⭐A react component based on iztro to generate an astrolabe of Zi Wei Dou Shu. 基于iztro实现的紫微斗数星盘React组件。",
+    "description": "A react component based on iztro to generate an astrolabe of Zi Wei Dou Shu. 基于iztro实现的紫微斗数星盘React组件。",
     "htmlUrl": "https://github.com/SylarLong/react-iztro"
   },
   {
@@ -888,7 +888,7 @@ export const VERIFIED_GITHUB_REPOS: VerifiedGitHubRepo[] = [
     "pushedAt": "2017-11-15",
     "license": "MIT",
     "language": "JavaScript",
-    "description": "🔮 Convert text written in the latin alphabet to runes in elder futhark.",
+    "description": "Convert text written in the latin alphabet to runes in elder futhark.",
     "htmlUrl": "https://github.com/fbosch/rune-converter"
   },
   {

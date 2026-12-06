@@ -256,7 +256,7 @@ export function PwaInstallBanner() {
           {[
             {
               step: "01",
-              title: "點擊 Safari 底部「分享」按鈕 ⬆️",
+              title: "點擊 Safari 底部「分享」按鈕",
               desc: "位於螢幕下方工具列正中央（方形加向上箭頭圖示）。",
             },
             {

@@ -117,18 +117,18 @@ export interface AstroSignClassic {
  * 西洋占星十二星座古典守護星、元素、模式與優盲點完整資料庫
  */
 export const ASTRO_SIGNS_DB: Record<string, AstroSignClassic> = {
-  牡羊座: { sign: "牡羊座", symbol: "♈", element: "火", modality: "開創", ruler: "火星", strength: "果敢啟動、直率開荒與無畏破局力", blindSpot: "三分鐘熱度與情緒衝動欠缺收尾" },
-  金牛座: { sign: "金牛座", symbol: "♉", element: "土", modality: "固定", ruler: "金星", strength: "穩健累積、極致感官品味與長期財富耐力", blindSpot: "過度固守舒適圈導致錯失變革浪潮" },
-  雙子座: { sign: "雙子座", symbol: "♊", element: "風", modality: "變動", ruler: "水星", strength: "資訊整合、敏捷溝通與跨界學習天賦", blindSpot: "注意力過度分散而難以深度沉澱" },
-  巨蟹座: { sign: "巨蟹座", symbol: "♋", element: "水", modality: "開創", ruler: "月亮", strength: "深層共情、保護圈層與建構安全根基力", blindSpot: "防禦心過重與情緒化記憶反芻" },
-  獅子座: { sign: "獅子座", symbol: "♌", element: "火", modality: "固定", ruler: "太陽", strength: "舞台魅力、慷慨領導與強大個人品牌氣場", blindSpot: "過度在意面子掌聲而抗拒逆耳忠言" },
-  處女座: { sign: "處女座", symbol: "♍", element: "土", modality: "變動", ruler: "水星", strength: "精密優化、系統分析與追求極致交付品質", blindSpot: "完美主義焦慮與過度苛責細節" },
-  天秤座: { sign: "天秤座", symbol: "♎", element: "風", modality: "開創", ruler: "金星", strength: "美學品味、高階協調與雙贏合夥談判力", blindSpot: "過度顧慮他人感受導致決策猶豫不決" },
-  天蠍座: { sign: "天蠍座", symbol: "♏", element: "水", modality: "固定", ruler: "冥王星／火星", strength: "直指本質的洞察、危機轉化與深度資源掌控", blindSpot: "猜忌控制欲過強或暗自緊抓舊怨" },
-  射手座: { sign: "射手座", symbol: "♐", element: "火", modality: "變動", ruler: "木星", strength: "宏觀視野、樂觀遠行與跨文化傳播格局", blindSpot: "承諾過大卻忽略落地執行的繁瑣細節" },
-  摩羯座: { sign: "摩羯座", symbol: "♑", element: "土", modality: "開創", ruler: "土星", strength: "長線戰略、結構紀律與登頂社會成就的韌性", blindSpot: "工作過度緊繃、壓抑情感與忘記享受成果" },
-  水瓶座: { sign: "水瓶座", symbol: "♒", element: "風", modality: "固定", ruler: "天王星／土星", strength: "前衛革新、反共識洞察與社群系統思維", blindSpot: "過度理性抽離而顯得疏離叛逆" },
-  雙魚座: { sign: "雙魚座", symbol: "♓", element: "水", modality: "變動", ruler: "海王星／木星", strength: "藝術靈性、無界同理與直覺顯化感染力", blindSpot: "人際邊界模糊與逃避現實繁務" },
+  牡羊座: { sign: "牡羊座", symbol: "♈︎", element: "火", modality: "開創", ruler: "火星", strength: "果敢啟動、直率開荒與無畏破局力", blindSpot: "三分鐘熱度與情緒衝動欠缺收尾" },
+  金牛座: { sign: "金牛座", symbol: "♉︎", element: "土", modality: "固定", ruler: "金星", strength: "穩健累積、極致感官品味與長期財富耐力", blindSpot: "過度固守舒適圈導致錯失變革浪潮" },
+  雙子座: { sign: "雙子座", symbol: "♊︎", element: "風", modality: "變動", ruler: "水星", strength: "資訊整合、敏捷溝通與跨界學習天賦", blindSpot: "注意力過度分散而難以深度沉澱" },
+  巨蟹座: { sign: "巨蟹座", symbol: "♋︎", element: "水", modality: "開創", ruler: "月亮", strength: "深層共情、保護圈層與建構安全根基力", blindSpot: "防禦心過重與情緒化記憶反芻" },
+  獅子座: { sign: "獅子座", symbol: "♌︎", element: "火", modality: "固定", ruler: "太陽", strength: "舞台魅力、慷慨領導與強大個人品牌氣場", blindSpot: "過度在意面子掌聲而抗拒逆耳忠言" },
+  處女座: { sign: "處女座", symbol: "♍︎", element: "土", modality: "變動", ruler: "水星", strength: "精密優化、系統分析與追求極致交付品質", blindSpot: "完美主義焦慮與過度苛責細節" },
+  天秤座: { sign: "天秤座", symbol: "♎︎", element: "風", modality: "開創", ruler: "金星", strength: "美學品味、高階協調與雙贏合夥談判力", blindSpot: "過度顧慮他人感受導致決策猶豫不決" },
+  天蠍座: { sign: "天蠍座", symbol: "♏︎", element: "水", modality: "固定", ruler: "冥王星／火星", strength: "直指本質的洞察、危機轉化與深度資源掌控", blindSpot: "猜忌控制欲過強或暗自緊抓舊怨" },
+  射手座: { sign: "射手座", symbol: "♐︎", element: "火", modality: "變動", ruler: "木星", strength: "宏觀視野、樂觀遠行與跨文化傳播格局", blindSpot: "承諾過大卻忽略落地執行的繁瑣細節" },
+  摩羯座: { sign: "摩羯座", symbol: "♑︎", element: "土", modality: "開創", ruler: "土星", strength: "長線戰略、結構紀律與登頂社會成就的韌性", blindSpot: "工作過度緊繃、壓抑情感與忘記享受成果" },
+  水瓶座: { sign: "水瓶座", symbol: "♒︎", element: "風", modality: "固定", ruler: "天王星／土星", strength: "前衛革新、反共識洞察與社群系統思維", blindSpot: "過度理性抽離而顯得疏離叛逆" },
+  雙魚座: { sign: "雙魚座", symbol: "♓︎", element: "水", modality: "變動", ruler: "海王星／木星", strength: "藝術靈性、無界同理與直覺顯化感染力", blindSpot: "人際邊界模糊與逃避現實繁務" },
 };
 
 export interface HDChannelClassic {

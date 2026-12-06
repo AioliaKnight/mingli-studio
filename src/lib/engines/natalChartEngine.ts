@@ -10,18 +10,18 @@ import type {
 } from "../types";
 
 const ZODIAC_SIGNS: { name: string; symbol: string; element: "火" | "土" | "風" | "水" }[] = [
-  { name: "牡羊座", symbol: "♈", element: "火" },
-  { name: "金牛座", symbol: "♉", element: "土" },
-  { name: "雙子座", symbol: "♊", element: "風" },
-  { name: "巨蟹座", symbol: "♋", element: "水" },
-  { name: "獅子座", symbol: "♌", element: "火" },
-  { name: "處女座", symbol: "♍", element: "土" },
-  { name: "天秤座", symbol: "♎", element: "風" },
-  { name: "天蠍座", symbol: "♏", element: "水" },
-  { name: "射手座", symbol: "♐", element: "火" },
-  { name: "摩羯座", symbol: "♑", element: "土" },
-  { name: "水瓶座", symbol: "♒", element: "風" },
-  { name: "雙魚座", symbol: "♓", element: "水" },
+  { name: "牡羊座", symbol: "♈\uFE0E", element: "火" },
+  { name: "金牛座", symbol: "♉\uFE0E", element: "土" },
+  { name: "雙子座", symbol: "♊\uFE0E", element: "風" },
+  { name: "巨蟹座", symbol: "♋\uFE0E", element: "水" },
+  { name: "獅子座", symbol: "♌\uFE0E", element: "火" },
+  { name: "處女座", symbol: "♍\uFE0E", element: "土" },
+  { name: "天秤座", symbol: "♎\uFE0E", element: "風" },
+  { name: "天蠍座", symbol: "♏\uFE0E", element: "水" },
+  { name: "射手座", symbol: "♐\uFE0E", element: "火" },
+  { name: "摩羯座", symbol: "♑\uFE0E", element: "土" },
+  { name: "水瓶座", symbol: "♒\uFE0E", element: "風" },
+  { name: "雙魚座", symbol: "♓\uFE0E", element: "水" },
 ];
 
 const PLANET_PLAIN: Record<string, string> = {
@@ -159,8 +159,8 @@ export function calculateNatalChart(input: BirthInput): NatalChartResult {
     { key: "Sun", name: "太陽", symbol: "☉" },
     { key: "Moon", name: "月亮", symbol: "☽" },
     { key: "Mercury", name: "水星", symbol: "☿" },
-    { key: "Venus", name: "金星", symbol: "♀" },
-    { key: "Mars", name: "火星", symbol: "♂" },
+    { key: "Venus", name: "金星", symbol: "♀\uFE0E" },
+    { key: "Mars", name: "火星", symbol: "♂\uFE0E" },
     { key: "Jupiter", name: "木星", symbol: "♃" },
     { key: "Saturn", name: "土星", symbol: "♄" },
     { key: "Uranus", name: "天王星", symbol: "♅" },

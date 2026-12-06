@@ -1687,7 +1687,7 @@ export function FengShuiLuopan({
                             <span className="font-bold tone-indigo">{qp.deity}</span>
                             <span className="text-[var(--text-muted)]">
                               {qp.direction}
-                              {qp.isHorse ? "🐎" : ""}
+                              {qp.isHorse ? " 馬" : ""}
                               {qp.isVoid ? "○" : ""}
                             </span>
                           </div>
@@ -1739,7 +1739,7 @@ export function FengShuiLuopan({
                       <div className="antique-frame rounded-xl p-3.5 space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="font-serif-editorial font-extrabold tone-gold">
-                            📜 《奇門遁甲統宗》81 剋應格 · {activeQp.direction}宮（天盤{activeQp.heavenStem}＋地盤{activeQp.earthStem}）
+                            《奇門遁甲統宗》81 剋應格 · {activeQp.direction}宮（天盤{activeQp.heavenStem}＋地盤{activeQp.earthStem}）
                           </span>
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
@@ -1867,7 +1867,10 @@ export function FengShuiLuopan({
                 modalTab === "sensor" ? "btn-imperial" : "surface-elevated text-[var(--text-muted)]"
               }`}
             >
-              📱 實景感測步驟
+              <span className="inline-flex items-center justify-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5" />
+                實景感測步驟
+              </span>
             </button>
             <button
               type="button"
@@ -1876,7 +1879,10 @@ export function FengShuiLuopan({
                 modalTab === "guide" ? "btn-imperial" : "surface-elevated text-[var(--text-muted)]"
               }`}
             >
-              🧭 六層羅盤圖鑑
+              <span className="inline-flex items-center justify-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" />
+                六層羅盤圖鑑
+              </span>
             </button>
           </div>
 

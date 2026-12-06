@@ -18,7 +18,7 @@ import { PaywallGate } from "@/components/common/PaywallGate";
 import { AppDialog } from "@/components/common/AppDialog";
 import { FengShuiLuopan } from "@/components/panels/FengShuiLuopan";
 import { QimenStudioPanel } from "@/components/panels/QimenStudioPanel";
-import { Calendar, CheckCircle2, Compass, Download, Grid3X3, HeartHandshake, Scale, Sparkles } from "lucide-react";
+import { AlertTriangle, Calendar, CheckCircle2, Compass, Download, Grid3X3, HeartHandshake, Scale, Sparkles } from "lucide-react";
 
 function ResonanceDualRingGauge({
   resonance,
@@ -149,8 +149,9 @@ function DimensionCard({ item }: { item: CrossVerificationItem }) {
 
       <p className="text-sm leading-relaxed">{item.consensusVerdict}</p>
 
-      <div className="text-[11px] px-3 py-2 rounded-lg pill-ochre leading-relaxed">
-        <strong>⚖️ {item.counterEvidence}</strong>
+      <div className="text-[11px] px-3 py-2 rounded-lg pill-ochre leading-relaxed flex items-start gap-1.5">
+        <Scale className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+        <strong>{item.counterEvidence}</strong>
       </div>
 
       {/* Per-System Polarity Votes / Evidences */}
@@ -269,13 +270,19 @@ export function CrossVerificationPanel({
       {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
         <div className="surface-elevated rounded-xl p-3 text-xs space-y-1 border border-[var(--border-strong)]">
           {data.meta.calendarConvertedFrom && (
-            <div>
-              📅 <strong className="tone-gold">農曆自動換算：</strong>
-              {data.meta.calendarConvertedFrom}
+            <div className="flex items-start gap-1.5">
+              <Calendar className="w-3.5 h-3.5 tone-gold shrink-0 mt-0.5" />
+              <span>
+                <strong className="tone-gold">農曆自動換算：</strong>
+                {data.meta.calendarConvertedFrom}
+              </span>
             </div>
           )}
           {data.meta.unknownTimeNotice && (
-            <div className="tone-ochre font-semibold">⚠️ {data.meta.unknownTimeNotice}</div>
+            <div className="tone-ochre font-semibold flex items-start gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{data.meta.unknownTimeNotice}</span>
+            </div>
           )}
         </div>
       )}
@@ -458,8 +465,9 @@ export function CrossVerificationPanel({
               </p>
             </div>
             <div className="surface-elevated rounded-xl p-3 border-l-3 border-[var(--accent-cinnabar)] space-y-1">
-              <div className="font-bold tone-cinnabar">
-                ⚠ 全盤最須防範盲點維度：{cv.smartArbitration.topBlindSpotDimension}
+              <div className="font-bold tone-cinnabar flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                全盤最須防範盲點維度：{cv.smartArbitration.topBlindSpotDimension}
               </div>
               <p className="leading-relaxed text-[var(--text-main)]/90">
                 {cv.smartArbitration.topBlindSpotSummary}

@@ -82,7 +82,7 @@ export function OverviewChapterModal({
               )}
               {modalChapter.hardTruth && (
                 <div className="surface-elevated rounded-xl p-3 border-l-4 border-[#a62c22] space-y-1">
-                  <div className="font-bold tone-cinnabar">⚠ 結構硬傷（壞）</div>
+                  <div className="font-bold tone-cinnabar">▸ 結構硬傷（壞）</div>
                   <p className="text-[var(--text-main)]/92">{modalChapter.hardTruth}</p>
                 </div>
               )}

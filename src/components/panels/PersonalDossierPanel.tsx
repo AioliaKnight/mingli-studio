@@ -441,7 +441,10 @@ export function PersonalDossierPanel({
               </div>
 
               <div className="surface-elevated rounded-xl p-3 space-y-2 border border-[var(--border-subtle)]">
-                <div className="text-[11px] font-bold tone-cinnabar">⚠ 三大風控守成月（嚴忌加槓桿與情緒異動）</div>
+                <div className="text-[11px] font-bold tone-cinnabar flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  三大風控守成月（嚴忌加槓桿與情緒異動）
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   {lowTop3.map(({ m, idx }) => (
                     <button

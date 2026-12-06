@@ -171,8 +171,8 @@ export function evaluateClassicalAstroDignities(chart: NatalChartResult): Classi
   // Hellenistic Sect: Sun in Houses 7..12 = above horizon (Day Chart); Houses 1..6 = below horizon (Night Chart)
   const isDayChart = sun ? sun.house >= 7 : true;
   const sect = isDayChart ? "晝生盤 (Day Chart)" : "夜生盤 (Night Chart)";
-  const greatestBenefic = isDayChart ? "♃ 木星（晝生第一吉星）" : "♀ 金星（夜生第一吉星）";
-  const challengingMalefic = isDayChart ? "♂ 火星（失時凶星・宜疏導急躁）" : "♄ 土星（失時凶星・宜防過度緊繃）";
+  const greatestBenefic = isDayChart ? "♃ 木星（晝生第一吉星）" : "♀︎ 金星（夜生第一吉星）";
+  const challengingMalefic = isDayChart ? "♂︎ 火星（失時凶星・宜疏導急躁）" : "♄ 土星（失時凶星・宜防過度緊繃）";
   const sectSummary = isDayChart
     ? "太陽落於地平線上方（第 7–12 宮），屬晝生盤：太陽、木星、土星得時順遂，木星為最大貴人助力；火星較易顯露急躁衝動，行動前多留冷靜期即能化險為夷。"
     : "太陽落於地平線下方（第 1–6 宮），屬夜生盤：月亮、金星、火星得時有力，金星為最大福祿與人緣磁場；土星壓力感較明顯，適合用紀律與長期主義轉化考驗。";
