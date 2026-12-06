@@ -1144,6 +1144,20 @@ export interface RuneSpreadResult {
   actionChecklist: string[];
 }
 
+export interface ConsistencyAuditCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface ConsistencyAuditSummary {
+  passedCount: number;
+  totalChecks: number;
+  status: "零衝突通過" | "已自動校準";
+  checks: ConsistencyAuditCheck[];
+}
+
 export interface UnifiedAnalysisResponse {
   meta: {
     generatedAt: string;
@@ -1180,6 +1194,7 @@ export interface UnifiedAnalysisResponse {
     precisionNote?: string;
     systemSummaries?: CrossSystemSummary[];
     smartArbitration?: SmartArbitrationSummary;
+    consistencyAudit?: ConsistencyAuditSummary;
     executiveSummary: string;
     dimensions: CrossVerificationItem[];
   };

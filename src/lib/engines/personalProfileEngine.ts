@@ -13,10 +13,7 @@ import type {
   PersonalTopicReading,
   ZiWeiResult,
 } from "../types";
-import { GAN_ELEMENT, ZHI_ELEMENT, getTenGod } from "./baziEngine";
-
-const CLASH_PAIRS = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
-const COMBO_PAIRS = ["子丑", "寅亥", "卯戌", "辰酉", "巳申", "午未"];
+import { scoreGanZhiMonth } from "./baziEngine";
 
 const ELEMENT_INDUSTRY: Record<ElementName, string> = {
   木: "教育培訓、內容出版、健康醫療、品牌文創、設計美學與綠色科技",
@@ -39,10 +36,6 @@ const PATTERN_CAREER_TRACK: Record<string, string> = {
   "月刃格（陽刃格）": "高執行強度開拓、主導型團隊領導、強競爭賽道搶占市佔率",
 };
 
-function isPair(list: string[], a: string, b: string): boolean {
-  return a !== b && list.some((p) => p.includes(a) && p.includes(b));
-}
-
 function clamp(n: number, min = 32, max = 96): number {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
@@ -64,30 +57,20 @@ function buildMonthlyForecast(
     const gz = lunar.getMonthInGanZhiExact();
     const g = gz[0] || "甲";
     const z = gz[1] || "寅";
-    const gEl = GAN_ELEMENT[g] || "木";
-    const zEl = ZHI_ELEMENT[z] || "木";
-    const tenGod = getTenGod(dayGan, g);
-
-    let score = 66;
-    if (xiYong.includes(gEl)) score += 9;
-    else if (jiShen.includes(gEl)) score -= 8;
-
-    if (xiYong.includes(zEl)) score += 14;
-    else if (jiShen.includes(zEl)) score -= 12;
-
-    const isClash = isPair(CLASH_PAIRS, z, dayZhi);
-    const isCombo = isPair(COMBO_PAIRS, z, dayZhi);
-    if (isClash) score -= 11;
-    if (isCombo) score += 7;
-
-    score = clamp(score, 36, 95);
+    // Unified Single-Source-of-Truth monthly scoring shared with baziEngine.annualTransit
+    const scored = scoreGanZhiMonth(g, z, dayGan, dayZhi, xiYong, jiShen);
+    const zEl = scored.zhiElement;
+    const tenGod = scored.ganTenGod;
+    const isClash = scored.isClash;
+    const isCombo = scored.isCombo;
+    const score = scored.score;
 
     const level: MonthlyFortuneItem["level"] =
       score >= 82
         ? "大吉衝刺"
         : score >= 70
         ? "順風上揚"
-        : score >= 56
+        : score >= 58
         ? "平穩積累"
         : "謹慎守成";
 

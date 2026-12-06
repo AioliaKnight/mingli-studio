@@ -115,41 +115,32 @@ export function buildMasterSynthesis(params: {
   const kBull = kPoint?.trend === "bull";
   const highPressure = pressureScore >= 65;
 
-  // --- 1. Six-Dimension Radar Scores (0-100) ---
-  const foundationScore = clamp(
-    64 +
-      (dm.strengthScore >= 35 && dm.strengthScore <= 72 ? 14 : 6) +
-      (ziwei.patternBadges.length >= 2 ? 8 : 4) +
-      (humanDesign.channels.length >= 2 ? 6 : 2)
-  );
-
+  // --- 1. Six-Dimension Radar Scores (0-100) — Strictly Aligned to Cross-Verification weightedScore! ---
+  const talentCross = crossDimensions.find((d) => d.dimension === "天賦決策");
   const careerCross = crossDimensions.find((d) => d.dimension === "事業官祿");
-  const careerScore = clamp(
-    (careerCross?.confidence ?? 72) +
-      (careerCross?.signalType === "強共識信號" ? 4 : -4) +
-      (kBull ? 4 : -2)
-  );
-
   const wealthCross = crossDimensions.find((d) => d.dimension === "財運累積");
-  const wealthScore = clamp(
-    (wealthCross?.confidence ?? 70) +
-      (currentDaYun?.favorability === "喜用" ? 8 : currentDaYun?.favorability === "忌神" ? -8 : 0) +
-      (nameology.baziMatchScore >= 75 ? 4 : 0)
-  );
-
   const relCross = crossDimensions.find((d) => d.dimension === "感情人際");
-  const relationshipScore = clamp(
-    (relCross?.confidence ?? 72) - (spousePalace.majorStars.some((s) => s.mutagen === "忌") ? 8 : 0) + (harmonicAspects.length >= 3 ? 6 : 0)
-  );
+  const healthCross = crossDimensions.find((d) => d.dimension === "壓力健康");
+  const timingCross = crossDimensions.find((d) => d.dimension === "流年轉折");
 
+  const foundationScore = clamp(
+    talentCross?.weightedScore ??
+      (64 +
+        (dm.strengthScore >= 35 && dm.strengthScore <= 72 ? 14 : 6) +
+        (ziwei.patternBadges.length >= 2 ? 8 : 4))
+  );
+  const careerScore = clamp(careerCross?.weightedScore ?? 70);
+  const wealthScore = clamp(wealthCross?.weightedScore ?? 68);
+  const relationshipScore = clamp(relCross?.weightedScore ?? 68);
   const resilienceScore = clamp(
-    94 - pressureScore * 0.42 + (humanDesign.definedCenters.length >= 4 ? 6 : 2)
+    healthCross?.weightedScore ?? Math.round(94 - pressureScore * 0.42)
   );
-
   const timingScore = clamp(
-    kClose * 0.65 +
-      (currentDaYun?.favorability === "喜用" ? 26 : currentDaYun?.favorability === "忌神" ? 10 : 18) +
-      (highPressure ? -7 : 5)
+    timingCross?.weightedScore ??
+      Math.round(
+        (bazi.annualTransit?.score ?? kClose) * 0.7 +
+          (currentDaYun?.favorability === "喜用" ? 24 : currentDaYun?.favorability === "忌神" ? 10 : 18)
+      )
   );
 
   const radarAxes: RadarAxisItem[] = [

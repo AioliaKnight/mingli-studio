@@ -219,7 +219,8 @@ export default function HomePage() {
           cached?.bazi?.daoistProfile?.boneWeight?.components &&
           cached?.bazi?.monthCommander &&
           cached?.bazi?.patternAudit &&
-          cached?.bazi?.tenGodDistribution
+          cached?.bazi?.tenGodDistribution &&
+          cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {
         setAnalysis(cached);

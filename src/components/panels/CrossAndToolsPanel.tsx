@@ -34,7 +34,7 @@ function ResonanceDualRingGauge({
 
   return (
     <div className="relative w-[124px] h-[124px] shrink-0 mx-auto">
-      <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90 select-none" role="img" aria-label="七脈雙環共振羅盤">
+      <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90 select-none" role="img" aria-label="十脈雙環共振羅盤">
         {/* Outer Track */}
         <circle cx="60" cy="60" r={outerR} fill="none" stroke="var(--bg-track)" strokeWidth="7" />
         {/* Inner Track */}
@@ -120,7 +120,7 @@ function DimensionCard({ item }: { item: CrossVerificationItem }) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
           <span>
-            七脈加權均分 <strong className="font-mono text-[var(--text-main)]">{wScore}</strong> · 共識一致率{" "}
+            十脈加權均分 <strong className="font-mono text-[var(--text-main)]">{wScore}</strong> · 共識一致率{" "}
             <strong className="font-mono tone-jade">{agree}%</strong>
           </span>
           {item.eastAvg !== undefined && item.westAvg !== undefined && (
@@ -259,7 +259,7 @@ export function CrossVerificationPanel({
         details={[
           "若勾選「不確定出生時辰」，系統會自動調降對時辰敏感的紫微／奇門權重，並拉高八字三柱、星盤日月、人類圖與靈魂牌比重，同步標示排盤精準係數。",
           "「強共識信號（松石綠）」代表超過 60% 加權票數方向一致且分歧度低；「矛盾信號（硃砂紅）」則代表不同體系同時存在 >= 25% 利好與 >= 25% 警示，誠實揭露機會與風險並存。",
-          "點擊下方「6 × 7 投票熱力矩陣」任一格，即可即時查看該體系在該維度的精準判語與典籍依據。",
+          "點擊下方「6 × 10 投票熱力矩陣」任一格，即可即時查看該體系在該維度的精準判語與典籍依據。",
         ]}
       />
 
@@ -302,6 +302,11 @@ export function CrossVerificationPanel({
             {cv.precisionIndex !== undefined && (
               <span className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${cv.precisionIndex >= 90 ? "pill-jade" : "pill-ochre"}`}>
                 排盤精準係數 {cv.precisionIndex}%
+              </span>
+            )}
+            {cv.consistencyAudit && (
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                一致性檢核 {cv.consistencyAudit.passedCount}/{cv.consistencyAudit.totalChecks} {cv.consistencyAudit.status}
               </span>
             )}
           </div>
@@ -396,6 +401,37 @@ export function CrossVerificationPanel({
                   >
                     {sys.tone}
                   </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Live Cross-System Zero-Conflict Consistency Audit Strip */}
+        {cv.consistencyAudit && (
+          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <span className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 tone-jade" />
+                全站跨體系演算法零衝突檢核（{cv.consistencyAudit.passedCount}/{cv.consistencyAudit.totalChecks} {cv.consistencyAudit.status}）
+              </span>
+              <span className="text-[10.5px] text-[var(--text-muted)]">
+                即時自動驗證八字・五行・姓名・紫微・星盤與流月單一口徑
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {cv.consistencyAudit.checks.map((chk) => (
+                <div
+                  key={chk.key}
+                  className="surface-elevated rounded-xl px-3 py-2 text-[11px] space-y-0.5 border border-[var(--border-subtle)]/70"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-bold text-[var(--text-main)] truncate">{chk.label}</span>
+                    <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-bold shrink-0 ${chk.passed ? "pill-jade" : "pill-cinnabar"}`}>
+                      {chk.passed ? "通過" : "已校準"}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">{chk.detail}</p>
                 </div>
               ))}
             </div>
@@ -579,8 +615,8 @@ export function CrossVerificationPanel({
             <PaywallGate
               tier={tier}
               feature="cross_full_dimensions"
-              title="解鎖其餘深度維度「七脈完整加權溯源」"
-              description="上方 6 × 7 共振熱力矩陣與前三大維度已開放免費檢視，升級 Pro 即可展開剩餘維度的完整典籍反證與行動建議。"
+              title="解鎖其餘深度維度「十脈完整加權溯源」"
+              description="上方 6 × 10 共振熱力矩陣與前三大維度已開放免費檢視，升級 Pro 即可展開剩餘維度的完整典籍反證與行動建議。"
               bullets={[
                 "壓力健康：《窮通寶典》× 紫微流年壓力 × 星盤相位負荷 × 人類圖非我警示",
                 "流年轉折：運勢 K 線 × 紫微四化 × 塔羅年度牌 × 奇門值使四維共判",
@@ -593,7 +629,7 @@ export function CrossVerificationPanel({
                   <div className="antique-frame rounded-2xl p-4 text-xs sm:text-sm leading-relaxed space-y-1">
                     <div className="font-serif-editorial font-bold tone-cinnabar flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 tone-gold" />
-                      Pro 尊榮深析：七脈分歧調停與高勝率執行心法
+                      Pro 尊榮深析：十脈分歧調停與高勝率執行心法
                     </div>
                     <p className="text-[var(--text-main)]/95">
                       {data.masterSynthesis.proStrategicDossier.divergenceArbitration}

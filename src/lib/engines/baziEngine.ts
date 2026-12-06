@@ -96,6 +96,48 @@ function computeLifeStage(stem: string, branch: string): string {
   return LIFE_STAGES_12[offset];
 }
 
+const CLASH_PAIRS_2 = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
+const COMBO_PAIRS_2 = ["子丑", "寅亥", "卯戌", "辰酉", "巳申", "午未"];
+
+/**
+ * Single Source of Truth for Monthly GanZhi Scoring (shared by BaZi 12-Month LiuYue & Personal Deep Profile!)
+ * Guarantees ZERO scoring discrepancy across tabs for the exact same GanZhi month.
+ */
+export function scoreGanZhiMonth(
+  gan: string,
+  zhi: string,
+  dayGan: string,
+  dayZhi: string,
+  xiYong: ElementName[],
+  jiShen: ElementName[]
+): {
+  ganTenGod: string;
+  ganElement: ElementName;
+  zhiElement: ElementName;
+  score: number;
+  isClash: boolean;
+  isCombo: boolean;
+} {
+  const ganElement = GAN_ELEMENT[gan] || "木";
+  const zhiElement = ZHI_ELEMENT[zhi] || "木";
+  const ganTenGod = getTenGod(dayGan, gan);
+  const isClash = zhi !== dayZhi && CLASH_PAIRS_2.some((p) => p.includes(zhi) && p.includes(dayZhi));
+  const isCombo = zhi !== dayZhi && COMBO_PAIRS_2.some((p) => p.includes(zhi) && p.includes(dayZhi));
+
+  let raw = 68;
+  if (xiYong.includes(ganElement)) raw += 8;
+  else if (jiShen.includes(ganElement)) raw -= 7;
+
+  if (xiYong.includes(zhiElement)) raw += 14;
+  else if (jiShen.includes(zhiElement)) raw -= 12;
+
+  if (isClash) raw -= 9;
+  if (isCombo) raw += 6;
+
+  const score = Math.min(95, Math.max(40, Math.round(raw)));
+  return { ganTenGod, ganElement, zhiElement, score, isClash, isCombo };
+}
+
 // 五虎遁月法：由年干推正月（寅月）天干索引
 const FIVE_TIGER_MONTH_START: Record<string, number> = {
   甲: 2, 己: 2, // 丙寅
@@ -1387,36 +1429,28 @@ export function calculateBazi(input: BirthInput): BaziResult {
     }
   }
 
-  // Deterministic 12-Month LiuYue Rhythm (五虎遁月法: 正月寅 -> 臘月丑)
+  // Deterministic 12-Month LiuYue Rhythm (五虎遁月法: 正月寅 -> 臘月丑) using unified scoreGanZhiMonth()
   const startMonthStemIdx = FIVE_TIGER_MONTH_START[tyGan] ?? 0;
   const monthlyRhythm: MonthlyTransitItem[] = Array.from({ length: 12 }, (_, mIdx) => {
     const mg = STEMS[(startMonthStemIdx + mIdx) % 10];
     const mz = BRANCHES[(2 + mIdx) % 12]; // 寅=2 .. 丑=1
-    const mgEl = GAN_ELEMENT[mg];
-    const mzEl = ZHI_ELEMENT[mz];
-    const mTenGod = getTenGod(dayGan, mg);
-    const mClashDay = clashPairsCheck.some(([a, b]) => (mz === a && dayZhi === b) || (mz === b && dayZhi === a));
-    const mScoreRaw =
-      72 +
-      (xiYong.includes(mgEl) ? 7 : jiShen.includes(mgEl) ? -6 : 0) +
-      (xiYong.includes(mzEl) ? 13 : jiShen.includes(mzEl) ? -12 : 0) +
-      (mClashDay ? -6 : 0);
-    const mScore = Math.min(95, Math.max(46, Math.round(mScoreRaw)));
+    const scored = scoreGanZhiMonth(mg, mz, dayGan, dayZhi, xiYong, jiShen);
+    const mScore = scored.score;
     const mFav: MonthlyTransitItem["favorability"] =
-      mScore >= 79 ? "旺運" : mScore <= 62 ? "宜守" : "平穩";
+      mScore >= 78 ? "旺運" : mScore <= 58 ? "宜守" : "平穩";
     const tip =
       mFav === "旺運"
-        ? `本月【${mg}${mz}・${mTenGod}】直補喜用【${mzEl}】，適合推進關鍵談判、發布作品或擴大營收。`
+        ? `本月【${mg}${mz}・${scored.ganTenGod}】直補喜用【${scored.zhiElement}】${scored.isCombo ? "且六合日支貴人相助" : ""}，適合推進關鍵談判、發布作品或擴大營收。`
         : mFav === "宜守"
-        ? `本月【${mg}${mz}・${mTenGod}】偏忌${mClashDay ? "且沖日支" : ""}，重合約細節覆核、降槓桿與充足睡眠。`
-        : `本月【${mg}${mz}・${mTenGod}】氣場平和，按節奏打磨進度、維繫人脈即可穩步累積。`;
+        ? `本月【${mg}${mz}・${scored.ganTenGod}】偏忌${scored.isClash ? "且沖日支" : ""}，重合約細節覆核、降槓桿與充足睡眠。`
+        : `本月【${mg}${mz}・${scored.ganTenGod}】氣場平和，按節奏打磨進度、維繫人脈即可穩步累積。`;
     return {
       monthNum: mIdx + 1,
       monthName: LUNAR_MONTH_NAMES[mIdx],
       solarApprox: SOLAR_MONTH_APPROX[mIdx],
       ganZhi: mg + mz,
-      ganTenGod: mTenGod,
-      element: mzEl,
+      ganTenGod: scored.ganTenGod,
+      element: scored.zhiElement,
       favorability: mFav,
       score: mScore,
       tip,
