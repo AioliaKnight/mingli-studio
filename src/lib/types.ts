@@ -869,6 +869,62 @@ export interface NatalTarotSummary {
   tarotElementAdvice: string;
 }
 
+export type TarotPictorialGaze =
+  | "right"
+  | "left"
+  | "front"
+  | "away"
+  | "up"
+  | "down"
+  | "dual";
+
+export interface TarotPictorialCardMeta {
+  gaze: TarotPictorialGaze;
+  effectiveGaze: TarotPictorialGaze;
+  gazeLabel: string;
+  actionVector: string;
+  sceneTone: "golden_dawn" | "storm_night" | "water_mist" | "earth_garden" | "stone_throne";
+  sceneToneLabel: string;
+  figureCount: "solo" | "duo" | "crowd" | "hand_emblem";
+  figureCountLabel: string;
+  visualTags: string[];
+}
+
+export interface TarotPictorialPairLink {
+  fromIndex: number;
+  toIndex: number;
+  fromCardName: string;
+  toCardName: string;
+  fromGaze: TarotPictorialGaze;
+  toGaze: TarotPictorialGaze;
+  interactionType:
+    | "mutual_gaze"
+    | "back_to_back"
+    | "forward_flow"
+    | "backward_look"
+    | "direct_confront"
+    | "exit_turn"
+    | "energy_handoff";
+  badge: string;
+  arrowGlyph: string;
+  tone: "synergy" | "tension" | "neutral";
+  headline: string;
+  narrative: string;
+  atmosphereShift?: string;
+  practicalTakeaway: string;
+}
+
+export interface TarotPictorialInteractionReport {
+  pairLinks: TarotPictorialPairLink[];
+  sharedMotifBridges: { motif: string; cards: string[]; meaning: string }[];
+  atmosphereArc: string;
+  populationRhythm: string;
+  storyboardNarrative: string;
+  honestGood: string;
+  honestBad: string;
+  decisiveConclusion: string;
+}
+
 export interface DrawnTarotCard {
   positionIndex: number;
   positionLabel: string;
@@ -897,6 +953,7 @@ export interface DrawnTarotCard {
   metaThinking?: { biasBroken: string; sharpPrompt: string };
   visualSymbolism?: TarotVisualSymbolism;
   numerologyStage?: { stageNumber: number; stageTitle: string; lifecycleNote: string };
+  pictorialMeta?: TarotPictorialCardMeta;
 }
 
 export interface TarotVisualSymbolism {
@@ -1099,6 +1156,13 @@ export interface TarotSpreadResult {
   userNote?: string;
   reflectionPrompt?: string;
   synthesisVerdict: string;
+  honestVerdict?: {
+    stanceLabel: string;
+    brightSide: string;
+    hardTruth: string;
+    decisiveConclusion: string;
+  };
+  pictorialInteraction?: TarotPictorialInteractionReport;
   eastWestLinkNote: string;
   actionChecklist: string[];
 }

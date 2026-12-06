@@ -4,10 +4,16 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { getTarotArtworkPath, TAROT_78_DECK, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
+import { getTarotArtworkPath, MAJOR_ARCANA, TAROT_78_DECK, TAROT_CARD_BACK_IMG } from "@/lib/data/tarot78DB";
 import { getTarotEsotericMeta } from "@/lib/data/tarotDeepSystemsDB";
 import { getCardKabbalahProfile } from "@/lib/data/kabbalahTreeDB";
+import {
+  analyzePictorialInteractions,
+  getCardPictorialMeta,
+} from "@/lib/data/tarotPictorialInteractionDB";
 import { KabbalahTreeVisualizer } from "./KabbalahTreeVisualizer";
+import { TarotDeckPicker, type ShuffledDeckSlot } from "./TarotDeckPicker";
+import { TarotPictorialInteractionDeck } from "./TarotPictorialInteractionDeck";
 import {
   getMinorNumerologyStage,
   getTarotVisualSymbolism,
@@ -32,6 +38,7 @@ import type {
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { AppDialog } from "@/components/common/AppDialog";
 import {
+  AlertTriangle,
   BookMarked,
   BookOpen,
   Check,
@@ -41,6 +48,7 @@ import {
   Compass,
   Copy,
   Eye,
+  Film,
   Hand,
   HelpCircle,
   History,
@@ -59,7 +67,32 @@ import {
   ZoomIn,
 } from "lucide-react";
 
-type RitualStage = "setup" | "shuffling" | "picking" | "reading";
+type RitualStage = "setup" | "shuffling" | "cutting" | "picking" | "reading";
+
+function secureRandomFloat(): number {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return arr[0] / 4294967296;
+  }
+  return Math.random();
+}
+
+function buildShuffledFullDeck(
+  mode: "full78" | "major22",
+  allowReversed: boolean
+): ShuffledDeckSlot[] {
+  const source = [...(mode === "major22" ? MAJOR_ARCANA : TAROT_78_DECK)];
+  for (let i = source.length - 1; i > 0; i--) {
+    const j = Math.floor(secureRandomFloat() * (i + 1));
+    [source[i], source[j]] = [source[j], source[i]];
+  }
+  return source.map((card, idx) => ({
+    slotIndex: idx,
+    cardId: card.id,
+    isReversed: allowReversed ? secureRandomFloat() < 0.32 : false,
+  }));
+}
 
 const SAMPLE_TAROT_QUESTIONS = [
   "這個新機會或合作案接下來三個月的發展走向？",
@@ -88,8 +121,6 @@ const EL_ROLE: Record<"火" | "水" | "風" | "土", string> = {
   風: "思辨決斷",
   土: "財富落地",
 };
-
-const FAN_DECK_SIZE = 15;
 
 function SpreadMiniDiagram({ count, id, active }: { count: number; id: TarotSpreadId; active: boolean }) {
   const cardCls = `rounded-[2px] border ${
@@ -234,8 +265,9 @@ export function TarotPanel({
     });
   };
 
-  const [pendingResult, setPendingResult] = useState<TarotSpreadResult | null>(null);
+  const [shuffledDeck, setShuffledDeck] = useState<ShuffledDeckSlot[]>([]);
   const [pickedFanSlots, setPickedFanSlots] = useState<number[]>([]);
+  const [committingPick, setCommittingPick] = useState(false);
   const [result, setResult] = useState<TarotSpreadResult | null>(null);
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [selectedCardIdx, setSelectedCardIdx] = useState(0);
@@ -243,7 +275,9 @@ export function TarotPanel({
   const [selectedClarifierIdx, setSelectedClarifierIdx] = useState<number | null>(null);
   const [clarifierTargetIdx, setClarifierTargetIdx] = useState<number>(0);
   const [history, setHistory] = useState<TarotSpreadResult[]>([]);
-  const [readingTab, setReadingTab] = useState<"summary" | "kabbalah" | "elements" | "narrative" | "hidden">("summary");
+  const [readingTab, setReadingTab] = useState<
+    "summary" | "pictorial" | "kabbalah" | "elements" | "narrative" | "hidden"
+  >("summary");
   const [showLineageDialog, setShowLineageDialog] = useState(false);
   const [showPhysicalModal, setShowPhysicalModal] = useState(false);
   const [manualSlots, setManualSlots] = useState<{ cardId: string; isReversed: boolean }[]>([]);
@@ -382,6 +416,7 @@ export function TarotPanel({
           allowReversed: true,
           userXiYong,
           manualCards: manualSlots,
+          drawSource: "physical_deck",
         }),
       });
       const data = (await res.json()) as TarotSpreadResult;
@@ -428,56 +463,117 @@ export function TarotPanel({
     });
   };
 
-  const startShuffleRitual = async () => {
-    setStage("shuffling");
-    setPickedFanSlots([]);
-    setPendingResult(null);
+  const finalizePickedSlots = async (slotIndices: number[], deckSnapshot: ShuffledDeckSlot[]) => {
+    setCommittingPick(true);
     try {
-      const [res] = await Promise.all([
-        fetch("/api/tarot", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            spreadId,
-            question: question.trim() || SAMPLE_TAROT_QUESTIONS[0],
-            deckMode,
-            allowReversed,
-            userXiYong,
-            seed: customSeed.trim() || undefined,
-          }),
+      const manualCards = slotIndices.map((slotIdx) => {
+        const chosen = deckSnapshot.find((s) => s.slotIndex === slotIdx) || deckSnapshot[slotIdx];
+        return {
+          cardId: chosen.cardId,
+          isReversed: chosen.isReversed,
+        };
+      });
+      const res = await fetch("/api/tarot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spreadId,
+          question: question.trim() || SAMPLE_TAROT_QUESTIONS[0],
+          deckMode,
+          allowReversed,
+          userXiYong,
+          seed: customSeed.trim() || undefined,
+          manualCards,
+          drawSource: "digital_fan",
         }),
-        new Promise((resolve) => setTimeout(resolve, 750)),
-      ]);
+      });
       const data = (await res.json()) as TarotSpreadResult;
       if (res.ok) {
-        setPendingResult(data);
-        setStage("picking");
+        commitReading(data);
       } else {
+        toast.error("牌陣推演失敗，請稍後重試");
         setStage("setup");
       }
     } catch {
+      toast.error("網路連線異常，請重試");
       setStage("setup");
+    } finally {
+      setCommittingPick(false);
     }
   };
 
-  const handlePickFromFan = (fanIndex: number) => {
-    if (!pendingResult || pickedFanSlots.includes(fanIndex)) return;
-    const targetCount = pendingResult.cards.length;
+  const startShuffleRitual = () => {
+    const freshDeck = buildShuffledFullDeck(deckMode, allowReversed);
+    setShuffledDeck(freshDeck);
+    setPickedFanSlots([]);
+    setCommittingPick(false);
+    setStage("shuffling");
+    window.setTimeout(() => {
+      setStage("cutting");
+    }, 980);
+  };
+
+  const handleCutDeck = (pileIndex: 0 | 1 | 2) => {
+    setShuffledDeck((prev) => {
+      const len = prev.length;
+      if (len < 3) return prev;
+      const cutBase =
+        pileIndex === 0
+          ? Math.floor(len * 0.28)
+          : pileIndex === 1
+          ? Math.floor(len * 0.52)
+          : Math.floor(len * 0.74);
+      const jitter = Math.floor((secureRandomFloat() - 0.5) * 4);
+      const cutAt = Math.max(1, Math.min(len - 1, cutBase + jitter));
+      const reordered = [...prev.slice(cutAt), ...prev.slice(0, cutAt)].map((item, idx) => ({
+        ...item,
+        slotIndex: idx,
+      }));
+      return reordered;
+    });
+    setPickedFanSlots([]);
+    setStage("picking");
+    toast.success(`已完成三疊切牌定氣，展開完整 ${deckMode === "major22" ? 22 : 78} 張牌組`);
+  };
+
+  const handleSkipCut = () => {
+    setPickedFanSlots([]);
+    setStage("picking");
+  };
+
+  const handlePickFromFan = (slotIndex: number) => {
+    if (committingPick || pickedFanSlots.includes(slotIndex)) return;
+    const targetCount = activeSpreadMeta.cardCount;
     if (pickedFanSlots.length >= targetCount) return;
 
-    const nextPicked = [...pickedFanSlots, fanIndex];
+    const nextPicked = [...pickedFanSlots, slotIndex];
     setPickedFanSlots(nextPicked);
 
     if (nextPicked.length >= targetCount) {
-      setTimeout(() => {
-        commitReading(pendingResult);
-      }, 360);
+      window.setTimeout(() => {
+        void finalizePickedSlots(nextPicked, shuffledDeck);
+      }, 320);
     }
   };
 
   const handleAutoPickRemaining = () => {
-    if (!pendingResult) return;
-    commitReading(pendingResult);
+    if (committingPick || shuffledDeck.length === 0) return;
+    const targetCount = activeSpreadMeta.cardCount;
+    const available = shuffledDeck
+      .map((s) => s.slotIndex)
+      .filter((idx) => !pickedFanSlots.includes(idx));
+    const needed = Math.max(0, targetCount - pickedFanSlots.length);
+    const autoAdded: number[] = [];
+    const pool = [...available];
+    for (let i = 0; i < needed && pool.length > 0; i++) {
+      const r = Math.floor(secureRandomFloat() * pool.length);
+      autoAdded.push(pool.splice(r, 1)[0]);
+    }
+    const finalSlots = [...pickedFanSlots, ...autoAdded];
+    setPickedFanSlots(finalSlots);
+    window.setTimeout(() => {
+      void finalizePickedSlots(finalSlots, shuffledDeck);
+    }, 260);
   };
 
   const revealAllSequentially = (count: number) => {
@@ -579,6 +675,12 @@ export function TarotPanel({
         : "",
       result.shadowCard ? `▸ 牌底陰影暗牌：${result.shadowCard.roman}. ${result.shadowCard.name}（潛意識底色）` : "",
       `\n▸ 綜合總判：${result.synthesisVerdict}`,
+      result.honestVerdict
+        ? `\n▸ 客觀直斷（好壞明講）：\n  【好】${result.honestVerdict.brightSide}\n  【壞】${result.honestVerdict.hardTruth}\n  【結論】${result.honestVerdict.decisiveConclusion}`
+        : "",
+      livePictorialReport
+        ? `\n▸ 牌面互動解法：${livePictorialReport.storyboardNarrative}\n  ${livePictorialReport.decisiveConclusion}`
+        : "",
       result.narrativeArc
         ? `\n▸ 五段弧線：\n  起點：${result.narrativeArc.origin}\n  張力：${result.narrativeArc.tension}\n  轉折：${result.narrativeArc.turning}\n  出口：${result.narrativeArc.exit}\n  回響：${result.narrativeArc.echo}`
         : "",
@@ -624,12 +726,18 @@ export function TarotPanel({
       : "pill-indigo";
 
   const currentStepNum =
-    stage === "setup" ? 1 : stage === "shuffling" || stage === "picking" ? 2 : allFlipped ? 4 : 3;
+    stage === "setup"
+      ? 1
+      : stage === "shuffling" || stage === "cutting" || stage === "picking"
+      ? 2
+      : allFlipped
+      ? 4
+      : 3;
 
-  const currentPickingCard =
-    pendingResult && pickedFanSlots.length < pendingResult.cards.length
-      ? pendingResult.cards[pickedFanSlots.length]
-      : null;
+  const livePictorialReport = useMemo(() => {
+    if (!result) return null;
+    return result.pictorialInteraction || analyzePictorialInteractions(result.cards);
+  }, [result]);
 
   return (
     <div className="space-y-5">
@@ -1069,207 +1177,22 @@ export function TarotPanel({
         </section>
       )}
 
-      {/* 4. PHASE 2A: SHUFFLING RITUAL ALTAR */}
-      {stage === "shuffling" && (
-        <section className="antique-frame tarot-altar-glow rounded-2xl py-12 px-4 flex flex-col items-center justify-center gap-5 animate-scroll-reveal">
-          <div className="relative w-44 h-48 flex items-center justify-center">
-            <div className="w-36 h-36 rounded-full bg-[var(--accent-gold)]/20 blur-2xl absolute animate-pulse" />
-            <img
-              src={TAROT_CARD_BACK_IMG}
-              alt="洗牌中"
-              className="w-26 aspect-[2/3] object-cover rounded-xl shadow-xl border border-[var(--accent-gold)]/75 absolute animate-shuffle-left"
-            />
-            <img
-              src={TAROT_CARD_BACK_IMG}
-              alt="洗牌中"
-              className="w-26 aspect-[2/3] object-cover rounded-xl shadow-xl border border-[var(--accent-gold)]/75 absolute animate-shuffle-right"
-            />
-            <img
-              src={TAROT_CARD_BACK_IMG}
-              alt="洗牌中"
-              className="w-26 aspect-[2/3] object-cover rounded-xl shadow-2xl border-2 border-[var(--accent-gold)] relative z-10"
-            />
-          </div>
-          <div className="text-center space-y-1.5">
-            <div className="font-serif-editorial font-bold text-lg tone-cinnabar tracking-[0.18em]">
-              凝神聚氣・洗牌定陣中
-            </div>
-            <p className="text-xs text-[var(--text-muted)] max-w-md">
-              正在為「<strong className="text-[var(--text-main)]">{question}</strong>」淨化牌組，即將展開扇形牌陣供您憑直覺親選...
-            </p>
-          </div>
-        </section>
-      )}
-
-      {/* 5. PHASE 2B: INTERACTIVE FAN-DECK PICKER (Hand-Pick Your Own Cards!) */}
-      {stage === "picking" && pendingResult && (
-        <section className="antique-frame tarot-altar-glow rounded-2xl p-4 sm:p-6 space-y-5 animate-scroll-reveal">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full seal-stamp text-[11px] font-bold flex items-center gap-1">
-                  <Hand className="w-3 h-3" />
-                  親手選牌（{pickedFanSlots.length} / {pendingResult.cards.length}）
-                </span>
-                <h3 className="font-serif-editorial font-bold text-base sm:text-lg">
-                  {activeSpreadMeta.name.split("（")[0]}
-                </h3>
-              </div>
-              {currentPickingCard ? (
-                <p className="text-xs text-[var(--text-muted)]">
-                  請憑第一直覺點選下方任一張牌背，作為{" "}
-                  <strong className="tone-cinnabar">
-                    第 {currentPickingCard.positionIndex} 位【{currentPickingCard.positionLabel}】
-                  </strong>
-                  （{currentPickingCard.positionRole}）
-                </p>
-              ) : (
-                <p className="text-xs tone-jade font-bold">
-                  ✦ 全數牌位已選定，正在鋪展牌桌...
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAutoPickRemaining}
-              className="text-xs px-3 py-1.5 rounded-xl pill-gold font-bold hover:opacity-90 cursor-pointer active:scale-95 shrink-0"
-            >
-              交由直覺自動抽完 ▸
-            </button>
-          </div>
-
-          {/* Desktop Curved Fan Arc (sm+) */}
-          <div className="hidden sm:flex items-end justify-center pt-10 pb-6 overflow-visible min-h-[215px]">
-            <div className="flex items-end justify-center">
-              {Array.from({ length: FAN_DECK_SIZE }, (_, idx) => {
-                const isPicked = pickedFanSlots.includes(idx);
-                const center = (FAN_DECK_SIZE - 1) / 2;
-                const offset = idx - center;
-                const angle = offset * 3.8; // -26.6deg to +26.6deg
-                const liftY = Math.abs(offset) * Math.abs(offset) * 0.65;
-
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={isPicked}
-                    onClick={() => handlePickFromFan(idx)}
-                    aria-label={`點選第 ${idx + 1} 張牌`}
-                    style={{
-                      transform: isPicked
-                        ? `translateY(-48px) scale(0.85)`
-                        : `translateY(${liftY}px) rotate(${angle}deg)`,
-                      marginLeft: idx === 0 ? 0 : -40,
-                      zIndex: idx + 1,
-                    }}
-                    className={`relative w-[84px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-all duration-300 focus:outline-none ${
-                      isPicked
-                        ? "opacity-0 pointer-events-none border-transparent"
-                        : "border-[var(--accent-gold)]/80 shadow-lg cursor-pointer hover:z-40 hover:-translate-y-7 hover:scale-108 hover:border-[var(--accent-cinnabar)] hover:shadow-2xl active:scale-95"
-                    }`}
-                  >
-                    <img
-                      src={TAROT_CARD_BACK_IMG}
-                      alt="塔羅牌背"
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Mobile Single-Row Horizontal Overlapping Fan Strip (< sm — NEVER stacks vertically!) */}
-          <div className="sm:hidden space-y-1.5">
-            <div className="flex flex-nowrap items-end overflow-x-auto pt-5 pb-3 px-4 no-scrollbar snap-x">
-              {Array.from({ length: FAN_DECK_SIZE }, (_, idx) => {
-                const isPicked = pickedFanSlots.includes(idx);
-                const center = (FAN_DECK_SIZE - 1) / 2;
-                const tilt = (idx - center) * 1.4;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={isPicked}
-                    onClick={() => handlePickFromFan(idx)}
-                    aria-label={`點選第 ${idx + 1} 張牌`}
-                    style={{
-                      transform: isPicked ? "translateY(-28px) scale(0.85)" : `rotate(${tilt}deg)`,
-                      marginLeft: idx === 0 ? 0 : -14,
-                      zIndex: idx + 1,
-                    }}
-                    className={`relative w-[68px] shrink-0 snap-center aspect-[2/3] rounded-xl overflow-hidden border-2 transition-all duration-300 focus:outline-none ${
-                      isPicked
-                        ? "opacity-0 pointer-events-none border-transparent"
-                        : "border-[var(--accent-gold)]/85 shadow-md cursor-pointer active:-translate-y-4 active:scale-105 active:border-[var(--accent-cinnabar)]"
-                    }`}
-                  >
-                    <img
-                      src={TAROT_CARD_BACK_IMG}
-                      alt="塔羅牌背"
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute bottom-1 right-1 text-[8.5px] font-mono px-1 rounded bg-black/60 text-[#f5e3be]">
-                      {idx + 1}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="text-[10.5px] text-center text-[var(--text-muted)]">
-              ← 左右橫滑扇形牌組，憑直覺輕點選牌 →
-            </div>
-          </div>
-
-          {/* Live Target Spread Slots beneath Fan (Strictly Single Horizontal Row!) */}
-          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-            <div className="text-[11px] font-bold text-[var(--text-muted)] text-center">
-              已入陣牌位（橫向依序排開，完成全部選牌即進入 3D 翻牌解讀）
-            </div>
-            <div
-              className={`flex flex-nowrap overflow-x-auto gap-2.5 pb-1.5 px-1 no-scrollbar snap-x ${
-                pendingResult.cards.length <= 5 ? "sm:justify-center" : "lg:justify-center"
-              }`}
-            >
-              {pendingResult.cards.map((slot, sIdx) => {
-                const filled = sIdx < pickedFanSlots.length;
-                const isNext = sIdx === pickedFanSlots.length;
-                return (
-                  <div
-                    key={slot.positionIndex}
-                    className="w-[74px] sm:w-[86px] shrink-0 snap-center space-y-1 text-center"
-                  >
-                    <div
-                      className={`aspect-[2/3] rounded-xl flex items-center justify-center overflow-hidden transition-all ${
-                        filled
-                          ? "border-2 border-[var(--accent-cinnabar)] shadow-md animate-tarot-deal"
-                          : isNext
-                          ? "border-2 border-dashed border-[var(--accent-gold)] bg-[var(--accent-gold-bg)] animate-pulse"
-                          : "border border-dashed border-[var(--border-strong)]/60 surface-elevated/50"
-                      }`}
-                    >
-                      {filled ? (
-                        <img
-                          src={TAROT_CARD_BACK_IMG}
-                          alt="已選牌"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="font-mono text-xs font-bold tone-gold">
-                          {slot.positionIndex}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] font-bold truncate text-[var(--text-muted)]">
-                      {slot.positionLabel}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+      {/* 4 & 5. PHASE 2: FULL 78-CARD (OR 22-CARD) SHUFFLE, 3-PILE CUT & INTERACTIVE DECK PICKER */}
+      {(stage === "shuffling" || stage === "cutting" || stage === "picking") && (
+        <TarotDeckPicker
+          stage={stage}
+          question={question.trim() || SAMPLE_TAROT_QUESTIONS[0]}
+          spreadName={activeSpreadMeta.name}
+          positions={activeSpreadMeta.positions}
+          shuffledDeck={shuffledDeck}
+          pickedSlotIndices={pickedFanSlots}
+          onCutDeck={handleCutDeck}
+          onSkipCut={handleSkipCut}
+          onPickSlot={handlePickFromFan}
+          onAutoPickRemaining={handleAutoPickRemaining}
+          onReshuffle={startShuffleRitual}
+          isCommitting={committingPick}
+        />
       )}
 
       {/* 6. PHASE 3 & 4: 3D FLIP TABLE + FOCUSED CARD SHOWCASE + SYNTHESIS */}
@@ -2012,9 +1935,69 @@ export function TarotPanel({
                     {activeCard.positionRole}
                   </div>
 
-                  <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
-                    {activeCard.interpretation}
-                  </p>
+                  {/* Structured Card Verdict & Live Pictorial Gaze Clues */}
+                  {(() => {
+                    const pMeta =
+                      activeCard.pictorialMeta ||
+                      getCardPictorialMeta(activeCard.cardId, activeCard.isReversed);
+                    return (
+                      <div className="space-y-2.5">
+                        <div className="rounded-xl px-3.5 py-3 surface-elevated border-l-4 border-[var(--accent-cinnabar)] space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="font-bold tone-cinnabar">
+                              ▸ {activeCard.isReversed ? "逆位直斷解讀" : "正位直斷解讀"}
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {activeCard.keywords.slice(0, 3).map((kw) => (
+                                <span
+                                  key={kw}
+                                  className="text-[10px] px-2 py-0.5 rounded-full pill-gold font-semibold"
+                                >
+                                  #{kw}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <p className="text-sm leading-[1.85] text-[var(--text-main)]/95">
+                            {activeCard.interpretation}
+                          </p>
+                        </div>
+
+                        {/* Pictorial Interaction Cue Strip right inside Card Inspector */}
+                        <div className="rounded-xl px-3.5 py-2.5 surface-elevated border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <div className="space-y-0.5 min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold tone-gold inline-flex items-center gap-1">
+                                <Film className="w-3.5 h-3.5" />
+                                牌面互動線索：
+                              </span>
+                              <span className="px-2 py-0.2 rounded-full pill-jade font-bold text-[10px]">
+                                視線：{pMeta.gazeLabel}
+                              </span>
+                              <span className="px-2 py-0.2 rounded-full pill-indigo font-bold text-[10px]">
+                                氛圍：{pMeta.sceneToneLabel.split("（")[0]}
+                              </span>
+                              <span className="px-2 py-0.2 rounded-full pill-gold font-bold text-[10px]">
+                                {pMeta.figureCountLabel}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                              畫面動作：{pMeta.actionVector}
+                            </div>
+                          </div>
+                          {allFlipped && (
+                            <button
+                              type="button"
+                              onClick={() => setReadingTab("pictorial")}
+                              className="text-[11px] px-2.5 py-1 rounded-lg pill-cinnabar font-bold cursor-pointer hover:opacity-90 shrink-0"
+                            >
+                              看跨牌互動分鏡 →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Court Card 4-Tier Gender-Neutral Role Decoder (Page/Knight/Queen/King) */}
                   {activeCard.courtProfile && (
@@ -2237,11 +2220,12 @@ export function TarotPanel({
                 </button>
               </div>
 
-              {/* Clean 5-Tab Reading Switcher (includes Interactive Kabbalah Tree of Life & Lurianic Diagnosis) */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
+              {/* Clean 6-Tab Reading Switcher (includes Pictorial Interaction Storyboard & Kabbalah Tree of Life!) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
                 {(
                   [
-                    ["summary", "綜合總評", Sparkles],
+                    ["summary", "總評與直斷", Sparkles],
+                    ["pictorial", "牌面互動解法", Film],
                     ["kabbalah", "生命之樹・卡巴拉", Compass],
                     ["elements", "黃金黎明與元素", Layers],
                     ["narrative", "敘事與牌關係", Scale],
@@ -2264,6 +2248,15 @@ export function TarotPanel({
                 ))}
               </div>
 
+              {/* READING TAB: Interactive Pictorial & Gaze Interaction Storyboard */}
+              {readingTab === "pictorial" && livePictorialReport && (
+                <TarotPictorialInteractionDeck
+                  cards={result.cards}
+                  report={livePictorialReport}
+                  onSelectCard={(idx) => focusAndScrollCard(idx)}
+                />
+              )}
+
               {/* READING TAB: Interactive Kabbalah Tree of Life × Lurianic Kabbalah */}
               {readingTab === "kabbalah" && (
                 <div className="animate-tab-enter">
@@ -2271,10 +2264,49 @@ export function TarotPanel({
                 </div>
               )}
 
-              {/* READING TAB 1: Comprehensive Master Synthesis + Yes/No + Timing + Action Plan */}
+              {/* READING TAB 1: Comprehensive Master Synthesis (Candid Good/Bad Verdict) + Yes/No + Timing + Action Plan */}
               {readingTab === "summary" && (
                 <div className="space-y-4 animate-tab-enter">
-                  <div className="text-xs sm:text-[14px] leading-[1.9] text-[var(--text-main)]/95 surface-elevated rounded-2xl px-4 py-3.5 border-l-3 border-[var(--accent-cinnabar)]">
+                  {/* Candid Balanced Verdict Ledger (好壞明講・必有結論) */}
+                  {result.honestVerdict && (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-serif-editorial font-bold text-sm tone-cinnabar flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4" />
+                          塔羅客觀總斷・好壞明講
+                        </span>
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                          {result.honestVerdict.stanceLabel}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-[13px]">
+                        <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#1b664f] space-y-1">
+                          <div className="font-bold tone-jade flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            盤面利好優勢（好在哪裡）
+                          </div>
+                          <p className="leading-[1.78] text-[var(--text-main)]/93">
+                            {result.honestVerdict.brightSide}
+                          </p>
+                        </div>
+                        <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#a62c22] space-y-1">
+                          <div className="font-bold tone-cinnabar flex items-center gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                            盤面阻力硬傷（必須正視的風險）
+                          </div>
+                          <p className="leading-[1.78] text-[var(--text-main)]/93">
+                            {result.honestVerdict.hardTruth}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="antique-frame rounded-xl px-4 py-3 text-xs sm:text-[13.5px] font-semibold leading-relaxed text-[var(--text-main)]">
+                        <strong className="tone-cinnabar mr-1">▸ 直斷結論：</strong>
+                        {result.honestVerdict.decisiveConclusion}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="text-xs sm:text-[14px] leading-[1.9] text-[var(--text-main)]/95 surface-elevated rounded-2xl px-4 py-3.5 border-l-3 border-[var(--accent-gold)]">
                     {result.synthesisVerdict}
                   </div>
 

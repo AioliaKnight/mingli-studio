@@ -18,6 +18,7 @@ export async function POST(request: Request) {
           ? body.timeFactor
           : undefined,
       manualCards: Array.isArray(body.manualCards) ? body.manualCards : undefined,
+      drawSource: body.drawSource === "physical_deck" || body.drawSource === "digital_fan" ? body.drawSource : undefined,
     });
     return NextResponse.json(result);
   } catch (err) {

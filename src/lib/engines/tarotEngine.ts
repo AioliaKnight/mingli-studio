@@ -1,6 +1,10 @@
 import { MAJOR_ARCANA, TAROT_78_DECK, type TarotCardDef, type TarotElement } from "../data/tarot78DB";
 import { getTarotEsotericMeta } from "../data/tarotDeepSystemsDB";
 import {
+  analyzePictorialInteractions,
+  getCardPictorialMeta,
+} from "../data/tarotPictorialInteractionDB";
+import {
   analyzeNumerologyProgression,
   analyzeSpreadVisualAndArchetypes,
   estimateTarotTiming,
@@ -1006,6 +1010,7 @@ export interface DrawTarotInput {
   seed?: string;
   timeFactor?: TimeFactorKey;
   manualCards?: { cardId: string; isReversed?: boolean }[];
+  drawSource?: "digital_fan" | "physical_deck";
 }
 
 export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
@@ -1112,6 +1117,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       metaThinking: card.suit === "major" ? MAJOR_META_THINKING[card.number] : undefined,
       visualSymbolism: getTarotVisualSymbolism(card, isReversed),
       numerologyStage: getMinorNumerologyStage(card),
+      pictorialMeta: getCardPictorialMeta(card.id, isReversed),
     };
 
     return { def: card, card: drawnCard };
@@ -1149,6 +1155,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       remediationKey: sEsoteric.remediationKey,
       visualSymbolism: getTarotVisualSymbolism(sDef, false),
       numerologyStage: getMinorNumerologyStage(sDef),
+      pictorialMeta: getCardPictorialMeta(sDef.id, false),
     };
   }
 
@@ -1189,12 +1196,14 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
       metaThinking: cDef.suit === "major" ? MAJOR_META_THINKING[cDef.number] : undefined,
       visualSymbolism: getTarotVisualSymbolism(cDef, isRev),
       numerologyStage: getMinorNumerologyStage(cDef),
+      pictorialMeta: getCardPictorialMeta(cDef.id, isRev),
     });
   }
 
   const cards = drawnPairs.map((x) => x.card);
   const numerologyProgression = analyzeNumerologyProgression(cards);
   const visualArchetypeSynthesis = analyzeSpreadVisualAndArchetypes(cards);
+  const pictorialInteraction = analyzePictorialInteractions(cards);
   const missingElements = (["火", "水", "風", "土"] as TarotElement[]).filter(
     (el) => elementDistribution[el] === 0
   );
@@ -1299,6 +1308,44 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     `${dignitySynthesisPart}${courtNote}${missingNote}${metaNote}` +
     `終局核心落點在【${finalCard.positionLabel}：${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}｜占星${finalCard.astro}）】，參考流速為「${timingEstimate.windowLabel}」：${finalCard.interpretation}`;
 
+  // Candid Balanced Honest Verdict (好壞明講・不報喜不報憂・必有結論)
+  const uprightCards = cards.filter((c) => !c.isReversed);
+  const reversedCards = cards.filter((c) => c.isReversed);
+  const honestVerdict = {
+    stanceLabel:
+      overallTendency === "順風顯化"
+        ? "中立直斷：優勢明顯，但防自滿與疏漏"
+        : overallTendency === "防風控險"
+        ? "中立直斷：阻力大於推力，先止血再談進攻"
+        : overallTendency === "轉折契機"
+        ? "中立直斷：好壞並陳，成敗全看關鍵抉擇"
+        : "中立直斷：節奏放緩，宜沉澱校準莫硬衝",
+    brightSide:
+      `${
+        uprightCards.length > 0
+          ? `盤面正位亮點集中在【${uprightCards.slice(0, 2).map((c) => `${c.positionLabel}・${c.name}`).join("、")}】（關鍵動能：${uprightCards[0].keywords.slice(0, 2).join("、")}）。`
+          : `雖全陣逆位壓力較重，但這正是迫使你停損重整、看清真相的轉機。`
+      }${pictorialInteraction.honestGood}`,
+    hardTruth:
+      `${
+        reversedCards.length > 0
+          ? `不可迴避的阻力出在【${reversedCards.slice(0, 2).map((c) => `${c.positionLabel}・${c.name}逆`).join("、")}】（盲點：${reversedCards[0].keywords.slice(0, 2).join("、")}）。`
+          : `全盤正位看似順風，最大暗傷反而是低估執行細節或因過於樂觀而少了退路。`
+      }${
+        missingElementsReport.isSignificant && missingElementsReport.missingItems.length > 0
+          ? `且全陣缺席【${missingElementsReport.missingItems.map((m) => `${m.element}象`).join("、")}】——${missingElementsReport.missingItems[0].blindSpot} `
+          : ""
+      }${pictorialInteraction.honestBad}`,
+    decisiveConclusion:
+      `綜合【${yesNoSignal.verdict}】與終局牌【${finalCard.name}（${finalCard.isReversed ? "逆位" : "正位"}）】：${
+        finalCard.isReversed
+          ? `現階段絕不建議盲目梭哈或急著定案，先處理「${reversedCards[0]?.name || finalCard.name}」暴露的卡點，等關鍵條件補齊再出手。`
+          : overallTendency === "順風顯化"
+          ? `大方向站得住腳，把 48 小時內最該做的具體動作立刻落地，趁【${timingEstimate.windowLabel}】窗口拿結果。`
+          : `這件事成不成取決於你是否願意主動調整作法——用「${finalCard.keywords[0]}」取代慣性應對，局勢就會明顯打開。`
+      }`,
+  };
+
   // Clearly distinguish Modern East-West Extension from Classical Golden Dawn!
   const eastWestLinkNote = input.userXiYong?.length
     ? `本陣主導氣場為${elTheme[dominantEl]} 若延伸對照你的東方八字喜用【${input.userXiYong.join("、")}】（${matchesUserXiYong(dominantEl, input.userXiYong) ? "目前主導元素與八字喜用方向相合相助" : "目前主導元素與八字喜用屬性有別，可藉作息與環境色調微調平衡"}），此為現代東西合參補充視角，與西方黃金黎明原法各自獨立、不改變主牌陣定調。`
@@ -1338,7 +1385,7 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     timeFactor,
     timeFactorLabel: timeMeta.label,
     deckMode,
-    drawSource: isPhysicalDeck ? "physical_deck" : "digital_fan",
+    drawSource: input.drawSource || (isPhysicalDeck ? "physical_deck" : "digital_fan"),
     cards,
     elementDistribution,
     missingElements,
@@ -1367,6 +1414,8 @@ export function drawTarotSpread(input: DrawTarotInput): TarotSpreadResult {
     journalPrompts,
     reflectionPrompt,
     synthesisVerdict,
+    honestVerdict,
+    pictorialInteraction,
     eastWestLinkNote,
     actionChecklist,
   };
