@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { BaziResult, ElementName } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
-import { BookOpen, CalendarRange, Compass, ShieldAlert } from "lucide-react";
+import { AppDialog } from "@/components/common/AppDialog";
+import { BookOpen, CalendarRange, ChevronLeft, ChevronRight, Compass, ShieldAlert } from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
   木: "pill-jade",
@@ -27,19 +28,12 @@ export function BaziDaoistLuckTab({
   tier: PlanTier;
   onUpgradeClick: () => void;
 }) {
-  const currentDaYunIdx = Math.max(
-    0,
-    bazi.daYun.findIndex((dy) => activeYear >= dy.startYear && activeYear <= dy.endYear)
-  );
-  const [selectedDaYunIdx, setSelectedDaYunIdx] = useState<number>(currentDaYunIdx);
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(() => {
-    const nowM = new Date().getMonth();
-    return (nowM + 11) % 12;
-  });
+  const [modalDaYunIdx, setModalDaYunIdx] = useState<number | null>(null);
+  const [modalMonthIdx, setModalMonthIdx] = useState<number | null>(null);
 
-  const selectedDaYun = bazi.daYun[selectedDaYunIdx] || bazi.daYun[currentDaYunIdx] || bazi.daYun[0];
-  const activeMonthItem =
-    bazi.annualTransit?.monthlyRhythm[selectedMonthIdx] || bazi.annualTransit?.monthlyRhythm[0];
+  const modalDaYun = modalDaYunIdx !== null ? bazi.daYun[modalDaYunIdx] || null : null;
+  const monthlyList = bazi.annualTransit?.monthlyRhythm || [];
+  const modalMonthItem = modalMonthIdx !== null ? monthlyList[modalMonthIdx] || null : null;
 
   return (
     <div className="space-y-6">
@@ -271,8 +265,7 @@ export function BaziDaoistLuckTab({
               <span className="hidden sm:inline">松石＝旺運進攻 ｜ 金＝平穩推進 ｜ 硃砂＝宜守控險</span>
             </div>
             <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 items-end pt-2">
-              {bazi.annualTransit.monthlyRhythm.map((m, idx) => {
-                const isSel = idx === selectedMonthIdx;
+              {monthlyList.map((m, idx) => {
                 const barColor =
                   m.favorability === "旺運"
                     ? "#1b664f"
@@ -284,12 +277,8 @@ export function BaziDaoistLuckTab({
                   <button
                     key={m.monthNum}
                     type="button"
-                    onClick={() => setSelectedMonthIdx(idx)}
-                    className={`flex flex-col items-center gap-1 rounded-xl py-1.5 px-1 border transition-all cursor-pointer ${
-                      isSel
-                        ? "surface-elevated border-[var(--accent-cinnabar)] shadow-sm"
-                        : "border-transparent hover:surface-elevated"
-                    }`}
+                    onClick={() => setModalMonthIdx(idx)}
+                    className="flex flex-col items-center gap-1 rounded-xl py-1.5 px-1 border border-transparent hover:surface-elevated hover:border-[var(--accent-gold)] transition-all cursor-pointer active:scale-95"
                   >
                     <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)]">
                       {m.score}
@@ -300,7 +289,7 @@ export function BaziDaoistLuckTab({
                         animate={{ height: `${barH}px` }}
                         transition={{ duration: 0.45, delay: idx * 0.025 }}
                         className="w-4 sm:w-5 rounded-t-md"
-                        style={{ backgroundColor: barColor, opacity: isSel ? 1 : 0.72 }}
+                        style={{ backgroundColor: barColor, opacity: 0.85 }}
                       />
                     </div>
                     <span className="font-serif-editorial text-[11px] font-bold leading-none">
@@ -313,31 +302,6 @@ export function BaziDaoistLuckTab({
                 );
               })}
             </div>
-
-            <AnimatePresence mode="wait">
-              {activeMonthItem && (
-                <motion.div
-                  key={`month-${activeMonthItem.monthNum}`}
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="surface-elevated rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border border-[var(--border-subtle)]"
-                >
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
-                      {activeMonthItem.monthName}・{activeMonthItem.ganZhi}（{activeMonthItem.solarApprox}）
-                    </span>
-                    <span className={`text-[10.5px] px-2 py-0.5 rounded-full font-bold ${EL_COLOR[activeMonthItem.element]}`}>
-                      {activeMonthItem.ganTenGod} · 地支{activeMonthItem.element}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--text-main)]/92 w-full sm:w-auto">
-                    {activeMonthItem.tip}
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </section>
       )}
@@ -409,69 +373,23 @@ export function BaziDaoistLuckTab({
           </span>
         </div>
 
-        <AnimatePresence mode="wait">
-          {selectedDaYun && (
-            <motion.div
-              key={`dy-spot-${selectedDaYun.index}`}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18 }}
-              className="surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-gold)] space-y-1 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-serif-editorial font-bold text-sm flex items-center gap-2">
-                  <span className="tone-cinnabar">
-                    {selectedDaYun.ganZhi}大運（{selectedDaYun.startAge}–{selectedDaYun.endAge} 歲｜{selectedDaYun.startYear}–{selectedDaYun.endYear}）
-                  </span>
-                  {activeYear >= selectedDaYun.startYear && activeYear <= selectedDaYun.endYear && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-sans font-bold">現行大運</span>
-                  )}
-                </div>
-                <span
-                  className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
-                    selectedDaYun.favorability === "喜用"
-                      ? "pill-jade"
-                      : selectedDaYun.favorability === "忌神"
-                      ? "pill-cinnabar"
-                      : "pill-gold"
-                  }`}
-                >
-                  {selectedDaYun.favorability}大運 · 天干{selectedDaYun.ganTenGod} · 地支{selectedDaYun.element}
-                </span>
-              </div>
-              <p className="leading-relaxed text-[var(--text-main)]/92">
-                {selectedDaYun.summary}
-                {selectedDaYun.favorability === "喜用"
-                  ? " 此十年外部順風阻力小，非常適合放大籌碼、升級事業賽道與建立代表作。"
-                  : selectedDaYun.favorability === "忌神"
-                  ? " 此十年外在環境考驗偏多，最佳勝率心法是「降槓桿、穩現金流、深耕核心硬實力」。"
-                  : " 此十年屬於穩健過渡與蓄力調整期，宜按部就班累積信用與長線複利。"}
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         <div className="flex overflow-x-auto pb-1.5 gap-2.5 snap-x no-scrollbar sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
           {bazi.daYun.map((dy, idx) => {
             const isCurrent = activeYear >= dy.startYear && activeYear <= dy.endYear;
-            const isSel = idx === selectedDaYunIdx;
             return (
               <button
                 key={dy.index}
                 type="button"
-                onClick={() => setSelectedDaYunIdx(idx)}
-                className={`text-left snap-start shrink-0 w-[166px] sm:w-auto surface-elevated rounded-xl p-3 space-y-1.5 border transition-all cursor-pointer active:scale-[0.98] ${
-                  isSel
-                    ? "antique-frame border-[var(--accent-cinnabar)] palace-active-glow"
-                    : isCurrent
-                    ? "border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/25"
-                    : "border-transparent hover:border-[var(--border-strong)]"
+                onClick={() => setModalDaYunIdx(idx)}
+                className={`text-left snap-start shrink-0 w-[166px] sm:w-auto surface-elevated rounded-xl p-3 space-y-1.5 border transition-all cursor-pointer active:scale-[0.98] hover:shadow-sm group ${
+                  isCurrent
+                    ? "antique-frame border-[var(--accent-cinnabar)]/80"
+                    : "border-transparent hover:border-[var(--accent-gold)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-serif-editorial text-lg font-bold">{dy.ganZhi}</span>
+                    <span className="font-serif-editorial text-lg font-bold group-hover:tone-cinnabar">{dy.ganZhi}</span>
                     {isCurrent && (
                       <span className="text-[9.5px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
                     )}
@@ -494,12 +412,177 @@ export function BaziDaoistLuckTab({
                 <div className="text-xs font-semibold tone-gold">
                   {dy.ganTenGod} · 地支{dy.element}
                 </div>
-                <p className="text-[11px] text-[var(--text-muted)] leading-snug">{dy.summary}</p>
+                <p className="text-[11px] text-[var(--text-muted)] leading-snug line-clamp-2">{dy.summary}</p>
+                <div className="text-[10px] font-bold tone-cinnabar pt-0.5">點擊詳解 ↗</div>
               </button>
             );
           })}
         </div>
       </div>
+
+      {/* Modal 1: LiuYue Monthly Detail Popup */}
+      <AppDialog
+        open={modalMonthItem !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalMonthIdx(null);
+        }}
+        title={
+          modalMonthItem
+            ? `${bazi.annualTransit?.year || activeYear} 年 ${modalMonthItem.monthName}・${modalMonthItem.ganZhi}`
+            : "流月戰略詳解"
+        }
+        description={
+          modalMonthItem
+            ? `${modalMonthItem.solarApprox} · 天干${modalMonthItem.ganTenGod} · 地支${modalMonthItem.element}`
+            : undefined
+        }
+        icon={<CalendarRange className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalMonthIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + monthlyList.length) % monthlyList.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一月
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {modalMonthIdx + 1} / {monthlyList.length}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % monthlyList.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一月
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalMonthItem && (
+          <div className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${EL_COLOR[modalMonthItem.element]}`}>
+                  {modalMonthItem.ganTenGod} · 地支{modalMonthItem.element}
+                </span>
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                    modalMonthItem.favorability === "旺運"
+                      ? "pill-jade"
+                      : modalMonthItem.favorability === "宜守"
+                      ? "pill-cinnabar"
+                      : "pill-gold"
+                  }`}
+                >
+                  {modalMonthItem.favorability}
+                </span>
+              </div>
+              <div className="font-mono text-xl font-extrabold tone-cinnabar">{modalMonthItem.score} 分</div>
+            </div>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1">
+              <div className="text-xs font-bold tone-gold">本月實戰建議</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonthItem.tip}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
+
+      {/* Modal 2: DaYun 10-Year Detail Popup */}
+      <AppDialog
+        open={modalDaYun !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalDaYunIdx(null);
+        }}
+        title={
+          modalDaYun
+            ? `${modalDaYun.ganZhi} 大運（${modalDaYun.startAge}–${modalDaYun.endAge} 歲）`
+            : "十年大運詳解"
+        }
+        description={
+          modalDaYun
+            ? `公曆 ${modalDaYun.startYear}–${modalDaYun.endYear} · 天干${modalDaYun.ganTenGod} · 地支${modalDaYun.element}`
+            : undefined
+        }
+        icon={<ShieldAlert className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalDaYunIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalDaYunIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + bazi.daYun.length) % bazi.daYun.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一步大運
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                第 {modalDaYunIdx + 1} / {bazi.daYun.length} 步
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalDaYunIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % bazi.daYun.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一步大運
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalDaYun && (
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 flex-wrap">
+                {activeYear >= modalDaYun.startYear && activeYear <= modalDaYun.endYear && (
+                  <span className="text-xs px-2 py-0.5 rounded seal-stamp font-bold">現行大運</span>
+                )}
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                    modalDaYun.favorability === "喜用"
+                      ? "pill-jade"
+                      : modalDaYun.favorability === "忌神"
+                      ? "pill-cinnabar"
+                      : "pill-gold"
+                  }`}
+                >
+                  {modalDaYun.favorability}大運 · 天干{modalDaYun.ganTenGod} · 地支{modalDaYun.element}
+                </span>
+              </div>
+              <span className="font-mono text-xs text-[var(--text-muted)]">
+                {modalDaYun.startYear}–{modalDaYun.endYear}
+              </span>
+            </div>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1.5">
+              <div className="text-xs font-bold tone-gold">十年大運戰略總評</div>
+              <p className="text-sm leading-[1.9] text-[var(--text-main)]/94">{modalDaYun.summary}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
     </div>
   );
 }

@@ -23,6 +23,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import type { TabKey } from "@/components/layout/MobileBottomNav";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
+import { AppDialog } from "@/components/common/AppDialog";
 import { AnimatedNumber } from "@/components/common/MotionPrimitives";
 import {
   AlertTriangle,
@@ -33,6 +34,8 @@ import {
   CalendarRange,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Copy,
   Crown,
@@ -172,24 +175,16 @@ export function MasterOverviewPanel({
   const ap = syn.annualPanorama;
   const [overviewTab, setOverviewTab] = useState<OverviewTabKey>("annual");
   const [selectedAxisKey, setSelectedAxisKey] = useState<RadarAxisItem["key"]>("timing");
-  const [selectedChapterIdx, setSelectedChapterIdx] = useState<number>(1); // Default Chapter 貳 (流年全景) or 壹
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(() => {
-    const rhythm = data.bazi.annualTransit?.monthlyRhythm || [];
-    if (!rhythm.length) return 0;
-    let bestIdx = 0;
-    rhythm.forEach((m, i) => {
-      if (m.score > rhythm[bestIdx].score) bestIdx = i;
-    });
-    return bestIdx;
-  });
+  const [modalChapterIdx, setModalChapterIdx] = useState<number | null>(null);
+  const [modalMonthIdx, setModalMonthIdx] = useState<number | null>(null);
   const [strategySubTab, setStrategySubTab] = useState<"roadmap" | "quarters" | "wealth" | "protocol">("roadmap");
   const [copied, setCopied] = useState(false);
 
   const activeAxis =
     syn.radarAxes.find((a) => a.key === selectedAxisKey) || syn.radarAxes[0];
-  const activeChapter = syn.chapters[selectedChapterIdx] || syn.chapters[0];
+  const modalChapter = modalChapterIdx !== null ? syn.chapters[modalChapterIdx] || null : null;
   const monthlyRhythm = data.bazi.annualTransit?.monthlyRhythm || [];
-  const activeMonth = monthlyRhythm[selectedMonthIdx] || monthlyRhythm[0];
+  const modalMonth = modalMonthIdx !== null ? monthlyRhythm[modalMonthIdx] || null : null;
 
   const eastWestChartData = useMemo(
     () =>
@@ -847,7 +842,7 @@ export function MasterOverviewPanel({
                             dataKey="score"
                             radius={[6, 6, 0, 0]}
                             onClick={(_barData, index) => {
-                              if (typeof index === "number") setSelectedMonthIdx(index);
+                              if (typeof index === "number") setModalMonthIdx(index);
                             }}
                             className="cursor-pointer"
                           >
@@ -858,9 +853,9 @@ export function MasterOverviewPanel({
                                 <Cell
                                   key={m.monthName}
                                   fill={fill}
-                                  fillOpacity={idx === selectedMonthIdx ? 1 : 0.65}
-                                  stroke={idx === selectedMonthIdx ? "var(--text-main)" : "none"}
-                                  strokeWidth={idx === selectedMonthIdx ? 1.5 : 0}
+                                  fillOpacity={idx === modalMonthIdx ? 1 : 0.82}
+                                  stroke={idx === modalMonthIdx ? "var(--text-main)" : "none"}
+                                  strokeWidth={idx === modalMonthIdx ? 1.5 : 0}
                                 />
                               );
                             })}
@@ -868,30 +863,6 @@ export function MasterOverviewPanel({
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-
-                    {activeMonth && (
-                      <div className="surface-card rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs border border-[var(--border-strong)]/60">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-serif-editorial font-bold text-sm">
-                              {activeMonth.monthName}（{activeMonth.solarApprox}）· {activeMonth.ganZhi}（{activeMonth.ganTenGod}・{activeMonth.element}行）
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                activeMonth.favorability === "旺運"
-                                  ? "pill-jade"
-                                  : activeMonth.favorability === "宜守"
-                                  ? "pill-cinnabar"
-                                  : "pill-gold"
-                              }`}
-                            >
-                              {activeMonth.favorability} · {activeMonth.score} 分
-                            </span>
-                          </div>
-                          <p className="text-[var(--text-main)]/92 leading-relaxed">{activeMonth.tip}</p>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
 
@@ -1011,7 +982,7 @@ export function MasterOverviewPanel({
             transition={{ duration: 0.2 }}
             className="space-y-5"
           >
-            {/* Inline Full-Typography Master 4-Chapter Split Reader (Zero Hidden Modals!) */}
+            {/* Clean 2×2 Master Chapter Cards -> Instant Editorial Reader Popup! */}
             <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                 <div>
@@ -1020,112 +991,58 @@ export function MasterOverviewPanel({
                     大師四章 · 十脈合參完整批示
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    點選左側章節直接於頁內沉浸閱讀，涵蓋本命底盤、{data.meta.targetYear} 流年深批、反證排雷與破局心法。
+                    點擊任一章節即以沉浸式彈出視窗閱讀全文（支援視窗內直接切換上一章／下一章，免上下滑動）。
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                {/* Chapter Selector Rail */}
-                <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2">
-                  {syn.chapters.map((ch, idx) => {
-                    const active = idx === selectedChapterIdx;
-                    return (
-                      <button
-                        key={ch.numeral}
-                        type="button"
-                        onClick={() => setSelectedChapterIdx(idx)}
-                        className={`text-left rounded-xl p-3 border transition-all cursor-pointer flex items-center gap-2.5 ${
-                          active
-                            ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
-                            : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
-                        }`}
-                      >
-                        <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center font-serif-editorial text-sm font-bold shrink-0">
-                          {ch.numeral}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {syn.chapters.map((ch, idx) => (
+                  <button
+                    key={ch.numeral}
+                    type="button"
+                    onClick={() => setModalChapterIdx(idx)}
+                    className="w-full text-left surface-elevated rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between cursor-pointer border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] hover:shadow-sm transition-all active:scale-[0.99] group"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-lg seal-stamp flex items-center justify-center font-serif-editorial text-sm font-bold shrink-0">
+                            {ch.numeral}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-[10.5px] text-[var(--text-muted)] font-semibold truncate">
+                              {ch.subtitle}
+                            </div>
+                            <h4 className="font-serif-editorial text-base font-bold text-[var(--text-main)] truncate group-hover:tone-cinnabar">
+                              {ch.title}
+                            </h4>
+                          </div>
+                        </div>
+                        <span className="text-[10.5px] px-2.5 py-1 rounded-full surface-card border border-[var(--border-subtle)] font-bold tone-gold shrink-0 inline-flex items-center gap-1">
+                          <BookOpen className="w-3 h-3" />
+                          詳解 ↗
                         </span>
-                        <div className="min-w-0">
-                          <div className="font-serif-editorial font-bold text-xs sm:text-sm truncate text-[var(--text-main)]">
-                            {ch.title}
-                          </div>
-                          <div className="text-[10.5px] text-[var(--text-muted)] truncate">
-                            {ch.subtitle}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Editorial Full Reader Pane */}
-                <AnimatePresence mode="wait">
-                  {activeChapter && (
-                    <motion.article
-                      key={activeChapter.numeral}
-                      initial={{ opacity: 0, x: 8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -6 }}
-                      transition={{ duration: 0.18 }}
-                      className="lg:col-span-8 surface-elevated rounded-2xl p-5 space-y-4 border border-[var(--border-subtle)]"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold tone-gold tracking-wider">
-                          第{activeChapter.numeral}章 · {activeChapter.subtitle}
-                        </div>
-                        <h4 className="font-serif-editorial text-lg font-bold text-[var(--text-main)]">
-                          {activeChapter.title}
-                        </h4>
-                        <div className="text-xs sm:text-sm font-bold tone-cinnabar bg-[var(--accent-cinnabar-bg)] px-3.5 py-2.5 rounded-xl leading-relaxed">
-                          {activeChapter.headline}
-                        </div>
                       </div>
-
-                      <p className="text-sm sm:text-[14.5px] leading-[1.95] text-[var(--text-main)]/94">
-                        {activeChapter.body}
+                      <p className="text-xs font-bold tone-cinnabar leading-relaxed line-clamp-2">
+                        {ch.headline}
                       </p>
-
-                      <div className="rounded-xl p-3.5 surface-card text-xs sm:text-[13px] leading-relaxed border-l-4 border-[var(--accent-gold)]">
-                        <strong className="tone-gold">▸ 核心結論：</strong>
-                        {activeChapter.keyTakeaway}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                        <div className="flex flex-wrap gap-1.5">
-                          {activeChapter.sources.map((src) => (
-                            <span
-                              key={src}
-                              className="text-[10.5px] px-2 py-0.5 rounded-md pill-gold font-medium"
-                            >
-                              {src}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedChapterIdx((prev) =>
-                                (prev - 1 + syn.chapters.length) % syn.chapters.length
-                              )
-                            }
-                            className="text-[11px] px-2.5 py-1 rounded-lg surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold cursor-pointer"
-                          >
-                            上一章
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedChapterIdx((prev) => (prev + 1) % syn.chapters.length)
-                            }
-                            className="text-[11px] px-2.5 py-1 rounded-lg btn-imperial font-bold cursor-pointer"
-                          >
-                            下一章 →
-                          </button>
-                        </div>
-                      </div>
-                    </motion.article>
-                  )}
-                </AnimatePresence>
+                      <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
+                        {ch.keyTakeaway}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]/70">
+                      {ch.sources.slice(0, 4).map((src) => (
+                        <span
+                          key={src}
+                          className="text-[10px] px-2 py-0.5 rounded-md pill-gold font-medium"
+                        >
+                          {src}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                ))}
               </div>
             </section>
 
@@ -1593,6 +1510,157 @@ export function MasterOverviewPanel({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Modal 1: Overview 12-Month Bar Detail Popup (Prev/Next Navigation) */}
+      <AppDialog
+        open={modalMonth !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalMonthIdx(null);
+        }}
+        title={
+          modalMonth
+            ? `${ap?.year || data.meta.targetYear} 年 ${modalMonth.monthName} · ${modalMonth.ganZhi}（${modalMonth.ganTenGod}）`
+            : "流月能量詳解"
+        }
+        description={
+          modalMonth ? `${modalMonth.solarApprox} · 地支屬${modalMonth.element} · ${modalMonth.favorability}` : undefined
+        }
+        icon={<CalendarRange className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalMonthIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + monthlyRhythm.length) % monthlyRhythm.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一月
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {modalMonthIdx + 1} / {monthlyRhythm.length}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % monthlyRhythm.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一月
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalMonth && (
+          <div className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="space-y-1">
+                <span
+                  className={`inline-block text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                    modalMonth.favorability === "旺運"
+                      ? "pill-jade"
+                      : modalMonth.favorability === "宜守"
+                      ? "pill-cinnabar"
+                      : "pill-gold"
+                  }`}
+                >
+                  {modalMonth.favorability} · 天干{modalMonth.ganTenGod} · 地支{modalMonth.element}
+                </span>
+                <div className="text-xs text-[var(--text-muted)]">
+                  節氣區間：{modalMonth.solarApprox}
+                </div>
+              </div>
+              <div className="text-center surface-card rounded-xl px-4 py-2 shrink-0 border border-[var(--border-subtle)]">
+                <div className="text-[10px] text-[var(--text-muted)]">流月指數</div>
+                <div className="text-2xl font-mono font-extrabold tone-cinnabar leading-none mt-0.5">
+                  {modalMonth.score}
+                </div>
+              </div>
+            </div>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1">
+              <div className="text-xs font-bold tone-gold">當月專屬戰略與風控</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonth.tip}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
+
+      {/* Modal 2: Master 4-Chapter Full Editorial Reader Popup (Prev/Next Navigation) */}
+      <AppDialog
+        open={modalChapter !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalChapterIdx(null);
+        }}
+        title={modalChapter ? `第${modalChapter.numeral}章 · ${modalChapter.title}` : "大師章節批示"}
+        description={modalChapter?.subtitle}
+        icon={<BookOpen className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          modalChapterIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalChapterIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + syn.chapters.length) % syn.chapters.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一章
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                第 {modalChapterIdx + 1} 章 / 共 {syn.chapters.length} 章
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalChapterIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % syn.chapters.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一章
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalChapter && (
+          <div className="p-5 space-y-4">
+            <div className="text-xs sm:text-sm font-bold tone-cinnabar bg-[var(--accent-cinnabar-bg)] px-4 py-3 rounded-xl leading-relaxed">
+              {modalChapter.headline}
+            </div>
+            <p className="text-sm sm:text-[15px] leading-[1.95] text-[var(--text-main)]/94">
+              {modalChapter.body}
+            </p>
+            <div className="rounded-xl p-3.5 surface-elevated text-xs sm:text-[13px] leading-relaxed border-l-4 border-[var(--accent-gold)]">
+              <strong className="tone-gold">▸ 核心結論：</strong>
+              {modalChapter.keyTakeaway}
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {modalChapter.sources.map((src) => (
+                <span key={src} className="text-[10.5px] px-2.5 py-0.5 rounded-md pill-gold font-medium">
+                  {src}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </AppDialog>
     </div>
   );
 }

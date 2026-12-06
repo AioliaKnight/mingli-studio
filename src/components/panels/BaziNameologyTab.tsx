@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { BaziResult, ElementName, NameGridDetail, NameologyResult } from "@/lib/types";
+import { AppDialog } from "@/components/common/AppDialog";
 import {
   AlertTriangle,
   ArrowRight,
   Award,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   HeartHandshake,
   ShieldCheck,
   Sparkles,
@@ -42,7 +45,7 @@ export function BaziNameologyTab({
   nameology: NameologyResult;
 }) {
   const { dayMaster } = bazi;
-  const [selectedGrid, setSelectedGrid] = useState<NameGridDetail["label"]>("人格");
+  const [modalGridIdx, setModalGridIdx] = useState<number | null>(null);
   const detailedGrids = nameology.fiveGridsDetailed || [];
   const sanCaiNodes = useMemo(
     () =>
@@ -51,8 +54,13 @@ export function BaziNameologyTab({
         .filter((g): g is NameGridDetail => Boolean(g)),
     [detailedGrids]
   );
-  const activeGridObj =
-    detailedGrids.find((g) => g.label === selectedGrid) || detailedGrids[1] || detailedGrids[0];
+  const modalGridObj =
+    modalGridIdx !== null ? detailedGrids[modalGridIdx] || null : null;
+
+  const openGridByLabel = (lbl: NameGridDetail["label"]) => {
+    const idx = detailedGrids.findIndex((g) => g.label === lbl);
+    if (idx >= 0) setModalGridIdx(idx);
+  };
 
   const sanCaiBadgeClass = getSanCaiBadgeClass(
     nameology.sanCaiFlow?.grade,
@@ -166,15 +174,11 @@ export function BaziNameologyTab({
                 <React.Fragment key={node.label}>
                   <motion.button
                     type="button"
-                    onClick={() => setSelectedGrid(node.label)}
+                    onClick={() => openGridByLabel(node.label)}
                     initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.25, delay: i * 0.08 }}
-                    className={`flex-1 rounded-xl px-2.5 py-2.5 text-center border transition-all cursor-pointer ${
-                      selectedGrid === node.label
-                        ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
-                        : "surface-card border-[var(--border-subtle)] hover:border-[var(--accent-gold)]"
-                    }`}
+                    className="flex-1 rounded-xl px-2.5 py-2.5 text-center border transition-all cursor-pointer surface-card border-[var(--border-subtle)] hover:border-[var(--accent-gold)] hover:shadow-sm active:scale-95"
                   >
                     <div className="text-[10px] text-[var(--text-muted)] font-bold">{node.label}</div>
                     <div className="flex items-center justify-center gap-1.5 mt-1">
@@ -267,12 +271,15 @@ export function BaziNameologyTab({
         </div>
       )}
 
-      {/* Interactive 5-Grid Cards + Animated Selected Grid Detail */}
+      {/* Interactive 5-Grid Cards — Click Any Grid for Instant Popup Detail */}
       {detailedGrids.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span className="font-bold text-[var(--text-main)]">五格 81 數理剖象總覽（點擊任一格位彈出完整詳解）</span>
+            <span className="hidden sm:inline">天格祖姓・人格主運・地格前運・外格人脈・總格後運</span>
+          </div>
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
-            {detailedGrids.map((g) => {
-              const active = g.label === selectedGrid;
+            {detailedGrids.map((g, idx) => {
               const fitClass =
                 g.baziFit === "喜用加分"
                   ? "pill-jade"
@@ -283,14 +290,10 @@ export function BaziNameologyTab({
                 <button
                   key={g.label}
                   type="button"
-                  onClick={() => setSelectedGrid(g.label)}
-                  className={`relative rounded-xl py-2 px-1 sm:p-3 text-center transition-all cursor-pointer border active:scale-95 ${
-                    active
-                      ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
-                      : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
-                  }`}
+                  onClick={() => setModalGridIdx(idx)}
+                  className="relative rounded-xl py-2.5 px-1 sm:p-3 text-center transition-all cursor-pointer border active:scale-95 surface-elevated border-transparent hover:border-[var(--accent-gold)] hover:shadow-sm group"
                 >
-                  <div className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)]">
+                  <div className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] group-hover:tone-cinnabar">
                     {g.label}
                   </div>
                   <div className="text-base sm:text-xl font-mono font-extrabold text-[var(--text-main)] mt-0.5 leading-none">
@@ -311,34 +314,6 @@ export function BaziNameologyTab({
               );
             })}
           </div>
-
-          <AnimatePresence mode="wait">
-            {activeGridObj && (
-              <motion.div
-                key={activeGridObj.label}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-                className="surface-elevated rounded-xl p-4 space-y-1.5 text-xs border border-[var(--border-subtle)]"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-serif-editorial font-bold text-sm">
-                    {activeGridObj.label}（{activeGridObj.num} 數・五行屬{activeGridObj.element}）—{" "}
-                    <span className="tone-gold">{activeGridObj.domain}</span>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] ${get81LuckBadgeClass(
-                      activeGridObj.luck
-                    )}`}
-                  >
-                    81 數理：{activeGridObj.luck}
-                  </span>
-                </div>
-                <p className="leading-relaxed text-[var(--text-main)]/92">{activeGridObj.commentary}</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       )}
 
@@ -426,6 +401,89 @@ export function BaziNameologyTab({
           </p>
         </div>
       )}
+
+      {/* Five-Grid 81 Numerology Detail Popup Modal (Prev/Next Navigation) */}
+      <AppDialog
+        open={modalGridObj !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalGridIdx(null);
+        }}
+        title={
+          modalGridObj
+            ? `${modalGridObj.label}（${modalGridObj.num} 數 · 五行屬${modalGridObj.element}）`
+            : "五格數理詳解"
+        }
+        description={modalGridObj?.domain}
+        icon={<Type className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalGridIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalGridIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + detailedGrids.length) % detailedGrids.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一格
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {modalGridIdx + 1} / {detailedGrids.length}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalGridIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % detailedGrids.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一格
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalGridObj && (
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${EL_COLOR[modalGridObj.element]}`}>
+                  五行屬{modalGridObj.element}
+                </span>
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                    modalGridObj.baziFit === "喜用加分"
+                      ? "pill-jade"
+                      : modalGridObj.baziFit === "偏忌宜調"
+                      ? "pill-cinnabar"
+                      : "pill-gold"
+                  }`}
+                >
+                  八字呼應：{modalGridObj.baziFit}
+                </span>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-bold text-xs ${get81LuckBadgeClass(
+                  modalGridObj.luck
+                )}`}
+              >
+                81 數理：{modalGridObj.luck}
+              </span>
+            </div>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1.5">
+              <div className="text-xs font-bold tone-gold">格位深度釋義</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalGridObj.commentary}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
     </section>
   );
 }

@@ -15,6 +15,7 @@ import { hasFeatureAccess, type PlanTier } from "@/lib/entitlements";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { AppDialog } from "@/components/common/AppDialog";
 import { FengShuiLuopan } from "@/components/panels/FengShuiLuopan";
 import { Calendar, CheckCircle2, Compass, Download, HeartHandshake, Scale, Sparkles } from "lucide-react";
 
@@ -583,20 +584,66 @@ export function CrossVerificationPanel({
             </tbody>
           </table>
         </div>
+      </section>
 
-        {/* Selected Heatmap Cell Live Evidence Callout */}
+      {/* 6×10 Heatmap Matrix Cell Detail Popup Modal (Zero Scroll!) */}
+      <AppDialog
+        open={selectedCell !== null}
+        onOpenChange={(o) => {
+          if (!o) setSelectedCell(null);
+        }}
+        title={
+          selectedCell
+            ? `${selectedCell.dimension} × ${selectedCell.vote.system}`
+            : "十脈交叉驗證單格詳解"
+        }
+        description={
+          selectedCell
+            ? `${selectedCell.vote.camp}陣營 · 權重 ${selectedCell.vote.weight}% · 依據：${selectedCell.vote.basis}`
+            : undefined
+        }
+        icon={<Scale className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+      >
         {selectedCell && (
-          <div className="rounded-xl p-3 surface-elevated border-l-3 border-[var(--accent-gold)] text-xs space-y-1 animate-scroll-reveal">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <strong className="tone-cinnabar">
-                ✦ {selectedCell.dimension} × {selectedCell.vote.system}（{selectedCell.vote.polarity} {selectedCell.vote.score} 分｜權重 {selectedCell.vote.weight}%）
-              </strong>
-              <span className="text-[10.5px] text-[var(--text-muted)]">依據：{selectedCell.vote.basis}</span>
+          <div className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                      selectedCell.vote.polarity === "利好"
+                        ? "pill-jade"
+                        : selectedCell.vote.polarity === "警示"
+                        ? "pill-cinnabar"
+                        : "pill-gold"
+                    }`}
+                  >
+                    {selectedCell.vote.polarity}
+                  </span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                    {selectedCell.vote.camp}五脈 · 配權 {selectedCell.vote.weight}%
+                  </span>
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">
+                  判準依據：{selectedCell.vote.basis}
+                </div>
+              </div>
+              <div className="text-center surface-card rounded-xl px-4 py-2 shrink-0 border border-[var(--border-subtle)]">
+                <div className="text-[10px] text-[var(--text-muted)]">體系評分</div>
+                <div className="text-2xl font-mono font-extrabold tone-cinnabar leading-none mt-0.5">
+                  {selectedCell.vote.score}
+                </div>
+              </div>
             </div>
-            <p className="leading-relaxed text-[var(--text-main)]/95">{selectedCell.vote.finding}</p>
+
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1.5">
+              <div className="text-xs font-bold tone-gold">此體系在【{selectedCell.dimension}】維度之獨立判語</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{selectedCell.vote.finding}</p>
+            </div>
           </div>
         )}
-      </section>
+      </AppDialog>
 
       {/* Free Preview: First 3 Core Dimensions */}
       {filteredDims.length === 0 ? (

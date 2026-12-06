@@ -5,7 +5,8 @@ import type { FortuneKLinePoint } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { PaywallGate } from "@/components/common/PaywallGate";
-import { Check, Copy, Download, TrendingUp } from "lucide-react";
+import { AppDialog } from "@/components/common/AppDialog";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, TrendingUp } from "lucide-react";
 
 export function FortuneKLineChart({
   data,
@@ -22,7 +23,9 @@ export function FortuneKLineChart({
   const [selected, setSelected] = useState<FortuneKLinePoint>(
     () => data.find((d) => d.year === targetYear) || data[Math.floor(data.length / 2)]
   );
+  const [modalIdx, setModalIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const modalPoint = modalIdx !== null ? data[modalIdx] || null : null;
 
   const width = 920;
   const height = 310;
@@ -160,7 +163,10 @@ export function FortuneKLineChart({
                     key={pt.year}
                     className="cursor-pointer"
                     onMouseEnter={() => setSelected(pt)}
-                    onClick={() => setSelected(pt)}
+                    onClick={() => {
+                      setSelected(pt);
+                      setModalIdx(idx);
+                    }}
                   >
                     {(isSelected || isTarget) && (
                       <rect
@@ -203,7 +209,14 @@ export function FortuneKLineChart({
           </div>
 
           {selected && (
-            <div className="surface-elevated rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                const idx = data.findIndex((d) => d.year === selected.year);
+                if (idx >= 0) setModalIdx(idx);
+              }}
+              className="w-full text-left surface-elevated rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-transparent hover:border-[var(--accent-gold)] cursor-pointer transition-all"
+            >
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-base sm:text-lg font-bold text-[var(--accent-gold)]">
@@ -215,8 +228,9 @@ export function FortuneKLineChart({
                       {t}
                     </span>
                   ))}
+                  <span className="text-[10.5px] font-bold tone-cinnabar">點擊開啟完整詳解彈窗 ↗</span>
                 </div>
-                <p className="text-sm">{selected.highlight}</p>
+                <p className="text-sm line-clamp-2">{selected.highlight}</p>
               </div>
               <div className="grid grid-cols-4 gap-2 text-center text-xs font-mono shrink-0">
                 {[
@@ -231,10 +245,93 @@ export function FortuneKLineChart({
                   </div>
                 ))}
               </div>
-            </div>
+            </button>
           )}
         </div>
       </PaywallGate>
+
+      {/* K-Line Year Detail Popup Modal (Prev/Next Year Navigation) */}
+      <AppDialog
+        open={modalPoint !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalIdx(null);
+        }}
+        title={
+          modalPoint
+            ? `${modalPoint.year} 年（${modalPoint.ganZhi}流年 · ${modalPoint.age} 歲）`
+            : "流年 K 線詳解"
+        }
+        description={modalPoint ? `所屬大運：${modalPoint.daYun} · 收盤指數 ${modalPoint.close}/100` : undefined}
+        icon={<TrendingUp className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + data.length) % data.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                前一年
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {modalPoint?.year}（{modalIdx + 1} / {data.length}）
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % data.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                後一年
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalPoint && (
+          <div className="p-5 space-y-4">
+            <div className="grid grid-cols-4 gap-2 text-center font-mono">
+              {[
+                ["開盤 Open", modalPoint.open, false],
+                ["最高 High", modalPoint.high, false],
+                ["最低 Low", modalPoint.low, false],
+                ["收盤 Close", modalPoint.close, true],
+              ].map(([lbl, val, isClose]) => (
+                <div key={lbl as string} className="surface-elevated rounded-xl py-2.5 px-2 border border-[var(--border-subtle)]">
+                  <div className="text-[10px] text-[var(--text-muted)]">{lbl as string}</div>
+                  <div className={`text-lg font-extrabold mt-0.5 ${isClose ? "tone-cinnabar" : ""}`}>
+                    {val as number}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="text-xs px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                大運：{modalPoint.daYun}
+              </span>
+              {modalPoint.tags.map((t) => (
+                <span key={t} className="text-xs px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                  {t}
+                </span>
+              ))}
+            </div>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1">
+              <div className="text-xs font-bold tone-gold">流年波段深度解析</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalPoint.highlight}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
     </div>
   );
 }

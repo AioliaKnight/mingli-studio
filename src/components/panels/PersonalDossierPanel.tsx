@@ -4,10 +4,13 @@ import React, { useState } from "react";
 import type { MonthlyFortuneItem, PersonalTopicReading, UnifiedAnalysisResponse } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
 import { PaywallGate } from "@/components/common/PaywallGate";
+import { AppDialog } from "@/components/common/AppDialog";
 import {
   Briefcase,
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Coins,
   Download,
   Heart,
@@ -189,21 +192,15 @@ export function PersonalDossierPanel({
 }) {
   const prof = data.personalProfile;
   const [activeTopicKey, setActiveTopicKey] = useState<PersonalTopicReading["key"]>("personality");
-  const currentCalMonth = new Date().getMonth() + 1;
-  const [selectedMonth, setSelectedMonth] = useState<MonthlyFortuneItem>(
-    () => prof.monthlyForecast.find((m) => m.month === currentCalMonth) || prof.monthlyForecast[0]
-  );
-  const [selectedDecadeIdx, setSelectedDecadeIdx] = useState<number>(() => {
-    const curIdx = prof.goldenDecades.findIndex((gd) => {
-      const [sy, ey] = gd.yearRange.split("–").map(Number);
-      return data.meta.targetYear >= sy && data.meta.targetYear <= ey;
-    });
-    return curIdx >= 0 ? curIdx : 0;
-  });
+  const [modalMonthIdx, setModalMonthIdx] = useState<number | null>(null);
+  const [modalDecadeIdx, setModalDecadeIdx] = useState<number | null>(null);
 
   const activeTopic = prof.topics.find((t) => t.key === activeTopicKey) || prof.topics[0];
   const isProTopic = activeTopic.key === "wealth" || activeTopic.key === "love";
-  const activeDecade = prof.goldenDecades[selectedDecadeIdx] || prof.goldenDecades[0];
+  const modalMonth: MonthlyFortuneItem | null =
+    modalMonthIdx !== null ? prof.monthlyForecast[modalMonthIdx] || null : null;
+  const modalDecade =
+    modalDecadeIdx !== null ? prof.goldenDecades[modalDecadeIdx] || null : null;
   const peakDecade = [...prof.goldenDecades].sort((a, b) => b.score - a.score)[0];
 
   return (
@@ -338,10 +335,9 @@ export function PersonalDossierPanel({
           </div>
         </div>
 
-        {/* 12-Month Grid */}
+        {/* 12-Month Grid — Click Any Month for Instant Popup Detail */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5">
-          {prof.monthlyForecast.map((m) => {
-            const active = selectedMonth.month === m.month;
+          {prof.monthlyForecast.map((m, idx) => {
             const badgeClass =
               m.level === "大吉衝刺"
                 ? "pill-jade"
@@ -354,58 +350,31 @@ export function PersonalDossierPanel({
               <button
                 key={m.month}
                 type="button"
-                onClick={() => setSelectedMonth(m)}
-                className={`rounded-xl p-3 text-left transition-all cursor-pointer border ${
-                  active
-                    ? "surface-elevated border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/40"
-                    : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
-                }`}
+                onClick={() => setModalMonthIdx(idx)}
+                className="rounded-xl p-3 text-left transition-all cursor-pointer border surface-elevated border-transparent hover:border-[var(--accent-gold)] hover:shadow-sm active:scale-[0.98] group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-serif-editorial font-bold text-sm">{m.monthLabel}</span>
+                  <span className="font-serif-editorial font-bold text-sm group-hover:tone-cinnabar">{m.monthLabel}</span>
                   <span className="text-xs font-mono font-extrabold tone-cinnabar">{m.score}</span>
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                   {m.ganZhi}月 · {m.tenGod}
                 </div>
-                <div className="mt-2">
+                <div className="mt-2 flex items-center justify-between gap-1">
                   <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeClass}`}>
                     {m.level}
+                  </span>
+                  <span className="text-[9.5px] text-[var(--text-muted)] opacity-75 group-hover:opacity-100">
+                    詳解 ↗
                   </span>
                 </div>
               </button>
             );
           })}
         </div>
-
-        {/* Selected Month Detail Banner */}
-        <div className="surface-elevated rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-[var(--accent-gold)]">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-serif-editorial font-bold text-base">
-                {selectedMonth.year} 年 {selectedMonth.monthLabel}（{selectedMonth.ganZhi}月 · {selectedMonth.tenGod}）
-              </span>
-              <span className="text-xs px-2 py-0.5 rounded-full pill-gold font-bold">
-                {selectedMonth.tag}
-              </span>
-              {selectedMonth.isClash && (
-                <span className="text-xs px-2 py-0.5 rounded-full pill-cinnabar font-bold">
-                  ⚡ 逢日支六沖
-                </span>
-              )}
-            </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-main)]/92">
-              {selectedMonth.tip}
-            </p>
-          </div>
-          <div className="text-center shrink-0 surface-card rounded-xl px-4 py-2">
-            <div className="text-[10px] text-[var(--text-muted)]">月度氣場</div>
-            <div className="text-2xl font-mono font-extrabold tone-cinnabar">{selectedMonth.score}</div>
-          </div>
-        </div>
       </section>
 
-      {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜 — 分齡 × 雙十神 × 前後五年 × 紫微大限) */}
+      {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜 — 點擊任一張即開彈窗詳解，免向下滑動!) */}
       <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -414,14 +383,21 @@ export function PersonalDossierPanel({
               人生黃金十年路線圖（八步大運分齡全景 × 紫微大限合參）
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              依年齡階段、前五年天干 × 後五年地支十神、原局沖合與紫微大限獨立推演；點選任一步大運展開前後五年深度拆解。
+              依年齡階段、前五年天干 × 後五年地支十神、原局沖合與紫微大限獨立推演；點擊任一步大運即以彈出視窗開啟完整詳解。
             </p>
           </div>
           {peakDecade && (
-            <div className="text-xs px-3 py-1.5 rounded-xl pill-jade font-bold flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const pi = prof.goldenDecades.findIndex((g) => g.ganZhi === peakDecade.ganZhi && g.ageRange === peakDecade.ageRange);
+                if (pi >= 0) setModalDecadeIdx(pi);
+              }}
+              className="text-xs px-3 py-1.5 rounded-xl pill-jade font-bold flex items-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90 active:scale-95"
+            >
               <Sparkles className="w-3.5 h-3.5" />
               一生最強十年：{peakDecade.ganZhi}（{peakDecade.ageRange} · {peakDecade.score}分）
-            </div>
+            </button>
           )}
         </div>
 
@@ -430,7 +406,6 @@ export function PersonalDossierPanel({
           {prof.goldenDecades.map((gd, idx) => {
             const [sy, ey] = gd.yearRange.split("–").map(Number);
             const isCurrent = data.meta.targetYear >= sy && data.meta.targetYear <= ey;
-            const isSelected = idx === selectedDecadeIdx;
             const ratingPill =
               gd.rating === "黃金爆發運"
                 ? "pill-jade"
@@ -443,19 +418,19 @@ export function PersonalDossierPanel({
               <button
                 key={gd.ganZhi + gd.ageRange}
                 type="button"
-                onClick={() => setSelectedDecadeIdx(idx)}
-                className={`text-left rounded-xl p-3.5 space-y-2 border transition-all cursor-pointer active:scale-[0.99] flex flex-col justify-between ${
-                  isSelected
-                    ? "antique-frame border-[var(--accent-cinnabar)] shadow-sm"
-                    : isCurrent
-                    ? "surface-elevated border-[var(--accent-gold)]"
-                    : "surface-elevated border-transparent hover:border-[var(--border-strong)]"
+                onClick={() => setModalDecadeIdx(idx)}
+                className={`text-left rounded-xl p-3.5 space-y-2 border transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between group hover:shadow-sm ${
+                  isCurrent
+                    ? "antique-frame border-[var(--accent-cinnabar)]/80"
+                    : "surface-elevated border-transparent hover:border-[var(--accent-gold)]"
                 }`}
               >
                 <div className="space-y-2 w-full">
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-serif-editorial text-lg font-bold tone-gold">{gd.ganZhi}</span>
+                      <span className="font-serif-editorial text-lg font-bold tone-gold group-hover:tone-cinnabar">
+                        {gd.ganZhi}
+                      </span>
                       {isCurrent && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-bold">現行</span>
                       )}
@@ -487,99 +462,246 @@ export function PersonalDossierPanel({
                       {gd.themeTitle}
                     </div>
                   )}
-                  <p className="text-[11px] leading-relaxed text-[var(--text-muted)] line-clamp-3">
+                  <p className="text-[11px] leading-relaxed text-[var(--text-muted)] line-clamp-2">
                     {gd.focus}
                   </p>
                 </div>
 
-                {gd.natalTrigger && (
-                  <div className="pt-1.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1 text-[10px] w-full">
-                    <span className="truncate tone-gold font-semibold">{gd.natalTrigger}</span>
-                    <span className="shrink-0 text-[var(--text-muted)]">
-                      {isSelected ? "詳解中" : "看詳解 →"}
-                    </span>
-                  </div>
-                )}
+                <div className="pt-1.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1 text-[10px] w-full">
+                  <span className="truncate tone-gold font-semibold">
+                    {gd.natalTrigger || gd.ziweiDecadal || "前後五年詳解"}
+                  </span>
+                  <span className="shrink-0 font-bold tone-cinnabar">開啟詳解 ↗</span>
+                </div>
               </button>
             );
           })}
         </div>
+      </section>
 
-        {/* Selected Decade Deep Split Inspector (前五年天干 vs 後五年地支 + 紫微大限 + 關鍵爆發年) */}
-        {activeDecade && (
-          <div className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-              <div className="space-y-0.5">
+      {/* Modal 1: Monthly Fortune Detail Popup (Zero Scroll + Prev/Next) */}
+      <AppDialog
+        open={modalMonth !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalMonthIdx(null);
+        }}
+        title={
+          modalMonth
+            ? `${modalMonth.year} 年 ${modalMonth.monthLabel}（${modalMonth.ganZhi}月 · ${modalMonth.tenGod}）`
+            : "流月運勢詳解"
+        }
+        description={modalMonth ? `${modalMonth.level} · 五行屬${modalMonth.element} · ${modalMonth.tag}` : undefined}
+        icon={<CalendarDays className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          modalMonthIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + prof.monthlyForecast.length) % prof.monthlyForecast.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一月
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {modalMonthIdx + 1} / {prof.monthlyForecast.length}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalMonthIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % prof.monthlyForecast.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一月
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalMonth && (
+          <div className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-serif-editorial text-lg font-bold tone-cinnabar">
-                    {activeDecade.ganZhi} 大運（{activeDecade.ageRange} · {activeDecade.yearRange}）
+                  <span
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                      modalMonth.level === "大吉衝刺"
+                        ? "pill-jade"
+                        : modalMonth.level === "順風上揚"
+                        ? "pill-gold"
+                        : modalMonth.level === "平穩積累"
+                        ? "pill-indigo"
+                        : "pill-cinnabar"
+                    }`}
+                  >
+                    {modalMonth.level}
                   </span>
-                  {activeDecade.stageLabel && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-indigo font-bold">
-                      {activeDecade.stageLabel}
-                    </span>
-                  )}
-                  {activeDecade.ganTenGod && activeDecade.zhiTenGod && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-gold font-bold">
-                      天干{activeDecade.ganTenGod} × 地支{activeDecade.zhiTenGod}
+                  <span className="text-xs px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                    {modalMonth.tag}
+                  </span>
+                  {modalMonth.isClash && (
+                    <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
+                      ⚡ 逢日支六沖
                     </span>
                   )}
                 </div>
-                {activeDecade.themeTitle && (
-                  <div className="text-xs font-bold text-[var(--text-main)]">
-                    十年主題：{activeDecade.themeTitle}
-                  </div>
-                )}
+                <div className="text-xs text-[var(--text-muted)]">
+                  干支【{modalMonth.ganZhi}】· 天干十神【{modalMonth.tenGod}】· 月令五行【{modalMonth.element}】
+                </div>
               </div>
-              <div className="text-right">
-                <div className="text-[10px] text-[var(--text-muted)]">大運評級</div>
-                <div className="font-mono font-extrabold text-base tone-gold">
-                  {activeDecade.score} 分 · {activeDecade.rating}
+              <div className="text-center surface-card rounded-xl px-4 py-2 shrink-0 border border-[var(--border-subtle)]">
+                <div className="text-[10px] text-[var(--text-muted)]">月度氣場</div>
+                <div className="text-2xl font-mono font-extrabold tone-cinnabar leading-none mt-0.5">
+                  {modalMonth.score}
                 </div>
               </div>
             </div>
 
-            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-main)]/94">
-              {activeDecade.focus}
-            </p>
+            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1.5">
+              <div className="text-xs font-bold tone-gold">本月實戰行動建議</div>
+              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonth.tip}</p>
+            </div>
+          </div>
+        )}
+      </AppDialog>
 
-            {(activeDecade.firstFiveYears || activeDecade.lastFiveYears) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                {activeDecade.firstFiveYears && (
-                  <div className="surface-card rounded-xl p-3.5 border-l-3 border-[var(--accent-gold)] space-y-1">
-                    <div className="font-bold tone-gold">① 前五年節奏（天干外顯）</div>
-                    <p className="leading-relaxed text-[var(--text-main)]/90">{activeDecade.firstFiveYears}</p>
+      {/* Modal 2: Golden Decade Deep Split Popup (Zero Scroll + Prev/Next) */}
+      <AppDialog
+        open={modalDecade !== null}
+        onOpenChange={(o) => {
+          if (!o) setModalDecadeIdx(null);
+        }}
+        title={
+          modalDecade
+            ? `${modalDecade.ganZhi} 大運（${modalDecade.ageRange} · ${modalDecade.yearRange}）`
+            : "黃金十年大運詳解"
+        }
+        description={
+          modalDecade
+            ? `${modalDecade.stageLabel || "人生十年"} · ${modalDecade.themeTitle || modalDecade.rating}`
+            : undefined
+        }
+        icon={<Milestone className="w-4 h-4" />}
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          modalDecadeIdx !== null && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalDecadeIdx((prev) =>
+                    prev === null ? 0 : (prev - 1 + prof.goldenDecades.length) % prof.goldenDecades.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                上一步大運
+              </button>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                第 {modalDecadeIdx + 1} 步 / 共 {prof.goldenDecades.length} 步大運
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalDecadeIdx((prev) =>
+                    prev === null ? 0 : (prev + 1) % prof.goldenDecades.length
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl btn-imperial font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                下一步大運
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )
+        }
+      >
+        {modalDecade && (
+          <div className="p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {modalDecade.stageLabel && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-indigo font-bold">
+                      {modalDecade.stageLabel}
+                    </span>
+                  )}
+                  {modalDecade.ganTenGod && modalDecade.zhiTenGod && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                      天干{modalDecade.ganTenGod} × 地支{modalDecade.zhiTenGod}
+                    </span>
+                  )}
+                  {modalDecade.natalTrigger && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full surface-card border border-[var(--border-subtle)] font-semibold tone-gold">
+                      {modalDecade.natalTrigger}
+                    </span>
+                  )}
+                </div>
+                {modalDecade.themeTitle && (
+                  <div className="font-serif-editorial text-sm font-bold text-[var(--text-main)]">
+                    十年核心主題：{modalDecade.themeTitle}
                   </div>
                 )}
-                {activeDecade.lastFiveYears && (
-                  <div className="surface-card rounded-xl p-3.5 border-l-3 border-[#1b664f] space-y-1">
+              </div>
+              <div className="surface-card rounded-xl px-3.5 py-2 border border-[var(--border-subtle)] text-left sm:text-right shrink-0">
+                <div className="text-[10px] text-[var(--text-muted)]">大運評級</div>
+                <div className="font-mono font-extrabold text-base tone-cinnabar leading-none mt-0.5 whitespace-nowrap">
+                  {modalDecade.score} 分 · {modalDecade.rating}
+                </div>
+              </div>
+            </div>
+
+            <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalDecade.focus}</p>
+
+            {(modalDecade.firstFiveYears || modalDecade.lastFiveYears) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {modalDecade.firstFiveYears && (
+                  <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-gold)] space-y-1">
+                    <div className="font-bold tone-gold">① 前五年節奏（天干外顯）</div>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">{modalDecade.firstFiveYears}</p>
+                  </div>
+                )}
+                {modalDecade.lastFiveYears && (
+                  <div className="surface-elevated rounded-xl p-3.5 border-l-4 border-[#1b664f] space-y-1">
                     <div className="font-bold tone-jade">② 後五年落實（地支收成）</div>
-                    <p className="leading-relaxed text-[var(--text-main)]/90">{activeDecade.lastFiveYears}</p>
+                    <p className="leading-relaxed text-[var(--text-main)]/92">{modalDecade.lastFiveYears}</p>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+            <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                {activeDecade.ziweiDecadal && (
-                  <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
-                    紫微大限：{activeDecade.ziweiDecadal}
+                {modalDecade.ziweiDecadal && (
+                  <span className="px-2.5 py-1 rounded-full pill-cinnabar font-bold">
+                    同期紫微大限：{modalDecade.ziweiDecadal}
                   </span>
                 )}
-                {activeDecade.peakYears && activeDecade.peakYears.length > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full pill-jade font-bold">
-                    十年最強爆發年：{activeDecade.peakYears.join("、")}
+                {modalDecade.peakYears && modalDecade.peakYears.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-full pill-jade font-bold">
+                    十年最強爆發年：{modalDecade.peakYears.join("、")}
                   </span>
                 )}
               </div>
-              {activeDecade.caution && (
-                <span className="text-[var(--text-muted)]">{activeDecade.caution}</span>
+              {modalDecade.caution && (
+                <div className="surface-elevated rounded-xl px-3.5 py-2.5 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                  {modalDecade.caution}
+                </div>
               )}
             </div>
           </div>
         )}
-      </section>
+      </AppDialog>
     </div>
   );
 }
