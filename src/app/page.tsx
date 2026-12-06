@@ -243,6 +243,7 @@ export default function HomePage() {
           Boolean(cached?.bazi?.facetCommentaries?.[0]?.verdict) &&
           Boolean(cached?.masterSynthesis?.actionPlaybook?.[0]?.weeklyHabit) &&
           Boolean(cached?.natalChart?.liveTransits?.skyPositions?.length) &&
+          Boolean(cached?.ziwei?.flyingSiHua?.mingPalace) &&
           cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {

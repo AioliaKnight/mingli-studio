@@ -10,6 +10,7 @@ import { TermExplain } from "@/components/common/TermExplain";
 import { ZIWEI_STAR_PLAIN } from "@/lib/plainGuides";
 import { ZIWEI_PALACES_DB, ZIWEI_PATTERNS_DB, ZIWEI_STARS_DB } from "@/lib/data/ziweiStarsDB";
 import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
+import { computeZiWeiFlyingSiHua } from "@/lib/data/ziweiSiHuaFeiXingDB";
 import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
 import {
   AlertTriangle,
@@ -543,6 +544,12 @@ export function ZiWeiGrid({
   const renderPalaceInspectorContent = (isSheet: boolean) => {
     const activeDecadalRole = CLOCKWISE_SINGLE[(activePalace.index - decadalMingIdx + 12) % 12];
     const activeYearlyRole = CLOCKWISE_SINGLE[(activePalace.index - yearlyMingIdx + 12) % 12];
+    const activePalaceFly = computeZiWeiFlyingSiHua(
+      ziwei.palaces,
+      `${normalizePalaceKey(activePalace.name)}干`,
+      activePalace.name,
+      activePalace.heavenlyStem
+    );
     const notedSubStars = [
       ...activePalace.minorStars.map((s) => s.name),
       ...activePalace.adjectiveStars,
@@ -563,10 +570,10 @@ export function ZiWeiGrid({
               {activePalace.isBodyPalace && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded seal-stamp font-bold">身宮</span>
               )}
-              <span className="text-[11px] px-2 py-0.5 rounded-full surface-elevated font-mono">
+              <span className="tag-metric">
                 {activePalace.decadalRange[0]}–{activePalace.decadalRange[1]} 歲大限
               </span>
-              <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-gold font-bold">
+              <span className="tag-slip pill-gold font-bold">
                 大限{activeDecadalRole}宮 · 流年{activeYearlyRole}宮
               </span>
             </div>
@@ -632,9 +639,57 @@ export function ZiWeiGrid({
 
         {/* Classical Note */}
         {ZIWEI_PALACES_DB[normalizePalaceKey(activePalace.name)]?.sanFangNote && (
-          <div className="text-xs px-3 py-2 rounded-xl surface-elevated border-l-3 border-[var(--accent-gold)] leading-relaxed">
+          <div className="editorial-callout callout-gold text-xs leading-relaxed">
             <strong className="tone-gold">典籍解宮：</strong>
             {ZIWEI_PALACES_DB[normalizePalaceKey(activePalace.name)].sanFangNote}
+          </div>
+        )}
+
+        {/* Interactive Palace-Stem Flying SiHua (本宮宮干四化飛星落宮追蹤) */}
+        {activePalaceFly && (
+          <div className="rounded-xl p-3 surface-elevated border border-[var(--border-subtle)] space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <strong className="text-[11px] tone-cinnabar">
+                ✦ {normalizePalaceKey(activePalace.name)}干【{activePalace.heavenlyStem}】飛星四化（{activePalaceFly.formula}）
+              </strong>
+              <span className="tag-metric text-[10px]">點選飛化跳轉目標宮</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {activePalaceFly.traces.map((tr) => {
+                const badgeCls =
+                  tr.sihua === "化祿"
+                    ? "pill-jade"
+                    : tr.sihua === "化權"
+                    ? "pill-gold"
+                    : tr.sihua === "化科"
+                    ? "pill-indigo"
+                    : "pill-cinnabar";
+                return (
+                  <button
+                    key={`pal-${tr.sihua}-${tr.star}`}
+                    type="button"
+                    onClick={() => {
+                      const target = ziwei.palaces.find((p) => p.name === tr.targetPalace);
+                      if (target) setActiveIdx(target.index);
+                    }}
+                    className="rounded-lg px-2 py-1.5 surface-card border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-left cursor-pointer transition-all active:scale-[0.98] space-y-0.5"
+                    title={`${tr.classicalCue} — ${tr.actionTip}`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={`tag-slip ${badgeCls} text-[9.5px] font-bold`}>
+                        {tr.sihua.slice(1)}·{tr.star}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[var(--text-main)]">
+                        →{tr.targetPalaceShort}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate">
+                      {tr.isSelfTransform ? "本宮自化" : tr.clashPalace ? `沖${tr.clashPalace}` : tr.classicalCue}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -781,7 +836,7 @@ export function ZiWeiGrid({
             <Layers className="w-4 h-4" />
             紫微斗數十二宮星儀（{ziwei.fiveElementsClass}）
           </div>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full surface-elevated font-semibold">
+          <span className="tag-metric">
             命主{ziwei.soulMaster} · 身主{ziwei.bodyMaster} · 身宮{ziwei.shenPalaceName}
           </span>
         </div>
@@ -868,6 +923,78 @@ export function ZiWeiGrid({
             </button>
           ))}
         </div>
+
+        {/* Northern-School Flying-Star SiHua (北派飛星四化・祿權科忌落宮軌跡) */}
+        {ziwei.flyingSiHua && (() => {
+          const activeFly =
+            layerMode === "yearly" && ziwei.flyingSiHua?.yearly
+              ? ziwei.flyingSiHua.yearly
+              : ziwei.flyingSiHua?.mingPalace;
+          if (!activeFly) return null;
+          return (
+            <div className="pt-3 border-t border-[var(--border-subtle)]/75 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="section-kicker tone-cinnabar">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-cinnabar)]" />
+                  北派飛星四化實算 · {activeFly.sourceLabel}（{activeFly.formula}）
+                </div>
+                <span className="tag-slip text-[10px] text-[var(--text-muted)]">
+                  點擊卡片直接高亮目標宮位
+                </span>
+              </div>
+              <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">
+                {activeFly.summary}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {activeFly.traces.map((tr) => {
+                  const toneCls =
+                    tr.sihua === "化祿"
+                      ? "callout-jade"
+                      : tr.sihua === "化權"
+                      ? "callout-gold"
+                      : tr.sihua === "化科"
+                      ? "callout-indigo"
+                      : "callout-cinnabar";
+                  const badgeCls =
+                    tr.sihua === "化祿"
+                      ? "pill-jade"
+                      : tr.sihua === "化權"
+                      ? "pill-gold"
+                      : tr.sihua === "化科"
+                      ? "pill-indigo"
+                      : "pill-cinnabar";
+                  return (
+                    <button
+                      key={`${tr.sihua}-${tr.star}`}
+                      type="button"
+                      onClick={() => {
+                        const target = ziwei.palaces.find((p) => p.name === tr.targetPalace);
+                        if (target) setActiveIdx(target.index);
+                      }}
+                      className={`editorial-callout ${toneCls} text-left space-y-1 cursor-pointer hover:border-[var(--border-strong)] transition-all active:scale-[0.99]`}
+                    >
+                      <div className="flex items-center justify-between gap-1 flex-wrap">
+                        <span className={`tag-slip ${badgeCls} text-[10px] font-bold`}>
+                          {tr.sihua} · {tr.star}
+                        </span>
+                        <span className="font-mono text-[10.5px] font-bold text-[var(--text-main)]">
+                          → {tr.targetPalaceShort}
+                          {tr.isSelfTransform ? "（自化）" : tr.clashPalace ? ` 沖${tr.clashPalace}` : ""}
+                        </span>
+                      </div>
+                      <div className="font-bold text-[11px] text-[var(--text-main)] leading-snug">
+                        {tr.classicalCue}
+                      </div>
+                      <p className="text-[10.5px] leading-[1.6] text-[var(--text-muted)] line-clamp-2">
+                        {tr.actionTip}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Control Strip: 3-Layer Perspective Switcher (本命/大限/流年) + Mobile View Switcher + 12-Palace Thumb Rail */}

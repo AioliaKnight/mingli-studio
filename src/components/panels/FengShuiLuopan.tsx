@@ -9,6 +9,14 @@ import {
   calculateLiveQimenBoard,
 } from "@/lib/engines/qimenLiveEngine";
 import { lookupQimen81Pattern } from "@/lib/data/qimen81PatternsDB";
+import {
+  PERIOD9_24_MOUNTAIN_DB,
+  buildSixRoomFengShuiGuide,
+  calculateMonthlyFlyingStar,
+  evaluateAnnualMonthlyCombo,
+  evaluateFengShuiDegree,
+  type Direction8,
+} from "@/lib/data/fengShuiXuanKongDB";
 import { AppDialog } from "@/components/common/AppDialog";
 import {
   CalendarClock,
@@ -17,8 +25,10 @@ import {
   Compass,
   Grid3X3,
   HelpCircle,
+  Home,
   LocateFixed,
   Lock,
+  Navigation,
   RotateCcw,
   ShieldAlert,
   Smartphone,
@@ -91,8 +101,9 @@ function sectorPath(cx: number, cy: number, rInner: number, rOuter: number, star
 
 type SensorMode = "sim" | "requesting" | "live" | "denied" | "unsupported";
 type LuopanLayerMode = "hybrid" | "fengshui" | "qimen";
-type InsightTab = "detail" | "schedule" | "grid";
-type GridMode = "qimen" | "loshu";
+type RotationMode = "needle" | "dial";
+type InsightTab = "detail" | "rooms" | "schedule" | "grid";
+type GridMode = "qimen" | "loshu" | "monthly";
 
 interface DeviceOrientationEventiOS extends DeviceOrientationEvent {
   webkitCompassHeading?: number;
@@ -133,6 +144,7 @@ export function FengShuiLuopan({
   const [isLocked, setIsLocked] = useState(false);
   const [lockFlashActive, setLockFlashActive] = useState(false);
   const [layerMode, setLayerMode] = useState<LuopanLayerMode>("hybrid");
+  const [rotationMode, setRotationMode] = useState<RotationMode>("needle");
   const [insightTab, setInsightTab] = useState<InsightTab>("detail");
   const [gridMode, setGridMode] = useState<GridMode>("qimen");
   const [showCompassModal, setShowCompassModal] = useState(false);
@@ -144,6 +156,8 @@ export function FengShuiLuopan({
 
   const dialRef = useRef<HTMLDivElement | null>(null);
   const svgDialRef = useRef<SVGSVGElement | null>(null);
+  const needleSvgRef = useRef<SVGSVGElement | null>(null);
+  const rotationModeRef = useRef<RotationMode>("needle");
   const dragSessionRef = useRef<{
     active: boolean;
     startedDragging: boolean;
@@ -160,14 +174,37 @@ export function FengShuiLuopan({
   const isLockedRef = useRef<boolean>(false);
 
   /**
-   * Direct GPU transform helper — guarantees zero React re-render lag during 60/120fps drag & sensor motion
+   * Direct GPU transform helper — drives BOTH the brass Luopan dial & sculpted Tianchi magnetic needle at 60/120fps.
+   * - "needle" (定盤動針): Brass dial stays crisp & upright (0°); sculpted crimson-gold pointer sweeps smoothly to +deg.
+   * - "dial"   (定針動盤): Brass dial turns to -deg aligning facing mountain to top; Tianchi magnetic needle floats with
+   *                        realistic oil-damped inertia pointing to true North (-deg).
    */
-  const applyDialTransform = useCallback((deg: number, instant: boolean) => {
+  const applyDialTransform = useCallback((deg: number, instant: boolean, modeOverride?: RotationMode) => {
+    const mode = modeOverride ?? rotationModeRef.current;
     const svg = svgDialRef.current;
-    if (!svg) return;
-    svg.style.transition = instant ? "none" : "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)";
-    svg.style.transform = `rotate3d(0, 0, 1, ${-deg.toFixed(2)}deg)`;
+    const needle = needleSvgRef.current;
+
+    if (svg) {
+      svg.style.transition = instant ? "none" : "transform 580ms cubic-bezier(0.22, 1, 0.36, 1)";
+      svg.style.transform =
+        mode === "dial" ? `rotate3d(0, 0, 1, ${-deg.toFixed(2)}deg)` : "rotate3d(0, 0, 1, 0deg)";
+    }
+    if (needle) {
+      // Oil-damped magnetic settling curve: subtle authentic spring settle when released/clicked
+      needle.style.transition = instant
+        ? "none"
+        : mode === "needle"
+        ? "transform 680ms cubic-bezier(0.22, 1.14, 0.36, 1)"
+        : "transform 760ms cubic-bezier(0.2, 1.18, 0.32, 1)";
+      const needleDeg = mode === "needle" ? deg : -deg;
+      needle.style.transform = `rotate3d(0, 0, 1, ${needleDeg.toFixed(2)}deg)`;
+    }
   }, []);
+
+  useEffect(() => {
+    rotationModeRef.current = rotationMode;
+    applyDialTransform(visualDegRef.current, false, rotationMode);
+  }, [rotationMode, applyDialTransform]);
 
   const moveToTargetDeg = useCallback(
     (targetRawDeg: number, instant = false) => {
@@ -239,6 +276,33 @@ export function FengShuiLuopan({
   const sittingMountain = useMemo(() => getMountainFromHeading(heading + 180), [heading]);
   const activePalace = palaceByDir.get(facingMountain.dir) || fengShui.palaces[0];
   const activeQimenPalace = liveQimen.byDirection[facingMountain.dir] || liveQimen.palaces[0];
+  const activeQimenPattern81 = useMemo(
+    () => (activeQimenPalace ? lookupQimen81Pattern(activeQimenPalace.heavenStem, activeQimenPalace.earthStem) : null),
+    [activeQimenPalace]
+  );
+
+  // 下元九運二十四山、即時流月飛星、雙星交會與分金兼度精算
+  const monthlyChart = useMemo(() => calculateMonthlyFlyingStar(nowDate), [nowDate]);
+  const activeMonthlyPalace = monthlyChart.byDirection[facingMountain.dir as Direction8] || monthlyChart.palaces[0];
+  const activeStarCombo = useMemo(
+    () => evaluateAnnualMonthlyCombo(activePalace?.starNumber || 9, activeMonthlyPalace?.starNum || 1),
+    [activePalace?.starNumber, activeMonthlyPalace?.starNum]
+  );
+  const period9Mountain = PERIOD9_24_MOUNTAIN_DB[facingMountain.name] || PERIOD9_24_MOUNTAIN_DB["午"];
+  const degreePrecision = useMemo(() => evaluateFengShuiDegree(heading), [heading]);
+  const sixRoomGuide = useMemo(
+    () =>
+      buildSixRoomFengShuiGuide({
+        facingDir: facingMountain.dir as Direction8,
+        sittingDir: sittingMountain.dir as Direction8,
+        kuaName: fengShui.kuaName,
+        bestDirections: fengShui.bestDirections,
+        annualPalaces: fengShui.palaces,
+        monthlyChart,
+        xiYongElement: xiYong[0],
+      }),
+    [facingMountain.dir, sittingMountain.dir, fengShui.kuaName, fengShui.bestDirections, fengShui.palaces, monthlyChart, xiYong]
+  );
 
   useEffect(() => {
     if (facingMountain.dir !== lastEmittedDirRef.current) {
@@ -468,7 +532,8 @@ export function FengShuiLuopan({
     const cur = getPointerAngle(e.clientX, e.clientY);
     const step = shortestDeltaDeg(sess.lastAngle, cur);
     sess.lastAngle = cur;
-    visualDegRef.current -= step;
+    // In 定盤動針 mode dragging clockwise turns the pointer clockwise (+step); in 定針動盤 mode dragging clockwise rotates dial so heading decreases (-step).
+    visualDegRef.current += rotationModeRef.current === "needle" ? step : -step;
     applyDialTransform(visualDegRef.current, true);
     setVisualDeg(visualDegRef.current);
     setHeading(normDeg(visualDegRef.current));
@@ -598,9 +663,18 @@ export function FengShuiLuopan({
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--text-muted)]">
-            本命 <strong className="tone-cinnabar">{fengShui.kuaName}</strong>（{fengShui.lifeGroup}）· 流年中宮{" "}
-            <strong className="tone-gold">{fengShui.centerStarName}</strong>
+          <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+            <span>
+              本命 <strong className="tone-cinnabar">{fengShui.kuaName}</strong>（{fengShui.lifeGroup}）
+            </span>
+            <span>·</span>
+            <span>
+              流年中宮 <strong className="tone-gold">{fengShui.centerStarName.slice(0, 4)}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              流月 <strong className="tone-indigo">{monthlyChart.solarMonthLabel}</strong>（中宮 {monthlyChart.centerStar} 星）
+            </span>
           </p>
         </div>
 
@@ -678,8 +752,8 @@ export function FengShuiLuopan({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN (6 cols): Pure Sculpted Brass Compass Stage */}
         <div className="lg:col-span-6 flex flex-col items-center space-y-3.5 luopan-stage-bg rounded-2xl p-4 sm:p-5 border border-[var(--border-subtle)] relative overflow-hidden">
-          {/* Top Stage Row: 3-Mode Layer Switcher + Built-in Spirit-Level Bubble */}
-          <div className="w-full flex items-center justify-between gap-2 z-10">
+          {/* Top Stage Row: Layer Switcher + Dual Pointer/Dial Mode Switcher + Spirit-Level */}
+          <div className="w-full flex items-center justify-between gap-1.5 flex-wrap z-10">
             <div className="inline-flex p-0.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[11px]">
               {(
                 [
@@ -692,7 +766,7 @@ export function FengShuiLuopan({
                   key={mode}
                   type="button"
                   onClick={() => setLayerMode(mode)}
-                  className={`px-2.5 py-1 rounded-md font-bold cursor-pointer transition-all ${
+                  className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all ${
                     layerMode === mode ? "btn-imperial" : "text-[var(--text-muted)]"
                   }`}
                 >
@@ -701,10 +775,46 @@ export function FengShuiLuopan({
               ))}
             </div>
 
+            {/* Dual Mode Switcher: 定盤動針 (Animated Pointer) ⇄ 定針動盤 (Traditional Rotating Plate) */}
+            <div
+              className="inline-flex p-0.5 rounded-lg surface-card border border-[var(--border-subtle)] text-[11px]"
+              role="group"
+              aria-label="羅盤轉動模式切換"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setRotationMode("needle");
+                  toast.info("已切換「定盤動針」：盤面恆正易讀，磁針實時轉向目標方位");
+                }}
+                className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
+                  rotationMode === "needle" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+                title="盤面固定朝北、紅金磁針自由旋轉追蹤方位"
+              >
+                <Navigation className="w-3 h-3" />
+                動針
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRotationMode("dial");
+                  toast.info("已切換「定針動盤」：正宗實地轉盤，天池磁針油浸定北");
+                }}
+                className={`px-2 py-1 rounded-md font-bold cursor-pointer transition-all inline-flex items-center gap-1 ${
+                  rotationMode === "dial" ? "btn-imperial" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+                title="正宗實地立極轉盤，天池磁針同步指北"
+              >
+                <Compass className="w-3 h-3" />
+                動盤
+              </button>
+            </div>
+
             {/* Miniature Spirit-Level + Signal Pill */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-card border border-[var(--border-subtle)]">
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full surface-card border border-[var(--border-subtle)]">
               <div
-                className={`relative w-4 h-4 rounded-full border flex items-center justify-center ${
+                className={`relative w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
                   tiltState.isLevel
                     ? "border-emerald-600/60 bg-emerald-500/10"
                     : "border-amber-600/70 bg-amber-500/15"
@@ -719,7 +829,7 @@ export function FengShuiLuopan({
                 />
               </div>
               <span
-                className={`text-[10.5px] font-bold ${
+                className={`text-[10px] font-bold ${
                   sensorMode === "live" && !tiltState.isLevel
                     ? "tone-cinnabar"
                     : sensorMode === "live"
@@ -757,17 +867,20 @@ export function FengShuiLuopan({
               <div className="w-0 h-0 border-l-[6px] border-r-[6px] border-t-[8px] border-l-transparent border-r-transparent border-t-[var(--accent-cinnabar)]" />
             </div>
 
-            {/* GPU-Composited Unwrapped Continuous Rotation SVG */}
+            {/* GPU-Composited Brass Luopan Dial SVG (rotates in 定針動盤 mode, stays upright in 定盤動針 mode) */}
             <svg
               ref={svgDialRef}
               viewBox="0 0 400 400"
               className="w-full h-full relative z-10 luopan-dial-gpu drop-shadow-[0_14px_26px_rgba(36,27,19,0.26)]"
               style={{
-                transform: `rotate3d(0, 0, 1, ${-visualDeg.toFixed(2)}deg)`,
+                transform:
+                  rotationMode === "dial"
+                    ? `rotate3d(0, 0, 1, ${-visualDeg.toFixed(2)}deg)`
+                    : "rotate3d(0, 0, 1, 0deg)",
                 transition:
                   isDragging || isSliding || sensorMode === "live"
                     ? "none"
-                    : "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    : "transform 580ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
               <defs>
@@ -971,26 +1084,117 @@ export function FengShuiLuopan({
               <circle cx={cx} cy={cy} r={58} fill="none" stroke="#d9b263" strokeWidth="0.7" strokeOpacity="0.55" />
             </svg>
 
-            {/* Fixed Crosshair + Always-Upright Center Pool */}
-            <svg viewBox="0 0 400 400" className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-20">
-              <line x1={cx} y1={14} x2={cx} y2={138} stroke="#c83a2b" strokeWidth="1.7" strokeDasharray="4 3" />
-              <line x1={cx} y1={262} x2={cx} y2={386} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.55" strokeDasharray="3 4" />
-              <line x1={14} y1={cy} x2={138} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
-              <line x1={262} y1={cy} x2={386} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
-              <polygon points="200,8 193,22 207,22" fill="#c83a2b" stroke="#fdf2d6" strokeWidth="1.2" />
-              <text x={cx} y={cy - 22} textAnchor="middle" fill="#e9cc84" fontSize="8.8" fontWeight="700">
+            {/* Animated GPU-Composited Sculpted Tianchi Magnetic Needle Layer (Moves smoothly in BOTH modes!) */}
+            <svg
+              ref={needleSvgRef}
+              viewBox="0 0 400 400"
+              data-needle-mode={rotationMode}
+              data-needle-deg={Math.round(rotationMode === "needle" ? visualDeg : -visualDeg)}
+              className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-20 luopan-dial-gpu"
+              style={{
+                transform: `rotate3d(0, 0, 1, ${(rotationMode === "needle" ? visualDeg : -visualDeg).toFixed(2)}deg)`,
+                transition:
+                  isDragging || isSliding || sensorMode === "live"
+                    ? "none"
+                    : rotationMode === "needle"
+                    ? "transform 680ms cubic-bezier(0.22, 1.14, 0.36, 1)"
+                    : "transform 760ms cubic-bezier(0.2, 1.18, 0.32, 1)",
+              }}
+            >
+              <defs>
+                <linearGradient id="needleCinnabarTip" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#ef5b4a" />
+                  <stop offset="50%" stopColor="#c83a2b" />
+                  <stop offset="100%" stopColor="#861d14" />
+                </linearGradient>
+                <linearGradient id="needleGoldTail" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#f9e4ab" />
+                  <stop offset="50%" stopColor="#c99a49" />
+                  <stop offset="100%" stopColor="#7a551c" />
+                </linearGradient>
+                <radialGradient id="needleRubyCap" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stopColor="#fff4d0" />
+                  <stop offset="45%" stopColor="#e3b659" />
+                  <stop offset="100%" stopColor="#7f5417" />
+                </radialGradient>
+              </defs>
+
+              {rotationMode === "needle" ? (
+                /* 定盤動針模式：全盤硃砂金針（紅尖直指朝向24山度數・金尾對準坐山） */
+                <g filter="drop-shadow(0 2px 4px rgba(0,0,0,0.55))">
+                  {/* 貫穿天心紅線（朝向 ↔ 坐山） */}
+                  <line x1={cx} y1={16} x2={cx} y2={384} stroke="#d94938" strokeWidth="1.25" strokeOpacity="0.6" strokeDasharray="3 3" />
+                  {/* 東西橫向準線 */}
+                  <line x1={52} y1={cy} x2={138} y2={cy} stroke="#d9b263" strokeWidth="0.9" strokeOpacity="0.45" strokeDasharray="2 3" />
+                  <line x1={262} y1={cy} x2={348} y2={cy} stroke="#d9b263" strokeWidth="0.9" strokeOpacity="0.45" strokeDasharray="2 3" />
+
+                  {/* 朝向硃砂磁針主鋒（指向外環 24 山與刻度） */}
+                  <polygon points="200,10 192,158 200,146 208,158" fill="url(#needleCinnabarTip)" stroke="#fff0cf" strokeWidth="0.9" />
+                  <line x1={cx} y1={16} x2={cx} y2={145} stroke="#ffd2c9" strokeWidth="0.8" strokeOpacity="0.7" />
+                  {/* 外圈準星尖點 */}
+                  <circle cx={cx} cy={18} r={2.6} fill="#fff3d2" stroke="#b32a1d" strokeWidth="1" />
+
+                  {/* 坐山泥金平衡尾針 */}
+                  <polygon points="200,388 194,244 200,254 206,244" fill="url(#needleGoldTail)" stroke="#2c2015" strokeWidth="0.8" />
+                  <circle cx={cx} cy={368} r={5.5} fill="none" stroke="#f2d694" strokeWidth="1.6" />
+                  <circle cx={cx} cy={368} r={2} fill="#f2d694" />
+
+                  {/* 天池外緣細金指北針耳 */}
+                  <polygon points="200,136 196,144 204,144" fill="#ef5b4a" />
+                </g>
+              ) : (
+                /* 定針動盤模式：天池海底油浸真磁針（紅尖永指磁北子位・金尾指磁南午位，隨轉盤流體擺動定北） */
+                <g filter="drop-shadow(0 2px 4px rgba(0,0,0,0.7))">
+                  {/* 天池海底紅魚線與雙紅點 */}
+                  <line x1={cx} y1={126} x2={cx} y2={274} stroke="#e3b659" strokeWidth="1.0" strokeOpacity="0.6" />
+                  <circle cx={cx} cy={136} r={3.2} fill="#ef5b4a" stroke="#fff3d2" strokeWidth="0.9" />
+                  {/* 北針（加長硃砂紅尖・清晰指向磁北子山） */}
+                  <polygon points="200,122 192,196 200,188 208,196" fill="url(#needleCinnabarTip)" stroke="#fff0cf" strokeWidth="0.95" />
+                  {/* 南針（泥金尾尖） */}
+                  <polygon points="200,278 193,204 200,212 207,204" fill="url(#needleGoldTail)" stroke="#241a10" strokeWidth="0.9" />
+                  <circle cx={cx} cy={266} r={3.5} fill="none" stroke="#f2d694" strokeWidth="1.3" />
+                  {/* 中心寶石軸帽 */}
+                  <circle cx={cx} cy={cy} r={6.5} fill="url(#needleRubyCap)" stroke="#241a10" strokeWidth="1.2" />
+                  <circle cx={cx} cy={cy} r={2.2} fill="#fff7dd" />
+                </g>
+              )}
+            </svg>
+
+            {/* Fixed Crosshair (in 動盤 mode) + Always-Upright Center Tianchi Pool Readout */}
+            <svg viewBox="0 0 400 400" className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-30">
+              {rotationMode === "dial" && (
+                <>
+                  <line x1={cx} y1={14} x2={cx} y2={138} stroke="#c83a2b" strokeWidth="1.7" strokeDasharray="4 3" />
+                  <line x1={cx} y1={262} x2={cx} y2={386} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.55" strokeDasharray="3 4" />
+                  <line x1={14} y1={cy} x2={138} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
+                  <line x1={262} y1={cy} x2={386} y2={cy} stroke="#c83a2b" strokeWidth="1.1" strokeOpacity="0.45" strokeDasharray="3 4" />
+                  <polygon points="200,8 193,22 207,22" fill="#c83a2b" stroke="#fdf2d6" strokeWidth="1.2" />
+                </>
+              )}
+              {/* Subtle translucent inner obsidian disc so center info stays sharp over needle hub */}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={rotationMode === "needle" ? 52 : 43}
+                fill="#19120c"
+                fillOpacity={rotationMode === "needle" ? 0.92 : 0.78}
+                stroke="#d9b263"
+                strokeWidth="1"
+                strokeOpacity="0.65"
+              />
+              <text x={cx} y={cy - 21} textAnchor="middle" fill="#e9cc84" fontSize="8.5" fontWeight="700">
                 {liveQimen.dunType}{liveQimen.juNumber}局 · {activeSlot.label}
               </text>
-              <text x={cx} y={cy - 3} textAnchor="middle" fill="#fff4d6" fontSize="13.5" fontWeight="900">
-                {layerMode === "qimen" ? activeQimenPalace.door : fengShui.centerStarName.slice(0, 4)}
+              <text x={cx} y={cy - 2} textAnchor="middle" fill="#fff4d6" fontSize="13.5" fontWeight="900">
+                {layerMode === "qimen" ? activeQimenPalace.door : `${facingMountain.name}山 · ${activePalace.starNumber}星`}
               </text>
-              <text x={cx} y={cy + 14} textAnchor="middle" fill="#8be0ba" fontSize="8.8" fontWeight="700">
+              <text x={cx} y={cy + 14} textAnchor="middle" fill="#8be0ba" fontSize="8.6" fontWeight="700">
                 {layerMode === "qimen"
                   ? `${activeQimenPalace.deity} · ${activeQimenPalace.star}`
-                  : `${fengShui.kuaName} · ${fengShui.lifeGroup}`}
+                  : `年${activePalace.starNumber} × 月${activeMonthlyPalace.starNum} · ${activeQimenPalace.door}`}
               </text>
-              <text x={cx} y={cy + 29} textAnchor="middle" fill="#c9b48d" fontSize="7.8" fontWeight="600">
-                {fengShui.targetYear} 年中宮
+              <text x={cx} y={cy + 28} textAnchor="middle" fill="#c9b48d" fontSize="7.6" fontWeight="600">
+                {rotationMode === "needle" ? `坐${sittingMountain.name}向${facingMountain.name} · 動針` : `${fengShui.kuaName} · 動盤`}
               </text>
             </svg>
           </div>
@@ -1017,7 +1221,7 @@ export function FengShuiLuopan({
           </div>
 
           {/* Minimal 360° Fine-Tune Slider (1:1 Zero-Lag Instant Scrubbing) */}
-          <div className="w-full max-w-[360px] z-10 pt-0.5">
+          <div className="w-full max-w-[360px] z-10 pt-0.5 space-y-2">
             <input
               type="range"
               min={0}
@@ -1039,46 +1243,84 @@ export function FengShuiLuopan({
               aria-label="精調羅盤方位角度"
               className="luopan-slider disabled:opacity-45 cursor-pointer"
             />
+            {/* Real-Time Telemetry Ribbon: 分金兼度 × 下元九運格局 × 年月雙星 */}
+            <div className="flex items-center justify-between gap-1.5 flex-wrap text-[10.5px]">
+              <span
+                className={`tag-slip ${
+                  degreePrecision.tone === "jade"
+                    ? "pill-jade"
+                    : degreePrecision.tone === "cinnabar"
+                    ? "pill-cinnabar"
+                    : "pill-gold"
+                }`}
+              >
+                分金：{degreePrecision.status}
+              </span>
+              <span className="tag-metric">
+                九運·{period9Mountain.period9Pattern.split("（")[0]}
+              </span>
+              <span
+                className={`tag-slip ${
+                  activeStarCombo.tier === "大吉疊旺"
+                    ? "pill-jade"
+                    : activeStarCombo.tier === "煞疊須化"
+                    ? "pill-cinnabar"
+                    : "pill-gold"
+                }`}
+              >
+                年{activePalace.starNumber}×月{activeMonthlyPalace.starNum}·{activeStarCombo.tier.slice(0, 2)}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN (6 cols): Clean Unified 3-Tab Insight Deck (No Stacked Clutter!) */}
+        {/* RIGHT COLUMN (6 cols): Clean Unified 4-Tab Real-Time Insight Deck */}
         <div className="lg:col-span-6 space-y-4">
-          {/* 3-Tab Insight Switcher */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-xs">
+          {/* 4-Tab Insight Switcher */}
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[11.5px]">
             <button
               type="button"
               onClick={() => setInsightTab("detail")}
-              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 insightTab === "detail" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Compass className="w-3.5 h-3.5" />
-              方位解析
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">方位解析</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setInsightTab("rooms")}
+              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                insightTab === "rooms" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">陽宅六域</span>
             </button>
             <button
               type="button"
               onClick={() => setInsightTab("schedule")}
-              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 insightTab === "schedule" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <CalendarClock className="w-3.5 h-3.5" />
-              今日12時辰
+              <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">12時辰</span>
             </button>
             <button
               type="button"
               onClick={() => setInsightTab("grid")}
-              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`min-h-[38px] rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 insightTab === "grid" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
               }`}
             >
-              <Grid3X3 className="w-3.5 h-3.5" />
-              九宮全盤
+              <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">九宮全盤</span>
             </button>
           </div>
 
-          {/* INSIGHT TAB 1: Serene Current-Direction Readout + Quick Aim */}
+          {/* INSIGHT TAB 1: Rich Real-Time Direction Readout (九運24山 × 年月雙星 × 奇門 × 八宅) */}
           {insightTab === "detail" && (
             <div className="space-y-3.5 animate-tab-enter">
               {/* Primary Verdict Card */}
@@ -1093,16 +1335,19 @@ export function FengShuiLuopan({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      坐【{sittingMountain.name}山・{sittingMountain.dir}】向【{facingMountain.name}山・{facingMountain.dir}】· {facingMountain.yuanLong}
+                    <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                      <span>
+                        坐【{sittingMountain.name}山・{sittingMountain.dir}】向【{facingMountain.name}山・{facingMountain.dir}】
+                      </span>
+                      <span className="tag-metric">{Math.round(heading)}° · {facingMountain.yuanLong}</span>
                     </div>
                     <div className="font-serif-editorial font-extrabold text-lg tone-cinnabar">
-                      {activeQimenPalace.door}（{activeQimenPalace.deity}）× {activePalace.starName}
+                      {activeQimenPalace.door}（{activeQimenPalace.deity}）× {activePalace.starName.slice(0, 4)}・{activeMonthlyPalace.shortName}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <span
-                      className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full font-bold ${
+                      className={`tag-verdict ${
                         isWarning ? "pill-cinnabar" : isTopAuspicious ? "pill-jade" : "pill-gold"
                       }`}
                     >
@@ -1112,27 +1357,80 @@ export function FengShuiLuopan({
                   </div>
                 </div>
 
-                {/* Live Qimen Note */}
+                {/* Live Annual × Monthly Dual Flying Star Combo */}
+                <div className="rounded-xl p-3 surface-card space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <strong className="text-[11.5px] tone-gold">
+                      流年 {activePalace.starNumber} 星 × {monthlyChart.solarMonthLabel} {activeMonthlyPalace.starNum} 星 · {activeStarCombo.title}
+                    </strong>
+                    <span
+                      className={`tag-slip ${
+                        activeStarCombo.tier === "大吉疊旺"
+                          ? "pill-jade"
+                          : activeStarCombo.tier === "煞疊須化"
+                          ? "pill-cinnabar"
+                          : "pill-gold"
+                      }`}
+                    >
+                      {activeStarCombo.tier}
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-[var(--text-main)]/92">{activeStarCombo.plainAdvice}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                    化解催旺：{activeStarCombo.remedy}
+                  </p>
+                </div>
+
+                {/* Period-9 24-Mountain + 分金兼度 Precision */}
+                <div className="rounded-xl p-3 surface-card space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <strong className="text-[11.5px] tone-cinnabar">
+                      下元九運・{facingMountain.name}山（{period9Mountain.period9Pattern}）
+                    </strong>
+                    <span
+                      className={`tag-slip ${
+                        degreePrecision.tone === "jade"
+                          ? "pill-jade"
+                          : degreePrecision.tone === "cinnabar"
+                          ? "pill-cinnabar"
+                          : "pill-gold"
+                      }`}
+                    >
+                      {degreePrecision.status}（{degreePrecision.offsetFromCenter > 0 ? `+${degreePrecision.offsetFromCenter}` : degreePrecision.offsetFromCenter}°）
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-[var(--text-main)]/92">{period9Mountain.spatialFocus}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                    {degreePrecision.actionTip}
+                  </p>
+                </div>
+
+                {/* Live Qimen + 81-Pattern Preview */}
                 <div className="rounded-xl p-3 surface-card space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
                     <strong className="tone-indigo">
                       此時奇門（{activeSlot.label} · {activeSlot.hourGanZhi}時）
                     </strong>
-                    <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                    <span className="tag-metric">
                       {activeQimenPalace.star} · {activeQimenPalace.heavenStem}/{activeQimenPalace.earthStem} · {activeQimenPalace.score}分
                     </span>
                   </div>
                   <p className="leading-relaxed text-[var(--text-main)]/92">{activeQimenPalace.plainAction}</p>
+                  {activeQimenPattern81 && (
+                    <p className="text-[11px] text-[var(--text-muted)] pt-0.5">
+                      奇門剋應：<strong className="text-[var(--text-main)]">{activeQimenPattern81.patternName}</strong> — {activeQimenPattern81.modernDecision}
+                    </p>
+                  )}
                 </div>
 
-                {/* Space Feng Shui + BaZhai Note */}
-                <div className="rounded-xl p-3 surface-card space-y-1 text-xs">
+                {/* Space Feng Shui + BaZhai Personal Match */}
+                <div className="editorial-callout text-xs space-y-1">
                   <strong className="text-[11px] tone-gold block">
-                    空間飛星 × 本命 {fengShui.kuaName}
+                    本命 {fengShui.kuaName}（{fengShui.lifeGroup}）× 空間調候
                   </strong>
                   <p className="leading-relaxed text-[var(--text-main)]/92">{activePalace.personalNote}</p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed pt-0.5">
-                    佈局與化解：{activePalace.remedy}
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    實務化解：{activePalace.remedy}
                   </p>
                 </div>
               </div>
@@ -1179,6 +1477,67 @@ export function FengShuiLuopan({
                     </button>
                   ))}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* INSIGHT TAB 2 (NEW): 陽宅六域即時佈局指南 */}
+          {insightTab === "rooms" && (
+            <div className="space-y-3 animate-tab-enter">
+              <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                <div className="text-[var(--text-muted)]">
+                  整合本命 <strong className="tone-cinnabar">{fengShui.kuaName}</strong> × {fengShui.targetYear} 流年飛星 × {monthlyChart.solarMonthLabel}
+                </div>
+                <span className="tag-metric">點擊方位即轉針定位</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-0.5">
+                {sixRoomGuide.map((room) => {
+                  const isAimed = facingMountain.dir === room.recommendedDir;
+                  const statusTone =
+                    room.status === "優先催旺"
+                      ? "pill-jade"
+                      : room.status === "重點避煞"
+                      ? "pill-cinnabar"
+                      : "pill-gold";
+                  return (
+                    <div
+                      key={room.id}
+                      className={`rounded-xl p-3.5 border space-y-2 transition-all ${
+                        isAimed
+                          ? "surface-card border-[var(--accent-cinnabar)] ring-1 ring-[var(--accent-cinnabar)]/25"
+                          : "surface-elevated border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)] whitespace-nowrap">
+                            {room.roomName}
+                          </span>
+                          <span className={`tag-slip whitespace-nowrap shrink-0 ${statusTone}`}>{room.status}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            aimAtDirection(room.recommendedDir, `羅盤已轉向【${room.roomName}】建議方：${room.recommendedDir}`)
+                          }
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+                            isAimed ? "btn-imperial" : "pill-indigo hover:opacity-90"
+                          }`}
+                        >
+                          對準{room.recommendedDir}
+                        </button>
+                      </div>
+
+                      <div className="text-xs font-bold tone-gold">{room.verdict}</div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/90">{room.actionSteps}</p>
+                      <div className="text-[10.5px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 flex-wrap">
+                        <span>材質：{room.materialPalette}</span>
+                        <span className="tone-cinnabar font-semibold shrink-0">避：{room.avoidDir}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1284,7 +1643,16 @@ export function FengShuiLuopan({
                       gridMode === "loshu" ? "btn-imperial" : "text-[var(--text-muted)]"
                     }`}
                   >
-                    {fengShui.targetYear} 洛書飛星
+                    {fengShui.targetYear} 流年飛星
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGridMode("monthly")}
+                    className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                      gridMode === "monthly" ? "btn-imperial" : "text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {monthlyChart.solarMonthLabel.slice(0, 2)} 雙星交會
                   </button>
                 </div>
                 <span className="text-[10.5px] text-[var(--text-muted)]">點擊任一宮聯動羅盤</span>
@@ -1398,7 +1766,7 @@ export function FengShuiLuopan({
                     );
                   })()}
                 </div>
-              ) : (
+              ) : gridMode === "loshu" ? (
                 <div className="grid grid-cols-3 gap-2">
                   {fengShui.palaces.map((p) => {
                     const isSelected = facingMountain.dir === p.direction;
@@ -1430,6 +1798,47 @@ export function FengShuiLuopan({
                         <div className="text-xs font-bold tone-gold truncate">{p.starName.slice(0, 4)}</div>
                         <div className="text-[10px] text-[var(--text-muted)] truncate">
                           {p.personalMatch.split("（")[0]}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {fengShui.palaces.map((p) => {
+                    const mp = monthlyChart.byDirection[p.direction] || monthlyChart.palaces[0];
+                    const combo = evaluateAnnualMonthlyCombo(p.starNumber, mp.starNum);
+                    const isSelected = facingMountain.dir === p.direction;
+                    const comboPill =
+                      combo.tier === "大吉疊旺"
+                        ? "pill-jade"
+                        : combo.tier === "煞疊須化"
+                        ? "pill-cinnabar"
+                        : combo.tier === "中吉順遂"
+                        ? "pill-gold"
+                        : "pill-indigo";
+                    return (
+                      <button
+                        key={p.direction}
+                        type="button"
+                        onClick={() =>
+                          aimAtDirection(p.direction, `已對準 ${p.direction}・年${p.starNumber}×月${mp.starNum}（${combo.title}）`)
+                        }
+                        className={`text-left rounded-xl p-2.5 transition-all cursor-pointer border active:scale-[0.97] space-y-1 ${
+                          isSelected
+                            ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/20"
+                            : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-serif-editorial font-extrabold">{p.direction}</span>
+                          <span className={`text-[9.5px] px-1.5 rounded-full font-bold ${comboPill}`}>
+                            {p.starNumber}×{mp.starNum}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-bold tone-gold truncate">{combo.title.split("・")[0]}</div>
+                        <div className="text-[10px] text-[var(--text-muted)] truncate">
+                          月飛 {mp.shortName} · {combo.tier.slice(0, 2)}
                         </div>
                       </button>
                     );

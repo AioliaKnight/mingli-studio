@@ -53,11 +53,14 @@ import {
 } from "./daliurenCanonDB";
 import { VIMSHOTTARI_9_DASHAS_DB } from "./vedicDasha9DB";
 import { ZIWEI_CLASSICS_36_DB } from "./ziweiClassicsCanonDB";
+import { ZIWEI_SIHUA_48_DB } from "./ziweiSiHuaFeiXingDB";
+import { BAZI_SHENSHA_24_DB } from "./baziShenShaCanonDB";
 import {
   BEHENIAN_FIXED_STARS_15_DB,
   ZODIAC_DECANS_36_DB,
 } from "./astroClassicsCanonDB";
 import { QIMEN_81_PATTERNS_DB } from "./qimen81PatternsDB";
+import { PERIOD9_24_MOUNTAIN_DB } from "./fengShuiXuanKongDB";
 import {
   ZENGSHAN_BUYI_16_RULES,
   ZHOUYI_DAXIANG_64_DB,
@@ -173,13 +176,14 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "jiazi60",
-      label: "六十甲子・30納音・12司令分野・12夫妻宮・10神變現庫",
+      label: "六十甲子・30納音・12司令分野・12夫妻宮・10神變現・24大神煞原典庫",
       count:
         Object.keys(SIXTY_JIAZI_DB).length +
         Object.keys(NAYIN_30_CLASSICAL_DB).length +
         Object.keys(MONTH_COMMANDER_SCHEDULE).length +
         Object.keys(SPOUSE_PALACE_12_DB).length +
-        Object.keys(TEN_GOD_WEALTH_MODES).length,
+        Object.keys(TEN_GOD_WEALTH_MODES).length +
+        Object.keys(BAZI_SHENSHA_24_DB).length,
       domain: "八字",
     },
     {
@@ -203,15 +207,20 @@ export function getKnowledgeBaseStats(): KnowledgeBaseStats {
     },
     {
       key: "ziwei",
-      label: "紫微星曜・經典格局 × 《骨髓賦／太微賦／天紀》36條原典",
-      count: Object.keys(ZIWEI_STARS_DB).length + ZIWEI_PATTERNS_DB.length + ZIWEI_CLASSICS_36_DB.length,
+      label: "紫微星曜・經典格局・《骨髓賦／天紀》36條原典 × 北派飛星四化48條",
+      count:
+        Object.keys(ZIWEI_STARS_DB).length +
+        ZIWEI_PATTERNS_DB.length +
+        ZIWEI_CLASSICS_36_DB.length +
+        Object.keys(ZIWEI_SIHUA_48_DB).length,
       domain: "紫微古賦",
     },
     {
       key: "fengshui",
-      label: "羅盤二十四山・玄空九星・八宅命卦 × 《奇門遁甲統宗》81剋應格",
+      label: "羅盤二十四山・下元九運坐向・玄空流年流月雙星・八宅命卦 × 《奇門遁甲統宗》81剋應格",
       count:
         TWENTY_FOUR_MOUNTAINS_DB.length +
+        Object.keys(PERIOD9_24_MOUNTAIN_DB).length +
         Object.keys(FLYING_STARS_9_DB).length +
         Object.keys(BAZHAI_KUA_8_DB).length +
         Object.keys(QIMEN_81_PATTERNS_DB).length,

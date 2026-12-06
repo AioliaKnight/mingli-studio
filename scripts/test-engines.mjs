@@ -211,6 +211,64 @@ await test("10. Unified 10-System Analysis (6x10 matrix, 100% zero-conflict audi
   assert.equal(timing.length, 7, "Must compute 7 auspicious timing days");
 });
 
+await test("11. ZiWei Northern-School Flying-Star SiHua (48 canons) & BaZi 24 ShenSha Canon DB", async () => {
+  const { TEN_STEM_SIHUA_TABLE, ZIWEI_SIHUA_48_DB } = await import("@/lib/data/ziweiSiHuaFeiXingDB");
+  const { BAZI_SHENSHA_24_DB, lookupBaziShenShaCanon } = await import("@/lib/data/baziShenShaCanonDB");
+  const { calculateZiWei } = await import("@/lib/engines/ziweiEngine");
+
+  assert.equal(Object.keys(TEN_STEM_SIHUA_TABLE).length, 10, "Must cover all 10 Heavenly Stems");
+  assert.equal(Object.keys(ZIWEI_SIHUA_48_DB).length, 48, "Must have all 48 SiHua x 12-palace canons");
+  assert.equal(Object.keys(BAZI_SHENSHA_24_DB).length, 24, "Must have all 24 classical BaZi ShenSha entries");
+  assert.ok(Boolean(lookupBaziShenShaCanon("天乙")), "Must resolve alias 天乙 -> 天乙貴人");
+  assert.ok(Boolean(lookupBaziShenShaCanon("紅豔")), "Must resolve alias 紅豔 -> 紅豔煞");
+
+  const zw = calculateZiWei(sampleInput);
+  assert.equal(zw.flyingSiHua?.mingPalace?.traces.length, 4, "Ming Palace flying SiHua must trace all 4 mutagens");
+  assert.equal(zw.flyingSiHua?.yearly?.traces.length, 4, "Yearly flying SiHua must trace all 4 mutagens");
+  const jiTrace = zw.flyingSiHua?.mingPalace?.traces.find((t) => t.sihua === "化忌");
+  assert.ok(Boolean(jiTrace?.clashPalace), "化忌 trace must compute opposite-palace clash (忌沖對宮)");
+});
+
+await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, Monthly Flying Star & 6-Room Guide", async () => {
+  const {
+    PERIOD9_24_MOUNTAIN_DB,
+    calculateMonthlyFlyingStar,
+    evaluateAnnualMonthlyCombo,
+    evaluateFengShuiDegree,
+    buildSixRoomFengShuiGuide,
+  } = await import("@/lib/data/fengShuiXuanKongDB");
+  const { calculateFengShui } = await import("@/lib/engines/fengShuiAndCyclesEngine");
+
+  assert.equal(Object.keys(PERIOD9_24_MOUNTAIN_DB).length, 24, "Must cover all 24 Period-9 mountains");
+
+  // 2026 丙午年 (午年屬於子午卯酉 -> 正月寅月起 8 白逆飛)
+  const feb2026 = calculateMonthlyFlyingStar(new Date(2026, 1, 10)); // 寅月 (立春後)
+  assert.equal(feb2026.centerStar, 8, "2026 午年寅月 must start at 8白中宮");
+  assert.equal(feb2026.palaces.length, 9, "Monthly flying star chart must have 9 palaces");
+  const mar2026 = calculateMonthlyFlyingStar(new Date(2026, 2, 10)); // 卯月 (驚蟄後)
+  assert.equal(mar2026.centerStar, 7, "2026 午年卯月 must reverse-fly to 7赤中宮");
+
+  const combo19 = evaluateAnnualMonthlyCombo(9, 1);
+  assert.equal(combo19.tier, "大吉疊旺", "9x1 combo must be 大吉疊旺");
+  const combo25 = evaluateAnnualMonthlyCombo(2, 5);
+  assert.equal(combo25.tier, "煞疊須化", "2x5 combo must be 煞疊須化");
+
+  assert.equal(evaluateFengShuiDegree(180).status, "正線下卦", "180° exact South must be 正線下卦");
+  assert.equal(evaluateFengShuiDegree(22.5).status, "大空亡警戒", "22.5° Bagua boundary must warn 大空亡警戒");
+
+  const fsProfile = calculateFengShui(1992, 8, 15, "male", 2026);
+  const rooms = buildSixRoomFengShuiGuide({
+    facingDir: "東南",
+    sittingDir: "西北",
+    kuaName: fsProfile.kuaName,
+    bestDirections: fsProfile.bestDirections,
+    annualPalaces: fsProfile.palaces,
+    monthlyChart: feb2026,
+    xiYongElement: "火",
+  });
+  assert.equal(rooms.length, 6, "Must generate all 6 practical living-room Feng Shui cards");
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ENGINE TESTS COMPLETE: ${results.length - failed.length}/${results.length} passed ===`);
 if (failed.length > 0) process.exit(1);

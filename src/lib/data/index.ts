@@ -32,8 +32,21 @@ export { RWS_PICTORIAL_78_DB, getCardPictorialMeta, analyzePictorialInteractions
 export { QIONGTONG_120_DB, DITIANSUI_10_STEMS_DB, auditQiongtongAndDitiansui } from "./baziQiongtongDitiansuiDB";
 export { SANMING_RISHI_120_DB, lookupSanmingRishi } from "./sanmingRishi120DB";
 export { ZIWEI_CLASSICS_36_DB, matchZiWeiClassicalVerses } from "./ziweiClassicsCanonDB";
+export {
+  TEN_STEM_SIHUA_TABLE,
+  ZIWEI_SIHUA_48_DB,
+  computeZiWeiFlyingSiHua,
+} from "./ziweiSiHuaFeiXingDB";
+export { BAZI_SHENSHA_24_DB, lookupBaziShenShaCanon } from "./baziShenShaCanonDB";
 export { ZODIAC_DECANS_36_DB, BEHENIAN_FIXED_STARS_15_DB, analyzeAstroClassics } from "./astroClassicsCanonDB";
 export { QIMEN_81_PATTERNS_DB, lookupQimen81Pattern } from "./qimen81PatternsDB";
+export {
+  PERIOD9_24_MOUNTAIN_DB,
+  calculateMonthlyFlyingStar,
+  evaluateAnnualMonthlyCombo,
+  evaluateFengShuiDegree,
+  buildSixRoomFengShuiGuide,
+} from "./fengShuiXuanKongDB";
 export { DALIUREN_12_GENERALS_DB, DALIUREN_9_METHODS_DB } from "./daliurenCanonDB";
 export { VIMSHOTTARI_9_DASHAS_DB } from "./vedicDasha9DB";
 export { GENE_KEYS_64_DB, lookupGeneKey } from "./geneKeys64DB";

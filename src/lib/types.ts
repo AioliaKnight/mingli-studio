@@ -429,6 +429,42 @@ export interface ZiWeiResult {
   emptyPalaces: { palace: string; borrowedFrom: string; stars: string[] }[];
   siHuaSummary: { mutagen: "祿" | "權" | "科" | "忌"; star: string; palace: string }[];
   huaJiAlerts: { level: "高壓" | "留意"; description: string; basis: string }[];
+  flyingSiHua?: {
+    mingPalace?: {
+      sourceLabel: string;
+      stem: string;
+      formula: string;
+      traces: {
+        sihua: "化祿" | "化權" | "化科" | "化忌";
+        star: string;
+        targetPalace: string;
+        targetPalaceShort: string;
+        isSelfTransform: boolean;
+        clashPalace?: string;
+        classicalCue: string;
+        plainMeaning: string;
+        actionTip: string;
+      }[];
+      summary: string;
+    } | null;
+    yearly?: {
+      sourceLabel: string;
+      stem: string;
+      formula: string;
+      traces: {
+        sihua: "化祿" | "化權" | "化科" | "化忌";
+        star: string;
+        targetPalace: string;
+        targetPalaceShort: string;
+        isSelfTransform: boolean;
+        clashPalace?: string;
+        classicalCue: string;
+        plainMeaning: string;
+        actionTip: string;
+      }[];
+      summary: string;
+    } | null;
+  };
   targetYearInfo: {
     year: number;
     yearlyPalace: string;

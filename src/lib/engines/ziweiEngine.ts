@@ -1,4 +1,5 @@
 import { astro } from "iztro";
+import { computeZiWeiFlyingSiHua } from "../data/ziweiSiHuaFeiXingDB";
 import type { BirthInput, ZiWeiPalaceView, ZiWeiResult } from "../types";
 import { computeTrueSolarTime } from "./trueSolarTime";
 
@@ -304,6 +305,20 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
 
   const shenPalace = palaces.find((p) => p.isBodyPalace);
 
+  // Compute Northern-School Flying-Star SiHua (本命宮干飛四化 & 流年干飛四化)
+  const flyingMing = computeZiWeiFlyingSiHua(
+    palaces,
+    `本命宮干（${mingPalace.heavenlyStem}${mingPalace.earthlyBranch}）`,
+    mingPalace.name,
+    mingPalace.heavenlyStem
+  );
+  const flyingYearly = computeZiWeiFlyingSiHua(
+    palaces,
+    `${targetYear} 流年干（${scope.yearly.heavenlyStem}）`,
+    yearlyPalace,
+    scope.yearly.heavenlyStem
+  );
+
   return {
     solarDate: astrolabe.solarDate,
     lunarDate: astrolabe.lunarDate,
@@ -317,6 +332,10 @@ export function calculateZiWei(input: BirthInput): ZiWeiResult {
     emptyPalaces,
     siHuaSummary,
     huaJiAlerts,
+    flyingSiHua: {
+      mingPalace: flyingMing,
+      yearly: flyingYearly,
+    },
     targetYearInfo: {
       year: targetYear,
       yearlyPalace,

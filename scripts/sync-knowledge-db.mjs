@@ -22,7 +22,10 @@ const MODE = process.argv.includes("--audit-only") ? "audit" : "sync";
 
 /** Curated core live GitHub metaphysics repos across East & West traditions */
 const CURATED_REPOS = [
-  { repo: "Renhuai123/ziwei-doushu", domain: "紫微斗數・天紀古籍", camp: "東方古法", books: ["紫微斗數全書", "骨髓賦", "倪海廈天紀"] },
+  { repo: "Renhuai123/ziwei-doushu", domain: "紫微斗數・天紀古籍", camp: "東方古法", books: ["紫微斗數全書", "骨髓賦", "倪海廈天紀", "北派飛星四化"] },
+  { repo: "jangviktor-web/nihaixia", domain: "天紀紫微・易經與中醫辨證", camp: "東方古法", books: ["天紀紫微", "易經八卦", "黃帝內經"] },
+  { repo: "FANzR-arch/Numerologist_skills", domain: "防幻覺確定性術數工程框架", camp: "跨體系演算法", books: ["奇門遁甲", "紫微斗數確定性排盤"] },
+  { repo: "china-testing/bazi", domain: "四柱八字刑沖合會與神煞", camp: "東方古法", books: ["淵海子平", "三命通會24神煞", "合婚演算法"] },
   { repo: "SylarLong/iztro", domain: "紫微斗數排盤引擎", camp: "東方古法", books: ["中州派紫微", "三合四化"] },
   { repo: "SylarLong/react-iztro", domain: "紫微星盤 React 元件", camp: "東方古法", books: ["紫微斗數十二宮"] },
   { repo: "learnwithu/mingli-master", domain: "紫微命盤深解技能", camp: "東方古法", books: ["紫微斗數實盤解讀"] },
@@ -45,9 +48,17 @@ const CURATED_REPOS = [
   { repo: "kentang2017/kinliuren", domain: "大六壬三傳四課引擎", camp: "東方古法", books: ["大六壬指南", "壬歸"] },
   { repo: "perfhelf/bigfishmarquis-qimen", domain: "時家奇門81格局", camp: "東方古法", books: ["奇門遁甲統宗", "御定奇門寶鑑"] },
   { repo: "voidforall/fengshui.skill", domain: "玄空飛星與八宅風水", camp: "東方古法", books: ["沈氏玄空學", "八宅明鏡", "協紀辨方書"] },
+  { repo: "zqzess/holiday-and-chinese-almanac-calendar", domain: "中國傳統老黃曆與節氣擇日", camp: "東方古法", books: ["老黃曆", "二十四節氣", "神煞宜忌"] },
+  { repo: "baranwang/mcp-tung-shing", domain: "通勝擇吉 MCP 工具（黃道吉日與方位）", camp: "東方古法", books: ["通勝黃曆", "每日方位宜忌"] },
+  { repo: "ShousenZHANG/chinese-fortune", domain: "八字紫微風水玄空推算", camp: "東方古法", books: ["下元九運玄空", "流年飛星", "羅盤立極"] },
+  { repo: "h4x0r/stem-branch", domain: "天干地支與六甲羅盤干支運算", camp: "東方古法", books: ["天干地支", "二十四山分金"] },
   { repo: "dreamhunter2333/chatgpt-tarot-divination", domain: "多術數占卜與塔羅梅花", camp: "跨體系演算法", books: ["偉特塔羅", "梅花易數", "康熙五格"] },
   { repo: "ml8s/liki", domain: "多派術數推演技能", camp: "跨體系演算法", books: ["八字", "紫微", "六爻", "奇門", "風水"] },
   { repo: "vedika-io/xalen-ephemeris", domain: "多傳統天文星曆", camp: "西方占星與身心", books: ["西洋占星", "吠陀占星 Jyotish"] },
+  { repo: "g-battaglia/kerykeion", domain: "數據驅動西洋占星與行運相位", camp: "西方占星與身心", books: ["Tropical Natal & Transits", "Synastry"] },
+  { repo: "AstroDraw/AstroChart", domain: "TypeScript 專業 SVG 星盤繪圖", camp: "西方占星與身心", books: ["Astrological SVG Wheel"] },
+  { repo: "0xStarcat/CircularNatalHoroscopeJS", domain: "黃道宮位與本命盤純JS引擎", camp: "西方占星與身心", books: ["Placidus & Whole Sign Houses"] },
+  { repo: "morphatic/astrologyjs", domain: "TypeScript 本命行運與合盤運算", camp: "西方占星與身心", books: ["Natal, Transit & Composite Charts"] },
   { repo: "teal33t/jyotish-api", domain: "印度吠陀占星 REST API", camp: "北歐與印度古占", books: ["Brihat Parashara Hora Shastra", "Vimshottari Dasha"] },
   { repo: "schokee/Astrolo", domain: "人類圖與基因天命", camp: "西方占星與身心", books: ["Rave I'Ching 64 Gates", "Gene Keys"] },
   { repo: "adamblvck/open_777", domain: "卡巴拉 Liber 777 對應表", camp: "西方占星與身心", books: ["Liber 777", "黃金黎明對應典"] },
@@ -156,8 +167,11 @@ async function auditLocalDatabases() {
     "baziQiongtongDitiansuiDB.ts",
     "sanmingRishi120DB.ts",
     "ziweiClassicsCanonDB.ts",
+    "ziweiSiHuaFeiXingDB.ts",
+    "baziShenShaCanonDB.ts",
     "astroClassicsCanonDB.ts",
     "qimen81PatternsDB.ts",
+    "fengShuiXuanKongDB.ts",
     "ichingClassicsCanonDB.ts",
     "daliurenCanonDB.ts",
     "vedicDasha9DB.ts",
@@ -195,6 +209,18 @@ async function auditLocalDatabases() {
     throw new Error(`Expected >= 36 ZiWei classical verse entries, found ${zwCount}`);
   }
 
+  const zwFlyTxt = fs.readFileSync(path.join(DATA_DIR, "ziweiSiHuaFeiXingDB.ts"), "utf8");
+  const zwFlyCount = (zwFlyTxt.match(/^\s*\["化[祿權科忌]",\s*"[^"]+"/gm) || []).length;
+  if (zwFlyCount !== 48) {
+    throw new Error(`Expected 48 ZiWei Flying-Star SiHua entries, found ${zwFlyCount}`);
+  }
+
+  const ssTxt = fs.readFileSync(path.join(DATA_DIR, "baziShenShaCanonDB.ts"), "utf8");
+  const ssCount = (ssTxt.match(/^\s*"(吉神|中性動能|煞星磨練)",/gm) || []).length;
+  if (ssCount !== 24) {
+    throw new Error(`Expected 24 BaZi classical ShenSha entries, found ${ssCount}`);
+  }
+
   const asTxt = fs.readFileSync(path.join(DATA_DIR, "astroClassicsCanonDB.ts"), "utf8");
   const decanCount = (asTxt.match(/^\s*\["[A-Z][a-z]+",\s*"[^"]+座",\s*[123],/gm) || []).length;
   const starCount = (asTxt.match(/longitudeDeg:\s*\d+/g) || []).length;
@@ -206,6 +232,12 @@ async function auditLocalDatabases() {
   const qmCount = (qmTxt.match(/^\s*\["[戊乙丙丁己庚辛壬癸]",\s*"[戊乙丙丁己庚辛壬癸]"/gm) || []).length;
   if (qmCount !== 81) {
     throw new Error(`Expected 81 Qimen stem patterns, found ${qmCount}`);
+  }
+
+  const fsXkTxt = fs.readFileSync(path.join(DATA_DIR, "fengShuiXuanKongDB.ts"), "utf8");
+  const p9Mountains = (fsXkTxt.match(/^\s*mountain:\s*"[壬子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥]",$/gm) || []).length;
+  if (p9Mountains !== 24) {
+    throw new Error(`Expected 24 Period-9 Xuan Kong mountains in fengShuiXuanKongDB.ts, found ${p9Mountains}`);
   }
 
   const icTxt = fs.readFileSync(path.join(DATA_DIR, "ichingClassicsCanonDB.ts"), "utf8");
@@ -271,6 +303,8 @@ async function auditLocalDatabases() {
       sanmingRishi120: smCount,
       ditiansui10: 10,
       ziweiClassics: zwCount,
+      ziweiFlyingSiHua48: zwFlyCount,
+      baziShenSha24: ssCount,
       zodiacDecans: decanCount,
       behenianFixedStars: starCount,
       qimen81Patterns: qmCount,
@@ -300,7 +334,7 @@ async function main() {
     `✓ Audited ${audit.dbFileCount} classical DB modules (${(audit.totalBytes / 1024).toFixed(1)} KB, ${audit.totalLines.toLocaleString()} lines).`,
   );
   console.log(
-    `✓ Verified classical book counts: 窮通=${audit.verifiedCanons.qiongtong120}, 三命日時=${audit.verifiedCanons.sanmingRishi120}, 滴天髓=${audit.verifiedCanons.ditiansui10}, 紫微古賦=${audit.verifiedCanons.ziweiClassics}, 奇門81格=${audit.verifiedCanons.qimen81Patterns}, 大六壬=${audit.verifiedCanons.daliurenGenerals12}+${audit.verifiedCanons.daliurenMethods9}, 周易大象=${audit.verifiedCanons.zhouyiDaxiang64}, 增刪=${audit.verifiedCanons.zengshanRules16}, 黃道旬度=${audit.verifiedCanons.zodiacDecans}, 貝赫尼亞恆星=${audit.verifiedCanons.behenianFixedStars}, 吠陀大運=${audit.verifiedCanons.vedicDasha9}, 基因天命=${audit.verifiedCanons.geneKeys64}, 偉特塔羅=${audit.verifiedCanons.tarot78Cards}`,
+    `✓ Verified classical book counts: 窮通=${audit.verifiedCanons.qiongtong120}, 三命日時=${audit.verifiedCanons.sanmingRishi120}, 滴天髓=${audit.verifiedCanons.ditiansui10}, 八字神煞=${audit.verifiedCanons.baziShenSha24}, 紫微古賦=${audit.verifiedCanons.ziweiClassics}, 紫微飛星四化=${audit.verifiedCanons.ziweiFlyingSiHua48}, 奇門81格=${audit.verifiedCanons.qimen81Patterns}, 大六壬=${audit.verifiedCanons.daliurenGenerals12}+${audit.verifiedCanons.daliurenMethods9}, 周易大象=${audit.verifiedCanons.zhouyiDaxiang64}, 增刪=${audit.verifiedCanons.zengshanRules16}, 黃道旬度=${audit.verifiedCanons.zodiacDecans}, 貝赫尼亞恆星=${audit.verifiedCanons.behenianFixedStars}, 吠陀大運=${audit.verifiedCanons.vedicDasha9}, 基因天命=${audit.verifiedCanons.geneKeys64}, 偉特塔羅=${audit.verifiedCanons.tarot78Cards}`,
   );
 
   if (MODE === "audit") {
