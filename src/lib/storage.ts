@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   WORKSPACE_MODE: "mingli_workspace_mode_v1",
   PRACTITIONER_SIG: "mingli_practitioner_sig_v1",
   CLIENT_NOTES: "mingli_client_notes_v1",
+  ONBOARDING_STATE: "mingli_onboarding_state_v1",
   COMPAT_PARTNER: "mingli_compat_partner_v1",
   LIUYAO_HISTORY: "mingli_liuyao_history_v1",
   TAROT_HISTORY: "mingli_tarot_history_v1",

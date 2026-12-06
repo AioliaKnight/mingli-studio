@@ -1,23 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { CITY_PRESETS } from "@/lib/engines/trueSolarTime";
+import {
+  exportDivinationJournalMarkdown,
+  exportMingliVault,
+  getVaultStats,
+  importMingliVault,
+} from "@/lib/storage";
+import { triggerFileDownload } from "@/lib/reportExporter";
 import type { Gender } from "@/lib/types";
 import {
   BookmarkPlus,
   Calendar,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Download,
+  FileText,
+  HardDrive,
   HelpCircle,
   MapPin,
+  Pin,
   RefreshCw,
+  Search,
   Sparkles,
   Trash2,
+  Upload,
   User,
 } from "lucide-react";
+
+export type ProfileCategoryTag = "本人" | "家人" | "伴侶" | "客戶" | "夥伴";
+
+export const PROFILE_CATEGORY_TAGS: ProfileCategoryTag[] = ["本人", "家人", "伴侶", "客戶", "夥伴"];
+
+const PROFILE_TAG_PILL: Record<ProfileCategoryTag, string> = {
+  本人: "pill-cinnabar",
+  家人: "pill-jade",
+  伴侶: "pill-ochre",
+  客戶: "pill-indigo",
+  夥伴: "pill-gold",
+};
 
 export interface BirthFormState {
   name: string;
   formerName: string;
+  profileTag?: ProfileCategoryTag;
   calendarType: "solar" | "lunar";
   isLeapMonth: boolean;
   year: number;
@@ -35,6 +64,9 @@ export interface SavedProfileItem {
   id: string;
   name: string;
   formerName?: string;
+  tag?: ProfileCategoryTag;
+  pinned?: boolean;
+  updatedAt?: string;
   calendarType: "solar" | "lunar";
   isLeapMonth?: boolean;
   date: string;
@@ -76,7 +108,9 @@ export function BirthProfileForm({
   savedProfiles,
   onLoadProfile,
   onDeleteProfile,
+  onTogglePinProfile,
   onClearMemory,
+  onVaultImported,
   hasSavedMemory,
   loading,
 }: {
@@ -87,14 +121,67 @@ export function BirthProfileForm({
   savedProfiles: SavedProfileItem[];
   onLoadProfile: (p: SavedProfileItem) => void;
   onDeleteProfile: (id: string) => void;
+  onTogglePinProfile?: (id: string) => void;
   onClearMemory?: () => void;
+  onVaultImported?: () => void;
   hasSavedMemory?: boolean;
   loading: boolean;
 }) {
   const [timeMode, setTimeMode] = useState<"exact" | "shichen">("exact");
+  const [profileFilterTag, setProfileFilterTag] = useState<ProfileCategoryTag | "全部">("全部");
+  const [profileQuery, setProfileQuery] = useState("");
+  const [showVaultPanel, setShowVaultPanel] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const maxDay = daysInMonth(state.year, state.month, state.calendarType);
   const safeDay = Math.min(state.day, maxDay);
   const selectedCity = CITY_PRESETS[state.cityIdx] || CITY_PRESETS[0];
+
+  const sortedFilteredProfiles = useMemo(() => {
+    const q = profileQuery.trim().toLowerCase();
+    return [...savedProfiles]
+      .filter((p) => {
+        if (profileFilterTag !== "全部" && (p.tag || "本人") !== profileFilterTag) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || p.date.includes(q) || (p.tag || "").includes(q);
+      })
+      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  }, [savedProfiles, profileFilterTag, profileQuery]);
+
+  const vaultStats = showVaultPanel ? getVaultStats() : null;
+
+  const handleExportVault = () => {
+    const snap = exportMingliVault();
+    triggerFileDownload(
+      `mingli-memory-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(snap, null, 2),
+      "application/json;charset=utf-8"
+    );
+    toast.success(`已匯出本機記憶備份（含校驗碼 ${snap.checksum}）`);
+  };
+
+  const handleExportJournal = async () => {
+    const md = await exportDivinationJournalMarkdown();
+    triggerFileDownload(
+      `mingli-divination-journal-${new Date().toISOString().slice(0, 10)}.md`,
+      md,
+      "text/markdown;charset=utf-8"
+    );
+    toast.success("已匯出個人占卜覺察日誌（Markdown）");
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const text = await file.text();
+    const res = importMingliVault(text, "merge");
+    if (res.ok) {
+      toast.success(res.message);
+      onVaultImported?.();
+    } else {
+      toast.error(res.message);
+    }
+  };
 
   const handleYearOrMonthChange = (nextYear: number, nextMonth: number, nextCal = state.calendarType) => {
     const cap = daysInMonth(nextYear, nextMonth, nextCal);
@@ -109,38 +196,109 @@ export function BirthProfileForm({
   const activeShichenIdx =
     state.hour === 0 ? 0 : state.hour === 23 ? 12 : Math.floor((state.hour + 1) / 2);
 
+  const currentDateStr = `${state.year}-${String(state.month).padStart(2, "0")}-${String(safeDay).padStart(2, "0")}`;
+
   return (
     <form
       onSubmit={onSubmit}
       className="px-4 pb-5 pt-3 border-t border-[var(--border-subtle)] space-y-5"
     >
-      {/* Saved Profiles Quick Switcher */}
+      {/* Upgraded Saved Profiles Memory Vault Switcher (Tag Filter + Pin + Search) */}
       {savedProfiles.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
-          <span className="text-[var(--text-muted)] shrink-0 font-semibold">快速切換檔案：</span>
-          {savedProfiles.map((p) => (
-            <div
-              key={p.id}
-              className="inline-flex items-center gap-1 rounded-full surface-elevated pl-3 pr-1.5 py-1 shrink-0 border border-[var(--border-subtle)]"
-            >
-              <button
-                type="button"
-                onClick={() => onLoadProfile(p)}
-                className="font-semibold hover:text-[var(--accent-gold)] cursor-pointer"
-              >
-                {p.name} · {p.calendarType === "lunar" ? "農" : "陽"}
-                {p.date.slice(0, 4)}
-              </button>
-              <button
-                type="button"
-                onClick={() => onDeleteProfile(p.id)}
-                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--accent-cinnabar)] cursor-pointer"
-                aria-label="刪除檔案"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
+        <div className="surface-elevated rounded-xl p-3 space-y-2 border border-[var(--border-subtle)] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold tone-gold inline-flex items-center gap-1.5">
+              <HardDrive className="w-3.5 h-3.5" />
+              本機記憶命造庫（{savedProfiles.length} 組）
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {(["全部", ...PROFILE_CATEGORY_TAGS] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setProfileFilterTag(cat)}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors ${
+                    profileFilterTag === cat
+                      ? "btn-imperial"
+                      : "surface-card text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-          ))}
+          </div>
+
+          {savedProfiles.length >= 4 && (
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={profileQuery}
+                onChange={(e) => setProfileQuery(e.target.value)}
+                placeholder="搜尋已存姓名、年份或分類（例：客戶、1992）…"
+                className="w-full rounded-lg pl-8 pr-3 py-1.5 text-xs surface-card border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {sortedFilteredProfiles.map((p) => {
+              const isCurrent = p.name === state.name.trim() && p.date === currentDateStr;
+              const pTag = p.tag || "本人";
+              return (
+                <div
+                  key={p.id}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 shrink-0 border transition-colors ${
+                    isCurrent
+                      ? "surface-card border-[var(--accent-cinnabar)] shadow-2xs"
+                      : "surface-card border-[var(--border-subtle)] hover:border-[var(--accent-gold)]"
+                  }`}
+                >
+                  {onTogglePinProfile && (
+                    <button
+                      type="button"
+                      onClick={() => onTogglePinProfile(p.id)}
+                      className={`p-0.5 cursor-pointer transition-colors ${
+                        p.pinned ? "tone-cinnabar" : "text-[var(--text-muted)]/60 hover:text-[var(--accent-gold)]"
+                      }`}
+                      title={p.pinned ? "取消釘選置頂" : "釘選置頂"}
+                      aria-label="釘選檔案"
+                    >
+                      <Pin className="w-3 h-3" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onLoadProfile(p)}
+                    className="inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className={`text-[9.5px] px-1.5 py-0 rounded font-bold ${PROFILE_TAG_PILL[pTag]}`}>
+                      {pTag}
+                    </span>
+                    <span className="font-bold hover:text-[var(--accent-gold)]">
+                      {p.name}
+                    </span>
+                    <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                      {p.calendarType === "lunar" ? "農" : "陽"}
+                      {p.date.slice(0, 4)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteProfile(p.id)}
+                    className="p-0.5 text-[var(--text-muted)] hover:text-[var(--accent-cinnabar)] cursor-pointer"
+                    aria-label="刪除檔案"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
+            {sortedFilteredProfiles.length === 0 && (
+              <span className="text-[11px] text-[var(--text-muted)] py-1">此分類暫無命造檔案</span>
+            )}
+          </div>
         </div>
       )}
 
@@ -226,6 +384,31 @@ export function BirthProfileForm({
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Profile Category Tag Picker for Clean CRM / Family Memory Organization */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+          <span className="text-[var(--text-muted)] font-semibold">檔案關係標籤：</span>
+          {PROFILE_CATEGORY_TAGS.map((tag) => {
+            const active = (state.profileTag || "本人") === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => onChange({ profileTag: tag })}
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-all ${
+                  active
+                    ? PROFILE_TAG_PILL[tag]
+                    : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                {tag}
+              </button>
+            );
+          })}
+          <span className="text-[10px] text-[var(--text-muted)] ml-auto hidden sm:inline">
+            存檔與換機備份皆會保留此分類標籤
+          </span>
         </div>
       </div>
 
@@ -524,6 +707,79 @@ export function BirthProfileForm({
             <span className="hidden xs:inline">存檔</span>
           </button>
         </div>
+      </div>
+
+      {/* Block 5: Collapsible Local Memory Vault Health & Cross-Device Backup/Restore */}
+      <div className="pt-2 border-t border-[var(--border-subtle)]/80">
+        <button
+          type="button"
+          onClick={() => setShowVaultPanel((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer py-1"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <HardDrive className="w-3.5 h-3.5 tone-jade" />
+            本機記憶庫狀態與跨裝置備份／還原（IndexedDB + 校驗碼防遺失）
+          </span>
+          {showVaultPanel ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
+
+        {showVaultPanel && vaultStats && (
+          <div className="mt-2.5 surface-elevated rounded-xl p-3.5 space-y-3 border border-[var(--border-subtle)] text-xs animate-scroll-reveal">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+              {[
+                ["命造檔案", `${vaultStats.savedProfiles} 組`],
+                ["塔羅紀錄", `${vaultStats.tarotRecords} 筆`],
+                ["盧恩紀錄", `${vaultStats.runesRecords} 筆`],
+                ["六爻紀錄", `${vaultStats.liuyaoRecords} 筆`],
+                ["問事對話", `${vaultStats.consultRecords} 則`],
+                ["本機容量", `${vaultStats.totalKB} KB`],
+              ].map(([lbl, val]) => (
+                <div key={lbl} className="surface-card rounded-lg px-2 py-1.5 border border-[var(--border-subtle)]/70">
+                  <div className="text-[10px] text-[var(--text-muted)]">{lbl}</div>
+                  <div className="font-mono font-bold text-[12px] tone-gold mt-0.5">{val}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportVault}
+                className="px-3 py-1.5 rounded-lg pill-jade font-bold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              >
+                <Download className="w-3.5 h-3.5" />
+                匯出全部記憶備份 (.json)
+              </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-lg pill-indigo font-bold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                合併匯入備份檔
+              </button>
+              <button
+                type="button"
+                onClick={handleExportJournal}
+                className="px-3 py-1.5 rounded-lg pill-gold font-bold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                匯出占卜日誌 (.md)
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+            </div>
+
+            <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed">
+              所有資料 100% 存放於你的本機瀏覽器。換手機、換電腦或清除快取前，建議點「匯出全部記憶備份」，在新裝置選擇「合併匯入備份檔」即可無痛接續所有命造、論命備註與占卜紀錄。
+            </p>
+          </div>
+        )}
       </div>
     </form>
   );

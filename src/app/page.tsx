@@ -21,6 +21,7 @@ import {
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
 import { ProWorkbenchBar } from "@/components/common/ProWorkbenchBar";
+import { OnboardingTourDialog, OnboardingWelcomeBanner } from "@/components/common/OnboardingGuide";
 import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
 import type { CommercialTab } from "@/components/common/CommercialInfoModal";
 import { AppDialog } from "@/components/common/AppDialog";
@@ -185,6 +186,8 @@ export default function HomePage() {
   const [showGlossary, setShowGlossary] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
   const [showConsult, setShowConsult] = useState(false);
+  const [showOnboardingTour, setShowOnboardingTour] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(true);
   const [legalTab, setLegalTab] = useState<CommercialTab | null>(null);
   const [formExpanded, setFormExpanded] = useState(false);
 
@@ -302,6 +305,12 @@ export default function HomePage() {
       const savedNotes = readStorage<Record<string, string>>(STORAGE_KEYS.CLIENT_NOTES, {});
       if (savedNotes && typeof savedNotes === "object") setClientNotesMap(savedNotes);
 
+      const onboardingState = readStorage<{ dismissed?: boolean; completed?: boolean } | null>(
+        STORAGE_KEYS.ONBOARDING_STATE,
+        null
+      );
+      setOnboardingDismissed(Boolean(onboardingState?.dismissed || onboardingState?.completed));
+
       const params = new URLSearchParams(window.location.search);
       const urlTab = params.get("tab") as TabKey | null;
       const urlOracle = params.get("oracle");
@@ -412,13 +421,19 @@ export default function HomePage() {
 
   const upsertSavedProfile = (srcForm: BirthFormState, enforceLimit: boolean) => {
     const unlimited = hasFeatureAccess(tier, "unlimited_profiles");
+    const targetName = srcForm.name.trim() || "緣主";
+    const targetDate = `${srcForm.year}-${pad2(srcForm.month)}-${pad2(srcForm.day)}`;
+    const existing = savedProfiles.find((p) => p.name === targetName && p.date === targetDate);
     const item: SavedProfileItem = {
-      id: `${Date.now()}`,
-      name: srcForm.name.trim() || "緣主",
+      id: existing?.id || `${Date.now()}`,
+      name: targetName,
       formerName: srcForm.formerName.trim() || undefined,
+      tag: srcForm.profileTag || existing?.tag || "本人",
+      pinned: existing?.pinned ?? false,
+      updatedAt: new Date().toISOString().slice(0, 10),
       calendarType: srcForm.calendarType,
       isLeapMonth: srcForm.isLeapMonth,
-      date: `${srcForm.year}-${pad2(srcForm.month)}-${pad2(srcForm.day)}`,
+      date: targetDate,
       time: `${pad2(srcForm.hour)}:${pad2(srcForm.minute)}`,
       unknownTime: srcForm.unknownTime,
       gender: srcForm.gender,
@@ -435,6 +450,33 @@ export default function HomePage() {
     writeStorage(STORAGE_KEYS.SAVED_PROFILES, next);
   };
 
+  const handleTogglePinProfile = (id: string) => {
+    const next = savedProfiles.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p));
+    setSavedProfiles(next);
+    writeStorage(STORAGE_KEYS.SAVED_PROFILES, next);
+  };
+
+  const handleVaultImported = () => {
+    const importedProfiles = readStorage<SavedProfileItem[]>(STORAGE_KEYS.SAVED_PROFILES, []);
+    setSavedProfiles(Array.isArray(importedProfiles) ? importedProfiles : []);
+    const importedSig = readStorage<string>(STORAGE_KEYS.PRACTITIONER_SIG, "");
+    if (typeof importedSig === "string") setStudioSignature(importedSig);
+    const importedNotes = readStorage<Record<string, string>>(STORAGE_KEYS.CLIENT_NOTES, {});
+    if (importedNotes && typeof importedNotes === "object") setClientNotesMap(importedNotes);
+    const importedForm = readStorage<Partial<BirthFormState> | null>(STORAGE_KEYS.LAST_FORM, null);
+    if (importedForm && typeof importedForm.year === "number" && typeof importedForm.month === "number") {
+      const mergedForm = { ...DEFAULT_FORM, ...importedForm };
+      setForm(mergedForm);
+      setHasSavedMemory(true);
+      runAnalysis(formStateToBirthInput(mergedForm), false);
+    }
+  };
+
+  const handleDismissOnboarding = (completed = false) => {
+    setOnboardingDismissed(true);
+    writeStorage(STORAGE_KEYS.ONBOARDING_STATE, { dismissed: true, completed });
+  };
+
   const handleSaveProfile = () => {
     upsertSavedProfile(form, true);
     toast.success(`已收藏「${form.name.trim() || "緣主"}」至本機命造庫`);
@@ -446,6 +488,7 @@ export default function HomePage() {
     const nextForm: BirthFormState = {
       name: p.name,
       formerName: p.formerName || "",
+      profileTag: p.tag || "本人",
       calendarType: p.calendarType || "solar",
       isLeapMonth: Boolean(p.isLeapMonth),
       year: y || 1992,
@@ -487,6 +530,7 @@ export default function HomePage() {
     writeStorage(STORAGE_KEYS.LAST_FORM, form);
     setHasSavedMemory(true);
     upsertSavedProfile(form, false);
+    handleDismissOnboarding(true);
     runAnalysis(currentInput, true);
     setFormExpanded(false);
   };
@@ -496,6 +540,17 @@ export default function HomePage() {
     writeStorage(STORAGE_KEYS.ACTIVE_TAB, tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const isDefaultDemo =
+    !hasSavedMemory &&
+    form.name === DEFAULT_FORM.name &&
+    form.year === DEFAULT_FORM.year &&
+    form.month === DEFAULT_FORM.month &&
+    form.day === DEFAULT_FORM.day;
+
+  const sidebarQuickProfiles = [...savedProfiles]
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
+    .slice(0, 4);
 
   const tierLabel = tier === "master" ? "Master" : tier === "pro" ? "Pro" : "免費版";
   const inOverviewGroup = activeTab === "overview" || activeTab === "personal" || activeTab === "cross";
@@ -621,11 +676,52 @@ export default function HomePage() {
                     type="button"
                     onClick={() => setFormExpanded(true)}
                     className="p-1.5 rounded-lg surface-elevated hover:border-[var(--border-strong)] cursor-pointer shrink-0"
-                    title="修改生辰資料"
+                    title="修改生辰資料與本機記憶庫"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5 tone-gold" />
                   </button>
                 </div>
+
+                {/* Memory Status Indicator + Quick Saved Profile Switcher */}
+                <div className="flex items-center justify-between gap-1 text-[10px]">
+                  {isDefaultDemo ? (
+                    <button
+                      type="button"
+                      onClick={() => setFormExpanded(true)}
+                      className="tag-slip pill-gold text-[10px] w-full justify-center cursor-pointer hover:opacity-90"
+                    >
+                      範例命造 · 點此輸入你的生辰
+                    </button>
+                  ) : (
+                    <span className="tag-slip pill-jade text-[10px] w-full justify-center">
+                      ✓ 已記憶本機（{Math.max(1, savedProfiles.length)} 組命造）
+                    </span>
+                  )}
+                </div>
+
+                {sidebarQuickProfiles.length >= 2 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {sidebarQuickProfiles.map((p) => {
+                      const activeP = p.name === form.name && p.date === `${form.year}-${pad2(form.month)}-${pad2(form.day)}`;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleLoadProfile(p)}
+                          className={`text-[10px] px-2 py-0.5 rounded-md font-bold truncate max-w-[96px] cursor-pointer transition-all ${
+                            activeP
+                              ? "pill-cinnabar"
+                              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                          }`}
+                          title={`快速切換至 ${p.name}（${p.tag || "本人"} · ${p.date}）`}
+                        >
+                          {p.pinned ? "★ " : ""}
+                          {p.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {tier === "free" ? (
                   <button
@@ -675,6 +771,15 @@ export default function HomePage() {
                     專業工作台
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOnboardingTour(true)}
+                  className="w-full py-1.5 px-2.5 rounded-xl surface-elevated border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-[10.5px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Compass className="w-3.5 h-3.5 tone-indigo" />
+                  新手 1 分鐘互動導引
+                </button>
               </div>
 
               {/* Clean 1-Line Navigation Index */}
@@ -858,6 +963,24 @@ export default function HomePage() {
                 <div className="rounded-xl p-4 pill-cinnabar text-sm font-medium">
                   {error}
                 </div>
+              )}
+
+              {/* Non-Blocking First-Visit Beginner Onboarding Welcome Strip */}
+              {memoryHydrated && !onboardingDismissed && activeTab === "overview" && (
+                <OnboardingWelcomeBanner
+                  isDefaultDemo={isDefaultDemo}
+                  hasSavedMemory={hasSavedMemory}
+                  profileCount={savedProfiles.length}
+                  workspaceMode={workspaceMode}
+                  onOpenBirthForm={() => setFormExpanded(true)}
+                  onOpenTour={() => setShowOnboardingTour(true)}
+                  onJumpTab={(t) => {
+                    handleDismissOnboarding(true);
+                    handleNavigate(t);
+                  }}
+                  onSetWorkspaceMode={handleSetWorkspaceMode}
+                  onDismiss={() => handleDismissOnboarding(false)}
+                />
               )}
 
               {/* Global Consistent Time-Precision Degradation Banner across ALL Tabs */}
@@ -1137,11 +1260,20 @@ export default function HomePage() {
             savedProfiles={savedProfiles}
             onLoadProfile={handleLoadProfile}
             onDeleteProfile={handleDeleteProfile}
+            onTogglePinProfile={handleTogglePinProfile}
             onClearMemory={handleClearMemory}
+            onVaultImported={handleVaultImported}
             hasSavedMemory={hasSavedMemory}
             loading={loading}
           />
         </AppDialog>
+        <OnboardingTourDialog
+          open={showOnboardingTour}
+          onOpenChange={setShowOnboardingTour}
+          onOpenBirthForm={() => setFormExpanded(true)}
+          onJumpTab={handleNavigate}
+          onComplete={() => handleDismissOnboarding(true)}
+        />
         {showGlossary && (
           <GlossaryModal open={showGlossary} onClose={() => setShowGlossary(false)} />
         )}
