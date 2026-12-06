@@ -1,14 +1,20 @@
 /**
- * Kabbalah Tree of Life × Lurianic Kabbalah × 78-Card Rider-Waite-Smith Tarot Database
+ * Complete Interactive Kabbalah Tree of Life × Lurianic Kabbalah × Liber 777 Database (v2.0)
  *
- * Synthesized from:
- * 1. mdnm/kaabalah (Hermetic / Golden Dawn Tree of Life topology: 10 Sephiroth + Hidden Da'at,
- *    22 Paths, 3 Pillars, 4 Worlds, Lightning Flash & Serpent of Wisdom routes)
- * 2. nazdridoy/world-religions-wiki/judaism/history/lurianic_kabbalah.md
- *    (16th-century Safed Lurianic Kabbalah — Rabbi Isaac Luria "The Ari" & Hayyim Vital's Etz Hayyim:
- *    Tzimtzum 收縮留白, Shevirat ha-Kelim 器皿碎裂, Tikkun Olam 宇宙修復, Partzufim 五重神聖面相,
- *    Kavanot 正念意圖, Gilgul Neshamot 靈魂循環課題)
+ * Synthesized & cross-verified against classical sources and GitHub SOTA references:
+ * - Athanasius Kircher (1652) & Hermetic Order of the Golden Dawn (Book T / Liber 777)
+ * - Sefer Yetzirah (32 Paths of Wisdom: 10 Sephiroth + 3 Mother / 7 Double / 12 Simple Hebrew Letters)
+ * - Rabbi Isaac Luria (Tzimtzum 收縮 / Shevirat ha-Kelim 器皿破碎 / Tikkun Olam 修復 / Partzufim 面相)
+ * - GitHub open-source Kabbalah ecosystems:
+ *   · marcoshermeticum/interactive-kabbalah-front (10 Sephiroth + 22 Paths + Qliphoth Tree of Death + Veils)
+ *   · mdnm/kaabalah (Tree of Life graph model, Hebrew Gematria, Tarot trumps)
+ *   · gloriaowowo/esoteric-tarot-3d (Liber 777 King/Queen scales & 3D Tarot correspondences)
+ *   · ctrlaltjakub/Toth-Tarot-Handbook (Astrological decans & planetary-path crosslinks)
  */
+
+import type { DrawnTarotCard } from "../types";
+
+export type TarotElement = "Fire" | "Water" | "Air" | "Earth";
 
 export type SephirahId =
   | "kether"
@@ -23,433 +29,1182 @@ export type SephirahId =
   | "yesod"
   | "malkuth";
 
-export type PillarKey = "severity" | "equilibrium" | "mercy";
-export type WorldKey = "atziluth" | "briah" | "yetzirah" | "assiah";
-export type LurianicPhaseKey = "tzimtzum" | "shevirah" | "tikkun";
+export type KabbalahWorldKey = "atziluth" | "briah" | "yetzirah" | "assiah";
+export type KabbalahPillarKey = "severity" | "equilibrium" | "mercy";
+export type HebrewLetterType = "母字母（3元素）" | "雙字母（7行星）" | "單字母（12星座）";
 
 export interface SephirahNode {
   id: SephirahId;
-  number: number; // 1..10, 11 for hidden Da'at
+  number: number; // 1–10 (0 for Da'at hidden abyss)
   name: string;
-  hebrew: string;
   zhName: string;
-  pillar: PillarKey;
+  hebrew: string;
+  transliteration: string;
+  pillar: KabbalahPillarKey;
   pillarLabel: string;
-  world: WorldKey;
-  partzuf: string; // Lurianic Divine Countenance
-  partzufMeaning: string;
+  world: KabbalahWorldKey;
   planetOrElement: string;
   divineName: string;
   archangel: string;
+  angelicChoir: string;
+  partzuf: string; // Lurianic Divine Countenance
   tarotGroup: string;
   essence: string;
+  virtue: string;
+  vice: string;
+  qliphothName: string;
+  qliphothShadow: string;
   lurianicNote: string;
-  colorHex: string;
-  // Proportional SVG coordinates (viewBox 0 0 360 520, based on mdnm/kaabalah Tree geometry)
+  /** 2D SVG coordinates on 460 x 676 canvas */
   x: number;
   y: number;
+  /** 3D Temple Prism coordinates (Three.js world units) */
+  x3d: number;
+  y3d: number;
+  z3d: number;
+  /** Default UI badge/fill color (readable on parchment & dark space) */
+  colorHex: string;
+  /** Liber 777 King Scale (Atziluth glowing aura color) */
+  kingScaleHex: string;
+  /** Liber 777 Queen Scale (Briah crystal core color) */
+  queenScaleHex: string;
   isHidden?: boolean;
 }
 
 export interface KabbalahPathDef {
-  pathNumber: number; // Golden Dawn 11..32
-  majorNumber: number; // Tarot Major Arcana 0..21
+  pathNumber: number; // 11–32 (Sefer Yetzirah 32 Paths of Wisdom)
+  majorNumber: number; // 0–21 (Rider-Waite-Smith / Golden Dawn Major Arcana)
+  cardId: string; // e.g., "major_0"
   tarotRoman: string;
+  tarotName: string;
   tarotZhName: string;
-  cardId: string;
   hebrewLetter: string;
   letterName: string;
   letterMeaning: string;
+  letterType: HebrewLetterType;
+  gematria: number; // 1..400 (sum of all 22 letters = 1,495)
+  astroAttribution: string; // Exact Golden Dawn / Liber 777 Element, Planet, or Zodiac
+  wisdomTitle: string; // Sefer Yetzirah 32 Paths of Wisdom designation
   from: SephirahId;
   to: SephirahId;
-  labelT: number; // Anti-collision position ratio along segment (0..1)
+  element: TarotElement;
+  kingScaleHex: string;
+  /** Parameter t in [0,1] along from→to segment for 2D SVG pill badge (collision-verified!) */
+  labelT: number;
+  /** 3D QuadraticBezier midpoint Z-offset so long diagonal/vertical paths never clip in 3D */
+  arcZ: number;
   keyPhrase: string;
   affirmation: string;
   lurianicTikkun: string;
 }
 
+export interface KabbalahWorldDef {
+  key: KabbalahWorldKey;
+  name: string;
+  zhName: string;
+  hebrewLetter: string;
+  element: TarotElement;
+  suitLabel: string;
+  spheres: SephirahId[];
+  meaning: string;
+  practicalLens: string;
+}
+
 export interface HermeticVeilDef {
   id: "abyss" | "paroketh" | "qesheth";
-  nameEn: string;
+  order: number;
+  name: string;
   zhName: string;
+  /** 2D SVG Y coordinate (460 x 676 canvas) */
   y: number;
+  /** 3D Y coordinate (Three.js world units) */
+  y3d: number;
+  radius3d: number;
   strokeColor: string;
   meaning: string;
 }
 
+export interface LurianicDiagnosis {
+  phase: "tzimtzum" | "shevirah" | "tikkun";
+  phaseTitle: string;
+  hebrewTerm: string;
+  summary: string;
+  actionGuide: string;
+  severityScore: number; // 0–100 tension indicator
+}
+
+export interface KabbalahSpreadReport {
+  activeSpheres: Record<SephirahId, number>;
+  sphereCardMap: Partial<Record<SephirahId, string[]>>;
+  activePaths: number[];
+  pathCardMap: Record<number, DrawnTarotCard>;
+  worldCounts: Array<{ world: KabbalahWorldDef; count: number; pct: number }>;
+  pillarCounts: Array<{ key: KabbalahPillarKey; label: string; count: number; pct: number }>;
+  dominantWorld: KabbalahWorldDef;
+  dominantPillarVerdict: string;
+  lurianic: LurianicDiagnosis;
+  flowRoute: {
+    mode: "lightning" | "serpent";
+    label: string;
+    summary: string;
+  };
+}
+
+/** Canonical 2D SVG canvas dimensions */
+export const KABBALAH_SVG_WIDTH = 460;
+export const KABBALAH_SVG_HEIGHT = 688;
+
+/**
+ * Canonical Lightning Flash of Creation (閃電之徑 · 1 → 10)
+ * Descends sequentially through all 10 Sephiroth from Kether to Malkuth.
+ * Note: Binah (3) → Chesed (4) leaps across The Abyss (no direct Hebrew path).
+ */
+export const LIGHTNING_FLASH_SEQUENCE: SephirahId[] = [
+  "kether",
+  "chokhmah",
+  "binah",
+  "chesed",
+  "geburah",
+  "tiphareth",
+  "netzach",
+  "hod",
+  "yesod",
+  "malkuth",
+];
+
+/**
+ * Authentic Serpent of Wisdom (智慧之蛇 · Nehushtan)
+ * Ascends smoothly from Malkuth (10) to Kether (1) along REAL canonical Hebrew paths
+ * without breaking connectivity across The Abyss:
+ * Malkuth —(32 Tav)→ Yesod —(30 Resh)→ Hod —(27 Peh)→ Netzach —(24 Nun)→
+ * Tiphareth —(22 Lamed)→ Geburah —(19 Teth)→ Chesed —(16 Vav)→
+ * Chokhmah —(14 Daleth)→ Binah —(12 Beth)→ Kether
+ */
+export const SERPENT_OF_WISDOM_NODES: SephirahId[] = [
+  "malkuth",
+  "yesod",
+  "hod",
+  "netzach",
+  "tiphareth",
+  "geburah",
+  "chesed",
+  "chokhmah",
+  "binah",
+  "kether",
+];
+
+export const SERPENT_OF_WISDOM_PATHS: number[] = [32, 30, 27, 24, 22, 19, 16, 14, 12];
+
+/**
+ * 3 Hermetic Veils on the Tree of Life (shown together with Da'at in Advanced Veils mode)
+ */
 export const HERMETIC_THREE_VEILS: HermeticVeilDef[] = [
   {
     id: "abyss",
-    nameEn: "The Abyss",
+    order: 1,
+    name: "The Abyss (with Da'at)",
     zhName: "第一層紗 · 深淵帷幕（含隱秘知識 Da'at）",
     y: 200,
-    strokeColor: "#7c65a8",
-    meaning: "劃分至高三元（王冠・智慧・理解）與下七質點的分水嶺，跨過此紗代表放下小我執念、進入高維洞見。",
+    y3d: 2.25,
+    radius3d: 3.15,
+    strokeColor: "#8b5cf6",
+    meaning:
+      "分隔至高神聖三一（王冠／智慧／理解）與顯化世界之深淵；唯有放下我執執念，方能穿越隱秘知識 Da'at 抵達靈性統覺。",
   },
   {
     id: "paroketh",
-    nameEn: "Veil of Paroketh",
-    zhName: "第二層紗 · 帕羅凱特聖殿之紗",
+    order: 2,
+    name: "Veil of Paroketh",
+    zhName: "第二層紗 · 聖殿布幔（Paroketh）",
     y: 400,
-    strokeColor: "#a62c22",
-    meaning: "劃分太陽心輪（美與平衡 Tiphareth）與星光情緒人格層（勝利・榮耀・基礎），是從情緒慣性覺醒至核心自我的門檻。",
+    y3d: -0.68,
+    radius3d: 3.15,
+    strokeColor: "#d97706",
+    meaning:
+      "分隔核心自性（美 Tiphareth）與星光情緒層（勝利／榮耀／基礎）；象徵從日常情緒反應覺醒至高階自我中心之門檻。",
   },
   {
     id: "qesheth",
-    nameEn: "Veil of Qesheth",
-    zhName: "第三層紗 · 凱謝特彩虹之紗",
-    y: 573,
-    strokeColor: "#1b664f",
-    meaning: "劃分星光潛意識（基礎 Yesod）與物質現實界（王國 Malkuth），象徵內在顯化落地為實體成果的最後一層折光。",
+    order: 3,
+    name: "Veil of Qesheth",
+    zhName: "第三層紗 · 彩虹之弓帷幕（Qesheth）",
+    y: 562,
+    y3d: -3.45,
+    radius3d: 2.55,
+    strokeColor: "#0ea5e9",
+    meaning:
+      "分隔潛意識星光層（基礎 Yesod）與物質現實界（王國 Malkuth）；象徵將靈感、夢境與意圖具象化為物理行動的最後一道濾鏡。",
   },
 ];
 
-export interface FourWorldDef {
-  key: WorldKey;
-  name: string;
-  hebrewLetter: string;
-  zhName: string;
-  suit: "wands" | "cups" | "swords" | "pentacles";
-  suitLabel: string;
-  element: "火" | "水" | "風" | "土";
-  spheres: SephirahId[];
-  essence: string;
-  practicalLens: string;
-}
-
-export interface LurianicConcept {
-  key: string;
-  term: string;
-  hebrew: string;
-  zhTitle: string;
-  summary: string;
-  tarotApplication: string;
-}
-
+/**
+ * 10 Canonical Sephiroth + Hidden Da'at (11 nodes total)
+ * World attributions verified 100% consistent with FOUR_WORLDS below:
+ * - Atziluth (原型界): Kether, Chokhmah, Binah (+ Da'at bridge)
+ * - Briah (創造界): Chesed, Geburah, Tiphareth
+ * - Yetzirah (形成界): Netzach, Hod, Yesod
+ * - Assiah (物質界): Malkuth
+ */
 export const SEPHIROTH_NODES: SephirahNode[] = [
   {
     id: "kether",
     number: 1,
     name: "Kether",
-    hebrew: "כתר",
     zhName: "王冠",
+    hebrew: "כתר",
+    transliteration: "Kether",
     pillar: "equilibrium",
     pillarLabel: "平衡中柱",
     world: "atziluth",
-    partzuf: "Arich Anpin（遠古長容）",
-    partzufMeaning: "無限耐性與最純粹的起心動念",
-    planetOrElement: "原動天（Primum Mobile）",
-    divineName: "Eheieh（自有永有）",
-    archangel: "Metatron（梅塔特隆）",
-    tarotGroup: "四組王牌（Aces）",
-    essence: "一切顯化的原初起點與純粹意願，尚未分化前的種子火光。",
-    lurianicNote: "對應 Ein Sof 經 Tzimtzum 收縮後透入空域的第一道原初光線（Kav）。",
-    colorHex: "#f5ebd6",
+    planetOrElement: "原始渦動 · Primum Mobile",
+    divineName: "Eheieh（我是即我是）",
+    archangel: "Metatron 梅塔特隆",
+    angelicChoir: "聖活物 Chayot ha-Qodesh",
+    partzuf: "Arich Anpin（無限慈悲之容）",
+    tarotGroup: "四張王牌（Aces）· 純粹起源",
+    essence: "神聖起源、最高純粹意念、超越二元對立的單一光點。",
+    virtue: "圓滿成就（Attainment）· 萬法歸一",
+    vice: "極端抽離現實或陷入精神虛無",
+    qliphothName: "Thaumiel（雙神分裂）",
+    qliphothShadow: "統一意志碎裂為無止盡的內耗與二元對立。",
+    lurianicNote: "對應「收縮 Tzimtzum」後第一道穿透虛空的無限光線（Kav），代表最純粹的初心與靈感種子。",
     x: 230,
     y: 56,
+    x3d: 0,
+    y3d: 4.45,
+    z3d: 0.35,
+    colorHex: "#f4ede0",
+    kingScaleHex: "#ffffff",
+    queenScaleHex: "#e2e8f0",
   },
   {
     id: "chokhmah",
     number: 2,
     name: "Chokhmah",
-    hebrew: "חכמה",
     zhName: "智慧",
+    hebrew: "חכמה",
+    transliteration: "Chokhmah",
     pillar: "mercy",
-    pillarLabel: "慈悲右柱",
+    pillarLabel: "慈悲右柱（Jachin）",
     world: "atziluth",
-    partzuf: "Abba（聖父原型）",
-    partzufMeaning: "開創直覺、陽性原動力與洞見閃光",
-    planetOrElement: "黃道恆星天（Zodiac）",
-    divineName: "Yah",
-    archangel: "Raziel（拉結爾）",
-    tarotGroup: "四組 2 號牌 × 國王（Kings）",
-    essence: "動態破局的創造火花與宏觀靈感，推動能量向外擴展。",
-    lurianicNote: "在盧里亞體系中與 Imma 永恆對望協作，為器皿修復提供源源不絕的靈感活水。",
-    colorHex: "#a8b4c4",
+    planetOrElement: "黃道星海 · Zodiac / 天王星",
+    divineName: "Yah（雅）",
+    archangel: "Raziel 拉吉爾",
+    angelicChoir: "座天使 Ophanim（光輪）",
+    partzuf: "Abba（至高之父）",
+    tarotGroup: "四張二號牌（2s）與四位騎士（Knights）",
+    essence: "原初動能、直覺閃光、創造性的陽性推力與靈感爆發。",
+    virtue: "奉獻與開創（Devotion）",
+    vice: "缺乏容器承接的盲目衝動",
+    qliphothName: "Ghagiel（阻礙之網）",
+    qliphothShadow: "失控的創造衝動反成混亂阻力，想法四散卻無法落地。",
+    lurianicNote: "在盧里亞體系中，Abba（智慧）與 Imma（理解）永恆對望，為宇宙提供持續不墜的生機流。",
     x: 372,
     y: 134,
+    x3d: 2.35,
+    y3d: 3.18,
+    z3d: -0.45,
+    colorHex: "#b8c2cc",
+    kingScaleHex: "#93c5fd",
+    queenScaleHex: "#94a3b8",
   },
   {
     id: "binah",
     number: 3,
     name: "Binah",
-    hebrew: "בינה",
     zhName: "理解",
+    hebrew: "בינה",
+    transliteration: "Binah",
     pillar: "severity",
-    pillarLabel: "嚴厲左柱",
+    pillarLabel: "嚴厲左柱（Boaz）",
     world: "atziluth",
-    partzuf: "Imma（聖母原型）",
-    partzufMeaning: "承載結構、深度消化與邊界容器",
-    planetOrElement: "土星（Saturn）",
+    planetOrElement: "土星 ♄ · Saturn",
     divineName: "YHVH Elohim",
-    archangel: "Tzaphkiel（札夫結爾）",
-    tarotGroup: "四組 3 號牌 × 皇后（Queens）",
-    essence: "將奔騰靈感鍛造成清晰形體、法則與可持續承載的器皿。",
-    lurianicNote: "對應盧里亞「智慧收縮（Tzimtzum）」後的子宮容器——沒有健康邊界，光便無處安放。",
-    colorHex: "#555064",
+    archangel: "Tzaphkiel 札夫基爾",
+    angelicChoir: "寶座天使 Aralim（大能者）",
+    partzuf: "Imma（至高之母）",
+    tarotGroup: "四張三號牌（3s）與四位皇后（Queens）",
+    essence: "結構、孕育容器、時間法則、深度洞察與邊界成型。",
+    virtue: "靜默與沉澱（Silence）",
+    vice: "貪婪執著或冷酷僵化的宿命感",
+    qliphothName: "Satariel（隱匿之幕）",
+    qliphothShadow: "將結構異化為封閉高牆，以悲觀與隱瞞逃避真相。",
+    lurianicNote: "「母性容器」若過窄則器皿破碎；透過理解與包容，方能將 Chokhmah 的靈感轉為可承載的秩序。",
     x: 88,
     y: 134,
+    x3d: -2.35,
+    y3d: 3.18,
+    z3d: -0.45,
+    colorHex: "#3a3846",
+    kingScaleHex: "#dc2626",
+    queenScaleHex: "#312e81",
   },
   {
     id: "daath",
-    number: 11,
+    number: 0,
     name: "Da'at",
-    hebrew: "דעת",
     zhName: "隱秘知識",
+    hebrew: "דעת",
+    transliteration: "Da'at",
     pillar: "equilibrium",
     pillarLabel: "深淵之橋",
-    world: "briah",
-    partzuf: "深淵轉化門（Abyss Gate）",
-    partzufMeaning: "智慧與理解合一時顯現的穿透洞察",
-    planetOrElement: "深淵（The Abyss）",
-    divineName: "隱藏顯化",
-    archangel: "跨界守門者",
-    tarotGroup: "僅於「三層帷幕（紗）」進階模式顯示",
-    essence: "位於深淵之紗上的非質點門戶，連結至高三元與下七質點，須搭配帕羅凱特與凱謝特兩層紗完整觀照。",
-    lurianicNote: "盧里亞指出器皿碎裂正始於深淵下方；跨越 Da'at 代表把破碎經驗轉為真實覺知。",
-    colorHex: "#7c65a8",
+    world: "atziluth",
+    planetOrElement: "深淵門戶 · The Abyss / 冥王星",
+    divineName: "隱藏於智慧與理解之交會",
+    archangel: "跨越深淵之無形見證",
+    angelicChoir: "深淵守門者（無形階位）",
+    partzuf: "智慧與理解合而為一的統覺門戶",
+    tarotGroup: "重大轉折、跨越舊我之深淵考驗",
+    essence: "非標準十質點之一，而是十質點合一的隱藏洞見入口；代表徹底放下執念後的頓悟。",
+    virtue: "超越二元之靈性統覺（Gnosis）",
+    vice: "智識傲慢或被虛無焦慮吞噬",
+    qliphothName: "Abyss / Choronzon（散亂深淵）",
+    qliphothShadow: "未準備好卻強行跨界時，自我碎裂為混亂雜音。",
+    lurianicNote: "當 Chokhmah（靈感）與 Binah（結構）深度共振，Da'at 便在深淵中顯現為真正內化的智慧。",
     x: 230,
     y: 200,
+    x3d: 0,
+    y3d: 2.25,
+    z3d: 0.95,
+    colorHex: "#8b5cf6",
+    kingScaleHex: "#a78bfa",
+    queenScaleHex: "#6d28d9",
     isHidden: true,
   },
   {
     id: "chesed",
     number: 4,
     name: "Chesed",
-    hebrew: "חסד",
     zhName: "慈悲",
+    hebrew: "חסד",
+    transliteration: "Chesed",
     pillar: "mercy",
-    pillarLabel: "慈悲右柱",
+    pillarLabel: "慈悲右柱（Jachin）",
     world: "briah",
-    partzuf: "Ze'ir Anpin（小容・右臂）",
-    partzufMeaning: "擴張、給予、豐盛流動與信任合作",
-    planetOrElement: "木星（Jupiter）",
-    divineName: "El",
-    archangel: "Tzadkiel（札德結爾）",
-    tarotGroup: "四組 4 號牌（穩定與秩序）",
-    essence: "以慷慨格局建立穩固藍圖，擴大資源邊界與良性循環。",
-    lurianicNote: "過度擴張若無 Geburah 節制將令器皿超載；慈悲須配紀律方能持久。",
-    colorHex: "#3a6ea5",
+    planetOrElement: "木星 ♃ · Jupiter",
+    divineName: "El（全能者）",
+    archangel: "Tzadkiel 札德基爾",
+    angelicChoir: "主天使 Chashmalim（光輝者）",
+    partzuf: "Zeir Anpin 之右臂（擴張之愛）",
+    tarotGroup: "四張四號牌（4s）· 穩定與豐盛",
+    essence: "無條件的擴張、慈愛、寬容、資源分享與制度建立。",
+    virtue: "仁慈與服從高階秩序（Obedience）",
+    vice: "盲目縱容、過度膨脹與偽善",
+    qliphothName: "Gamchicoth（吞噬貪婪）",
+    qliphothShadow: "無止盡的佔有欲與好大喜功，將豐盛消耗為空洞奢華。",
+    lurianicNote: "深淵之下第一個顯化質點；若無 Geburah（節制）平衡，慈悲將流於無界限的過度承諾。",
     x: 372,
     y: 266,
+    x3d: 2.35,
+    y3d: 1.25,
+    z3d: -0.45,
+    colorHex: "#3b6ea5",
+    kingScaleHex: "#6366f1",
+    queenScaleHex: "#2563eb",
   },
   {
     id: "geburah",
     number: 5,
     name: "Geburah",
-    hebrew: "גבורה",
     zhName: "嚴厲",
+    hebrew: "גבורה",
+    transliteration: "Geburah",
     pillar: "severity",
-    pillarLabel: "嚴厲左柱",
+    pillarLabel: "嚴厲左柱（Boaz）",
     world: "briah",
-    partzuf: "Ze'ir Anpin（小容・左臂）",
-    partzufMeaning: "決斷修剪、壓力測試與勇敢設限",
-    planetOrElement: "火星（Mars）",
-    divineName: "Elohim Gibor",
-    archangel: "Khamael（卡麥爾）",
-    tarotGroup: "四組 5 號牌（衝突與考驗）",
-    essence: "透過鋒利試煉切除多餘消耗，逼出真實骨氣與核心優先級。",
-    lurianicNote: "盧里亞卡巴拉中 5 號牌常觸發 Shevirat ha-Kelim（器皿碎裂），意在汰換脆弱舊殼。",
-    colorHex: "#b03a2e",
+    planetOrElement: "火星 ♂ · Mars",
+    divineName: "Elohim Gibor（大能審判者）",
+    archangel: "Khamael 卡麥爾",
+    angelicChoir: "熾天使 Seraphim（焚燒之火）",
+    partzuf: "Zeir Anpin 之左臂（紀律之劍）",
+    tarotGroup: "四張五號牌（5s）· 衝突、修剪與重組",
+    essence: "勇氣、果斷斷捨離、邊界防衛、正義與去蕪存菁。",
+    virtue: "剛毅能量與果敢勇氣（Energy & Courage）",
+    vice: "殘酷好鬥、自我批判與破壞性憤怒",
+    qliphothName: "Golachab（焚毀怒火）",
+    qliphothShadow: "失去慈悲導向的懲罰執念，連同珍貴根基一起焚毀。",
+    lurianicNote: "五號牌常象徵「器皿破碎」的壓力點——但修剪朽木正是為了讓新芽在 Tiphareth 獲得空間。",
     x: 88,
     y: 266,
+    x3d: -2.35,
+    y3d: 1.25,
+    z3d: -0.45,
+    colorHex: "#b63e36",
+    kingScaleHex: "#f97316",
+    queenScaleHex: "#dc2626",
   },
   {
     id: "tiphareth",
     number: 6,
     name: "Tiphareth",
+    zhName: "美／和諧",
     hebrew: "תפארת",
-    zhName: "美與平衡",
+    transliteration: "Tiphareth",
     pillar: "equilibrium",
-    pillarLabel: "平衡中柱",
-    world: "yetzirah",
-    partzuf: "Ze'ir Anpin（小容・心輪中樞）",
-    partzufMeaning: "調和慈悲與嚴厲的真實自我核心",
-    planetOrElement: "太陽（Sun）",
-    divineName: "YHVH Eloah ve-Da'at",
-    archangel: "Raphael（拉斐爾）",
-    tarotGroup: "四組 6 號牌 × 騎士（Knights）",
-    essence: "生命之樹的心臟樞紐，讓理想願景與現實約束在此達成和諧統一。",
-    lurianicNote: "Tikkun（修復）的核心錨點——當內心歸中，散落於外在的星火便開始回聚。",
-    colorHex: "#d49b27",
+    pillarLabel: "平衡中柱（心臟核心）",
+    world: "briah", // Fixed! Matches FOUR_WORLDS[1].spheres ("briah") 100%
+    planetOrElement: "太陽 ☉ · Sun",
+    divineName: "YHVH Eloah Va-Daath",
+    archangel: "Raphael 拉斐爾",
+    angelicChoir: "能天使 Malakhim（諸王使者）",
+    partzuf: "Zeir Anpin 核心（神聖心臟）",
+    tarotGroup: "四張六號牌（6s）與四位國王（Kings）",
+    essence: "整棵生命之樹的心臟！調和慈悲與嚴厲、靈性與物質的黃金樞紐。",
+    virtue: "忠於真實自性（Devotion to the Great Work）",
+    vice: "虛榮傲慢與討好他人的假面完美",
+    qliphothName: "Thagiriron（爭辯虛榮）",
+    qliphothShadow: "將太陽中心扭曲為自戀炫耀，失去真誠的共鳴與謙卑。",
+    lurianicNote: "生命之樹中連接最多路徑（8 條）的樞紐！回到真實自性與核心價值，便能自動化解左右兩柱衝突。",
     x: 230,
     y: 344,
+    x3d: 0,
+    y3d: 0.12,
+    z3d: 0.72,
+    colorHex: "#d49b38",
+    kingScaleHex: "#fb7185",
+    queenScaleHex: "#facc15",
   },
   {
     id: "netzach",
     number: 7,
     name: "Netzach",
-    hebrew: "נצח",
     zhName: "勝利",
+    hebrew: "נצח",
+    transliteration: "Netzach",
     pillar: "mercy",
-    pillarLabel: "慈悲右柱",
+    pillarLabel: "慈悲右柱（Jachin）",
     world: "yetzirah",
-    partzuf: "Ze'ir Anpin（小容・右腿）",
-    partzufMeaning: "熱情驅力、情感直覺與持久耐力",
-    planetOrElement: "金星（Venus）",
-    divineName: "YHVH Tzabaoth",
-    archangel: "Haniel（哈尼爾）",
-    tarotGroup: "四組 7 號牌（考驗與策略）",
-    essence: "由內在渴望、美感與意志驅動的長跑動能，測試初心是否經得起誘惑。",
-    lurianicNote: "提醒在追逐渴望時保持 Kavanah（純正意圖），別讓熱情滑入盲目衝動。",
-    colorHex: "#2d8659",
+    planetOrElement: "金星 ♀ · Venus",
+    divineName: "YHVH Tzabaoth（萬軍之主）",
+    archangel: "Haniel 漢尼爾",
+    angelicChoir: "權天使 Elohim",
+    partzuf: "Zeir Anpin 之右腿（熱情持久力）",
+    tarotGroup: "四張七號牌（7s）· 願望、藝術與考驗",
+    essence: "情感、美感、藝術創造、直覺渴望、自然韻律與持久熱忱。",
+    virtue: "無私之愛與熱忱（Unselfishness）",
+    vice: "沉溺感官慾望、嫉妒與情緒失控",
+    qliphothName: "A'arab Zaraq（散逸之鴉）",
+    qliphothShadow: "慾望四處飛散而無法聚焦，陷入無止盡的情感匱乏。",
+    lurianicNote: "代表情緒與審美的原動力；需與 Hod（理性分析）協作，避免陷入感官執迷或衝動決策。",
     x: 372,
     y: 456,
+    x3d: 2.35,
+    y3d: -1.48,
+    z3d: -0.45,
+    colorHex: "#2e8b6a",
+    kingScaleHex: "#f59e0b",
+    queenScaleHex: "#10b981",
   },
   {
     id: "hod",
     number: 8,
     name: "Hod",
-    hebrew: "הוד",
     zhName: "榮耀",
+    hebrew: "הוד",
+    transliteration: "Hod",
     pillar: "severity",
-    pillarLabel: "嚴厲左柱",
+    pillarLabel: "嚴厲左柱（Boaz）",
     world: "yetzirah",
-    partzuf: "Ze'ir Anpin（小容・左腿）",
-    partzufMeaning: "理性分析、語言精準與實務技藝",
-    planetOrElement: "水星（Mercury）",
+    planetOrElement: "水星 ☿ · Mercury",
     divineName: "Elohim Tzabaoth",
-    archangel: "Michael（米迦勒）",
-    tarotGroup: "四組 8 號牌（推進與專精）",
-    essence: "以邏輯思辨、溝通與反覆打磨建立真實掌握感與專業壁壘。",
-    lurianicNote: "把靈感拆解為可執行步驟；過度陷入分析時須借右柱 Netzach 找回直覺溫度。",
-    colorHex: "#c96f28",
+    archangel: "Michael 米迦勒",
+    angelicChoir: "大天使 Beni Elohim",
+    partzuf: "Zeir Anpin 之左腿（語言與思維）",
+    tarotGroup: "四張八號牌（8s）· 思考、速度與規則",
+    essence: "邏輯、溝通、文字、科學分析、系統方法與細節校準。",
+    virtue: "真誠與明晰（Truthfulness）",
+    vice: "狡詐虛偽、過度腦內反芻與精神內耗",
+    qliphothName: "Samael（毒舌詭辯）",
+    qliphothShadow: "把聰明才智用於合理化自我欺騙與挑剔批評。",
+    lurianicNote: "代表心智編碼能力；若單獨過重易陷入過度反芻，須借 Netzach 的熱情與身體感受落地。",
     x: 88,
     y: 456,
+    x3d: -2.35,
+    y3d: -1.48,
+    z3d: -0.45,
+    colorHex: "#d17232",
+    kingScaleHex: "#a855f7",
+    queenScaleHex: "#f97316",
   },
   {
     id: "yesod",
     number: 9,
     name: "Yesod",
-    hebrew: "יסוד",
     zhName: "基礎",
+    hebrew: "יסוד",
+    transliteration: "Yesod",
     pillar: "equilibrium",
     pillarLabel: "平衡中柱",
     world: "yetzirah",
-    partzuf: "Ze'ir Anpin（小容・傳導根基）",
-    partzufMeaning: "潛意識鏡像、夢境意象與落地前導",
-    planetOrElement: "月亮（Moon）",
-    divineName: "Shaddai El Chai",
-    archangel: "Gabriel（加百列）",
-    tarotGroup: "四組 9 號牌（收成前夕）",
-    essence: "承接上方所有質點能量並過濾潛意識雜訊，是顯化入世前的最後一道透鏡。",
-    lurianicNote: "盧里亞視為上界光流匯入現實界（Malkuth）的通道——覺察潛意識信念即能改變結局。",
-    colorHex: "#6f4e9e",
+    planetOrElement: "月亮 ☽ · Moon",
+    divineName: "Shaddai El Chai（永生全能者）",
+    archangel: "Gabriel 加百列",
+    angelicChoir: "基路伯 Cherubim（守護靈）",
+    partzuf: "Zeir Anpin 能量匯流樞紐",
+    tarotGroup: "四張九號牌（9s）· 潛意識與能量沉澱",
+    essence: "潛意識、夢境、習慣迴路、星光乙太體與顯化前的藍圖聚焦。",
+    virtue: "清明獨立（Independence）",
+    vice: "懶散拖延、沉溺幻想與被舊習慣操控",
+    qliphothName: "Gamaliel（淫穢幻象）",
+    qliphothShadow: "被扭曲的潛意識投射與恐懼幻影困住，不敢踏入現實。",
+    lurianicNote: "所有上方質點的能量都先匯聚於 Yesod 過濾，再注入 Malkuth——調整日常習慣與信念即改變現實。",
     x: 230,
     y: 530,
+    x3d: 0,
+    y3d: -2.58,
+    z3d: 0.45,
+    colorHex: "#7b5ea7",
+    kingScaleHex: "#6366f1",
+    queenScaleHex: "#9333ea",
   },
   {
     id: "malkuth",
     number: 10,
     name: "Malkuth",
-    hebrew: "מלכות",
     zhName: "王國",
+    hebrew: "מלכות",
+    transliteration: "Malkuth",
     pillar: "equilibrium",
-    pillarLabel: "平衡中柱",
+    pillarLabel: "平衡中柱（大地收束）",
     world: "assiah",
-    partzuf: "Nukva / Shekhinah（臨在皇后）",
-    partzufMeaning: "物質顯化、日常實踐與落地結果",
-    planetOrElement: "地球／四元素合一（Earth）",
-    divineName: "Adonai ha-Aretz",
-    archangel: "Sandalphon（聖德芬）",
-    tarotGroup: "四組 10 號牌 × 侍者（Pages）",
-    essence: "思想與靈感真正化為可見成果、健康作息、現金流與真實關係的物質舞台。",
-    lurianicNote: "盧里亞 Tikkun Olam 的終極道場：所有神聖修復都在最平凡的日常選擇裡完成。",
-    colorHex: "#7c6544",
+    planetOrElement: "地球 ⊕ · 四元素匯聚",
+    divineName: "Adonai Ha-Aretz（大地之主）",
+    archangel: "Sandalphon 聖達爾豐",
+    angelicChoir: "聖靈群 Ashim（火焰靈魂）",
+    partzuf: "Nukva / Shekhinah（神聖臨在）",
+    tarotGroup: "四張十號牌（10s）與四位侍者（Pages）",
+    essence: "物質現實、身體健康、財務成果、具體行動與圓滿落地。",
+    virtue: "明辨與踏實（Discrimination）",
+    vice: "物質貪婪、遲鈍麻木與遺忘靈性根源",
+    qliphothName: "Nahemoth（物質沉淪）",
+    qliphothShadow: "只看見眼前得失與匱乏恐懼，失去對生命整體意義的連結。",
+    lurianicNote: "Shekhinah 居於王國之中——靈性不在遠方，而在你今天完成的每一件具體小事裡（Tikkun Olam）。",
     x: 230,
-    y: 616,
+    y: 636,
+    x3d: 0,
+    y3d: -4.35,
+    z3d: 0.15,
+    colorHex: "#6e5a3e",
+    kingScaleHex: "#eab308",
+    queenScaleHex: "#854d0e",
   },
 ];
 
-export const SEPHIROTH_10_NODES: SephirahNode[] = SEPHIROTH_NODES.filter((n) => !n.isHidden);
-
 export const SEPHIROTH_MAP: Record<SephirahId, SephirahNode> = Object.fromEntries(
-  SEPHIROTH_NODES.map((n) => [n.id, n])
+  SEPHIROTH_NODES.map((n) => [n.id, n]),
 ) as Record<SephirahId, SephirahNode>;
 
 /**
- * 22 Golden Dawn Tree of Life Paths (Paths 11–32 ↔ Major Arcana 0–21)
- * Enriched with mdnm/kaabalah path profiles + Lurianic Tikkun guidance
+ * 22 Paths (Sefer Yetzirah Paths 11–32 ↔ Rider-Waite-Smith / Golden Dawn Major Arcana 0–21)
+ *
+ * Verified:
+ * - 3 Mother Letters (א Air, מ Water, ש Fire)
+ * - 7 Double Letters (ב Mercury, ג Moon, ד Venus, כ Jupiter, פ Mars, ר Sun, ת Saturn)
+ * - 12 Simple Letters (ה Aries .. ק Pisces)
+ * - Total Gematria sum = 1,495
+ * - All 22 `labelT` values mathematically spaced for ZERO overlap with spheres, veils, or neighboring badges.
+ * - `arcZ` curves prevent 3D tube intersections on long spans (Paths 13, 15, 17, 25, 29, 31).
  */
 export const KABBALAH_22_PATHS: KabbalahPathDef[] = [
-  { pathNumber: 11, majorNumber: 0, tarotRoman: "0", tarotZhName: "愚者", cardId: "major-0", hebrewLetter: "א", letterName: "Aleph", letterMeaning: "公牛／原初之息", from: "kether", to: "chokhmah", labelT: 0.5, keyPhrase: "天地初交・純粹起念", affirmation: "在未知空域裡保持澄明與共創勇氣", lurianicTikkun: "以 Tzimtzum 的留白胸懷接納未知，不帶預設偏見踏出第一步。" },
-  { pathNumber: 12, majorNumber: 1, tarotRoman: "I", tarotZhName: "魔術師", cardId: "major-1", hebrewLetter: "ב", letterName: "Beth", letterMeaning: "居所／容器", from: "kether", to: "binah", labelT: 0.5, keyPhrase: "意念成形・聚焦顯化", affirmation: "我把靈感化為真實可用的結構與作品", lurianicTikkun: "鍛造專一清晰的「器皿（Keli）」，不讓能量散失在分心裡。" },
-  { pathNumber: 13, majorNumber: 2, tarotRoman: "II", tarotZhName: "女祭司", cardId: "major-2", hebrewLetter: "ג", letterName: "Gimel", letterMeaning: "駱駝／渡越深淵", from: "kether", to: "tiphareth", labelT: 0.5, keyPhrase: "帷幕靜觀・跨越深淵", affirmation: "我在安靜裡聽見最精準的內在指引", lurianicTikkun: "以沈默收縮（Tzimtzum）穿越雜訊深淵，讓真實直覺浮上水面。" },
-  { pathNumber: 14, majorNumber: 3, tarotRoman: "III", tarotZhName: "皇后", cardId: "major-3", hebrewLetter: "ד", letterName: "Daleth", letterMeaning: "門戶／滋養", from: "chokhmah", to: "binah", labelT: 0.3, keyPhrase: "智慧入器・豐盛孕育", affirmation: "善待自己與滋養節奏，豐盛自然流動", lurianicTikkun: "調和聖父 Abba 與聖母 Imma 的節奏，讓創造力在穩健滋養中綻放。" },
-  { pathNumber: 15, majorNumber: 4, tarotRoman: "IV", tarotZhName: "皇帝", cardId: "major-4", hebrewLetter: "ה", letterName: "Heh", letterMeaning: "窗戶／視野秩序", from: "chokhmah", to: "tiphareth", labelT: 0.34, keyPhrase: "清明秩序・立界護航", affirmation: "我以理性邊界保護最重要的長期目標", lurianicTikkun: "建立堅實而不僵化的秩序器皿，承載長期責任與主權。" },
-  { pathNumber: 16, majorNumber: 5, tarotRoman: "V", tarotZhName: "教皇", cardId: "major-5", hebrewLetter: "ו", letterName: "Vav", letterMeaning: "鉚釘／連結傳承", from: "chokhmah", to: "chesed", labelT: 0.5, keyPhrase: "上下橋接・心法傳承", affirmation: "尊重有效原則，同時保有獨立清醒判斷", lurianicTikkun: "把古典智慧轉譯為現代實踐（Kavanot），不流於僵化教條。" },
-  { pathNumber: 17, majorNumber: 6, tarotRoman: "VI", tarotZhName: "戀人", cardId: "major-6", hebrewLetter: "ז", letterName: "Zayin", letterMeaning: "寶劍／辨識抉擇", from: "binah", to: "tiphareth", labelT: 0.34, keyPhrase: "價值對齊・真心承諾", affirmation: "我只與真正契合核心價值的方向同行", lurianicTikkun: "辨別外在誘惑的空殼（Kelipot）與內在真實光點，做出一致選擇。" },
-  { pathNumber: 18, majorNumber: 7, tarotRoman: "VII", tarotZhName: "戰車", cardId: "major-7", hebrewLetter: "ח", letterName: "Cheth", letterMeaning: "圍欄／戰車御駕", from: "binah", to: "geburah", labelT: 0.5, keyPhrase: "收束馬力・定向突圍", affirmation: "以清晰邊界駕馭對立張力，穩步推進", lurianicTikkun: "把衝突張力收攏進同一軌道，將衝動化為受控的推進力。" },
-  { pathNumber: 19, majorNumber: 8, tarotRoman: "VIII", tarotZhName: "力量", cardId: "major-8", hebrewLetter: "ט", letterName: "Teth", letterMeaning: "靈蛇／柔韌定力", from: "chesed", to: "geburah", labelT: 0.7, keyPhrase: "慈嚴合一・以柔克剛", affirmation: "溫和與堅定並存，馴服內在焦躁野馬", lurianicTikkun: "以慈悲 Chesed 包覆嚴厲 Geburah，用穩定定力代替硬碰硬。" },
-  { pathNumber: 20, majorNumber: 9, tarotRoman: "IX", tarotZhName: "隱者", cardId: "major-9", hebrewLetter: "י", letterName: "Yod", letterMeaning: "手／原初火種", from: "chesed", to: "tiphareth", labelT: 0.5, keyPhrase: "提燈獨行・向內聚光", affirmation: "暫時退場沉澱，只為看清真正北極星", lurianicTikkun: "主動施行「微縮收斂（Tzimtzum）」，在獨處中重新點亮內在提燈。" },
-  { pathNumber: 21, majorNumber: 10, tarotRoman: "X", tarotZhName: "命運之輪", cardId: "major-10", hebrewLetter: "כ", letterName: "Kaph", letterMeaning: "掌心／週期輪轉", from: "chesed", to: "netzach", labelT: 0.5, keyPhrase: "順勢轉輪・破除循環", affirmation: "看懂週期節律，在轉折口主動掌舵", lurianicTikkun: "覺察 Gilgul（反覆課題）的觸發點，用新行動跳脫舊循環。" },
-  { pathNumber: 22, majorNumber: 11, tarotRoman: "XI", tarotZhName: "正義", cardId: "major-11", hebrewLetter: "ל", letterName: "Lamed", letterMeaning: "鞭策／校準天平", from: "geburah", to: "tiphareth", labelT: 0.5, keyPhrase: "因果平衡・清明裁決", affirmation: "以事實與公允校準每一個重要承諾", lurianicTikkun: "在嚴格檢核中校正失衡，使權責與因果回歸清澈對等。" },
-  { pathNumber: 23, majorNumber: 12, tarotRoman: "XII", tarotZhName: "倒吊人", cardId: "major-12", hebrewLetter: "מ", letterName: "Mem", letterMeaning: "深水／倒懸換視角", from: "geburah", to: "hod", labelT: 0.5, keyPhrase: "暫停反觀・思維翻轉", affirmation: "放下舊有執著角度，真相即刻逆轉顯現", lurianicTikkun: "把被迫停頓轉為主動 Tzimtzum，反轉視角看見隱藏解法。" },
-  { pathNumber: 24, majorNumber: 13, tarotRoman: "XIII", tarotZhName: "死神", cardId: "major-13", hebrewLetter: "נ", letterName: "Nun", letterMeaning: "魚／蛻變再生", from: "tiphareth", to: "netzach", labelT: 0.5, keyPhrase: "舊殼退場・深層新生", affirmation: "優雅告別已耗盡的階段，迎來真正蛻變", lurianicTikkun: "允許過時器皿自然剝落，釋放被困其中的生命光點。" },
-  { pathNumber: 25, majorNumber: 14, tarotRoman: "XIV", tarotZhName: "節制", cardId: "major-14", hebrewLetter: "ס", letterName: "Samekh", letterMeaning: "支柱／煉金調和", from: "tiphareth", to: "yesod", labelT: 0.36, keyPhrase: "中道調和・細水長流", affirmation: "冷熱相濟、不急不躁，讓複利自然發酵", lurianicTikkun: "沿中柱平衡線進行深層 Tikkun，調和理智與情感的溫差。" },
-  { pathNumber: 26, majorNumber: 15, tarotRoman: "XV", tarotZhName: "惡魔", cardId: "major-15", hebrewLetter: "ע", letterName: "Ayin", letterMeaning: "眼睛／看穿執念", from: "tiphareth", to: "hod", labelT: 0.5, keyPhrase: "直視陰影・解開鎖鏈", affirmation: "看見執念背後的恐懼，鎖鏈便不再束縛我", lurianicTikkun: "剝開 Kelipot（執著外殼），把被焦慮與誘惑鎖住的熱情提煉回來。" },
-  { pathNumber: 27, majorNumber: 16, tarotRoman: "XVI", tarotZhName: "高塔", cardId: "major-16", hebrewLetter: "פ", letterName: "Peh", letterMeaning: "口／雷霆破殼", from: "netzach", to: "hod", labelT: 0.3, keyPhrase: "震碎虛妄・重建真基", affirmation: "倒下的只是假象，留下的是最真實的根基", lurianicTikkun: "最具代表性的 Shevirat ha-Kelim（器皿碎裂）時刻——從廢墟中拾回最純粹的真相光點。" },
-  { pathNumber: 28, majorNumber: 17, tarotRoman: "XVII", tarotZhName: "星星", cardId: "major-17", hebrewLetter: "צ", letterName: "Tzaddi", letterMeaning: "魚鉤／星光療癒", from: "netzach", to: "yesod", labelT: 0.5, keyPhrase: "廢墟星火・澄澈希望", affirmation: "風暴之後，我的內在星光比以往更清澈", lurianicTikkun: "碎裂後的深層 Tikkun 療癒：溫柔傾注活水，讓散落星火重新連線。" },
-  { pathNumber: 29, majorNumber: 18, tarotRoman: "XVIII", tarotZhName: "月亮", cardId: "major-18", hebrewLetter: "ק", letterName: "Qoph", letterMeaning: "後腦／潛意識潮汐", from: "netzach", to: "malkuth", labelT: 0.58, keyPhrase: "穿越迷霧・校準幻象", affirmation: "不因未知想像自亂陣腳，一步步核實前行", lurianicTikkun: "在黑夜潮汐中保持覺察，區分恐懼投射（Kelipot）與真實路標。" },
-  { pathNumber: 30, majorNumber: 19, tarotRoman: "XIX", tarotZhName: "太陽", cardId: "major-19", hebrewLetter: "ר", letterName: "Resh", letterMeaning: "頭顱／旭日昭明", from: "hod", to: "yesod", labelT: 0.5, keyPhrase: "坦蕩澄明・豐盛共耀", affirmation: "卸下防衛與過度算計，讓真實喜悅自然發光", lurianicTikkun: "光線毫無阻礙地照進新器皿，以敞開與共享擴大良善循環。" },
-  { pathNumber: 31, majorNumber: 20, tarotRoman: "XX", tarotZhName: "審判", cardId: "major-20", hebrewLetter: "ש", letterName: "Shin", letterMeaning: "牙齒／原初覺醒之火", from: "hod", to: "malkuth", labelT: 0.58, keyPhrase: "號角喚醒・重啟使命", affirmation: "回應內在真實召喚，把過去歷練化為新起點", lurianicTikkun: "階段性的靈魂總結與自我寬恕，完成舊課題的 Tikkun 昇華。" },
-  { pathNumber: 32, majorNumber: 21, tarotRoman: "XXI", tarotZhName: "世界", cardId: "major-21", hebrewLetter: "ת", letterName: "Tav", letterMeaning: "印記／圓滿歸一", from: "yesod", to: "malkuth", labelT: 0.5, keyPhrase: "四象圓融・落地完滿", affirmation: "完整走完最後一哩路，帶著圓融邁向新週期", lurianicTikkun: "將上方九質點之光穩穩落實於 Malkuth 現實界，完成一輪宇宙修復。" },
+  {
+    pathNumber: 11,
+    majorNumber: 0,
+    cardId: "major-0",
+    tarotRoman: "0",
+    tarotName: "The Fool",
+    tarotZhName: "愚者",
+    hebrewLetter: "א",
+    letterName: "Aleph",
+    letterMeaning: "公牛／神聖氣息",
+    letterType: "母字母（3元素）",
+    gematria: 1,
+    astroAttribution: "風元素 🜁 · Air",
+    wisdomTitle: "第 11 徑 · 閃耀智慧（Scintillating Intelligence）",
+    from: "kether",
+    to: "chokhmah",
+    element: "Air",
+    kingScaleHex: "#fef08a",
+    labelT: 0.52,
+    arcZ: 0.12,
+    keyPhrase: "從無限純粹（王冠）躍入第一道創造火花（智慧）的信任之躍。",
+    affirmation: "我帶著清零的勇氣與敞開，踏出探索未知的第一步。",
+    lurianicTikkun: "放下對過往經驗的預設框架，讓新氣象流入系統。",
+  },
+  {
+    pathNumber: 12,
+    majorNumber: 1,
+    cardId: "major-1",
+    tarotRoman: "I",
+    tarotName: "The Magician",
+    tarotZhName: "魔術師",
+    hebrewLetter: "ב",
+    letterName: "Beth",
+    letterMeaning: "居所／容器",
+    letterType: "雙字母（7行星）",
+    gematria: 2,
+    astroAttribution: "水星 ☿ · Mercury",
+    wisdomTitle: "第 12 徑 · 透明智慧（Intelligence of Transparency）",
+    from: "kether",
+    to: "binah",
+    element: "Air",
+    kingScaleHex: "#fde047",
+    labelT: 0.52,
+    arcZ: 0.12,
+    keyPhrase: "將最高意志（王冠）轉譯為清晰結構與工具（理解）的顯化橋樑。",
+    affirmation: "我已備齊四元素資源，能將抽象意圖化為清晰行動。",
+    lurianicTikkun: "專注整合現有工具而非四處分散，以精準語言定義目標。",
+  },
+  {
+    pathNumber: 13,
+    majorNumber: 2,
+    cardId: "major-2",
+    tarotRoman: "II",
+    tarotName: "The High Priestess",
+    tarotZhName: "女祭司",
+    hebrewLetter: "ג",
+    letterName: "Gimel",
+    letterMeaning: "駱駝／穿越荒漠者",
+    letterType: "雙字母（7行星）",
+    gematria: 3,
+    astroAttribution: "月亮 ☽ · Moon",
+    wisdomTitle: "第 13 徑 · 統合智慧（Uniting Intelligence）",
+    from: "kether",
+    to: "tiphareth",
+    element: "Water",
+    kingScaleHex: "#60a5fa",
+    labelT: 0.86, // Placed cleanly at (230, 304) — completely clear of Da'at (200), Abyss (200), Path 14 (134), and Path 19 (266)!
+    arcZ: 0.55, // Arches slightly forward in 3D so it glides cleanly past Paths 14 & 19
+    keyPhrase: "直穿深淵（Da'at）連接最高靈光（王冠）與心靈中心（美）的靜謐直覺。",
+    affirmation: "我在靜默與耐心之中，聽見超越雜音的深層真相。",
+    lurianicTikkun: "暫停急於操控答案的焦慮，允許內在記憶與潛意識自然浮現。",
+  },
+  {
+    pathNumber: 14,
+    majorNumber: 3,
+    cardId: "major-3",
+    tarotRoman: "III",
+    tarotName: "The Empress",
+    tarotZhName: "皇后",
+    hebrewLetter: "ד",
+    letterName: "Daleth",
+    letterMeaning: "門扉／孕育入口",
+    letterType: "雙字母（7行星）",
+    gematria: 4,
+    astroAttribution: "金星 ♀ · Venus",
+    wisdomTitle: "第 14 徑 · 照耀智慧（Illuminating Intelligence）",
+    from: "chokhmah",
+    to: "binah",
+    element: "Earth",
+    kingScaleHex: "#34d399",
+    labelT: 0.25, // (301, 134) — clear of Chokhmah & center Path 13
+    arcZ: -0.15,
+    keyPhrase: "橫跨至高陽性（智慧）與至高陰性（理解）之間的生命創造門戶。",
+    affirmation: "我滋養自己與所創造之物，讓豐盛依循自然節奏熟成。",
+    lurianicTikkun: "停止過度苛求效率，為創意與關係保留滋養、等待與感受的空間。",
+  },
+  {
+    pathNumber: 15,
+    majorNumber: 4,
+    cardId: "major-4",
+    tarotRoman: "IV",
+    tarotName: "The Emperor",
+    tarotZhName: "皇帝",
+    hebrewLetter: "ה",
+    letterName: "Heh",
+    letterMeaning: "窗戶／視野",
+    letterType: "單字母（12星座）",
+    gematria: 5,
+    astroAttribution: "牡羊座 ♈ · Aries",
+    wisdomTitle: "第 15 徑 · 建構智慧（Constituting Intelligence）",
+    from: "chokhmah",
+    to: "tiphareth",
+    element: "Fire",
+    kingScaleHex: "#ef4444",
+    labelT: 0.45, // (308, 229) — clear of Abyss (200) & Path 19 (266)
+    arcZ: 0.32,
+    keyPhrase: "將原初遠見（智慧）落實為穩固秩序與自我統御（美）。",
+    affirmation: "我為重要之事建立清楚的邊界、責任與執行架構。",
+    lurianicTikkun: "以穩健領導取代控制焦慮，先管好可控變數再擴張版圖。",
+  },
+  {
+    pathNumber: 16,
+    majorNumber: 5,
+    cardId: "major-5",
+    tarotRoman: "V",
+    tarotName: "The Hierophant",
+    tarotZhName: "教皇",
+    hebrewLetter: "ו",
+    letterName: "Vav",
+    letterMeaning: "釘子／連結鉤",
+    letterType: "單字母（12星座）",
+    gematria: 6,
+    astroAttribution: "金牛座 ♉ · Taurus",
+    wisdomTitle: "第 16 徑 · 凱旋永恆智慧（Triumphal & Eternal Intelligence）",
+    from: "chokhmah",
+    to: "chesed",
+    element: "Earth",
+    kingScaleHex: "#f97316",
+    labelT: 0.30, // (372, 174) — clear above Abyss (200)
+    arcZ: -0.08,
+    keyPhrase: "把高維洞見（智慧）傳承為社群制度與慈悲智慧（慈悲）。",
+    affirmation: "我尊重經典經驗的根基，同時保留獨立辨識的清明。",
+    lurianicTikkun: "向可靠導師或成熟方法論請益，避免獨自閉門造車。",
+  },
+  {
+    pathNumber: 17,
+    majorNumber: 6,
+    cardId: "major-6",
+    tarotRoman: "VI",
+    tarotName: "The Lovers",
+    tarotZhName: "戀人",
+    hebrewLetter: "ז",
+    letterName: "Zayin",
+    letterMeaning: "寶劍／辨識與選擇",
+    letterType: "單字母（12星座）",
+    gematria: 7,
+    astroAttribution: "雙子座 ♊ · Gemini",
+    wisdomTitle: "第 17 徑 · 稟賦智慧（Disposing Intelligence）",
+    from: "binah",
+    to: "tiphareth",
+    element: "Air",
+    kingScaleHex: "#fb923c",
+    labelT: 0.45, // (152, 229) — symmetric mirror of Path 15
+    arcZ: 0.32,
+    keyPhrase: "從深度理解（理解）走向心靈整合（美）的價值承諾與真實選擇。",
+    affirmation: "我忠於內在核心價值，做出誠實而不分裂的選擇。",
+    lurianicTikkun: "不再試圖討好所有選項，明確選出一個值得投入全心的方向。",
+  },
+  {
+    pathNumber: 18,
+    majorNumber: 7,
+    cardId: "major-7",
+    tarotRoman: "VII",
+    tarotName: "The Chariot",
+    tarotZhName: "戰車",
+    hebrewLetter: "ח",
+    letterName: "Cheth",
+    letterMeaning: "圍籬／防護盔甲",
+    letterType: "單字母（12星座）",
+    gematria: 8,
+    astroAttribution: "巨蟹座 ♋ · Cancer",
+    wisdomTitle: "第 18 徑 · 影響力居所智慧（Intelligence of the House of Influence）",
+    from: "binah",
+    to: "geburah",
+    element: "Water",
+    kingScaleHex: "#f59e0b",
+    labelT: 0.30, // (88, 174) — symmetric mirror of Path 16
+    arcZ: -0.08,
+    keyPhrase: "在結構（理解）與紀律（嚴厲）之間駕馭黑白兩極拉力的意志推進。",
+    affirmation: "我穩握情緒與理性之韁繩，朝既定目標專注前行。",
+    lurianicTikkun: "把分散的矛盾壓力轉化為單一清晰的短期里程碑。",
+  },
+  {
+    pathNumber: 19,
+    majorNumber: 8,
+    cardId: "major-8",
+    tarotRoman: "VIII",
+    tarotName: "Strength",
+    tarotZhName: "力量",
+    hebrewLetter: "ט",
+    letterName: "Teth",
+    letterMeaning: "靈蛇／溫柔馴服",
+    letterType: "單字母（12星座）",
+    gematria: 9,
+    astroAttribution: "獅子座 ♌ · Leo",
+    wisdomTitle: "第 19 徑 · 隱秘靈性活動智慧（Intelligence of Secret Spiritual Activities）",
+    from: "chesed",
+    to: "geburah",
+    element: "Fire",
+    kingScaleHex: "#eab308",
+    labelT: 0.84, // (133, 266) — FIXED! Completely clear of Path 17 (x=177) & Geburah (x=88)!
+    arcZ: -0.18,
+    keyPhrase: "橫跨慈悲（擴張）與嚴厲（紀律）的黃金橋樑——以柔克剛的內在定力。",
+    affirmation: "我無須硬碰硬，穩定的耐心與慈悲本身即是最強大的力量。",
+    lurianicTikkun: "先安撫內心的恐懼之獅，再處理外部爭端，切忌在情緒高點硬衝。",
+  },
+  {
+    pathNumber: 20,
+    majorNumber: 9,
+    cardId: "major-9",
+    tarotRoman: "IX",
+    tarotName: "The Hermit",
+    tarotZhName: "隱者",
+    hebrewLetter: "י",
+    letterName: "Yod",
+    letterMeaning: "聖手／指引光點",
+    letterType: "單字母（12星座）",
+    gematria: 10,
+    astroAttribution: "處女座 ♍ · Virgo",
+    wisdomTitle: "第 20 徑 · 意志智慧（Intelligence of Will）",
+    from: "chesed",
+    to: "tiphareth",
+    element: "Earth",
+    kingScaleHex: "#84cc16",
+    labelT: 0.48, // (304, 303)
+    arcZ: 0.14,
+    keyPhrase: "將外在豐盛（慈悲）收斂為內在明燈（美）的獨處與智慧萃取。",
+    affirmation: "我給自己安靜沉澱的空間，讓真正的洞見浮出水面。",
+    lurianicTikkun: "暫時減少無效社交與資訊噪音，寫下最誠實的自我提問。",
+  },
+  {
+    pathNumber: 21,
+    majorNumber: 10,
+    cardId: "major-10",
+    tarotRoman: "X",
+    tarotName: "Wheel of Fortune",
+    tarotZhName: "命運之輪",
+    hebrewLetter: "כ",
+    letterName: "Kaph",
+    letterMeaning: "掌心／承接命運",
+    letterType: "雙字母（7行星）",
+    gematria: 20,
+    astroAttribution: "木星 ♃ · Jupiter",
+    wisdomTitle: "第 21 徑 · 調和獎賞智慧（Intelligence of Conciliation）",
+    from: "chesed",
+    to: "netzach",
+    element: "Fire",
+    kingScaleHex: "#8b5cf6",
+    labelT: 0.44, // (372, 350) — clear above Paroketh (400)
+    arcZ: -0.08,
+    keyPhrase: "在豐盛擴張（慈悲）與情感渴求（勝利）之間流轉的週期轉折。",
+    affirmation: "我在變動的浪潮中保持中心穩定，順勢抓住轉折契機。",
+    lurianicTikkun: "辨認哪些是週期自然起伏而非個人失敗，於低點蓄力、高點佈局。",
+  },
+  {
+    pathNumber: 22,
+    majorNumber: 11,
+    cardId: "major-11",
+    tarotRoman: "XI",
+    tarotName: "Justice",
+    tarotZhName: "正義",
+    hebrewLetter: "ל",
+    letterName: "Lamed",
+    letterMeaning: "驅牛杖／平衡校正",
+    letterType: "單字母（12星座）",
+    gematria: 30,
+    astroAttribution: "天秤座 ♎ · Libra",
+    wisdomTitle: "第 22 徑 · 忠實智慧（Faithful Intelligence）",
+    from: "geburah",
+    to: "tiphareth",
+    element: "Air",
+    kingScaleHex: "#10b981",
+    labelT: 0.48, // (156, 303) — symmetric mirror of Path 20
+    arcZ: 0.14,
+    keyPhrase: "把紀律審視（嚴厲）校準為客觀真實與因果清明（美）。",
+    affirmation: "我以透明事實與公平尺度做決定，並承擔應有責任。",
+    lurianicTikkun: "用白紙黑字核對條款、數據與承諾，移除一廂情願的濾鏡。",
+  },
+  {
+    pathNumber: 23,
+    majorNumber: 12,
+    cardId: "major-12",
+    tarotRoman: "XII",
+    tarotName: "The Hanged Man",
+    tarotZhName: "倒吊人",
+    hebrewLetter: "מ",
+    letterName: "Mem",
+    letterMeaning: "海洋／深層之水",
+    letterType: "母字母（3元素）",
+    gematria: 40,
+    astroAttribution: "水元素 🜄 · Water",
+    wisdomTitle: "第 23 徑 · 穩定智慧（Stable Intelligence）",
+    from: "geburah",
+    to: "hod",
+    element: "Water",
+    kingScaleHex: "#2563eb",
+    labelT: 0.44, // (88, 350) — symmetric mirror of Path 21
+    arcZ: -0.08,
+    keyPhrase: "在嚴厲壓力（嚴厲）與思維重構（榮耀）之間主動暫停、翻轉視角。",
+    affirmation: "當我放下舊有的固執立場，新的解法便會自動顯現。",
+    lurianicTikkun: "刻意採用反向視角檢視卡關點，主動捨棄一個沉沒成本。",
+  },
+  {
+    pathNumber: 24,
+    majorNumber: 13,
+    cardId: "major-13",
+    tarotRoman: "XIII",
+    tarotName: "Death",
+    tarotZhName: "死神",
+    hebrewLetter: "נ",
+    letterName: "Nun",
+    letterMeaning: "游魚／蛻變再生",
+    letterType: "單字母（12星座）",
+    gematria: 50,
+    astroAttribution: "天蠍座 ♏ · Scorpio",
+    wisdomTitle: "第 24 徑 · 想像轉化智慧（Imaginative Intelligence）",
+    from: "tiphareth",
+    to: "netzach",
+    element: "Water",
+    kingScaleHex: "#0d9488",
+    labelT: 0.72, // (332, 425) — clear below Paroketh (400) & above Path 27 (456)
+    arcZ: 0.16,
+    keyPhrase: "從核心自性（美）徹底告別過期執著，讓生命力在情感（勝利）重生。",
+    affirmation: "我優雅地為已完成的階段劃下句點，迎接真正的蛻變。",
+    lurianicTikkun: "與其勉強修補早已枯萎的舊模式，不如乾淨結案騰出新生空間。",
+  },
+  {
+    pathNumber: 25,
+    majorNumber: 14,
+    cardId: "major-14",
+    tarotRoman: "XIV",
+    tarotName: "Temperance",
+    tarotZhName: "節制",
+    hebrewLetter: "ס",
+    letterName: "Samekh",
+    letterMeaning: "支柱／試煉與調和",
+    letterType: "單字母（12星座）",
+    gematria: 60,
+    astroAttribution: "射手座 ♐ · Sagittarius",
+    wisdomTitle: "第 25 徑 · 試煉智慧（Intelligence of Probation）",
+    from: "tiphareth",
+    to: "yesod",
+    element: "Fire",
+    kingScaleHex: "#3b82f6",
+    labelT: 0.79, // (230, 491) — FIXED! Clear below Path 27 (456) & above Yesod (530)!
+    arcZ: 0.42, // Arches slightly forward past Path 27 in 3D
+    keyPhrase: "中柱煉金之道——將太陽自性（美）精準調和流入潛意識（基礎）。",
+    affirmation: "我在快與慢、感性與理性之間找到最適比例的黃金節奏。",
+    lurianicTikkun: "採取漸進式微調與跨界整合，避免極端全有或全無的擺盪。",
+  },
+  {
+    pathNumber: 26,
+    majorNumber: 15,
+    cardId: "major-15",
+    tarotRoman: "XV",
+    tarotName: "The Devil",
+    tarotZhName: "惡魔",
+    hebrewLetter: "ע",
+    letterName: "Ayin",
+    letterMeaning: "眼睛／看穿幻象",
+    letterType: "單字母（12星座）",
+    gematria: 70,
+    astroAttribution: "摩羯座 ♑ · Capricorn",
+    wisdomTitle: "第 26 徑 · 更新智慧（Renewing Intelligence）",
+    from: "tiphareth",
+    to: "hod",
+    element: "Earth",
+    kingScaleHex: "#4f46e5",
+    labelT: 0.72, // (128, 425) — symmetric mirror of Path 24
+    arcZ: 0.16,
+    keyPhrase: "照見心智（榮耀）如何為恐懼與慾望編織鎖鏈，從而重奪自性主權（美）。",
+    affirmation: "我看見真正困住自己的執念，並意識到解開鎖鏈的鑰匙就在手中。",
+    lurianicTikkun: "直視讓你最焦慮或最上癮的依賴來源，設定清楚的界線與停損點。",
+  },
+  {
+    pathNumber: 27,
+    majorNumber: 16,
+    cardId: "major-16",
+    tarotRoman: "XVI",
+    tarotName: "The Tower",
+    tarotZhName: "高塔",
+    hebrewLetter: "פ",
+    letterName: "Peh",
+    letterMeaning: "口舌／閃電破殼",
+    letterType: "雙字母（7行星）",
+    gematria: 80,
+    astroAttribution: "火星 ♂ · Mars",
+    wisdomTitle: "第 27 徑 · 激動自然智慧（Exciting Intelligence）",
+    from: "netzach",
+    to: "hod",
+    element: "Fire",
+    kingScaleHex: "#dc2626",
+    labelT: 0.25, // (301, 456) — clear of Netzach & center Path 25
+    arcZ: -0.18,
+    keyPhrase: "橫跨情感（勝利）與思維（榮耀）的真實雷擊——擊碎虛假偽裝的必要解放。",
+    affirmation: "倒塌的只是不再真實的外殼，我從瓦礫中拾回最自由的根基。",
+    lurianicTikkun: "這正是「器皿破碎 Shevirat ha-Kelim」的經典展現——主動揭露問題，搶在被迫崩盤前重構。",
+  },
+  {
+    pathNumber: 28,
+    majorNumber: 17,
+    cardId: "major-17",
+    tarotRoman: "XVII",
+    tarotName: "The Star",
+    tarotZhName: "星星",
+    hebrewLetter: "צ",
+    letterName: "Tzaddi",
+    letterMeaning: "魚鉤／希望引導",
+    letterType: "單字母（12星座）",
+    gematria: 90,
+    astroAttribution: "水瓶座 ♒ · Aquarius",
+    wisdomTitle: "第 28 徑 · 自然智慧（Natural Intelligence）",
+    from: "netzach",
+    to: "yesod",
+    element: "Air",
+    kingScaleHex: "#9333ea",
+    labelT: 0.54, // (295, 496) — clean separation from Path 27 & Path 29
+    arcZ: 0.14,
+    keyPhrase: "把真摯熱忱（勝利）化為療癒星光，靜靜注入潛意識深池（基礎）。",
+    affirmation: "經歷風暴後，我重新相信長遠願景並一步步溫柔修復。",
+    lurianicTikkun: "每天保留一個滋養身心的療癒儀式，讓希望成為可持續的日常動能。",
+  },
+  {
+    pathNumber: 29,
+    majorNumber: 18,
+    cardId: "major-18",
+    tarotRoman: "XVIII",
+    tarotName: "The Moon",
+    tarotZhName: "月亮",
+    hebrewLetter: "ק",
+    letterName: "Qoph",
+    letterMeaning: "後腦／深層無意識",
+    letterType: "單字母（12星座）",
+    gematria: 100,
+    astroAttribution: "雙魚座 ♓ · Pisces",
+    wisdomTitle: "第 29 徑 · 具象體智慧（Corporeal Intelligence）",
+    from: "netzach",
+    to: "malkuth",
+    element: "Water",
+    kingScaleHex: "#be123c",
+    labelT: 0.46, // (307, 539) — clean separation 23px above Qesheth (562) & 43px below Path 28 (496)
+    arcZ: -0.26,
+    keyPhrase: "穿越感官迷霧（勝利）直抵物質現實（王國）的潛意識考驗之路。",
+    affirmation: "我溫柔辨識想像與事實的界線，不被暗處的影子嚇退。",
+    lurianicTikkun: "在迷霧未散前不押上全部籌碼，先查證資訊並記錄真實直覺。",
+  },
+  {
+    pathNumber: 30,
+    majorNumber: 19,
+    cardId: "major-19",
+    tarotRoman: "XIX",
+    tarotName: "The Sun",
+    tarotZhName: "太陽",
+    hebrewLetter: "ר",
+    letterName: "Resh",
+    letterMeaning: "頭顱／光明覺察",
+    letterType: "雙字母（7行星）",
+    gematria: 200,
+    astroAttribution: "太陽 ☉ · Sun",
+    wisdomTitle: "第 30 徑 · 匯聚智慧（Collecting Intelligence）",
+    from: "hod",
+    to: "yesod",
+    element: "Fire",
+    kingScaleHex: "#f97316",
+    labelT: 0.54, // (165, 496) — symmetric mirror of Path 28
+    arcZ: 0.14,
+    keyPhrase: "讓清明思考（榮耀）照亮潛意識（基礎）的喜悅、坦率與生命力。",
+    affirmation: "我坦然展現真實才華與溫暖，讓好結果在陽光下自然發酵。",
+    lurianicTikkun: "停止過度防衛與複雜化，用最真誠簡明的方式表達與分享。",
+  },
+  {
+    pathNumber: 31,
+    majorNumber: 20,
+    cardId: "major-20",
+    tarotRoman: "XX",
+    tarotName: "Judgement",
+    tarotZhName: "審判",
+    hebrewLetter: "ש",
+    letterName: "Shin",
+    letterMeaning: "聖火之牙／覺醒號角",
+    letterType: "母字母（3元素）",
+    gematria: 300,
+    astroAttribution: "火元素 🜂 · Fire / 冥王星",
+    wisdomTitle: "第 31 徑 · 永恆智慧（Perpetual Intelligence）",
+    from: "hod",
+    to: "malkuth",
+    element: "Fire",
+    kingScaleHex: "#ef4444",
+    labelT: 0.46, // (153, 539) — symmetric mirror of Path 29, 23px above Qesheth (562)
+    arcZ: -0.26,
+    keyPhrase: "將過往學習總結（榮耀）化為徹底覺醒與現實重啟（王國）的召喚。",
+    affirmation: "我寬恕過去的試錯，回應更高層次的使命召喚，重新出發。",
+    lurianicTikkun: "盤點過去一年的核心功課，正式做出一個升級版的人生決定。",
+  },
+  {
+    pathNumber: 32,
+    majorNumber: 21,
+    cardId: "major-21",
+    tarotRoman: "XXI",
+    tarotName: "The World",
+    tarotZhName: "世界",
+    hebrewLetter: "ת",
+    letterName: "Tav",
+    letterMeaning: "宇宙印記／圓滿十字",
+    letterType: "雙字母（7行星）",
+    gematria: 400,
+    astroAttribution: "土星 ♄ · Saturn",
+    wisdomTitle: "第 32 徑 · 行政智慧（Administrative Intelligence）",
+    from: "yesod",
+    to: "malkuth",
+    element: "Earth",
+    kingScaleHex: "#6366f1",
+    labelT: 0.55, // (230, 588) — cleanly 26px below Qesheth (562) & 48px above Malkuth (636)!
+    arcZ: 0.16,
+    keyPhrase: "最後一道顯化門戶——將潛意識藍圖（基礎）完美落地為現實成就（王國）。",
+    affirmation: "我慶祝每一段完整的循環，把所學智慧紮實落實於當下世界。",
+    lurianicTikkun: "收尾、交付並公開成果，讓一個完整的循環成為下一次躍升的起點。",
+  },
 ];
 
-export const PATH_BY_CARD_ID: Record<string, KabbalahPathDef> = Object.fromEntries(
-  KABBALAH_22_PATHS.map((p) => [p.cardId, p])
+export const PATH_BY_MAJOR_ID: Record<string, KabbalahPathDef> = Object.fromEntries(
+  KABBALAH_22_PATHS.map((p) => [p.cardId, p]),
 );
 
-export const FOUR_WORLDS: FourWorldDef[] = [
+export const PATH_BY_NUMBER: Record<number, KabbalahPathDef> = Object.fromEntries(
+  KABBALAH_22_PATHS.map((p) => [p.pathNumber, p]),
+);
+
+/**
+ * Kabbalah Four Worlds (YHVH / 塔羅四牌組顯化層級)
+ * Spheres match SEPHIROTH_NODES[i].world 100%!
+ */
+export const FOUR_WORLDS: KabbalahWorldDef[] = [
   {
     key: "atziluth",
     name: "Atziluth",
+    zhName: "原型界",
     hebrewLetter: "י (Yod)",
-    zhName: "原型流溢界",
-    suit: "wands",
-    suitLabel: "權杖（火）",
-    element: "火",
+    element: "Fire",
+    suitLabel: "權杖（火）· 純粹靈感與願景",
     spheres: ["kether", "chokhmah", "binah"],
-    essence: "最純粹的起心動念、願景藍圖與原初行動火花。",
-    practicalLens: "對應核心志向、熱情動力與「為什麼要做」的初心。",
+    meaning: "神聖意圖、靈感起點與最高人生願景所在之界。",
+    practicalLens: "能量偏重此界時，代表你正處於「起心動念、靈感爆發與方向立意」階段，關鍵在於落地執行。",
   },
   {
     key: "briah",
     name: "Briah",
-    hebrewLetter: "ה (Heh)",
     zhName: "創造界",
-    suit: "cups",
-    suitLabel: "聖杯（水）",
-    element: "水",
+    hebrewLetter: "ה (Heh)",
+    element: "Water",
+    suitLabel: "聖杯（水）· 情感藍圖與價值核心",
     spheres: ["chesed", "geburah", "tiphareth"],
-    essence: "情感共鳴、價值認同與內心渴望被賦予形體的層次。",
-    practicalLens: "對應人際連結、情緒流動、直覺與真實內在渴望。",
+    meaning: "情感動機、同理心、深度渴望與心靈藍圖成型之界。",
+    practicalLens: "能量偏重此界時，關係連結、內在感受與情緒真實度是整個問題的核心鑰匙。",
   },
   {
     key: "yetzirah",
     name: "Yetzirah",
+    zhName: "形成界",
     hebrewLetter: "ו (Vav)",
-    zhName: "形塑界",
-    suit: "swords",
-    suitLabel: "寶劍（風）",
-    element: "風",
+    element: "Air",
+    suitLabel: "寶劍（風）· 思維策略與星光構造",
     spheres: ["netzach", "hod", "yesod"],
-    essence: "心智模型、語言溝通、策略推演與決策結構的形成層。",
-    practicalLens: "對應思考盲點、談判界線、邏輯拆解與計畫設計。",
+    meaning: "心智思考、溝通談判、計畫架構與習慣迴路成形之界。",
+    practicalLens: "能量偏重此界時，決策邏輯、溝通清晰度與心理模式校準將直接決定成敗。",
   },
   {
     key: "assiah",
     name: "Assiah",
+    zhName: "物質界",
     hebrewLetter: "ה (Heh Final)",
-    zhName: "物質顯化界",
-    suit: "pentacles",
-    suitLabel: "星幣（土）",
-    element: "土",
+    element: "Earth",
+    suitLabel: "星幣（土）· 現實行動與資源結果",
     spheres: ["malkuth"],
-    essence: "能量最終落地為身體健康、財務資產、作品交付與日常習慣。",
-    practicalLens: "對應實際執行力、資源配置、現金流與看得見的成果。",
+    meaning: "身體健康、金錢財務、時間管理與具體物質成果之界。",
+    practicalLens: "能量偏重此界時，務實行動、財務紀律與身體節律是最具立竿見影效果的切入點。",
   },
 ];
+
+export type FourWorldDef = KabbalahWorldDef;
+
+export interface LurianicConcept {
+  key: "tzimtzum" | "shevirah" | "tikkun" | "partzufim";
+  term: string;
+  hebrew: string;
+  zhTitle: string;
+  summary: string;
+  tarotApplication: string;
+}
 
 export const LURIANIC_CORE_CONCEPTS: LurianicConcept[] = [
   {
@@ -486,6 +1241,8 @@ export const LURIANIC_CORE_CONCEPTS: LurianicConcept[] = [
   },
 ];
 
+export const SEPHIROTH_10_NODES: SephirahNode[] = SEPHIROTH_NODES.filter((n) => !n.isHidden);
+
 export interface CardKabbalahProfile {
   kind: "path" | "sephirah";
   title: string;
@@ -511,11 +1268,10 @@ const NUMBER_TO_SEPHIRAH: Record<number, SephirahId> = {
   8: "hod",
   9: "yesod",
   10: "malkuth",
-  // Court Cards (Golden Dawn / Lurianic Partzufim attribution)
-  11: "malkuth",   // Page -> Nukva / Assiah
+  11: "malkuth", // Page -> Shekhinah / Assiah
   12: "tiphareth", // Knight -> Ze'ir Anpin / Yetzirah
-  13: "binah",     // Queen -> Imma / Briah
-  14: "chokhmah",  // King -> Abba / Atziluth
+  13: "binah", // Queen -> Imma / Briah
+  14: "chokhmah", // King -> Abba / Atziluth
 };
 
 const SUIT_TO_WORLD: Record<"wands" | "cups" | "swords" | "pentacles", FourWorldDef> = {
@@ -528,13 +1284,13 @@ const SUIT_TO_WORLD: Record<"wands" | "cups" | "swords" | "pentacles", FourWorld
 function parseCardIdMeta(
   cardId: string,
   suit?: "major" | "wands" | "cups" | "swords" | "pentacles",
-  num?: number
+  num?: number,
 ): { suit: "major" | "wands" | "cups" | "swords" | "pentacles"; number: number } {
   if (suit && typeof num === "number") return { suit, number: num };
-  const m = /^(major|wands|cups|swords|pentacles)-(\d+)$/.exec(cardId || "");
+  const m = /^(major|wands|cups|swords|pentacles)[-_](\d+)$/i.exec(cardId || "");
   if (m) {
     return {
-      suit: m[1] as "major" | "wands" | "cups" | "swords" | "pentacles",
+      suit: m[1].toLowerCase() as "major" | "wands" | "cups" | "swords" | "pentacles",
       number: parseInt(m[2], 10),
     };
   }
@@ -553,11 +1309,12 @@ export function getCardKabbalahProfile(card: {
   const parsed = parseCardIdMeta(cid, card.suit, card.number);
 
   if (parsed.suit === "major") {
-    const p = PATH_BY_CARD_ID[cid] || KABBALAH_22_PATHS[Math.max(0, Math.min(21, parsed.number))];
+    const p =
+      PATH_BY_MAJOR_ID[`major-${parsed.number}`] ||
+      KABBALAH_22_PATHS[Math.max(0, Math.min(21, parsed.number))];
     const fromN = SEPHIROTH_MAP[p.from];
     const toN = SEPHIROTH_MAP[p.to];
-    const worldKey = toN.world;
-    const world = FOUR_WORLDS.find((w) => w.key === worldKey) || FOUR_WORLDS[0];
+    const world = FOUR_WORLDS.find((w) => w.key === toN.world) || FOUR_WORLDS[0];
     const pillarLabel =
       fromN.pillar === toN.pillar
         ? fromN.pillarLabel
@@ -569,7 +1326,7 @@ export function getCardKabbalahProfile(card: {
       kind: "path",
       title: `路徑 ${p.pathNumber} · ${fromN.zhName}(${fromN.name}) ↔ ${toN.zhName}(${toN.name})`,
       subtitle: `${p.keyPhrase}｜${p.affirmation}`,
-      hebrewTag: `${p.hebrewLetter} ${p.letterName}（${p.letterMeaning}）`,
+      hebrewTag: `${p.hebrewLetter} ${p.letterName}（${p.letterMeaning} · ${p.astroAttribution.split("·")[0].trim()}）`,
       world,
       pillarLabel,
       partzuf: fromP === toP ? `${fromP}（同面相內在調和）` : `${fromP} → ${toP}`,
@@ -610,200 +1367,247 @@ export function getCardKabbalahProfile(card: {
   };
 }
 
-export interface SpreadKabbalahReport {
-  activeSphereIds: SephirahId[];
-  sphereCardMap: Partial<Record<SephirahId, string[]>>;
-  activePathNumbers: number[];
-  pathCardMap: Record<number, { cardName: string; positionLabel: string; isReversed: boolean }>;
-  worldCounts: { world: FourWorldDef; count: number; pct: number }[];
-  pillarCounts: { key: PillarKey; label: string; count: number; pct: number }[];
-  dominantPillarVerdict: string;
-  flowRoute: {
-    key: "lightning" | "serpent";
-    label: string;
-    summary: string;
-  };
-  lurianicDiagnosis: {
-    phase: LurianicPhaseKey;
-    phaseTitle: string;
-    phaseHebrew: string;
-    headline: string;
-    explanation: string;
-    kavanahAction: string;
-    activePartzufim: string[];
+/**
+ * Deterministic mapping of any Tarot card (78 cards) onto Kabbalah Tree of Life
+ */
+export function mapCardToKabbalah(card: DrawnTarotCard): {
+  spheres: SephirahId[];
+  pathNumber?: number;
+  world: KabbalahWorldKey;
+  parsedSuit: "major" | "wands" | "cups" | "swords" | "pentacles";
+  parsedNumber: number;
+} {
+  const parsed = parseCardIdMeta(card.cardId);
+  if (card.isMajor || parsed.suit === "major") {
+    const path =
+      PATH_BY_MAJOR_ID[`major-${parsed.number}`] ||
+      KABBALAH_22_PATHS[Math.max(0, Math.min(21, parsed.number))];
+    const worldByEl: Record<TarotElement, KabbalahWorldKey> = {
+      Fire: "atziluth",
+      Water: "briah",
+      Air: "yetzirah",
+      Earth: "assiah",
+    };
+    return {
+      spheres: [path.from, path.to],
+      pathNumber: path.pathNumber,
+      world: worldByEl[path.element],
+      parsedSuit: "major",
+      parsedNumber: parsed.number,
+    };
+  }
+
+  const world = (SUIT_TO_WORLD[parsed.suit] || FOUR_WORLDS[3]).key;
+  return {
+    spheres: [NUMBER_TO_SEPHIRAH[parsed.number] || "malkuth"],
+    world,
+    parsedSuit: parsed.suit,
+    parsedNumber: parsed.number,
   };
 }
 
-export function analyzeSpreadKabbalah(
-  cards: {
-    cardId: string;
-    name: string;
-    suit?: "major" | "wands" | "cups" | "swords" | "pentacles";
-    number?: number;
-    positionLabel: string;
-    isReversed: boolean;
-  }[]
-): SpreadKabbalahReport {
-  const sphereSet = new Set<SephirahId>();
+/**
+ * Analyze a full drawn Tarot spread through Kabbalah Tree of Life + Lurianic Kabbalah
+ */
+export function analyzeKabbalahSpread(cards: DrawnTarotCard[]): KabbalahSpreadReport {
+  const activeSpheres: Record<SephirahId, number> = {
+    kether: 0,
+    chokhmah: 0,
+    binah: 0,
+    daath: 0,
+    chesed: 0,
+    geburah: 0,
+    tiphareth: 0,
+    netzach: 0,
+    hod: 0,
+    yesod: 0,
+    malkuth: 0,
+  };
   const sphereCardMap: Partial<Record<SephirahId, string[]>> = {};
-  const activePathNumbers: number[] = [];
-  const pathCardMap: Record<number, { cardName: string; positionLabel: string; isReversed: boolean }> = {};
-
-  const worldTally: Record<WorldKey, number> = {
+  const activePathsSet = new Set<number>();
+  const pathCardMap: Record<number, DrawnTarotCard> = {};
+  const worldRaw: Record<KabbalahWorldKey, number> = {
     atziluth: 0,
     briah: 0,
     yetzirah: 0,
     assiah: 0,
   };
-  const pillarTally: Record<PillarKey, number> = {
-    severity: 0,
-    equilibrium: 0,
-    mercy: 0,
-  };
-  const partzufSet = new Set<string>();
 
-  let sphereNumSumFirstHalf = 0;
-  let sphereNumSumSecondHalf = 0;
-  let reversedCount = 0;
-  let crisisCount = 0;
-  let upperCount = 0;
+  let ruptureCount = 0;
+  let contractionCount = 0;
 
-  cards.forEach((c, idx) => {
-    const parsed = parseCardIdMeta(c.cardId, c.suit, c.number);
-    const prof = getCardKabbalahProfile(c);
-    if (c.isReversed) reversedCount += 1;
+  for (const c of cards) {
+    const mapped = mapCardToKabbalah(c);
+    worldRaw[mapped.world] += 1;
+    const label = `${c.positionLabel}：${c.name}${c.isReversed ? "（逆）" : ""}`;
+
     if (
-      (parsed.suit === "major" && [13, 15, 16].includes(parsed.number)) ||
-      (parsed.suit !== "major" && [5, 10].includes(parsed.number))
+      (mapped.parsedSuit === "major" && [13, 15, 16].includes(mapped.parsedNumber)) ||
+      (mapped.parsedSuit !== "major" && mapped.parsedNumber === 5)
     ) {
-      crisisCount += 1;
+      ruptureCount += 1;
+    }
+    if (
+      (mapped.parsedSuit === "major" && [2, 9, 12].includes(mapped.parsedNumber)) ||
+      (mapped.parsedSuit !== "major" && (mapped.parsedNumber === 4 || mapped.parsedNumber === 8))
+    ) {
+      contractionCount += 1;
     }
 
-    worldTally[prof.world.key] += 1;
-    partzufSet.add(prof.partzuf);
-
-    let avgNum = 6;
-    if (prof.pathDef) {
-      activePathNumbers.push(prof.pathDef.pathNumber);
-      pathCardMap[prof.pathDef.pathNumber] = {
-        cardName: c.name,
-        positionLabel: c.positionLabel,
-        isReversed: c.isReversed,
-      };
-      const f = SEPHIROTH_MAP[prof.pathDef.from];
-      const t = SEPHIROTH_MAP[prof.pathDef.to];
-      avgNum = (f.number + t.number) / 2;
-      pillarTally[f.pillar] += 0.5;
-      pillarTally[t.pillar] += 0.5;
-    } else if (prof.sephirahNode) {
-      avgNum = prof.sephirahNode.number;
-      pillarTally[prof.sephirahNode.pillar] += 1;
+    for (const s of mapped.spheres) {
+      activeSpheres[s] += 1;
+      if (!sphereCardMap[s]) sphereCardMap[s] = [];
+      sphereCardMap[s]!.push(label);
     }
 
-    if (avgNum <= 3.5) upperCount += 1;
-    if (idx < Math.max(1, Math.ceil(cards.length / 2))) {
-      sphereNumSumFirstHalf += avgNum;
-    } else {
-      sphereNumSumSecondHalf += avgNum;
-    }
-
-    for (const sid of prof.spheresInvolved) {
-      sphereSet.add(sid);
-      const list = sphereCardMap[sid] || [];
-      list.push(`${c.positionLabel}：${c.name}${c.isReversed ? "(逆)" : ""}`);
-      sphereCardMap[sid] = list;
-    }
-  });
-
-  // Keep canonical 10-Sephiroth active list pure (Da'at belongs only to the optional 3-Veil Hermetic overlay)
-
-  const total = Math.max(1, cards.length);
-  const worldCounts = FOUR_WORLDS.map((w) => ({
-    world: w,
-    count: worldTally[w.key],
-    pct: Math.round((worldTally[w.key] / total) * 100),
-  }));
-
-  const pillarTotal = Math.max(1, pillarTally.severity + pillarTally.equilibrium + pillarTally.mercy);
-  const pillarCounts: { key: PillarKey; label: string; count: number; pct: number }[] = [
-    { key: "severity", label: "嚴厲左柱（收斂・邊界）", count: Math.round(pillarTally.severity * 10) / 10, pct: Math.round((pillarTally.severity / pillarTotal) * 100) },
-    { key: "equilibrium", label: "平衡中柱（定靜・整合）", count: Math.round(pillarTally.equilibrium * 10) / 10, pct: Math.round((pillarTally.equilibrium / pillarTotal) * 100) },
-    { key: "mercy", label: "慈悲右柱（擴張・推進）", count: Math.round(pillarTally.mercy * 10) / 10, pct: Math.round((pillarTally.mercy / pillarTotal) * 100) },
-  ];
-
-  const sortedPillars = [...pillarCounts].sort((a, b) => b.count - a.count);
-  const dominantPillarVerdict =
-    sortedPillars[0].key === "mercy"
-      ? "能量偏重「慈悲右柱（擴張推動）」：靈感與機會源源不絕，但務必補上左柱的紀律、預算與截止日，避免過度發散。"
-      : sortedPillars[0].key === "severity"
-      ? "能量偏重「嚴厲左柱（結構審視）」：警戒心與邊界意識極強，適合做減法與風控，同時要給自己留一點右柱的彈性與信任空間。"
-      : "能量穩居「平衡中柱（自我校準）」：你正走在意識整合的主幹上，內在定力足以承接外在變局，順著中心軸穩健落地即可。";
-
-  const firstAvg = sphereNumSumFirstHalf / Math.max(1, Math.ceil(cards.length / 2));
-  const secondAvg =
-    cards.length > 1
-      ? sphereNumSumSecondHalf / Math.max(1, cards.length - Math.ceil(cards.length / 2))
-      : firstAvg;
-  const isDescending = secondAvg >= firstAvg;
-  const flowRoute = isDescending
-    ? {
-        key: "lightning" as const,
-        label: "閃電下降徑（Lightning Flash · 王冠 → 王國）",
-        summary: "能量正從高層意念（Atziluth／上方質點）往現實層面（Malkuth）加速落地——現在最關鍵的不是再多想，而是交付看得見的實體行動。",
+    if (mapped.pathNumber) {
+      activePathsSet.add(mapped.pathNumber);
+      if (!pathCardMap[mapped.pathNumber]) {
+        pathCardMap[mapped.pathNumber] = c;
       }
-    : {
-        key: "serpent" as const,
-        label: "智慧之蛇上升徑（Serpent of Wisdom · 王國 → 王冠）",
-        summary: "能量正從日常現實困境向上反溯至高層覺察——此局重在「復盤昇華與換維思考」，先把底層信念與經驗提煉清楚再出發。",
-      };
-
-  // Lurianic Kabbalah 3-Phase cosmic drama diagnosis
-  let phase: LurianicPhaseKey = "tikkun";
-  let phaseTitle = "Tikkun Olam · 修復整合期";
-  let phaseHebrew = "תיקון עולם";
-  let headline = "散落星火正回聚成序，以清晰意圖落地修復";
-  let explanation =
-    "依盧里亞卡巴拉（Safed 學派《生命之樹 Etz Hayyim》）判讀，你目前的牌陣已走過混亂震盪，進入「拾回散落光點（Nitzotzot）」並重建和諧結構的修復窗口。";
-  let kavanahAction =
-    "選定眼前最想修復的一段關係、專案或作息，用單一純正意圖（Kavanah）在 48 小時內完成一個具體改善動作。";
-
-  if (crisisCount >= 2 || (crisisCount >= 1 && reversedCount >= Math.ceil(total * 0.5))) {
-    phase = "shevirah";
-    phaseTitle = "Shevirat ha-Kelim · 器皿碎裂／破殼期";
-    phaseHebrew = "שבירת הכלים";
-    headline = "舊器皿已承載不了新能量，破殼是為了釋放光點";
-    explanation =
-      "牌陣出現高張力震盪或結構考驗，正對應盧里亞所言「器皿碎裂」：並非你做錯了什麼，而是原本的模式、規則或關係容器太窄，裝不下你此刻更強的內在光流。";
-    kavanahAction =
-      "停止修補已經失效的舊殼（Kelipot）！列出這次衝突中最真實、最有價值的 1 個洞察光點，立刻為它打造新的工作／合作框架。";
-  } else if (reversedCount >= Math.ceil(total * 0.45) || upperCount >= Math.ceil(total * 0.5)) {
-    phase = "tzimtzum";
-    phaseTitle = "Tzimtzum · 收縮留白／孕育期";
-    phaseHebrew = "צמצום";
-    headline = "創造始於主動克制——先騰出空間，新局方能進場";
-    explanation =
-      "盧里亞指出宇宙創造並非始於盲目擴張，而是始於「自我收縮留白（Tzimtzum）」。本局多張牌呈現內化或高層種子訊號，意味著現在最有力量的動作反而是減法與留白。";
-    kavanahAction =
-      "主動砍掉 1 件正在消耗你的次要雜務或無效社交，給這個重要問題保留 24 小時不被打擾的思考空域。";
+      // Path 13 (High Priestess) traverses Da'at across The Abyss
+      if (mapped.pathNumber === 13) {
+        activeSpheres.daath += 1;
+        if (!sphereCardMap.daath) sphereCardMap.daath = [];
+        sphereCardMap.daath.push(`${label}（穿越深淵）`);
+      }
+    }
   }
 
+  // If both Chokhmah & Binah are activated, Da'at awakens as the implicit bridge
+  if (activeSpheres.chokhmah > 0 && activeSpheres.binah > 0 && activeSpheres.daath === 0) {
+    activeSpheres.daath = 1;
+    sphereCardMap.daath = ["智慧與理解共振喚醒深淵洞見"];
+  }
+
+  const totalCards = Math.max(cards.length, 1);
+  const worldCounts = FOUR_WORLDS.map((world) => ({
+    world,
+    count: worldRaw[world.key],
+    pct: Math.round((worldRaw[world.key] / totalCards) * 100),
+  }));
+  const dominantWorld = [...worldCounts].sort((a, b) => b.count - a.count)[0].world;
+
+  // Pillar distribution across the 10 canonical Sephiroth
+  const pillarRaw: Record<KabbalahPillarKey, number> = {
+    severity: activeSpheres.binah + activeSpheres.geburah + activeSpheres.hod,
+    equilibrium:
+      activeSpheres.kether + activeSpheres.tiphareth + activeSpheres.yesod + activeSpheres.malkuth,
+    mercy: activeSpheres.chokhmah + activeSpheres.chesed + activeSpheres.netzach,
+  };
+  const pillarTotal = Math.max(pillarRaw.severity + pillarRaw.equilibrium + pillarRaw.mercy, 1);
+  const pillarMeta: Array<{ key: KabbalahPillarKey; label: string }> = [
+    { key: "severity", label: "嚴厲左柱（Boaz・結構邊界）" },
+    { key: "equilibrium", label: "平衡中柱（Shekhinah・核心整合）" },
+    { key: "mercy", label: "慈悲右柱（Jachin・擴張動能）" },
+  ];
+  const pillarCounts = pillarMeta.map((p) => ({
+    ...p,
+    count: pillarRaw[p.key],
+    pct: Math.round((pillarRaw[p.key] / pillarTotal) * 100),
+  }));
+
+  let dominantPillarVerdict: string;
+  if (cards.length === 0) {
+    dominantPillarVerdict =
+      "目前為「生命之樹聖典探索模式」：自由旋轉 3D 星際光柱，點擊任一質點或 22 條希伯來路徑即可開啟完整彈出詳解。";
+  } else if (pillarRaw.mercy > pillarRaw.severity + 1 && pillarRaw.mercy >= pillarRaw.equilibrium) {
+    dominantPillarVerdict =
+      "能量明顯偏重【慈悲右柱（擴張與感性）】：靈感、熱情與向外推力充沛，但須主動引入嚴厲左柱的界線、排程與檢核機制，避免過度消耗。";
+  } else if (pillarRaw.severity > pillarRaw.mercy + 1 && pillarRaw.severity >= pillarRaw.equilibrium) {
+    dominantPillarVerdict =
+      "能量明顯偏重【嚴厲左柱（結構與收縮）】：分析力、防禦感與自我要求甚高；建議適度鬆開控制，引入慈悲右柱的信任與彈性呼吸空間。";
+  } else {
+    dominantPillarVerdict =
+      "能量聚焦於【平衡中柱（意識整合主軸）】：你正處於自我覺醒與關鍵調頻期，從心靈中心（Tiphareth）出發的決定最具穿透力。";
+  }
+
+  // Lurianic Kabbalah 3-Phase Diagnostic (Tzimtzum / Shevirat ha-Kelim / Tikkun Olam)
+  const reversedCount = cards.filter((c) => c.isReversed).length;
+  const severityScore = Math.min(
+    100,
+    Math.round(
+      (reversedCount / totalCards) * 45 +
+        (ruptureCount / totalCards) * 40 +
+        (pillarRaw.severity > pillarRaw.mercy + 1 ? 15 : 5),
+    ),
+  );
+
+  let lurianic: LurianicDiagnosis;
+  if (cards.length === 0) {
+    lurianic = {
+      phase: "tikkun",
+      phaseTitle: "盧里亞聖典總覽（Tzimtzum · Shevirah · Tikkun）",
+      hebrewTerm: "תיקון עולם",
+      summary:
+        "生命之樹透過十個質點與二十二條希伯來路徑，描繪能量如何自無限光（Ein Sof）降臨顯化（閃電之徑），又如何由人間覺醒回溯神性（智慧之蛇）。",
+      actionGuide:
+        "建議先切換「閃電之徑」與「智慧之蛇」3D 光流動畫，再開啟「三層紗＋Da'at」或「逆樹陰影 Qliphoth」視角進行探索。",
+      severityScore: 20,
+    };
+  } else if (ruptureCount > 0 || reversedCount >= Math.ceil(totalCards * 0.5)) {
+    lurianic = {
+      phase: "shevirah",
+      phaseTitle: "器皿破碎期（Shevirat ha-Kelim · 破殼重組）",
+      hebrewTerm: "שבירת הכלים",
+      summary:
+        "牌陣顯示舊有承載結構已無法容納新的能量強度，因此出現張力、卡頓或突發變動——在盧里亞卡巴拉中，這並非懲罰，而是釋放被困靈光火花（Nitzotzot）的必要破殼。",
+      actionGuide:
+        "先止損並拆除失靈的舊假設，保留仍有價值的核心碎片，再以更務實的新框架承接後續動能。",
+      severityScore,
+    };
+  } else if (contractionCount >= 2 || activeSpheres.binah + activeSpheres.hod >= 3) {
+    lurianic = {
+      phase: "tzimtzum",
+      phaseTitle: "神聖收縮期（Tzimtzum · 留白蓄能）",
+      hebrewTerm: "צמצום",
+      summary:
+        "如同創世前無限光先向內收縮以騰出空間，當前牌陣鼓勵你暫緩盲目外擴，透過邊界整理、資訊沉澱與自我留白，為下一階段的新生創造清淨容器。",
+      actionGuide:
+        "刪減 30% 低價值承諾與雜訊，專心打磨 1–2 項最核心的基礎能力或關鍵對話。",
+      severityScore,
+    };
+  } else {
+    lurianic = {
+      phase: "tikkun",
+      phaseTitle: "靈光修復期（Tikkun Olam · 整合顯化）",
+      hebrewTerm: "תיקון עולם",
+      summary:
+        "能量流通順暢且具建設性，正是將過往散落的經驗與靈感重新織合、在現實世界（Malkuth）落地成具體成果的黃金修復期。",
+      actionGuide:
+        "順著已點亮的質點與路徑展開具體交付行動，把內在覺察轉化為他人可感知的實質價值。",
+      severityScore,
+    };
+  }
+
+  // Determine Lightning Flash (descent 1→10) vs Serpent of Wisdom (ascent 10→1)
+  const upperWeight = activeSpheres.kether + activeSpheres.chokhmah + activeSpheres.binah + activeSpheres.chesed;
+  const lowerWeight = activeSpheres.netzach + activeSpheres.hod + activeSpheres.yesod + activeSpheres.malkuth;
+  const flowRoute =
+    upperWeight >= lowerWeight
+      ? {
+          mode: "lightning" as const,
+          label: "閃電之徑（Lightning Flash · 1→10 靈感降臨顯化）",
+          summary:
+            "牌陣高層質點能量較強，主題核心在於「把高維靈感與想法落實到人間行動（Malkuth）」，避免停留在紙上談兵。",
+        }
+      : {
+          mode: "serpent" as const,
+          label: "智慧之蛇（Serpent of Wisdom · 32→12 由下而上修煉覺醒）",
+          summary:
+            "牌陣底層與現實層質點密集點亮，代表你正從具體生活考驗出發，沿著真實希伯來路徑蜿蜒上升、淬鍊更高層次的人生智慧。",
+        };
+
   return {
-    activeSphereIds: [...sphereSet],
+    activeSpheres,
     sphereCardMap,
-    activePathNumbers: [...new Set(activePathNumbers)],
+    activePaths: Array.from(activePathsSet).sort((a, b) => a - b),
     pathCardMap,
     worldCounts,
     pillarCounts,
+    dominantWorld,
     dominantPillarVerdict,
+    lurianic,
     flowRoute,
-    lurianicDiagnosis: {
-      phase,
-      phaseTitle,
-      phaseHebrew,
-      headline,
-      explanation,
-      kavanahAction,
-      activePartzufim: [...partzufSet].slice(0, 4),
-    },
   };
 }
