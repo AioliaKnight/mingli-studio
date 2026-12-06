@@ -769,18 +769,47 @@ a,
   100% { stroke-dashoffset: 0; }
 }
 .hd-channel-flow {
-  stroke-dasharray: 4 12;
-  animation: hdChannelPulse 2.4s linear infinite;
+  stroke-dasharray: 5 11;
+  animation: hdChannelPulse 2.1s linear infinite;
+}
+
+@keyframes hdBridgingPulse {
+  0% { stroke-dashoffset: 28; opacity: 0.45; }
+  50% { opacity: 0.92; }
+  100% { stroke-dashoffset: 0; opacity: 0.45; }
+}
+.hd-bridging-pulse {
+  stroke-dasharray: 5 9;
+  animation: hdBridgingPulse 2.6s linear infinite;
+}
+
+@keyframes hdDefinedBreathe {
+  0%, 100% { opacity: 0.16; transform: scale(1); }
+  50% { opacity: 0.36; transform: scale(1.12); }
+}
+.hd-defined-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hdDefinedBreathe 3.4s ease-in-out infinite;
+}
+
+@keyframes hdAuraOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.hd-aura-orbit {
+  transform-origin: 180px 260px;
+  animation: hdAuraOrbit 42s linear infinite;
 }
 
 @keyframes centerAuraPulse {
-  0%, 100% { opacity: 0.18; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(1.14); }
+  0%, 100% { opacity: 0.22; transform: scale(1); }
+  50% { opacity: 0.52; transform: scale(1.16); }
 }
 .hd-center-halo {
   transform-box: fill-box;
   transform-origin: center;
-  animation: centerAuraPulse 2.8s ease-in-out infinite;
+  animation: centerAuraPulse 2.4s ease-in-out infinite;
 }
 
 @keyframes tabEnter {
@@ -1031,6 +1060,9 @@ a,
   .astro-compass-spin,
   .aspect-flow,
   .hd-channel-flow,
+  .hd-bridging-pulse,
+  .hd-defined-breathe,
+  .hd-aura-orbit,
   .hd-center-halo,
   .palace-active-glow,
   .animate-tarot-deal {

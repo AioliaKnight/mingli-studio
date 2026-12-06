@@ -1,13 +1,28 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "framer-motion";
 import type { HDCenterKey, HumanDesignResult } from "@/lib/types";
 import { HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { analyzeHumanDesignStructure } from "@/lib/data/humanDesignBridgingDB";
 import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
-import { Activity, Compass, Fingerprint, Sparkles, Zap } from "lucide-react";
+import { Activity, Box, Compass, Fingerprint, Layers, Orbit, Sparkles, Zap } from "lucide-react";
+
+const HumanDesign3DCanvas = dynamic(
+  () => import("@/components/panels/HumanDesign3DCanvas").then((m) => m.HumanDesign3DCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[460px] sm:h-[510px] rounded-2xl border border-[var(--accent-gold)]/40 bg-[#15100b] flex flex-col items-center justify-center gap-2 text-xs text-[#e5cfa0]">
+        <Orbit className="w-6 h-6 animate-spin text-[#f0c75e]" />
+        <span>正在初始化 3D 人類圖能量星陣...</span>
+      </div>
+    ),
+  }
+);
 
 interface CenterMeta {
   key: HDCenterKey;
@@ -204,11 +219,23 @@ function canonicalChannelId(a: number, b: number): string {
 }
 
 export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
+  const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [selectedCenter, setSelectedCenter] = useState<HDCenterKey>(
     hd.definedCenters[0] || "sacral"
   );
   const [selectedGate, setSelectedGate] = useState<number>(hd.personality[0]?.gate || 1);
   const [focusedChannelId, setFocusedChannelId] = useState<string | null>(null);
+
+  const hdStructure = useMemo(() => analyzeHumanDesignStructure(hd), [hd]);
+  const bridgingChannelIds = useMemo(
+    () =>
+      hdStructure.bridgingGates.map((bg) => {
+        const [g1, g2] = bg.channelId.split("-").map(Number);
+        return canonicalChannelId(g1, g2);
+      }),
+    [hdStructure.bridgingGates]
+  );
+  const bridgingChannelSet = useMemo(() => new Set(bridgingChannelIds), [bridgingChannelIds]);
 
   const definedSet = useMemo(() => new Set(hd.definedCenters), [hd.definedCenters]);
   const designGateSet = useMemo(() => new Set(hd.design.map((a) => a.gate)), [hd.design]);
@@ -315,24 +342,29 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
 
     if (c.shape === "tri-up") {
       const pts = `${c.x},${c.y - 25} ${c.x - 27},${c.y + 21} ${c.x + 27},${c.y + 21}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.92 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
       if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
     } else if (c.shape === "tri-down") {
       const pts = `${c.x - 27},${c.y - 21} ${c.x + 27},${c.y - 21} ${c.x},${c.y + 25}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.92 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
       if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
     } else if (c.shape === "diamond") {
       const pts = `${c.x},${c.y - 28} ${c.x + 28},${c.y} ${c.x},${c.y + 28} ${c.x - 28},${c.y}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.92 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
       if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
     } else if (c.shape === "tri-right") {
       const pts = `${c.x - 22},${c.y - 26} ${c.x + 25},${c.y} ${c.x - 22},${c.y + 26}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.92 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
       if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
     } else if (c.shape === "tri-left") {
       const pts = `${c.x + 22},${c.y - 26} ${c.x - 25},${c.y} ${c.x + 22},${c.y + 26}`;
-      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.92 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+      shapeEl = <polygon points={pts} fill={fill} fillOpacity={isDef ? 0.94 : 1} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
       if (isSel) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-center-halo" />;
+      else if (isDef) haloEl = <polygon points={pts} fill={c.definedColor} className="hd-defined-breathe" />;
     } else {
       shapeEl = (
         <rect
@@ -342,7 +374,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
           height={42}
           rx={7}
           fill={fill}
-          fillOpacity={isDef ? 0.92 : 1}
+          fillOpacity={isDef ? 0.94 : 1}
           stroke={stroke}
           strokeWidth={sw}
         />
@@ -357,6 +389,18 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
             rx={10}
             fill={c.definedColor}
             className="hd-center-halo"
+          />
+        );
+      } else if (isDef) {
+        haloEl = (
+          <rect
+            x={c.x - 26}
+            y={c.y - 24}
+            width={52}
+            height={48}
+            rx={9}
+            fill={c.definedColor}
+            className="hd-defined-breathe"
           />
         );
       }
@@ -455,128 +499,236 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
 
       {/* Main Interactive BodyGraph + Center & Channel Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Authentic Anatomical Dual-Color SVG BodyGraph */}
-        <div className="lg:col-span-5 surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center space-y-2.5">
-          <svg
-            viewBox="0 0 360 520"
-            className="w-full max-w-[340px] h-auto select-none"
-            role="img"
-            aria-label="人類圖九大能量中心與36通道雙色解剖圖"
-          >
-            <defs>
-              <radialGradient id="hdAuraGrad" cx="50%" cy="46%" r="52%">
-                <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.13" />
-                <stop offset="65%" stopColor="var(--accent-cinnabar)" stopOpacity="0.03" />
-                <stop offset="100%" stopColor="var(--bg-card)" stopOpacity="0" />
-              </radialGradient>
-            </defs>
+        {/* Left: Dual-Mode Interactive 3D Holographic Star-Field ⇄ 2D Living SVG BodyGraph */}
+        <div className="lg:col-span-5 surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center space-y-3">
+          {/* 3D ⇄ 2D Mode Switcher */}
+          <div className="w-full flex items-center justify-between gap-2 flex-wrap">
+            <div className="inline-flex p-0.5 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[11px]">
+              <button
+                type="button"
+                onClick={() => setViewMode("3d")}
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-all inline-flex items-center gap-1.5 ${
+                  viewMode === "3d" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                3D 能量星陣
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("2d")}
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition-all inline-flex items-center gap-1.5 ${
+                  viewMode === "2d" ? "btn-imperial shadow-xs" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                2D 解剖詳圖
+              </button>
+            </div>
+            <span className="tag-metric text-[10px]">
+              {hd.definedCenters.length}/9 中心 · {hd.channels.length} 通道
+            </span>
+          </div>
 
-            {/* Ambient Aura Field */}
-            <ellipse cx="180" cy="260" rx="162" ry="244" fill="url(#hdAuraGrad)" />
+          <AnimatePresence mode="wait">
+            {viewMode === "3d" ? (
+              <motion.div
+                key="hd-stage-3d"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.25 }}
+                className="w-full"
+              >
+                <HumanDesign3DCanvas
+                  hd={hd}
+                  selectedCenter={selectedCenter}
+                  focusedChannelId={focusedChannelId}
+                  bridgingChannelIds={bridgingChannelIds}
+                  onSelectCenter={(key) => {
+                    setSelectedCenter(key);
+                    setFocusedChannelId(null);
+                  }}
+                  onFallbackTo2D={() => setViewMode("2d")}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="hd-stage-2d"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.25 }}
+                className="w-full flex justify-center"
+              >
+                <svg
+                  viewBox="0 0 360 520"
+                  className="w-full max-w-[344px] h-auto select-none"
+                  role="img"
+                  aria-label="人類圖九大能量中心與36通道雙色解剖圖"
+                >
+                  <defs>
+                    <radialGradient id="hdAuraGrad" cx="50%" cy="46%" r="52%">
+                      <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.16" />
+                      <stop offset="65%" stopColor="var(--accent-cinnabar)" stopOpacity="0.04" />
+                      <stop offset="100%" stopColor="var(--bg-card)" stopOpacity="0" />
+                    </radialGradient>
+                    <filter id="hdPhotonGlow" x="-60%" y="-60%" width="220%" height="220%">
+                      <feGaussianBlur stdDeviation="2.4" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
 
-            {/* Graceful Classical Human Head-Neck-Shoulders-Torso Silhouette */}
-            <path
-              d="M 180 14
-                 C 220 14, 242 46, 238 92
-                 C 235 124, 218 150, 212 168
-                 C 248 182, 312 204, 330 256
-                 C 346 302, 344 410, 326 498
-                 L 34 498
-                 C 16 410, 14 302, 30 256
-                 C 48 204, 112 182, 148 168
-                 C 142 150, 125 124, 122 92
-                 C 118 46, 140 14, 180 14 Z"
-              fill="var(--bg-card-elevated)"
-              fillOpacity="0.38"
-              stroke="var(--accent-gold)"
-              strokeOpacity="0.32"
-              strokeWidth="1.2"
-              strokeDasharray="4 4"
-            />
-
-            {/* All 36 Canonical Parallel Channels (Base Track + Red/Black Half-Segments + Flowing Pulse) */}
-            {CHANNEL_TRACKS.map((tr) => {
-              const pa = CENTER_POS[tr.centerA];
-              const pb = CENTER_POS[tr.centerB];
-              const dx = pb.x - pa.x;
-              const dy = pb.y - pa.y;
-              const len = Math.hypot(dx, dy) || 1;
-              const nx = (-dy / len) * tr.offset;
-              const ny = (dx / len) * tr.offset;
-
-              const x1 = pa.x + nx;
-              const y1 = pa.y + ny;
-              const x2 = pb.x + nx;
-              const y2 = pb.y + ny;
-              const mx = (x1 + x2) / 2;
-              const my = (y1 + y2) / 2;
-
-              const modeA = getGateMode(tr.gateA);
-              const modeB = getGateMode(tr.gateB);
-              const isComplete = modeA !== "none" && modeB !== "none";
-              const canonId = canonicalChannelId(tr.gateA, tr.gateB);
-              const isFocusedChan = focusedChannelId === canonId;
-              const touchesSelectedCenter =
-                tr.centerA === selectedCenter || tr.centerB === selectedCenter;
-              const isEmphasized = isFocusedChan || (isComplete && touchesSelectedCenter);
-
-              return (
-                <g key={tr.id}>
-                  {/* Subtle Unactivated Background Channel Track */}
-                  <line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="var(--border-subtle)"
-                    strokeWidth={2.2}
-                    strokeOpacity={0.55}
-                    strokeLinecap="round"
+                  {/* Ambient Aura Field + Slow Rotating Sacred Energy Ring */}
+                  <ellipse cx="180" cy="260" rx="164" ry="244" fill="url(#hdAuraGrad)" />
+                  <ellipse
+                    cx="180"
+                    cy="260"
+                    rx="156"
+                    ry="236"
+                    fill="none"
+                    stroke="var(--accent-gold)"
+                    strokeOpacity="0.18"
+                    strokeWidth="1"
+                    strokeDasharray="3 8"
+                    className="hd-aura-orbit"
                   />
 
-                  {/* Focused Channel Outer Golden Highlight */}
-                  {isComplete && isFocusedChan && (
-                    <line
-                      x1={x1}
-                      y1={y1}
-                      x2={x2}
-                      y2={y2}
-                      stroke="var(--accent-gold)"
-                      strokeWidth={9}
-                      strokeOpacity={0.32}
-                      strokeLinecap="round"
-                    />
-                  )}
+                  {/* Graceful Classical Human Head-Neck-Shoulders-Torso Silhouette */}
+                  <path
+                    d="M 180 14
+                       C 220 14, 242 46, 238 92
+                       C 235 124, 218 150, 212 168
+                       C 248 182, 312 204, 330 256
+                       C 346 302, 344 410, 326 498
+                       L 34 498
+                       C 16 410, 14 302, 30 256
+                       C 48 204, 112 182, 148 168
+                       C 142 150, 125 124, 122 92
+                       C 118 46, 140 14, 180 14 Z"
+                    fill="var(--bg-card-elevated)"
+                    fillOpacity="0.38"
+                    stroke="var(--accent-gold)"
+                    strokeOpacity="0.34"
+                    strokeWidth="1.2"
+                    strokeDasharray="4 4"
+                  />
 
-                  {/* Gate A Half-Segment */}
-                  {renderHalfSegment(`${tr.id}-a`, x1, y1, mx, my, modeA, isComplete, isEmphasized)}
+                  {/* All 36 Canonical Parallel Channels (Base Track + Red/Black + Bridging Pulse + Flowing Photon Orbs) */}
+                  {CHANNEL_TRACKS.map((tr, trIdx) => {
+                    const pa = CENTER_POS[tr.centerA];
+                    const pb = CENTER_POS[tr.centerB];
+                    const dx = pb.x - pa.x;
+                    const dy = pb.y - pa.y;
+                    const len = Math.hypot(dx, dy) || 1;
+                    const nx = (-dy / len) * tr.offset;
+                    const ny = (dx / len) * tr.offset;
 
-                  {/* Gate B Half-Segment */}
-                  {renderHalfSegment(`${tr.id}-b`, mx, my, x2, y2, modeB, isComplete, isEmphasized)}
+                    const x1 = pa.x + nx;
+                    const y1 = pa.y + ny;
+                    const x2 = pb.x + nx;
+                    const y2 = pb.y + ny;
+                    const mx = (x1 + x2) / 2;
+                    const my = (y1 + y2) / 2;
 
-                  {/* Living Golden Life-Force Pulse along Complete Connected Channels */}
-                  {isComplete && (
-                    <line
-                      x1={x1}
-                      y1={y1}
-                      x2={x2}
-                      y2={y2}
-                      stroke="#f6e0a8"
-                      strokeWidth={1.6}
-                      strokeOpacity={0.85}
-                      strokeLinecap="round"
-                      className="hd-channel-flow"
-                    />
-                  )}
-                </g>
-              );
-            })}
+                    const modeA = getGateMode(tr.gateA);
+                    const modeB = getGateMode(tr.gateB);
+                    const isComplete = modeA !== "none" && modeB !== "none";
+                    const canonId = canonicalChannelId(tr.gateA, tr.gateB);
+                    const isFocusedChan = focusedChannelId === canonId;
+                    const isBridgingChan = bridgingChannelSet.has(canonId);
+                    const touchesSelectedCenter =
+                      tr.centerA === selectedCenter || tr.centerB === selectedCenter;
+                    const isEmphasized = isFocusedChan || (isComplete && touchesSelectedCenter);
 
-            {/* 9 Interactive Energy Centers */}
-            {CENTERS_META.map((c) => renderShape(c))}
-          </svg>
+                    return (
+                      <g key={tr.id}>
+                        {/* Subtle Unactivated Background Channel Track */}
+                        <line
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke="var(--border-subtle)"
+                          strokeWidth={2.2}
+                          strokeOpacity={0.55}
+                          strokeLinecap="round"
+                        />
 
-          {/* Compact Dual-Color Legend */}
+                        {/* Focused Channel Outer Golden Highlight */}
+                        {(isComplete || isBridgingChan) && isFocusedChan && (
+                          <line
+                            x1={x1}
+                            y1={y1}
+                            x2={x2}
+                            y2={y2}
+                            stroke={isBridgingChan ? "#3b82f6" : "var(--accent-gold)"}
+                            strokeWidth={9.5}
+                            strokeOpacity={0.34}
+                            strokeLinecap="round"
+                          />
+                        )}
+
+                        {/* Split-Definition Bridging Gate Indigo Pulse */}
+                        {isBridgingChan && !isComplete && (
+                          <line
+                            x1={x1}
+                            y1={y1}
+                            x2={x2}
+                            y2={y2}
+                            stroke="#3b82f6"
+                            strokeWidth={isFocusedChan ? 4.2 : 2.6}
+                            strokeLinecap="round"
+                            className="hd-bridging-pulse"
+                          />
+                        )}
+
+                        {/* Gate A & Gate B Half-Segments */}
+                        {renderHalfSegment(`${tr.id}-a`, x1, y1, mx, my, modeA, isComplete, isEmphasized)}
+                        {renderHalfSegment(`${tr.id}-b`, mx, my, x2, y2, modeB, isComplete, isEmphasized)}
+
+                        {/* Living Golden Life-Force Pulse + Gliding Photon Orb along Complete Connected Channels */}
+                        {isComplete && (
+                          <>
+                            <line
+                              x1={x1}
+                              y1={y1}
+                              x2={x2}
+                              y2={y2}
+                              stroke="#f6e0a8"
+                              strokeWidth={1.7}
+                              strokeOpacity={0.88}
+                              strokeLinecap="round"
+                              className="hd-channel-flow"
+                            />
+                            <circle
+                              r={isFocusedChan ? 3.8 : 2.7}
+                              fill="#fff6d4"
+                              filter="url(#hdPhotonGlow)"
+                            >
+                              <animateMotion
+                                dur={`${2.4 + (trIdx % 4) * 0.45}s`}
+                                repeatCount="indefinite"
+                                path={`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+                              />
+                            </circle>
+                          </>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                  {/* 9 Interactive Energy Centers */}
+                  {CENTERS_META.map((c) => renderShape(c))}
+                </svg>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Compact Dual-Color & Bridging Legend */}
           <div className="flex flex-wrap items-center justify-center gap-3 text-[10.5px] text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
               <span className="w-3 h-1 rounded-full bg-[#b83227] inline-block" />
@@ -590,6 +742,12 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
               <span className="w-2.5 h-2.5 rounded-full bg-[#d9a94e] inline-block" />
               有色＝穩定定義
             </span>
+            {bridgingChannelIds.length > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-3 h-1 rounded-full bg-[#3b82f6] inline-block" />
+                藍光＝橋接通道
+              </span>
+            )}
           </div>
 
           {/* Mobile 9-Center Quick-Tap Rail */}
@@ -769,9 +927,9 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
               </div>
             </div>
 
-            {/* Split-Definition Structure & Deterministic Bridging Gates Calculator */}
+            {/* Split-Definition Structure & Deterministic Bridging Gates Calculator (Clickable to highlight on 3D/2D BodyGraph!) */}
             {(() => {
-              const hdStruct = analyzeHumanDesignStructure(hd);
+              const hdStruct = hdStructure;
               return (
                 <div className="pt-2 space-y-2.5 border-t border-[var(--border-subtle)] text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -782,7 +940,7 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                     </div>
                     <span className="tag-metric">
                       {hdStruct.bridgingGates.length > 0
-                        ? `檢出 ${hdStruct.bridgingGates.length} 個橋接閘門`
+                        ? `檢出 ${hdStruct.bridgingGates.length} 個橋接閘門・點擊高亮`
                         : hdStruct.definition === "單一定義"
                         ? "自給自足單一迴路"
                         : "環境能量鏡像"}
@@ -793,24 +951,36 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                   </p>
                   {hdStruct.bridgingGates.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {hdStruct.bridgingGates.map((bg) => (
-                        <div
-                          key={`bridge-${bg.gate}-${bg.channelId}`}
-                          className="editorial-callout callout-indigo space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                            <span className="font-bold tone-indigo">
-                              ⚡ 橋接閘門 {bg.gate}（{bg.iching}）
-                            </span>
-                            <span className="tag-slip pill-gold font-mono text-[10px]">
-                              接通 {bg.channelId} {bg.channelName}
-                            </span>
-                          </div>
-                          <p className="text-[11px] leading-relaxed text-[var(--text-main)]/92">
-                            {bg.whyAttracted}
-                          </p>
-                        </div>
-                      ))}
+                      {hdStruct.bridgingGates.map((bg) => {
+                        const [g1, g2] = bg.channelId.split("-").map(Number);
+                        const canon = canonicalChannelId(g1, g2);
+                        const isFocus = focusedChannelId === canon;
+                        return (
+                          <button
+                            key={`bridge-${bg.gate}-${bg.channelId}`}
+                            type="button"
+                            onClick={() => {
+                              setFocusedChannelId(isFocus ? null : canon);
+                              setSelectedGate(bg.gate);
+                            }}
+                            className={`editorial-callout callout-indigo text-left space-y-1 cursor-pointer transition-all active:scale-[0.99] ${
+                              isFocus ? "ring-2 ring-[#3b82f6]/55 shadow-sm" : "hover:border-[var(--border-strong)]"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                              <span className="font-bold tone-indigo">
+                                ⚡ 橋接閘門 {bg.gate}（{bg.iching}）
+                              </span>
+                              <span className="tag-slip pill-gold font-mono text-[10px]">
+                                接通 {bg.channelId} {bg.channelName}
+                              </span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-[var(--text-main)]/92">
+                              {bg.whyAttracted}
+                            </p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
