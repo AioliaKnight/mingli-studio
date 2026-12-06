@@ -8,6 +8,7 @@ import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
 import { AppDialog } from "@/components/common/AppDialog";
 import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
+import { BaziBoneWeightCard } from "@/components/panels/BaziBoneWeightCard";
 import { BookOpen, CalendarRange, ChevronLeft, ChevronRight, Compass, ShieldAlert } from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
@@ -56,7 +57,7 @@ export function BaziDaoistLuckTab({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* TaiSui */}
             <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -131,33 +132,6 @@ export function BaziDaoistLuckTab({
               </p>
             </div>
 
-            {/* Yuan TianGang Bone Weight */}
-            <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="font-serif-editorial font-bold text-sm tone-gold">
-                  唐・袁天罡《稱骨算命歌》
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-full pill-cinnabar">
-                    骨重 {bazi.daoistProfile.boneWeight.label}
-                  </span>
-                  <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-gold font-bold">
-                    {bazi.daoistProfile.boneWeight.tier}
-                  </span>
-                </div>
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)] font-mono">
-                四柱骨重拆解：{bazi.daoistProfile.boneWeight.breakdown}
-              </div>
-              <blockquote className="surface-card rounded-lg px-3 py-2 font-serif-editorial text-xs sm:text-[13px] leading-relaxed text-[var(--text-main)] border-l-2 border-[var(--accent-gold)]">
-                「{bazi.daoistProfile.boneWeight.poem}」
-              </blockquote>
-              <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
-                <strong className="tone-jade">現代轉譯：</strong>
-                {bazi.daoistProfile.boneWeight.modernNote}
-              </p>
-            </div>
-
             {/* SanYuan JiuYun + 28 Xiu */}
             <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -192,6 +166,11 @@ export function BaziDaoistLuckTab({
             </div>
           </div>
         </section>
+      )}
+
+      {/* 1B. Full Interactive Yuan TianGang Bone-Weight Dashboard (Single Source — Zero Duplication!) */}
+      {bazi.daoistProfile?.boneWeight && (
+        <BaziBoneWeightCard boneWeight={bazi.daoistProfile.boneWeight} />
       )}
 
       {/* 2. Annual LiuNian Transit + Interactive 12-Month Rhythm */}

@@ -227,6 +227,8 @@ export default function HomePage() {
           cached?.masterSynthesis?.annualPanorama &&
           cached?.bazi?.annualTransit?.monthlyRhythm?.[0]?.domainScores &&
           cached?.personalProfile?.goldenDecades?.[0]?.firstFiveYears &&
+          (cached?.personalProfile?.topics?.length ?? 0) >= 6 &&
+          Boolean(cached?.masterSynthesis?.actionPlaybook?.[0]?.weeklyHabit) &&
           cached?.crossVerification?.consistencyAudit
       );
       if (cached && isFreshSchema) {
@@ -865,6 +867,7 @@ export default function HomePage() {
                       tier={tier}
                       onUpgradeClick={() => setShowPricing(true)}
                       onOpenConsult={() => setShowConsult(true)}
+                      onNavigate={handleNavigate}
                     />
                   )}
                   {activeTab === "cross" && (

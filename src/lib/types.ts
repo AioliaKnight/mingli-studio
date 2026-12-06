@@ -680,6 +680,8 @@ export interface StrategicDomainAction {
   doAction: string;
   avoidAction: string;
   mantra: string;
+  weeklyHabit?: string;
+  decisionTrigger?: string;
 }
 
 export interface ProThreeYearNode {
@@ -801,7 +803,7 @@ export interface MonthlyFortuneItem {
 }
 
 export interface PersonalTopicReading {
-  key: "personality" | "career" | "wealth" | "love";
+  key: "personality" | "career" | "wealth" | "love" | "health" | "social";
   title: string;
   subtitle: string;
   score: number;
@@ -809,6 +811,8 @@ export interface PersonalTopicReading {
   summary: string;
   deepParagraphs: string[];
   actionTips: string[];
+  practicalScenario?: string;
+  redFlags?: string[];
   idealMatchOrTrack: string;
   citations: string[];
 }
@@ -841,6 +845,8 @@ export interface PersonalDeepProfile {
   goldenDecades: GoldenDecadeItem[];
   bestMonthsSummary: string;
   cautionMonthsSummary: string;
+  practicalTopDo?: string[];
+  practicalTopDont?: string[];
 }
 
 export interface NatalTarotSummary {

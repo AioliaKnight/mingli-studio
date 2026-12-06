@@ -13,7 +13,6 @@ import { TermExplain } from "@/components/common/TermExplain";
 import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
 import { BaziNameologyTab } from "@/components/panels/BaziNameologyTab";
 import { BaziDaoistLuckTab } from "@/components/panels/BaziDaoistLuckTab";
-import { BaziBoneWeightCard } from "@/components/panels/BaziBoneWeightCard";
 import {
   ArrowRight,
   BookOpen,
@@ -1580,11 +1579,6 @@ export function BaziPanel({
                   </div>
                 )}
               </section>
-            )}
-
-            {/* 3C.5 Dedicated BaZi Bone-Weight Calculation Dashboard (八字重量精算) */}
-            {bazi.daoistProfile?.boneWeight && (
-              <BaziBoneWeightCard boneWeight={bazi.daoistProfile.boneWeight} />
             )}
 
             {/* 3D. BaZi Six-Facet Deep Commentary Grid */}

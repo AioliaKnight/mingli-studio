@@ -7,25 +7,34 @@ import { PaywallGate } from "@/components/common/PaywallGate";
 import { AppDialog } from "@/components/common/AppDialog";
 import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
   Briefcase,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Coins,
+  Compass,
   Download,
   Heart,
   MessageSquareText,
   Milestone,
+  ShieldAlert,
   Sparkles,
   UserCheck,
+  Users,
 } from "lucide-react";
+import type { TabKey } from "@/components/layout/MobileBottomNav";
 
 const TOPIC_ICONS: Record<PersonalTopicReading["key"], React.ComponentType<{ className?: string }>> = {
   personality: UserCheck,
   career: Briefcase,
   wealth: Coins,
   love: Heart,
+  health: Activity,
+  social: Users,
 };
 
 function generateAntiqueShareCardPng(data: UnifiedAnalysisResponse, userName: string) {
@@ -184,12 +193,14 @@ export function PersonalDossierPanel({
   tier,
   onUpgradeClick,
   onOpenConsult,
+  onNavigate,
 }: {
   data: UnifiedAnalysisResponse;
   userName: string;
   tier: PlanTier;
   onUpgradeClick: () => void;
   onOpenConsult: () => void;
+  onNavigate?: (tab: TabKey) => void;
 }) {
   const prof = data.personalProfile;
   const [activeTopicKey, setActiveTopicKey] = useState<PersonalTopicReading["key"]>("personality");
@@ -254,19 +265,31 @@ export function PersonalDossierPanel({
         </div>
       </section>
 
-      {/* 2. Four Deep Personal Life Topics (Personality / Career / Wealth / Love) */}
+      {/* 2. Six Comprehensive Personal Life Topics (Personality / Career / Wealth / Love / Health / Social) */}
       <section className="space-y-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
           {prof.topics.map((topic) => {
-            const Icon = TOPIC_ICONS[topic.key];
+            const Icon = TOPIC_ICONS[topic.key] || UserCheck;
             const active = topic.key === activeTopicKey;
             const lockedHint = (topic.key === "wealth" || topic.key === "love") && tier === "free";
+            const shortTitle =
+              topic.key === "personality"
+                ? "性格操作手冊"
+                : topic.key === "career"
+                ? "事業與談薪"
+                : topic.key === "wealth"
+                ? "財富與風控"
+                : topic.key === "love"
+                ? "伴侶與關係"
+                : topic.key === "health"
+                ? "健康與精力"
+                : "貴人與人際";
             return (
               <button
                 key={topic.key}
                 type="button"
                 onClick={() => setActiveTopicKey(topic.key)}
-                className={`rounded-2xl p-3.5 text-left transition-all cursor-pointer border ${
+                className={`rounded-2xl p-3 text-left transition-all cursor-pointer border ${
                   active
                     ? "btn-imperial border-transparent shadow-md"
                     : "surface-card border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
@@ -282,11 +305,11 @@ export function PersonalDossierPanel({
                     {lockedHint ? "Pro" : `${topic.score}分`}
                   </span>
                 </div>
-                <div className="font-serif-editorial font-bold text-sm mt-2 truncate">
-                  {topic.title.replace("剖析", "").replace("藍圖", "")}
+                <div className="font-serif-editorial font-bold text-[13px] mt-2 truncate">
+                  {shortTitle}
                 </div>
-                <div className={`text-[10.5px] truncate mt-0.5 ${active ? "opacity-85" : "text-[var(--text-muted)]"}`}>
-                  {topic.subtitle.split("・")[0]}
+                <div className={`text-[10px] truncate mt-0.5 ${active ? "opacity-85" : "text-[var(--text-muted)]"}`}>
+                  {topic.subtitle.split("×")[0].split("・")[0]}
                 </div>
               </button>
             );
@@ -314,71 +337,132 @@ export function PersonalDossierPanel({
         )}
       </section>
 
-      {/* 3. 12-Month Calendar Fortune Forecast (逐月流月運勢晴雨表) */}
-      <section className="surface-card rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* 2B. Annual Executive Traffic-Light Playbook: Top 3 High-ROI Moves vs Top 3 Stop-Doing Traps */}
+      {(prof.practicalTopDo?.length || prof.practicalTopDont?.length) && (
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="surface-card rounded-2xl p-5 space-y-3 border-l-4 border-[#1b664f]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif-editorial text-sm sm:text-base font-bold tone-jade flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                {data.meta.targetYear} 最值得優先落地的 3 件高回報行動
+              </h3>
+              <span className="text-[10px] px-2 py-0.5 rounded-full pill-jade font-bold">立即執行</span>
+            </div>
+            <div className="space-y-2">
+              {(prof.practicalTopDo || []).map((item, idx) => (
+                <div
+                  key={idx}
+                  className="surface-elevated rounded-xl px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2.5"
+                >
+                  <span className="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded-md pill-jade shrink-0">
+                    0{idx + 1}
+                  </span>
+                  <span className="text-[var(--text-main)]/93">{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="surface-card rounded-2xl p-5 space-y-3 border-l-4 border-[#a62c22]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif-editorial text-sm sm:text-base font-bold tone-cinnabar flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4" />
+                {data.meta.targetYear} 最容易破財內耗的 3 大必戒紅線
+              </h3>
+              <span className="text-[10px] px-2 py-0.5 rounded-full pill-cinnabar font-bold">嚴守底線</span>
+            </div>
+            <div className="space-y-2">
+              {(prof.practicalTopDont || []).map((item, idx) => (
+                <div
+                  key={idx}
+                  className="surface-elevated rounded-xl px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2.5"
+                >
+                  <span className="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded-md pill-cinnabar shrink-0">
+                    忌{idx + 1}
+                  </span>
+                  <span className="text-[var(--text-main)]/93">{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. Compact High-Signal Key Months Strip (Zero Duplication with Overview 12-Month Bar Chart!) */}
+      <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
+            <h3 className="font-serif-editorial text-sm sm:text-base font-bold flex items-center gap-2">
               <CalendarDays className="w-4 h-4 tone-cinnabar" />
-              {data.meta.targetYear} 年・12 個月流月運勢晴雨表（節氣真干支）
+              {data.meta.targetYear} 年關鍵流月節點速覽（點選月份即開詳解彈窗）
             </h3>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              點選任一月份即可檢視該月十神節奏、五行喜忌與具體行動建議。
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              精選今年最強 3 個進攻月與最須防守的 3 個月份；完整 12 月柱狀圖請見「全盤總論」。
             </p>
           </div>
-          <div className="flex flex-col sm:items-end gap-1 text-[11px]">
-            <span className="px-2.5 py-0.5 rounded-full pill-jade font-semibold">
-              {prof.bestMonthsSummary}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full pill-cinnabar font-semibold">
-              {prof.cautionMonthsSummary}
-            </span>
-          </div>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate("overview")}
+              className="text-[11px] px-3 py-1.5 rounded-xl surface-elevated font-bold tone-gold hover:border-[var(--border-strong)] inline-flex items-center gap-1 cursor-pointer"
+            >
+              看 12 月完整脈動圖 <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
         </div>
 
-        {/* 12-Month Grid — Click Any Month for Instant Popup Detail */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5">
-          {prof.monthlyForecast.map((m, idx) => {
-            const badgeClass =
-              m.level === "大吉衝刺"
-                ? "pill-jade"
-                : m.level === "順風上揚"
-                ? "pill-gold"
-                : m.level === "平穩積累"
-                ? "pill-indigo"
-                : "pill-cinnabar";
-            return (
-              <button
-                key={m.month}
-                type="button"
-                onClick={() => setModalMonthIdx(idx)}
-                className="rounded-xl p-3 text-left transition-all cursor-pointer border surface-elevated border-transparent hover:border-[var(--accent-gold)] hover:shadow-sm active:scale-[0.98] group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-serif-editorial font-bold text-sm group-hover:tone-cinnabar">{m.monthLabel}</span>
-                  <span className="text-xs font-mono font-extrabold tone-cinnabar">{m.score}</span>
+        {(() => {
+          const indexed = prof.monthlyForecast.map((m, idx) => ({ m, idx }));
+          const peakTop3 = [...indexed].sort((a, b) => b.m.score - a.m.score).slice(0, 3);
+          const lowTop3 = [...indexed].sort((a, b) => a.m.score - b.m.score).slice(0, 3);
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="surface-elevated rounded-xl p-3 space-y-2 border border-[var(--border-subtle)]">
+                <div className="text-[11px] font-bold tone-jade">✦ 三大黃金衝刺月（提案・談薪・簽約優先）</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {peakTop3.map(({ m, idx }) => (
+                    <button
+                      key={m.month}
+                      type="button"
+                      onClick={() => setModalMonthIdx(idx)}
+                      className="surface-card rounded-lg p-2.5 text-left hover:border-[var(--accent-jade)] border border-transparent transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif-editorial font-bold text-xs">{m.monthLabel}</span>
+                        <span className="font-mono text-xs font-extrabold tone-jade">{m.score}</span>
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                        {m.ganZhi} · {m.tenGod}
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                  {m.ganZhi}月 · {m.tenGod}
-                  {m.zhiTenGod ? `×${m.zhiTenGod}` : ""}
+              </div>
+
+              <div className="surface-elevated rounded-xl p-3 space-y-2 border border-[var(--border-subtle)]">
+                <div className="text-[11px] font-bold tone-cinnabar">⚠ 三大風控守成月（嚴忌加槓桿與情緒異動）</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {lowTop3.map(({ m, idx }) => (
+                    <button
+                      key={m.month}
+                      type="button"
+                      onClick={() => setModalMonthIdx(idx)}
+                      className="surface-card rounded-lg p-2.5 text-left hover:border-[var(--accent-cinnabar)] border border-transparent transition-all cursor-pointer active:scale-[0.98]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif-editorial font-bold text-xs">{m.monthLabel}</span>
+                        <span className="font-mono text-xs font-extrabold tone-cinnabar">{m.score}</span>
+                      </div>
+                      <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                        {m.ganZhi} · {m.tenGod}
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                {(m.shenShaTags?.[0] || m.natalTriggers?.[0]) && (
-                  <div className="text-[9.5px] font-semibold tone-gold truncate mt-0.5">
-                    {m.shenShaTags?.[0] || m.natalTriggers?.[0]}
-                  </div>
-                )}
-                <div className="mt-2 flex items-center justify-between gap-1">
-                  <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeClass}`}>
-                    {m.level}
-                  </span>
-                  <span className="text-[9.5px] text-[var(--text-muted)] opacity-75 group-hover:opacity-100">
-                    詳解 ↗
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 4. Golden Decades Roadmap (人生黃金十年大運圖譜 — 點擊任一張即開彈窗詳解，免向下滑動!) */}
@@ -739,6 +823,39 @@ function TopicReadingCard({
         <Sparkles className="w-4 h-4 shrink-0" />
         <span>{topic.idealMatchOrTrack}</span>
       </div>
+
+      {/* Concrete Real-World Scenario SOP & Red Flags */}
+      {(topic.practicalScenario || (topic.redFlags && topic.redFlags.length > 0)) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1">
+          {topic.practicalScenario && (
+            <div className="lg:col-span-7 surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-gold)] space-y-1.5">
+              <div className="text-xs font-bold tone-gold flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" />
+                真實情境實戰 SOP（遇到狀況照這步做）
+              </div>
+              <p className="text-xs leading-[1.75] text-[var(--text-main)]/93">
+                {topic.practicalScenario}
+              </p>
+            </div>
+          )}
+          {topic.redFlags && topic.redFlags.length > 0 && (
+            <div className="lg:col-span-5 surface-elevated rounded-xl p-3.5 border-l-4 border-[var(--accent-cinnabar)] space-y-1.5">
+              <div className="text-xs font-bold tone-cinnabar flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                高風險避坑紅線
+              </div>
+              <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--text-main)]/90">
+                {topic.redFlags.map((rf, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="tone-cinnabar font-bold shrink-0">✕</span>
+                    <span>{rf}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
         <div className="text-xs font-bold tone-gold">專屬實戰行動清單</div>

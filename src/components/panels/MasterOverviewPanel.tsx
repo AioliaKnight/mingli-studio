@@ -925,10 +925,10 @@ export function MasterOverviewPanel({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onNavigate("personal")}
+                        onClick={() => onNavigate("bazi")}
                         className="text-[11px] font-bold tone-jade hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                       >
-                        前往完整 12 月表 <ArrowRight className="w-3 h-3" />
+                        前往八字流月詳盤 <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
 
@@ -1497,7 +1497,7 @@ export function MasterOverviewPanel({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {syn.actionPlaybook.map((item) => (
                   <div
                     key={item.domain}
@@ -1506,8 +1506,8 @@ export function MasterOverviewPanel({
                     <div className="space-y-2.5">
                       <div className="font-serif-editorial font-bold text-sm pb-2 border-b border-[var(--border-subtle)] flex items-center justify-between">
                         <span>{item.domain}</span>
-                        <span className="text-[10px] font-sans tone-gold font-semibold">
-                          {data.meta.targetYear} 綱領
+                        <span className="text-[10px] font-sans px-2 py-0.5 rounded-full pill-gold font-semibold">
+                          {data.meta.targetYear} 實戰綱領
                         </span>
                       </div>
                       <div className="text-xs leading-relaxed">
@@ -1522,6 +1522,18 @@ export function MasterOverviewPanel({
                         </span>
                         {item.avoidAction}
                       </div>
+                      {item.weeklyHabit && (
+                        <div className="surface-card rounded-lg px-3 py-2 text-[11.5px] leading-relaxed border border-[var(--border-subtle)]">
+                          <strong className="tone-jade">▸ 每週微習慣：</strong>
+                          {item.weeklyHabit}
+                        </div>
+                      )}
+                      {item.decisionTrigger && (
+                        <div className="surface-card rounded-lg px-3 py-2 text-[11.5px] leading-relaxed border border-[var(--border-subtle)]">
+                          <strong className="tone-gold">▸ 觸發訊號線：</strong>
+                          {item.decisionTrigger}
+                        </div>
+                      )}
                     </div>
                     <div className="pt-2 border-t border-[var(--border-subtle)] font-serif-editorial text-xs font-bold tone-gold">
                       「{item.mantra}」

@@ -264,22 +264,6 @@ export function CrossVerificationPanel({
         ]}
       />
 
-      {/* Daily XiaoLiuRen Quick Fortune Dashboard */}
-      <div className="antique-frame surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold tone-indigo">
-              今日小六壬速占 · {data.dailyFortune.dateText}（{data.dailyFortune.lunarDateText}）
-            </span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-extrabold">
-              {data.dailyFortune.palace} · {data.dailyFortune.luckLevel}（{data.dailyFortune.score}分）
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm">{data.dailyFortune.meaning}</p>
-          <p className="text-xs tone-gold font-semibold">💡 今日行動錦囊：{data.dailyFortune.dailyActionTip}</p>
-        </div>
-      </div>
-
       {/* Lunar Conversion or Unknown Time Helpful Notices */}
       {(data.meta.calendarConvertedFrom || data.meta.unknownTimeNotice) && (
         <div className="surface-elevated rounded-xl p-3 text-xs space-y-1 border border-[var(--border-strong)]">
@@ -378,11 +362,11 @@ export function CrossVerificationPanel({
             <div className="text-[11px] font-bold text-[var(--text-muted)]">
               東西十脈獨立推演權重與綜合評分一覽（東方五脈 × 西方及跨文化五脈）
             </div>
-            <div className="flex flex-nowrap overflow-x-auto gap-2 pb-1 no-scrollbar">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {cv.systemSummaries.map((sys) => (
                 <div
                   key={sys.systemKey}
-                  className="w-[126px] shrink-0 surface-elevated rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)]"
+                  className="surface-elevated rounded-xl p-2.5 space-y-1 border border-[var(--border-subtle)] min-w-0"
                 >
                   <div className="flex items-center justify-between text-[10px]">
                     <span className={`font-bold ${sys.camp === "東方" ? "tone-cinnabar" : "tone-indigo"}`}>
@@ -481,8 +465,11 @@ export function CrossVerificationPanel({
               </p>
             </div>
           </div>
-          <div className="text-[11px] text-[var(--text-muted)]">
-            動態權重狀態：{cv.smartArbitration.adaptiveWeightSummary}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+            <span>動態權重狀態：{cv.smartArbitration.adaptiveWeightSummary}</span>
+            <span className="font-semibold tone-gold">
+              ▸ 實戰用法：優先壓注「最強共識」維度，在「盲點維度」預先設定書面停損與覆核機制
+            </span>
           </div>
         </section>
       )}

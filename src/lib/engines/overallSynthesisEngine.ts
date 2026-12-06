@@ -33,21 +33,15 @@ import type {
   ZiWeiResult,
 } from "../types";
 
-const ELEMENT_COLORS: Record<ElementName, string> = {
-  木: "青綠、松石、森系原木色",
-  火: "硃砂紅、暖橘、赤金與暖紫",
-  土: "米黃、赭石、卡其與大地棕",
-  金: "象牙白、月銀、香檳古金色",
-  水: "墨黑、靛藍、藏青與玄石色",
-};
-
-const ELEMENT_DIRS: Record<ElementName, string> = {
-  木: "正東、東南",
-  火: "正南",
-  土: "本地居中、西南、東北",
-  金: "正西、西北",
-  水: "正北",
-};
+import {
+  clampScore as clamp,
+  computeTenGod as stemTenGod,
+  ELEMENT_COLORS,
+  ELEMENT_DIRS,
+  ELEMENT_TCM_WELLNESS,
+  yearToGanZhi,
+  ZHI_MAIN_STEM,
+} from "../utils/ganZhiCore";
 
 const DAY_MASTER_ARCHETYPE: Record<string, { title: string; image: string }> = {
   甲: { title: "參天喬木・棟樑開疆", image: "甲木參天" },
@@ -61,36 +55,6 @@ const DAY_MASTER_ARCHETYPE: Record<string, { title: string; image: string }> = {
   壬: { title: "江河浩水・縱橫百業", image: "壬水奔流" },
   癸: { title: "雨露靈水・潤物無聲", image: "癸水清靈" },
 };
-
-const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
-const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-const ZHI_MAIN_STEM: Record<string, string> = {
-  子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
-  午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
-};
-
-function stemTenGod(dayGan: string, otherGan: string): string {
-  const di = STEMS.indexOf(dayGan);
-  const oi = STEMS.indexOf(otherGan);
-  if (di < 0 || oi < 0) return "正印";
-  const samePol = di % 2 === oi % 2;
-  const dEl = Math.floor(di / 2);
-  const oEl = Math.floor(oi / 2);
-  const diff = (oEl - dEl + 5) % 5;
-  if (diff === 0) return samePol ? "比肩" : "劫財";
-  if (diff === 1) return samePol ? "食神" : "傷官";
-  if (diff === 2) return samePol ? "偏財" : "正財";
-  if (diff === 3) return samePol ? "七殺" : "正官";
-  return samePol ? "偏印" : "正印";
-}
-
-function yearToGanZhi(yr: number): string {
-  return STEMS[((yr - 4) % 10 + 10) % 10] + BRANCHES[((yr - 4) % 12 + 12) % 12];
-}
-
-function clamp(n: number, min = 28, max = 96): number {
-  return Math.max(min, Math.min(max, Math.round(n)));
-}
 
 function getScoreTag(score: number): string {
   if (score >= 82) return "強勢主場";
@@ -445,20 +409,28 @@ export function buildMasterSynthesis(params: {
     },
     {
       numeral: "貳",
-      title: `${targetYear} 流年全景與大運節奏`,
-      subtitle: `${annualGZ}年【${annualGanTenGod}×${annualZhiTenGod}】・十脈流年專屬深批`,
-      headline: `${currentPhaseTag}｜${annualThemeTitle}（大運 ${currentDaYun?.ganZhi || "本命"} × 流年 ${annualScore}分）`,
-      body: `你正行「${currentDaYunBrief}」。在此十年主軸下，${targetYear} 年（${annualGZ}・納音${annualPanorama.naYin}）呈現截然不同的年度能量切面：${annualVerdict}${
-        peakMonths.length > 0
-          ? ` 細看十二流月，全年最強進攻窗口落在【${peakMonths.map((m) => `${m.monthName}${m.ganZhi}(${m.score}分)`).join("、")}】，而須降速防守的月份為【${cautionMonths.map((m) => `${m.monthName}${m.ganZhi}(${m.score}分)`).join("、")}】。`
-          : ""
+      title: `${targetYear} 大運交會與攻防資源配比`,
+      subtitle: `${annualGZ}年【${annualGanTenGod}×${annualZhiTenGod}】・歲運結構轉換實戰`,
+      headline: `${currentPhaseTag}｜大運【${currentDaYun?.ganZhi || "本命"}】交會 ${targetYear}【${annualGZ}】（流年 ${annualScore}分）`,
+      body: `你正處「${currentDaYunBrief}」的十年主軌道。今年（${annualGZ}・納音${annualPanorama.naYin}）與大運形成「${
+        currentDaYun?.favorability === "喜用" && !isJiYear
+          ? "歲運雙喜共振——屬於少見的放大槓桿窗，適合把 70% 精力壓在核心主業與關鍵代表作，30% 留作現金安全墊"
+          : isJiYear
+          ? "歲運考驗換檔——今年不是比誰衝最快，而是比誰少犯致命錯誤；建議 60% 守核心現金流與既有口碑、40% 投入深造與結構升級"
+          : "歲運互補拉鋸——有突破點也伴隨結構摩擦，採取『單點深挖、絕不同時開三條戰線』勝率最高"
+      }」。實戰資源節奏上，把關鍵談判、新品上線與職涯異動集中排在【${
+        peakMonths.map((m) => `${m.monthName}(${m.score}分)`).join("、") || "喜用旺月"
+      }】；反之在【${
+        cautionMonths.map((m) => `${m.monthName}(${m.score}分)`).join("、") || "忌神守月"
+      }】預先鎖死固定支出、只做交付與盤點。${
+        natalTriggers.length > 0 ? ` 原局今年被直接點亮的關鍵觸發點為「${natalTriggers[0]}」，相關領域的變動宜主動規劃、切勿被動挨打。` : ""
       }${
         nextKPoint
-          ? ` 提前銜接明年 ${nextKPoint.year} 年（${nextKPoint.ganZhi}・K 線 ${nextKPoint.close}），${nextKPoint.highlight}`
+          ? ` 展望明年 ${nextKPoint.year} 年（${nextKPoint.ganZhi}・K 線 ${nextKPoint.close}），${nextKPoint.highlight}，今年第四季起即可提前卡位。`
           : ""
       }`,
-      keyTakeaway: `${targetYear} 年度主指令：把握【${peakMonths[0]?.monthName || "喜用月"}】推進「${ganTgProfile.careerFocus}」，同步避開【${cautionMonths[0]?.monthName || "忌神月"}】的衝動決策。`,
-      sources: ["五虎遁月十二流月", "道教太歲檔案", "紫微流年四化", "希臘歲運與靈數"],
+      keyTakeaway: `${targetYear} 攻防配比：旺月（${peakMonths[0]?.monthName || "喜用月"}）全力推進「${ganTgProfile.careerFocus}」，守月（${cautionMonths[0]?.monthName || "忌神月"}）只做現金流風控與覆盤。`,
+      sources: ["十年大運交會", "五虎遁月十二流月", "道教太歲檔案", "紫微流年壓力"],
     },
     {
       numeral: "參",
@@ -539,30 +511,41 @@ export function buildMasterSynthesis(params: {
     },
   ];
 
-  // --- 4. Target-Year-Specific Four-Domain Action Playbook ---
+  // --- 4. Target-Year-Specific Four-Domain Action Playbook (Concrete Habits & Decision Triggers!) ---
+  const xiWellness = ELEMENT_TCM_WELLNESS[dm.xiYong[0] || "木"];
+  const jiWellness = ELEMENT_TCM_WELLNESS[dm.jiShen[0] || "金"];
+  const hdAuthShort = humanDesign.authority.split("（")[0];
   const actionPlaybook: StrategicDomainAction[] = [
     {
       domain: "事業決策",
-      doAction: `${targetYear}（${annualGZ}・${annualGanTenGod}）核心戰法：${ganTgProfile.careerFocus}；配合天頂【${natalChart.midheavenSign}】於【${peakMonths[0]?.monthName || "喜用月"}】主動出擊。`,
-      avoidAction: `忌在【${cautionMonths[0]?.monthName || "低潮月"}】情緒化離職、未經「${humanDesign.authority.split("（")[0]}」確認即接下權責不清的專案。`,
+      doAction: `${targetYear}（${annualGZ}・${annualGanTenGod}）核心戰法：${ganTgProfile.careerFocus}；配合天頂【${natalChart.midheavenSign}】於【${peakMonths[0]?.monthName || "喜用月"}】推出可量化代表作或發起關鍵談判。`,
+      avoidAction: `忌在【${cautionMonths[0]?.monthName || "低潮月"}】情緒化離職、未經「${hdAuthShort}」確認即簽下權責不清的專案，或同時開啟超過兩條副業戰線。`,
+      weeklyHabit: `每週五花 20 分鐘記錄「本週最能放大天頂【${natalChart.midheavenSign}】公信力的 1 項產出」，砍掉 20% 純消耗時間的雜務。`,
+      decisionTrigger: `加碼訊號：當專案同時符合「${humanDesign.strategy}」且落在【${peakMonths.slice(0, 2).map((m) => m.monthName).join("／") || "旺月"}】時果斷推進；否則先以小規模試點驗證。`,
       mantra: `${annualGanTenGod}定軸，深井破局。`,
     },
     {
       domain: "財富佈局",
-      doAction: `依今年地支【${annualZhiTenGod}】節律：${zhiTgProfile.wealthFocus}；重點在【${peakMonths.slice(0, 2).map((m) => m.monthName).join("、") || "旺運月"}】鎖定高勝率現金流。`,
-      avoidAction: `嚴忌在忌神【${dm.jiShen[0]}】旺月或壓力高檔（${pressureScore}/100）追高加槓桿、替人作保或輕信短線明牌。`,
+      doAction: `依今年地支【${annualZhiTenGod}】節律：${zhiTgProfile.wealthFocus}；重點在【${peakMonths.slice(0, 2).map((m) => m.monthName).join("、") || "旺運月"}】鎖定高勝率現金流與核心資產定投。`,
+      avoidAction: `嚴忌在忌神【${dm.jiShen[0]}】旺月（${cautionMonths.map((m) => m.monthName).join("、") || "守月"}）或壓力高檔（${pressureScore}/100）追高加槓桿、替人作保或口頭合夥出資。`,
+      weeklyHabit: `落實「三帳戶分流」：收到現金流先撥 20% 進不可動用底倉，每月底對帳檢視非必要固定支出。`,
+      decisionTrigger: `停損紅線：凡單筆投資超過可支配資產 15%，或對方催促「今天內必須決定」，一律直接拒絕或強制冷靜 72 小時。`,
       mantra: "順風鎖利，逆風守庫。",
     },
     {
       domain: "關係經營",
-      doAction: `今年【${annualGanTenGod}】人際心法：${ganTgProfile.relationFocus}；重要合夥或情感關鍵節點可先用「雙人合盤」確認互補結構。`,
-      avoidAction: `避免讓夫妻宮【${spouseStarsText}】與月亮【${natalChart.moonSign}】的情緒預設發酵成冷戰，${natalTriggers.some((t) => t.includes("日柱")) ? "今年流年觸動日支，更須多一份耐心溝通。" : "有話直說、立明規則最護緣。"}`,
+      doAction: `今年【${annualGanTenGod}】人際心法：${ganTgProfile.relationFocus}；重要合夥或伴侶長期決策前，把分工、金錢與底線寫成白紙黑字共識。`,
+      avoidAction: `避免讓夫妻宮【${spouseStarsText}】與月亮【${natalChart.moonSign}】的情緒預設發酵成冷戰或過度承擔他人課題，${natalTriggers.some((t) => t.includes("日柱")) ? "今年流年觸動日支，更須主動傾聽、忌賭氣下結論。" : "有話直說、立明規則最護緣。"}`,
+      weeklyHabit: `每週主動向 1 位高頻貴人或核心夥伴提供「不求即時回報的實質幫助」，同時溫和拒絕 1 件消耗心力的無效社交。`,
+      decisionTrigger: `關係警訊：若互動反覆觸發人類圖「${humanDesign.notSelf}」超過兩週，立刻安排 30 分鐘理性復盤，不要冷處理。`,
       mantra: "清晰邊界，長久滋養。",
     },
     {
       domain: "身心調候",
-      doAction: `遵循《窮通寶典》調候（${dm.tiaoHou.slice(0, 28)}…），日常導入「${ELEMENT_COLORS[dm.xiYong[0]]}」${fengShui ? `並善用今年旺方【${fengShui.annualHighlights.topProsperityDir.split("（")[0]}】` : ""}。`,
-      avoidAction: `${taiSuiTypes.length ? `今年逢【${taiSuiTypes[0]}】，嚴忌熬夜硬扛與高危衝動行程，` : "避免長期熬夜透支注意力，"}發現「${humanDesign.notSelf}」警訊立即停機修復。`,
+      doAction: `重點保養【${jiWellness.organ}】並以【${dm.xiYong[0]}】行調候：${xiWellness.habit}，日常空間與穿搭導入「${ELEMENT_COLORS[dm.xiYong[0]]}」${fengShui ? `並善用今年旺方【${fengShui.annualHighlights.topProsperityDir.split("（")[0]}】` : ""}。`,
+      avoidAction: `${taiSuiTypes.length ? `今年逢【${taiSuiTypes[0]}】，嚴忌熬夜硬扛與高危衝動行程；` : ""}留意「${jiWellness.symptom}」，忌用咖啡因或報復性滑手機硬撐過載。`,
+      weeklyHabit: `${xiWellness.diet}；每週固定保留 2 個「零工作訊息」的 90 分鐘修復時段。`,
+      decisionTrigger: `過載停機線：連續 3 天出現失眠、暴躁或「${humanDesign.notSelf}」時，立刻排空非核心會議並提早 1 小時入睡。`,
       mantra: "穩住節律，即為改運。",
     },
   ];
