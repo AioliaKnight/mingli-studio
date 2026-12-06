@@ -246,15 +246,32 @@ export interface TenGodClusterItem {
   careerCue: string;
 }
 
+export interface MonthlyDomainScores {
+  career: number;
+  wealth: number;
+  love: number;
+  health: number;
+}
+
 export interface MonthlyTransitItem {
   monthNum: number; // 1..12 (正月..臘月)
   monthName: string; // 正月..臘月
   solarApprox: string; // 2月..次年1月
   ganZhi: string;
   ganTenGod: string;
+  zhiTenGod?: string;
   element: ElementName;
   favorability: "旺運" | "平穩" | "宜守";
   score: number;
+  structureTag?: string;
+  shenShaTags?: string[];
+  natalTriggers?: string[];
+  monthlyFlyingStar?: string;
+  personalMonthNum?: number;
+  domainScores?: MonthlyDomainScores;
+  doActions?: string[];
+  avoidActions?: string[];
+  luckyElementTip?: string;
   tip: string;
 }
 
@@ -759,18 +776,28 @@ export interface MasterSynthesisReport {
 }
 
 export interface MonthlyFortuneItem {
-  monthIndex: number; // 1..12 (Feb 寅月 .. Jan 丑月 or Calendar Month 1..12)
+  monthIndex: number; // 1..12 (Calendar Month 1..12)
   year: number;
   month: number;
-  monthLabel: string; // e.g. "2026年 1月"
+  monthLabel: string; // e.g. "1 月"
   ganZhi: string;
   tenGod: string;
+  zhiTenGod?: string;
   element: ElementName;
   score: number; // 0-100
   level: "大吉衝刺" | "順風上揚" | "平穩積累" | "謹慎守成";
   tag: string;
   tip: string;
   isClash: boolean;
+  structureTag?: string;
+  shenShaTags?: string[];
+  natalTriggers?: string[];
+  monthlyFlyingStar?: string;
+  personalMonthNum?: number;
+  domainScores?: MonthlyDomainScores;
+  doActions?: string[];
+  avoidActions?: string[];
+  luckyElementTip?: string;
 }
 
 export interface PersonalTopicReading {

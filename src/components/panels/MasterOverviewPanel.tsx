@@ -24,6 +24,7 @@ import type { TabKey } from "@/components/layout/MobileBottomNav";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
 import { AppDialog } from "@/components/common/AppDialog";
+import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import { AnimatedNumber } from "@/components/common/MotionPrimitives";
 import {
   AlertTriangle,
@@ -1526,7 +1527,7 @@ export function MasterOverviewPanel({
           modalMonth ? `${modalMonth.solarApprox} · 地支屬${modalMonth.element} · ${modalMonth.favorability}` : undefined
         }
         icon={<CalendarRange className="w-4 h-4" />}
-        maxWidthClass="sm:max-w-lg"
+        maxWidthClass="sm:max-w-2xl"
         footer={
           modalMonthIdx !== null && (
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -1562,36 +1563,33 @@ export function MasterOverviewPanel({
         }
       >
         {modalMonth && (
-          <div className="p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
-              <div className="space-y-1">
-                <span
-                  className={`inline-block text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                    modalMonth.favorability === "旺運"
-                      ? "pill-jade"
-                      : modalMonth.favorability === "宜守"
-                      ? "pill-cinnabar"
-                      : "pill-gold"
-                  }`}
-                >
-                  {modalMonth.favorability} · 天干{modalMonth.ganTenGod} · 地支{modalMonth.element}
-                </span>
-                <div className="text-xs text-[var(--text-muted)]">
-                  節氣區間：{modalMonth.solarApprox}
-                </div>
-              </div>
-              <div className="text-center surface-card rounded-xl px-4 py-2 shrink-0 border border-[var(--border-subtle)]">
-                <div className="text-[10px] text-[var(--text-muted)]">流月指數</div>
-                <div className="text-2xl font-mono font-extrabold tone-cinnabar leading-none mt-0.5">
-                  {modalMonth.score}
-                </div>
-              </div>
-            </div>
-            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1">
-              <div className="text-xs font-bold tone-gold">當月專屬戰略與風控</div>
-              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonth.tip}</p>
-            </div>
-          </div>
+          <MonthlyDetailModalBody
+            item={{
+              ganZhi: modalMonth.ganZhi,
+              ganTenGod: modalMonth.ganTenGod,
+              zhiTenGod: modalMonth.zhiTenGod,
+              element: modalMonth.element,
+              score: modalMonth.score,
+              levelLabel: modalMonth.favorability,
+              levelTone:
+                modalMonth.favorability === "旺運"
+                  ? "jade"
+                  : modalMonth.favorability === "宜守"
+                  ? "cinnabar"
+                  : "gold",
+              subHeader: `節氣區間：${modalMonth.solarApprox}`,
+              structureTag: modalMonth.structureTag,
+              shenShaTags: modalMonth.shenShaTags,
+              natalTriggers: modalMonth.natalTriggers,
+              monthlyFlyingStar: modalMonth.monthlyFlyingStar,
+              personalMonthNum: modalMonth.personalMonthNum,
+              domainScores: modalMonth.domainScores,
+              doActions: modalMonth.doActions,
+              avoidActions: modalMonth.avoidActions,
+              luckyElementTip: modalMonth.luckyElementTip,
+              tip: modalMonth.tip,
+            }}
+          />
         )}
       </AppDialog>
 

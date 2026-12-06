@@ -7,6 +7,7 @@ import type { PlanTier } from "@/lib/entitlements";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { TermExplain } from "@/components/common/TermExplain";
 import { AppDialog } from "@/components/common/AppDialog";
+import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import { BookOpen, CalendarRange, ChevronLeft, ChevronRight, Compass, ShieldAlert } from "lucide-react";
 
 const EL_COLOR: Record<ElementName, string> = {
@@ -437,7 +438,7 @@ export function BaziDaoistLuckTab({
             : undefined
         }
         icon={<CalendarRange className="w-4 h-4" />}
-        maxWidthClass="sm:max-w-lg"
+        maxWidthClass="sm:max-w-2xl"
         footer={
           modalMonthIdx !== null && (
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -473,31 +474,33 @@ export function BaziDaoistLuckTab({
         }
       >
         {modalMonthItem && (
-          <div className="p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${EL_COLOR[modalMonthItem.element]}`}>
-                  {modalMonthItem.ganTenGod} · 地支{modalMonthItem.element}
-                </span>
-                <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                    modalMonthItem.favorability === "旺運"
-                      ? "pill-jade"
-                      : modalMonthItem.favorability === "宜守"
-                      ? "pill-cinnabar"
-                      : "pill-gold"
-                  }`}
-                >
-                  {modalMonthItem.favorability}
-                </span>
-              </div>
-              <div className="font-mono text-xl font-extrabold tone-cinnabar">{modalMonthItem.score} 分</div>
-            </div>
-            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1">
-              <div className="text-xs font-bold tone-gold">本月實戰建議</div>
-              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonthItem.tip}</p>
-            </div>
-          </div>
+          <MonthlyDetailModalBody
+            item={{
+              ganZhi: modalMonthItem.ganZhi,
+              ganTenGod: modalMonthItem.ganTenGod,
+              zhiTenGod: modalMonthItem.zhiTenGod,
+              element: modalMonthItem.element,
+              score: modalMonthItem.score,
+              levelLabel: modalMonthItem.favorability,
+              levelTone:
+                modalMonthItem.favorability === "旺運"
+                  ? "jade"
+                  : modalMonthItem.favorability === "宜守"
+                  ? "cinnabar"
+                  : "gold",
+              subHeader: `節氣區間：${modalMonthItem.solarApprox}`,
+              structureTag: modalMonthItem.structureTag,
+              shenShaTags: modalMonthItem.shenShaTags,
+              natalTriggers: modalMonthItem.natalTriggers,
+              monthlyFlyingStar: modalMonthItem.monthlyFlyingStar,
+              personalMonthNum: modalMonthItem.personalMonthNum,
+              domainScores: modalMonthItem.domainScores,
+              doActions: modalMonthItem.doActions,
+              avoidActions: modalMonthItem.avoidActions,
+              luckyElementTip: modalMonthItem.luckyElementTip,
+              tip: modalMonthItem.tip,
+            }}
+          />
         )}
       </AppDialog>
 

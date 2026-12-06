@@ -225,6 +225,7 @@ export default function HomePage() {
           cached?.nameology?.scoreBreakdown &&
           cached?.nameology?.sanCaiFlow?.classicalLuck &&
           cached?.masterSynthesis?.annualPanorama &&
+          cached?.bazi?.annualTransit?.monthlyRhythm?.[0]?.domainScores &&
           cached?.personalProfile?.goldenDecades?.[0]?.firstFiveYears &&
           cached?.crossVerification?.consistencyAudit
       );

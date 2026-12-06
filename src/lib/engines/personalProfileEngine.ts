@@ -13,8 +13,8 @@ import type {
   PersonalTopicReading,
   ZiWeiResult,
 } from "../types";
-import { scoreGanZhiMonth } from "./baziEngine";
-import { composeDaYunReading, composeMonthlyTip } from "../data/annualNarrativeDB";
+import { composeDaYunReading, computePersonalYearNum } from "../data/annualNarrativeDB";
+import { evaluateMonthlyTransit } from "./monthlyTransitEngine";
 
 const ELEMENT_INDUSTRY: Record<ElementName, string> = {
   木: "教育培訓、內容出版、健康醫療、品牌文創、設計美學與綠色科技",
@@ -47,8 +47,18 @@ function buildMonthlyForecast(
 ): MonthlyFortuneItem[] {
   const dayGan = bazi.dayMaster.gan;
   const dayZhi = bazi.pillars[2].zhi;
+  const monthZhi = bazi.pillars[1].zhi;
+  const yearZhi = bazi.pillars[0].zhi;
+  const dayKongWang = bazi.pillars[2].kongWang;
+  const targetYearZhi = bazi.annualTransit?.ganZhi?.[1] || "午";
   const xiYong = bazi.dayMaster.xiYong;
   const jiShen = bazi.dayMaster.jiShen;
+  // Derive birth month/day cleanly from bazi.trueSolar.solarDate so personalYearNum matches baziEngine 100%!
+  const personalYearNum = computePersonalYearNum(
+    bazi.trueSolar.solarDate.month,
+    bazi.trueSolar.solarDate.day,
+    targetYear
+  );
   const items: MonthlyFortuneItem[] = [];
 
   for (let m = 1; m <= 12; m++) {
@@ -58,16 +68,28 @@ function buildMonthlyForecast(
     const gz = lunar.getMonthInGanZhiExact();
     const g = gz[0] || "甲";
     const z = gz[1] || "寅";
-    // Unified Single-Source-of-Truth monthly scoring shared with baziEngine.annualTransit
-    const scored = scoreGanZhiMonth(g, z, dayGan, dayZhi, xiYong, jiShen);
-    const zEl = scored.zhiElement;
-    const tenGod = scored.ganTenGod;
-    const isClash = scored.isClash;
-    const isCombo = scored.isCombo;
-    const score = scored.score;
+    // Unified Single-Source-of-Truth v11 Multi-System monthly engine (100% synced with baziEngine!)
+    const evaluated = evaluateMonthlyTransit({
+      gan: g,
+      zhi: z,
+      dayGan,
+      dayZhi,
+      monthZhi,
+      yearZhi,
+      targetYearZhi,
+      dayKongWang,
+      xiYong,
+      jiShen,
+      personalYearNum,
+    });
+    const zEl = evaluated.zhiElement;
+    const tenGod = evaluated.ganTenGod;
+    const isClash = evaluated.isClash;
+    const isCombo = evaluated.isCombo;
+    const score = evaluated.score;
 
     const level: MonthlyFortuneItem["level"] =
-      score >= 82
+      score >= 80
         ? "大吉衝刺"
         : score >= 70
         ? "順風上揚"
@@ -75,24 +97,15 @@ function buildMonthlyForecast(
         ? "平穩積累"
         : "謹慎守成";
 
-    let tag = `${tenGod}主事`;
+    let tag = `${tenGod}×${evaluated.zhiTenGod}`;
     if (isClash) tag = "日支逢沖・防變動";
-    else if (isCombo && score >= 72) tag = "六合貴人・利合作";
-    else if (score >= 82) tag = `喜${zEl}爆發・利推進`;
+    else if (evaluated.natalTriggers.some((t) => t.startsWith("歲破月"))) tag = "歲破月・守成為上";
+    else if (evaluated.shenShaTags.includes("天乙貴人月") && score >= 72) tag = "天乙貴人・利合作";
+    else if (isCombo && score >= 72) tag = "六合貴人・利結盟";
+    else if (score >= 80) tag = `喜${zEl}爆發・利推進`;
     else if (["正財", "偏財"].includes(tenGod) && score >= 68) tag = "財星發力・利談單";
-    else if (["正印", "偏印"].includes(tenGod)) tag = "印星沉澱・利學習";
+    else if (evaluated.shenShaTags.includes("文昌靈感月")) tag = "文昌開智・利提案";
     else if (score < 56) tag = `忌${zEl}承壓・控節奏`;
-
-    const tip = composeMonthlyTip({
-      ganZhi: gz,
-      ganTenGod: tenGod,
-      zhiElement: zEl,
-      score,
-      isClash,
-      isCombo,
-      xiYong,
-      jiShen,
-    });
 
     items.push({
       monthIndex: m,
@@ -101,12 +114,22 @@ function buildMonthlyForecast(
       monthLabel: `${m} 月`,
       ganZhi: gz,
       tenGod,
+      zhiTenGod: evaluated.zhiTenGod,
       element: zEl,
       score,
       level,
       tag,
-      tip,
+      tip: evaluated.tip,
       isClash,
+      structureTag: evaluated.structureTag,
+      shenShaTags: evaluated.shenShaTags,
+      natalTriggers: evaluated.natalTriggers,
+      monthlyFlyingStar: evaluated.monthlyFlyingStar,
+      personalMonthNum: evaluated.personalMonthNum,
+      domainScores: evaluated.domainScores,
+      doActions: evaluated.doActions,
+      avoidActions: evaluated.avoidActions,
+      luckyElementTip: evaluated.luckyElementTip,
     });
   }
 

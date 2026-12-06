@@ -5,6 +5,7 @@ import type { MonthlyFortuneItem, PersonalTopicReading, UnifiedAnalysisResponse 
 import type { PlanTier } from "@/lib/entitlements";
 import { PaywallGate } from "@/components/common/PaywallGate";
 import { AppDialog } from "@/components/common/AppDialog";
+import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import {
   Briefcase,
   CalendarDays,
@@ -357,9 +358,15 @@ export function PersonalDossierPanel({
                   <span className="font-serif-editorial font-bold text-sm group-hover:tone-cinnabar">{m.monthLabel}</span>
                   <span className="text-xs font-mono font-extrabold tone-cinnabar">{m.score}</span>
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
                   {m.ganZhi}月 · {m.tenGod}
+                  {m.zhiTenGod ? `×${m.zhiTenGod}` : ""}
                 </div>
+                {(m.shenShaTags?.[0] || m.natalTriggers?.[0]) && (
+                  <div className="text-[9.5px] font-semibold tone-gold truncate mt-0.5">
+                    {m.shenShaTags?.[0] || m.natalTriggers?.[0]}
+                  </div>
+                )}
                 <div className="mt-2 flex items-center justify-between gap-1">
                   <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeClass}`}>
                     {m.level}
@@ -492,7 +499,7 @@ export function PersonalDossierPanel({
         }
         description={modalMonth ? `${modalMonth.level} · 五行屬${modalMonth.element} · ${modalMonth.tag}` : undefined}
         icon={<CalendarDays className="w-4 h-4" />}
-        maxWidthClass="sm:max-w-lg"
+        maxWidthClass="sm:max-w-2xl"
         footer={
           modalMonthIdx !== null && (
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -528,49 +535,35 @@ export function PersonalDossierPanel({
         }
       >
         {modalMonth && (
-          <div className="p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3 surface-elevated rounded-2xl p-4 border border-[var(--border-subtle)]">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                      modalMonth.level === "大吉衝刺"
-                        ? "pill-jade"
-                        : modalMonth.level === "順風上揚"
-                        ? "pill-gold"
-                        : modalMonth.level === "平穩積累"
-                        ? "pill-indigo"
-                        : "pill-cinnabar"
-                    }`}
-                  >
-                    {modalMonth.level}
-                  </span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full pill-gold font-bold">
-                    {modalMonth.tag}
-                  </span>
-                  {modalMonth.isClash && (
-                    <span className="text-xs px-2.5 py-0.5 rounded-full pill-cinnabar font-bold">
-                      ⚡ 逢日支六沖
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-[var(--text-muted)]">
-                  干支【{modalMonth.ganZhi}】· 天干十神【{modalMonth.tenGod}】· 月令五行【{modalMonth.element}】
-                </div>
-              </div>
-              <div className="text-center surface-card rounded-xl px-4 py-2 shrink-0 border border-[var(--border-subtle)]">
-                <div className="text-[10px] text-[var(--text-muted)]">月度氣場</div>
-                <div className="text-2xl font-mono font-extrabold tone-cinnabar leading-none mt-0.5">
-                  {modalMonth.score}
-                </div>
-              </div>
-            </div>
-
-            <div className="surface-elevated rounded-xl p-4 border-l-4 border-[var(--accent-gold)] space-y-1.5">
-              <div className="text-xs font-bold tone-gold">本月實戰行動建議</div>
-              <p className="text-sm leading-[1.85] text-[var(--text-main)]/94">{modalMonth.tip}</p>
-            </div>
-          </div>
+          <MonthlyDetailModalBody
+            item={{
+              ganZhi: modalMonth.ganZhi,
+              ganTenGod: modalMonth.tenGod,
+              zhiTenGod: modalMonth.zhiTenGod,
+              element: modalMonth.element,
+              score: modalMonth.score,
+              levelLabel: modalMonth.level,
+              levelTone:
+                modalMonth.level === "大吉衝刺"
+                  ? "jade"
+                  : modalMonth.level === "順風上揚"
+                  ? "gold"
+                  : modalMonth.level === "平穩積累"
+                  ? "indigo"
+                  : "cinnabar",
+              subHeader: `${modalMonth.year} 年 ${modalMonth.monthLabel} · ${modalMonth.tag}`,
+              structureTag: modalMonth.structureTag,
+              shenShaTags: modalMonth.shenShaTags,
+              natalTriggers: modalMonth.natalTriggers,
+              monthlyFlyingStar: modalMonth.monthlyFlyingStar,
+              personalMonthNum: modalMonth.personalMonthNum,
+              domainScores: modalMonth.domainScores,
+              doActions: modalMonth.doActions,
+              avoidActions: modalMonth.avoidActions,
+              luckyElementTip: modalMonth.luckyElementTip,
+              tip: modalMonth.tip,
+            }}
+          />
         )}
       </AppDialog>
 

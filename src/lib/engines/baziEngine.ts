@@ -36,9 +36,10 @@ import { computeTrueSolarTime } from "./trueSolarTime";
 import {
   composeDaYunReading,
   composeKLineHighlight,
-  composeMonthlyTip,
+  computePersonalYearNum,
   TEN_GOD_ANNUAL_DB,
 } from "../data/annualNarrativeDB";
+import { evaluateMonthlyTransit } from "./monthlyTransitEngine";
 
 export const GAN_ELEMENT: Record<string, ElementName> = {
   甲: "木", 乙: "木",
@@ -1575,35 +1576,48 @@ export function calculateBazi(input: BirthInput): BaziResult {
     }
   }
 
-  // Deterministic 12-Month LiuYue Rhythm (五虎遁月法: 正月寅 -> 臘月丑) using unified scoreGanZhiMonth()
+  // Deterministic 12-Month LiuYue Rhythm (五虎遁月法: 正月寅 -> 臘月丑) using unified v11 Multi-System Monthly Engine
   const startMonthStemIdx = FIVE_TIGER_MONTH_START[tyGan] ?? 0;
+  const personalYearForTarget = computePersonalYearNum(month, day, targetYearVal);
   const monthlyRhythm: MonthlyTransitItem[] = Array.from({ length: 12 }, (_, mIdx) => {
     const mg = STEMS[(startMonthStemIdx + mIdx) % 10];
     const mz = BRANCHES[(2 + mIdx) % 12]; // 寅=2 .. 丑=1
-    const scored = scoreGanZhiMonth(mg, mz, dayGan, dayZhi, xiYong, jiShen);
-    const mScore = scored.score;
-    const mFav: MonthlyTransitItem["favorability"] =
-      mScore >= 78 ? "旺運" : mScore <= 58 ? "宜守" : "平穩";
-    const tip = composeMonthlyTip({
-      ganZhi: mg + mz,
-      ganTenGod: scored.ganTenGod,
-      zhiElement: scored.zhiElement,
-      score: mScore,
-      isClash: scored.isClash,
-      isCombo: scored.isCombo,
+    const evaluated = evaluateMonthlyTransit({
+      gan: mg,
+      zhi: mz,
+      dayGan,
+      dayZhi,
+      monthZhi,
+      yearZhi,
+      targetYearZhi: tyZhi,
+      dayKongWang: pillars[2].kongWang,
       xiYong,
       jiShen,
+      personalYearNum: personalYearForTarget,
     });
+    const mScore = evaluated.score;
+    const mFav: MonthlyTransitItem["favorability"] =
+      mScore >= 76 ? "旺運" : mScore <= 58 ? "宜守" : "平穩";
     return {
       monthNum: mIdx + 1,
       monthName: LUNAR_MONTH_NAMES[mIdx],
       solarApprox: SOLAR_MONTH_APPROX[mIdx],
       ganZhi: mg + mz,
-      ganTenGod: scored.ganTenGod,
-      element: scored.zhiElement,
+      ganTenGod: evaluated.ganTenGod,
+      zhiTenGod: evaluated.zhiTenGod,
+      element: evaluated.zhiElement,
       favorability: mFav,
       score: mScore,
-      tip,
+      structureTag: evaluated.structureTag,
+      shenShaTags: evaluated.shenShaTags,
+      natalTriggers: evaluated.natalTriggers,
+      monthlyFlyingStar: evaluated.monthlyFlyingStar,
+      personalMonthNum: evaluated.personalMonthNum,
+      domainScores: evaluated.domainScores,
+      doActions: evaluated.doActions,
+      avoidActions: evaluated.avoidActions,
+      luckyElementTip: evaluated.luckyElementTip,
+      tip: evaluated.tip,
     };
   });
 

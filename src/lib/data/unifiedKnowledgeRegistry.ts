@@ -59,7 +59,7 @@ export interface RegisteredSkillItem {
 }
 
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
-  { id: "bazi-nine-classics", label: "九典八字原典（人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・五虎遁月十二流月）", sourceRepo: "cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char & UnseenAnchor/guan_xiang", camp: "東方古法", domain: "八字命理", engineFile: "baziClassicalDeepDB.ts", version: "v10.5" },
+  { id: "bazi-nine-classics", label: "九典八字原典（人元司令分野・子平格局成敗相神・18十神組合・30納音精義・三垣盲派・32正宗神煞・五虎遁月×玄空月飛星×流月神煞×四域十二流月引擎）", sourceRepo: "cantian-ai/bazi-mcp & qianye-wuyu/yueyuan-bazi & HeiGeAi/HeiGe-SuanMing & ZHENYI-ORG/Zhenyi-bazi & mystilight/mystilight-8char & UnseenAnchor/guan_xiang", camp: "東方古法", domain: "八字命理", engineFile: "monthlyTransitEngine.ts", version: "v11.0" },
   { id: "daoist-canon-taisui", label: "道教命理正統檔案（袁天罡男女雙版102稱骨歌與八字重量計算・60甲子太歲星君・北斗七星本命・下元九運・28宿道曆）", sourceRepo: "Ficere/bonefate & Ficere/tianji & DepressionL/fortune-assistant & tianma-if/zhaoming & donma/LunarData & 6tail/lunar-typescript", camp: "東方古法", domain: "道教命理與稱骨", engineFile: "daoistMetaphysicsDB.ts", version: "v2.0" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
   { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥（嚴格排除忌神橋樑）× 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-wuxing-name-master & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.5" },
