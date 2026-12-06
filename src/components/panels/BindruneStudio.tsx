@@ -13,6 +13,8 @@ import {
   RotateCcw,
   Check,
   X,
+  Smartphone,
+  Type,
 } from "lucide-react";
 import type { BirthRuneProfile, ElementName } from "@/lib/types";
 import { ELDER_FUTHARK_24 } from "@/lib/engines/runesEngine";
@@ -20,8 +22,10 @@ import {
   BINDRUNE_PRESETS,
   BINDRUNE_RUNE_META,
   buildBindruneSvgString,
+  buildLockscreenWallpaperSvgString,
   evaluateCustomBindrune,
   recommendBindruneForElements,
+  transliterateToElderFuthark,
   WUXING_THEME_COLORS,
   type BindruneFrame,
   type BindruneLayout,
@@ -46,6 +50,7 @@ const LAYOUT_OPTIONS: Array<{ id: BindruneLayout; label: string; desc: string }>
 
 const STYLE_OPTIONS: Array<{ id: BindruneStyle; label: string }> = [
   { id: "tattoo_black", label: "極簡黑墨刺青" },
+  { id: "tattoo_cinnabar", label: "朱砂紅墨微刺青" },
   { id: "nordic_gold", label: "曜石燙金護符" },
   { id: "carved_stone", label: "手刻古石羊皮" },
   { id: "astral_glow", label: "五行靈光漸層" },
@@ -58,7 +63,7 @@ const FRAME_OPTIONS: Array<{ id: BindruneFrame; label: string }> = [
   { id: "wuxing_seal", label: "東西五行印" },
 ];
 
-type PreviewBackdrop = "canvas" | "skin_forearm" | "skin_wrist";
+type PreviewBackdrop = "canvas" | "skin_forearm" | "skin_wrist" | "skin_collar" | "skin_nape";
 
 export function BindruneStudio({
   userName,
@@ -100,10 +105,13 @@ export function BindruneStudio({
   const [frame, setFrame] = useState<BindruneFrame>("futhark_ring");
   const [strokeWidth, setStrokeWidth] = useState<number>(6.2);
   const [previewBackdrop, setPreviewBackdrop] = useState<PreviewBackdrop>("canvas");
+  const [skinInkMode, setSkinInkMode] = useState<"tattoo_black" | "tattoo_cinnabar">("tattoo_black");
+  const [latinNameInput, setLatinNameInput] = useState<string>("Leo");
   const [pickerFilter, setPickerFilter] = useState<ElementName | "全部">("全部");
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
   const customEval = useMemo(() => evaluateCustomBindrune(selectedRuneIds), [selectedRuneIds]);
+  const nameTranslit = useMemo(() => transliterateToElderFuthark(latinNameInput), [latinNameInput]);
 
   const primaryAccentHex = useMemo(() => {
     const el = targetElements[0] || customEval.elements[0] || "火";
@@ -115,13 +123,13 @@ export function BindruneStudio({
       buildBindruneSvgString({
         runeIds: selectedRuneIds,
         layout,
-        style: previewBackdrop !== "canvas" ? "tattoo_black" : style,
+        style: previewBackdrop !== "canvas" ? skinInkMode : style,
         frame,
         strokeWidth,
         accentHex: primaryAccentHex,
         transparentBg: previewBackdrop !== "canvas",
       }),
-    [selectedRuneIds, layout, style, frame, strokeWidth, primaryAccentHex, previewBackdrop],
+    [selectedRuneIds, layout, style, skinInkMode, frame, strokeWidth, primaryAccentHex, previewBackdrop],
   );
 
   const applyElementsRecommendation = (
@@ -236,6 +244,59 @@ export function BindruneStudio({
     img.src = url;
   };
 
+  const handleDownloadWallpaper = () => {
+    const wpSvg = buildLockscreenWallpaperSvgString({
+      runeIds: selectedRuneIds,
+      layout,
+      style,
+      frame,
+      strokeWidth,
+      accentHex: primaryAccentHex,
+      title: activeTitle,
+      mantra: activeMantra,
+      targetElements,
+      nameRunesText: nameTranslit.runicText || undefined,
+      latinName: latinNameInput.trim() || undefined,
+    });
+    const img = new Image();
+    const svgBlob = new Blob([wpSvg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, 1080, 1920);
+        const pngUrl = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = pngUrl;
+        a.download = `mingli-lockscreen-9x16-${selectedRuneIds.join("-")}.png`;
+        a.click();
+        triggerFlash("已匯出 1080×1920 手機開運鎖屏桌布（含朱砂五行印章）");
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const handleFuseNameWithBazi = () => {
+    const rec = recommendBindruneForElements({
+      targetElements,
+      birthRuneId: birthRune?.rune.id,
+      includeBirthRune,
+      userName,
+    });
+    const nameKeyRune = nameTranslit.auspiciousUniqueIds.find((id) => !rec.runeIds.includes(id));
+    const fused = nameKeyRune ? [nameKeyRune, ...rec.runeIds.slice(0, 2)] : rec.runeIds;
+    setSelectedRuneIds(fused);
+    setActiveTitle(`${latinNameInput.trim() || "個人"}・${rec.title}`);
+    setActiveRationale(
+      `將英文名／祝福字「${latinNameInput.trim()}」（古符文 ${nameTranslit.runicText}）的首選吉符與八字喜補五行【${targetElements.join("、")}】共鑄為獨一無二的個人專屬刺青印記。`,
+    );
+    triggerFlash(`已融合「${latinNameInput.trim()}」古符文與八字補${targetElements.join("、")}配方`);
+  };
+
   const filteredPickerRunes = useMemo(() => {
     if (pickerFilter === "全部") return ELDER_FUTHARK_24;
     return ELDER_FUTHARK_24.filter((r) => BINDRUNE_RUNE_META[r.id]?.wuxing === pickerFilter);
@@ -333,12 +394,14 @@ export function BindruneStudio({
               <div className="font-serif-editorial font-bold text-sm tone-gold truncate">
                 ✦ {activeTitle}
               </div>
-              <div className="flex items-center gap-1 p-0.5 rounded-lg surface-elevated text-[10.5px]">
+              <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg surface-elevated text-[10.5px]">
                 {(
                   [
-                    ["canvas", "圖騰畫布"],
-                    ["skin_forearm", "前臂刺青模擬"],
-                    ["skin_wrist", "手腕微刺青"],
+                    ["canvas", "畫布"],
+                    ["skin_forearm", "前臂"],
+                    ["skin_wrist", "手腕"],
+                    ["skin_collar", "鎖骨"],
+                    ["skin_nape", "後頸"],
                   ] as const
                 ).map(([mode, lbl]) => (
                   <button
@@ -384,18 +447,51 @@ export function BindruneStudio({
                         "radial-gradient(ellipse at 50% 48%, transparent 32%, rgba(72,44,24,0.28) 100%)",
                     }}
                   />
+                  {/* Tattoo ink color toggle right on skin preview */}
+                  <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-xl text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setSkinInkMode("tattoo_black")}
+                      className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
+                        skinInkMode === "tattoo_black"
+                          ? "bg-white text-slate-950"
+                          : "text-slate-200 hover:bg-white/10"
+                      }`}
+                    >
+                      純黑墨
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSkinInkMode("tattoo_cinnabar")}
+                      className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
+                        skinInkMode === "tattoo_cinnabar"
+                          ? "bg-rose-600 text-white"
+                          : "text-rose-200 hover:bg-white/10"
+                      }`}
+                    >
+                      朱砂紅墨
+                    </button>
+                  </div>
                   {/* Tattoo ink blended naturally into skin */}
                   <div
                     className={`${
-                      previewBackdrop === "skin_wrist" ? "w-44 h-44" : "w-64 h-64"
-                    } opacity-[0.84] mix-blend-multiply drop-shadow-[0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-300 [&_svg]:w-full [&_svg]:h-full [&_svg]:block`}
+                      previewBackdrop === "skin_wrist" || previewBackdrop === "skin_collar"
+                        ? "w-40 h-40"
+                        : previewBackdrop === "skin_nape"
+                        ? "w-48 h-48"
+                        : "w-64 h-64"
+                    } opacity-[0.86] mix-blend-multiply drop-shadow-[0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-300 [&_svg]:w-full [&_svg]:h-full [&_svg]:block`}
                     dangerouslySetInnerHTML={{ __html: svgMarkup }}
                   />
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10.5px] px-3 py-1.5 rounded-xl bg-black/55 backdrop-blur-md text-amber-100">
                     <span>
                       {previewBackdrop === "skin_wrist"
-                        ? "手腕內側細線微刺青比例模擬（建議尺寸 3.5–4.5 cm）"
-                        : "前臂內側中軸刺青比例模擬（建議尺寸 7–10 cm）"}
+                        ? "手腕內側細線微刺青比例（建議 3.5–4.5 cm）"
+                        : previewBackdrop === "skin_collar"
+                        ? "鎖骨下緣優雅微刺青比例（建議 4–6 cm・朱砂紅墨超熱門）"
+                        : previewBackdrop === "skin_nape"
+                        ? "後頸／脊椎中線直柱比例（建議 6–9 cm）"
+                        : "前臂內側中軸刺青比例（建議 7–10 cm）"}
                     </span>
                     <span className="font-mono font-bold text-amber-300">
                       {selectedRuneIds.map((id) => ELDER_FUTHARK_24.find((r) => r.id === id)?.glyph).join(" ")}
@@ -502,8 +598,8 @@ export function BindruneStudio({
               </div>
             </div>
 
-            {/* Export / Download Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            {/* Export / Download Bar (4 Formats incl. 9:16 Lockscreen Wallpaper!) */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => handleDownloadSvg(true)}
@@ -511,6 +607,14 @@ export function BindruneStudio({
               >
                 <Download className="w-3.5 h-3.5" />
                 刺青師向量 SVG
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadWallpaper}
+                className="px-3 py-2 rounded-xl pill-gold border border-[var(--accent-gold)] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 hover:opacity-90"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                9:16 手機開運鎖屏桌布
               </button>
               <button
                 type="button"
@@ -526,7 +630,7 @@ export function BindruneStudio({
                 className="px-3 py-2 rounded-xl surface-elevated border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                護符桌布 PNG
+                方形護符 PNG
               </button>
             </div>
 
@@ -575,7 +679,12 @@ export function BindruneStudio({
                         </span>
                         <span
                           className="text-[9.5px] px-1.5 py-0.5 rounded-full font-bold text-white"
-                          style={{ backgroundColor: WUXING_THEME_COLORS[meta.wuxing].primary }}
+                          style={{
+                            backgroundColor:
+                              meta.wuxing === "金"
+                                ? "#64748b"
+                                : WUXING_THEME_COLORS[meta.wuxing].primary,
+                          }}
                         >
                           補{meta.wuxing}
                         </span>
@@ -627,6 +736,49 @@ export function BindruneStudio({
               </div>
               <div className="text-[11px] tone-jade font-medium">{activePlacement}</div>
             </div>
+          </div>
+
+          {/* Name-to-Elder-Futhark Transliterator (fbosch/rune-converter) */}
+          <div className="surface-card rounded-2xl p-4 border border-[var(--border-subtle)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-serif-editorial font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                <Type className="w-4 h-4 tone-indigo" />
+                英文名／拼音轉北歐古符文刻石（同步刻入鎖屏桌布）
+              </div>
+              <button
+                type="button"
+                onClick={handleFuseNameWithBazi}
+                disabled={nameTranslit.auspiciousUniqueIds.length === 0}
+                className="px-2.5 py-1 rounded-lg pill-indigo text-[10.5px] font-bold cursor-pointer hover:opacity-90 disabled:opacity-40"
+              >
+                ✦ 融入組合刺青
+              </button>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                value={latinNameInput}
+                onChange={(e) => setLatinNameInput(e.target.value)}
+                placeholder="輸入英文名、漢語拼音或祝福詞（如 Leo, YuXuan, LOVE）"
+                className="flex-1 rounded-xl px-3 py-2 text-xs font-mono surface-elevated border border-[var(--border-strong)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--accent-gold)]/50"
+              />
+              <div className="px-3 py-2 rounded-xl bg-[#131024] border border-amber-300/35 text-amber-200 font-mono text-base font-bold tracking-[0.22em] text-center min-w-[120px]">
+                {nameTranslit.runicText || "—"}
+              </div>
+            </div>
+            {nameTranslit.items.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {nameTranslit.items.slice(0, 10).map((it, idx) => (
+                  <span
+                    key={`${it.rune.id}-${idx}`}
+                    className="text-[10px] px-2 py-0.5 rounded-lg surface-elevated border border-[var(--border-subtle)]"
+                    title={it.meta.blessingPhrase}
+                  >
+                    <strong className="tone-gold">{it.rune.glyph}</strong> {it.sourceChars.toUpperCase()}→{it.rune.nameEn}（補{it.meta.wuxing}）
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* 6 Curated Popular Tattoo & Blessing Presets */}
@@ -705,7 +857,12 @@ export function BindruneStudio({
                     <div className="text-[9.5px] font-bold truncate mt-1">{r.nameEn}</div>
                     <div
                       className="text-[8.5px] font-bold"
-                      style={{ color: WUXING_THEME_COLORS[meta.wuxing].primary }}
+                      style={{
+                        color:
+                          meta.wuxing === "金"
+                            ? "#64748b"
+                            : WUXING_THEME_COLORS[meta.wuxing].primary,
+                      }}
                     >
                       補{meta.wuxing}
                     </div>

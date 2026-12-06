@@ -18,6 +18,7 @@ import {
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { BindruneStudio } from "./BindruneStudio";
+import { CrystalBraceletStudio } from "./CrystalBraceletStudio";
 import {
   BookOpen,
   Check,
@@ -26,6 +27,7 @@ import {
   Compass,
   Copy,
   Dices,
+  Gem,
   History,
   Scale,
   ShieldCheck,
@@ -139,7 +141,7 @@ export function RunesPanel({
   baziWeakElements?: ElementName[];
   userName?: string;
 }) {
-  const [runeViewMode, setRuneViewMode] = useState<"divination" | "bindrune">("divination");
+  const [runeViewMode, setRuneViewMode] = useState<"divination" | "bindrune" | "bracelet">("divination");
   const [spreadId, setSpreadId] = useState<RuneSpreadId>("norns");
   const [question, setQuestion] = useState(SAMPLE_RUNE_QUESTIONS[0]);
   const [allowMerkstave, setAllowMerkstave] = useState(true);
@@ -246,33 +248,60 @@ export function RunesPanel({
         </section>
       )}
 
-      {/* Runes Feature Switcher: Divination vs East-West Bindrune Tattoo & Talisman Atelier */}
-      <div className="surface-card rounded-2xl p-1.5 border border-[var(--border-subtle)] flex items-center gap-1.5">
+      {/* Runes Feature Switcher: Divination vs Bindrune Tattoo Atelier vs Crystal Bracelet Atelier */}
+      <div className="surface-card rounded-2xl p-1.5 border border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => setRuneViewMode("divination")}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
             runeViewMode === "divination"
               ? "btn-imperial shadow-xs"
               : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
           <Dices className="w-4 h-4 shrink-0" />
-          盧恩神諭抽石占卜（4 大陣法）
+          盧恩神諭占卜
         </button>
         <button
           type="button"
           onClick={() => setRuneViewMode("bindrune")}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
             runeViewMode === "bindrune"
               ? "btn-imperial shadow-xs"
               : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
           <Wand2 className="w-4 h-4 shrink-0" />
-          中西合璧・組合刺青護符工坊（Bindrune）
-          <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 hidden sm:inline">
-            可下載刺青稿
+          組合刺青＆開運鎖屏
+          <span
+            className={`text-[9.5px] px-1.5 py-0.5 rounded-full border hidden lg:inline ${
+              runeViewMode === "bindrune"
+                ? "bg-white/20 text-amber-100 border-white/30"
+                : "bg-[var(--accent-gold)]/15 tone-gold border-[var(--accent-gold)]/35"
+            }`}
+          >
+            Bindrune
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setRuneViewMode("bracelet")}
+          className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            runeViewMode === "bracelet"
+              ? "btn-imperial shadow-xs"
+              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+          }`}
+        >
+          <Gem className="w-4 h-4 shrink-0" />
+          五行水晶手串工坊
+          <span
+            className={`text-[9.5px] px-1.5 py-0.5 rounded-full border hidden lg:inline ${
+              runeViewMode === "bracelet"
+                ? "bg-white/20 text-amber-100 border-white/30"
+                : "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/35"
+            }`}
+          >
+            NEW
           </span>
         </button>
       </div>
@@ -281,6 +310,12 @@ export function RunesPanel({
         <BindruneStudio
           userName={userName}
           birthRune={birthRune}
+          baziXiYong={baziXiYong}
+          baziWeakElements={baziWeakElements}
+        />
+      ) : runeViewMode === "bracelet" ? (
+        <CrystalBraceletStudio
+          userName={userName}
           baziXiYong={baziXiYong}
           baziWeakElements={baziWeakElements}
         />

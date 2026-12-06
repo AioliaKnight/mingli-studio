@@ -19,7 +19,12 @@ import type { ElementName, RuneDefinition } from "../types";
 import { ELDER_FUTHARK_24 } from "./runesEngine";
 
 export type BindruneLayout = "stave" | "mirrored" | "stacked" | "shield";
-export type BindruneStyle = "tattoo_black" | "nordic_gold" | "carved_stone" | "astral_glow";
+export type BindruneStyle =
+  | "tattoo_black"
+  | "tattoo_cinnabar"
+  | "nordic_gold"
+  | "carved_stone"
+  | "astral_glow";
 export type BindruneFrame = "none" | "sacred_circle" | "futhark_ring" | "wuxing_seal";
 
 /** Normalized line segment [x1, y1, x2, y2] in [-1, 1] space with shared central stave x=0 */
@@ -657,6 +662,14 @@ export function buildBindruneSvgString(options: {
           ringText: "#3f3f46",
           glow: false,
         }
+      : style === "tattoo_cinnabar"
+      ? {
+          bg: transparentBg ? "none" : "#fbf6f0",
+          stroke: "#b82925",
+          frameStroke: "#9e2320",
+          ringText: "#a92925",
+          glow: false,
+        }
       : style === "nordic_gold"
       ? {
           bg: transparentBg ? "none" : "#0b0b12",
@@ -878,5 +891,248 @@ export function buildBindruneSvgString(options: {
   ${theme.bg !== "none" ? `<rect width="${size}" height="${size}" rx="36" fill="${theme.bg}" />` : ""}
   <g>${frameParts.join("\n  ")}</g>
   <g ${theme.glow ? 'filter="url(#bindruneGlow)"' : ""}>${parts.join("\n  ")}</g>
+</svg>`;
+}
+
+export interface TransliteratedRuneItem {
+  sourceChars: string;
+  rune: RuneDefinition;
+  meta: BindruneRuneMeta;
+}
+
+export interface ElderFutharkNameResult {
+  original: string;
+  runicText: string;
+  items: TransliteratedRuneItem[];
+  auspiciousUniqueIds: string[];
+}
+
+/**
+ * Phonetic Latin / English Name / Pinyin -> Elder Futhark Transliterator
+ * Aligned with verified GitHub repository `fbosch/rune-converter` (★9) digraph & letter rules
+ */
+const DIGRAPH_MAP: Array<[string, string[]]> = [
+  ["ing", ["ingwaz"]],
+  ["th", ["thurisaz"]],
+  ["ng", ["ingwaz"]],
+  ["ei", ["eihwaz"]],
+  ["ae", ["eihwaz"]],
+  ["ch", ["kenaz", "hagalaz"]],
+  ["sh", ["sowilo", "hagalaz"]],
+  ["qu", ["kenaz", "wunjo"]],
+];
+
+const SINGLE_CHAR_MAP: Record<string, string[]> = {
+  a: ["ansuz"],
+  b: ["berkano"],
+  c: ["kenaz"],
+  d: ["dagaz"],
+  e: ["ehwaz"],
+  f: ["fehu"],
+  g: ["gebo"],
+  h: ["hagalaz"],
+  i: ["isa"],
+  j: ["jera"],
+  k: ["kenaz"],
+  l: ["laguz"],
+  m: ["mannaz"],
+  n: ["nauthiz"],
+  o: ["othala"],
+  p: ["perthro"],
+  q: ["kenaz"],
+  r: ["raidho"],
+  s: ["sowilo"],
+  t: ["tiwaz"],
+  u: ["uruz"],
+  v: ["fehu"],
+  w: ["wunjo"],
+  x: ["kenaz", "sowilo"],
+  y: ["jera"],
+  z: ["algiz"],
+};
+
+export function transliterateToElderFuthark(rawText: string): ElderFutharkNameResult {
+  const cleaned = (rawText || "").trim();
+  const lower = cleaned.toLowerCase();
+  const items: TransliteratedRuneItem[] = [];
+  const glyphParts: string[] = [];
+
+  let i = 0;
+  while (i < lower.length) {
+    const ch = lower[i];
+    if (/\s/.test(ch)) {
+      if (glyphParts.length > 0 && glyphParts[glyphParts.length - 1] !== "᛫") {
+        glyphParts.push("᛫");
+      }
+      i += 1;
+      continue;
+    }
+
+    let matched = false;
+    for (const [dg, ids] of DIGRAPH_MAP) {
+      if (lower.startsWith(dg, i)) {
+        for (const id of ids) {
+          const rune = RUNE_BY_ID[id];
+          const meta = BINDRUNE_RUNE_META[id];
+          if (rune && meta) {
+            items.push({ sourceChars: cleaned.slice(i, i + dg.length), rune, meta });
+            glyphParts.push(rune.glyph);
+          }
+        }
+        i += dg.length;
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+
+    const singleIds = SINGLE_CHAR_MAP[ch];
+    if (singleIds) {
+      for (const id of singleIds) {
+        const rune = RUNE_BY_ID[id];
+        const meta = BINDRUNE_RUNE_META[id];
+        if (rune && meta) {
+          items.push({ sourceChars: cleaned[i], rune, meta });
+          glyphParts.push(rune.glyph);
+        }
+      }
+    }
+    i += 1;
+  }
+
+  const auspiciousUniqueIds = Array.from(
+    new Set(items.filter((it) => it.meta.isAuspiciousForTattoo).map((it) => it.rune.id)),
+  );
+
+  return {
+    original: cleaned,
+    runicText: glyphParts.join(""),
+    items,
+    auspiciousUniqueIds,
+  };
+}
+
+function escapeXml(str: string): string {
+  return (str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Generate a 1080×1920 (9:16) Mobile Lockscreen Wallpaper SVG combining:
+ * - Clock-safe celestial top margin (y = 0..450)
+ * - Centered Nordic Bindrune talisman
+ * - Elder Futhark Name inscription + BaZi Blessing Title & Mantra
+ * - Authentic Eastern Cinnabar Red Seal Stamp (朱砂印章)
+ */
+export function buildLockscreenWallpaperSvgString(options: {
+  runeIds: string[];
+  layout: BindruneLayout;
+  style: BindruneStyle;
+  frame: BindruneFrame;
+  strokeWidth: number;
+  accentHex?: string;
+  title: string;
+  mantra: string;
+  targetElements: ElementName[];
+  nameRunesText?: string;
+  latinName?: string;
+}): string {
+  const {
+    runeIds,
+    layout,
+    style,
+    frame,
+    strokeWidth,
+    accentHex = "#f59e0b",
+    title,
+    mantra,
+    targetElements,
+    nameRunesText,
+    latinName,
+  } = options;
+
+  const isLightTheme =
+    style === "tattoo_black" || style === "tattoo_cinnabar" || style === "carved_stone";
+  const bgTop = isLightTheme ? "#f8f1e4" : "#070712";
+  const bgMid = isLightTheme ? "#efe3ce" : "#111026";
+  const bgBot = isLightTheme ? "#e4d2b4" : "#06060d";
+  const textMain = isLightTheme ? "#221a12" : "#f8e8c8";
+  const textSub = isLightTheme ? "#6b5742" : "#a8a2c4";
+
+  // Extract inner elements from a transparent 600x600 bindrune SVG to nest cleanly at (140, 520, scale 1.333 -> 800x800)
+  const innerSvg = buildBindruneSvgString({
+    runeIds,
+    layout,
+    style,
+    frame,
+    strokeWidth,
+    accentHex,
+    transparentBg: true,
+  });
+
+  const sealText =
+    targetElements.length >= 2
+      ? `補${targetElements[0]}補${targetElements[1]}`
+      : `補${targetElements[0] || "火"}開運`;
+
+  // Subtle decorative stars for dark wallpapers
+  const starDots = !isLightTheme
+    ? Array.from({ length: 42 }, (_, idx) => {
+        const sx = ((idx * 197 + 83) % 980) + 50;
+        const sy = ((idx * 311 + 61) % 1780) + 60;
+        const sr = 1.1 + (idx % 3) * 0.9;
+        const op = (0.2 + (idx % 5) * 0.12).toFixed(2);
+        return `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#fef3c7" opacity="${op}" />`;
+      }).join("\n  ")
+    : "";
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <linearGradient id="wpBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${bgTop}" />
+      <stop offset="52%" stop-color="${bgMid}" />
+      <stop offset="100%" stop-color="${bgBot}" />
+    </linearGradient>
+    <radialGradient id="wpAura" cx="50%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="${accentHex}" stop-opacity="${isLightTheme ? "0.14" : "0.24"}" />
+      <stop offset="100%" stop-color="${accentHex}" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#wpBg)" />
+  <rect width="1080" height="1920" fill="url(#wpAura)" />
+  ${starDots}
+  <rect x="44" y="44" width="992" height="1832" rx="44" fill="none" stroke="${accentHex}" stroke-opacity="0.28" stroke-width="2" />
+
+  <!-- Centered Bindrune Emblem (Clock-safe below y=480) -->
+  <g transform="translate(140, 500) scale(1.3333)">
+    ${innerSvg}
+  </g>
+
+  <!-- Inscription & East-West Seal Zone -->
+  ${
+    nameRunesText
+      ? `<text x="540" y="1428" text-anchor="middle" font-size="44" font-weight="700" letter-spacing="10" fill="${accentHex}">${escapeXml(nameRunesText)}</text>
+  <text x="540" y="1474" text-anchor="middle" font-size="22" font-weight="600" letter-spacing="6" fill="${textSub}">${escapeXml((latinName || "").toUpperCase())}</text>`
+      : ""
+  }
+
+  <text x="540" y="1560" text-anchor="middle" font-size="38" font-weight="800" letter-spacing="4" fill="${textMain}">${escapeXml(title)}</text>
+  <text x="540" y="1622" text-anchor="middle" font-size="24" font-weight="500" fill="${textSub}">${escapeXml(mantra.slice(0, 28))}</text>
+  ${
+    mantra.length > 28
+      ? `<text x="540" y="1658" text-anchor="middle" font-size="24" font-weight="500" fill="${textSub}">${escapeXml(mantra.slice(28, 56))}</text>`
+      : ""
+  }
+
+  <!-- Authentic Eastern Cinnabar Seal Stamp (朱砂印章) -->
+  <g transform="translate(476, 1708)">
+    <rect x="0" y="0" width="128" height="44" rx="8" fill="#b82925" opacity="0.92" />
+    <rect x="4" y="4" width="120" height="36" rx="5" fill="none" stroke="#fce8d5" stroke-width="1.4" opacity="0.85" />
+    <text x="64" y="29" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="3" fill="#fff7ed">${escapeXml(sealText)}</text>
+  </g>
+  <text x="540" y="1820" text-anchor="middle" font-size="18" letter-spacing="5" fill="${textSub}" opacity="0.65">MINGLI STUDIO · EAST × NORDIC TALISMAN</text>
 </svg>`;
 }
