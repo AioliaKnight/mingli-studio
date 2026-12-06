@@ -38,6 +38,14 @@ export {
   computeZiWeiFlyingSiHua,
 } from "./ziweiSiHuaFeiXingDB";
 export {
+  ZIWEI_STAR_DOMAIN_DB,
+  ZIWEI_DUAL_STAR_COMBOS,
+  getStarContextualReading,
+  matchDualStarCombo,
+  synthesizePalaceReading,
+  buildZiWeiSixDomains,
+} from "./ziweiSynthesisDB";
+export {
   BAZI_SHENSHA_40_DB,
   BAZI_SHENSHA_24_DB,
   lookupBaziShenShaCanon,

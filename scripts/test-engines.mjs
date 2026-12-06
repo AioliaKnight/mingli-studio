@@ -362,6 +362,40 @@ await test("14. Qimen Dunjia ChaiBu Rotating Plate: JieQi boundary, TianQin carr
   assert.ok(!birthQm.auspiciousDirection.includes("中宮"), "Birth Qimen must寄坤二 and never output 中宮");
 });
 
+await test("15. ZiWei Contextual Synthesis: 70 Domain-Star Readings, 24 Dual-Star Combos, Clamps & 6-Domain Dossier", async () => {
+  const { calculateZiWei } = await import("@/lib/engines/ziweiEngine");
+  const {
+    ZIWEI_STAR_DOMAIN_DB,
+    ZIWEI_DUAL_STAR_COMBOS,
+    getStarContextualReading,
+    matchDualStarCombo,
+    synthesizePalaceReading,
+    buildZiWeiSixDomains,
+  } = await import("@/lib/data/ziweiSynthesisDB");
+
+  assert.equal(Object.keys(ZIWEI_STAR_DOMAIN_DB).length, 14, "Must cover all 14 major ZiWei stars");
+  assert.equal(ZIWEI_DUAL_STAR_COMBOS.length, 24, "Must cover all 24 canonical dual-star combinations");
+
+  // Verify zero repetition across different palace domains for the same star
+  const ziweiSelf = getStarContextualReading("紫微", "命宮");
+  const ziweiCareer = getStarContextualReading("紫微", "官祿宮");
+  const ziweiWealth = getStarContextualReading("紫微", "財帛宮");
+  const ziweiLove = getStarContextualReading("紫微", "夫妻宮");
+  const ziweiMove = getStarContextualReading("紫微", "遷移宮");
+  assert.equal(new Set([ziweiSelf, ziweiCareer, ziweiWealth, ziweiLove, ziweiMove]).size, 5, "All 5 domains for 紫微 must be distinct");
+
+  const combo = matchDualStarCombo(["廉貞", "七殺"]);
+  assert.ok(combo && combo.title.includes("廉殺"), "Must match canonical 廉殺 dual-star synergy");
+
+  const zw = calculateZiWei(sampleInput);
+  const syn = synthesizePalaceReading(zw.palaces, 0);
+  assert.ok(syn.strengths.length >= 1 && syn.watchouts.length >= 1 && syn.actionCue.length > 8, "Must output balanced evidence-weighted synthesis");
+
+  const six = buildZiWeiSixDomains(zw);
+  assert.equal(six.length, 6, "Must build 6 thematic life arena dossiers");
+  assert.equal(new Set(six.map((d) => d.summary)).size, 6, "All 6 life domain summaries must be unique");
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ENGINE TESTS COMPLETE: ${results.length - failed.length}/${results.length} passed ===`);
 if (failed.length > 0) process.exit(1);

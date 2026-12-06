@@ -190,6 +190,7 @@ async function auditLocalDatabases() {
     "sanmingRishi120DB.ts",
     "ziweiClassicsCanonDB.ts",
     "ziweiSiHuaFeiXingDB.ts",
+    "ziweiSynthesisDB.ts",
     "baziShenShaCanonDB.ts",
     "astroClassicsCanonDB.ts",
     "astroDignitySectDB.ts",
