@@ -17,6 +17,7 @@ import {
 } from "@/lib/engines/runesEngine";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
+import { BindruneStudio } from "./BindruneStudio";
 import {
   BookOpen,
   Check,
@@ -29,6 +30,7 @@ import {
   Scale,
   ShieldCheck,
   Sparkles,
+  Wand2,
 } from "lucide-react";
 
 const SAMPLE_RUNE_QUESTIONS = [
@@ -129,10 +131,15 @@ function CarvedRuneStone({
 export function RunesPanel({
   birthRune,
   baziXiYong,
+  baziWeakElements,
+  userName,
 }: {
   birthRune?: BirthRuneProfile;
   baziXiYong?: ElementName[];
+  baziWeakElements?: ElementName[];
+  userName?: string;
 }) {
+  const [runeViewMode, setRuneViewMode] = useState<"divination" | "bindrune">("divination");
   const [spreadId, setSpreadId] = useState<RuneSpreadId>("norns");
   const [question, setQuestion] = useState(SAMPLE_RUNE_QUESTIONS[0]);
   const [allowMerkstave, setAllowMerkstave] = useState(true);
@@ -239,6 +246,46 @@ export function RunesPanel({
         </section>
       )}
 
+      {/* Runes Feature Switcher: Divination vs East-West Bindrune Tattoo & Talisman Atelier */}
+      <div className="surface-card rounded-2xl p-1.5 border border-[var(--border-subtle)] flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setRuneViewMode("divination")}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            runeViewMode === "divination"
+              ? "btn-imperial shadow-xs"
+              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+          }`}
+        >
+          <Dices className="w-4 h-4 shrink-0" />
+          盧恩神諭抽石占卜（4 大陣法）
+        </button>
+        <button
+          type="button"
+          onClick={() => setRuneViewMode("bindrune")}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+            runeViewMode === "bindrune"
+              ? "btn-imperial shadow-xs"
+              : "surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)]"
+          }`}
+        >
+          <Wand2 className="w-4 h-4 shrink-0" />
+          中西合璧・組合刺青護符工坊（Bindrune）
+          <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 hidden sm:inline">
+            可下載刺青稿
+          </span>
+        </button>
+      </div>
+
+      {runeViewMode === "bindrune" ? (
+        <BindruneStudio
+          userName={userName}
+          birthRune={birthRune}
+          baziXiYong={baziXiYong}
+          baziWeakElements={baziWeakElements}
+        />
+      ) : (
+      <>
       {/* Spread Controls */}
       <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -717,6 +764,8 @@ export function RunesPanel({
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }

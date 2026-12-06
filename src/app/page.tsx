@@ -773,6 +773,23 @@ export default function HomePage() {
                     <RunesPanel
                       birthRune={analysis?.birthRune}
                       baziXiYong={analysis?.bazi.dayMaster.xiYong}
+                      baziWeakElements={
+                        analysis?.bazi.elements
+                          ? (["木", "火", "土", "金", "水"] as const)
+                              .filter(
+                                (el) =>
+                                  (analysis.bazi.elements[el]?.count ?? 0) === 0 ||
+                                  (analysis.bazi.elements[el]?.pct ?? 100) <= 12,
+                              )
+                              .sort(
+                                (a, b) =>
+                                  (analysis.bazi.elements[a]?.pct ?? 0) -
+                                  (analysis.bazi.elements[b]?.pct ?? 0),
+                              )
+                              .slice(0, 2)
+                          : undefined
+                      }
+                      userName={form.name.trim() || undefined}
                     />
                   ) : (
                     <TarotPanel
