@@ -48,6 +48,7 @@ export interface RegisteredSkillItem {
 export const INTEGRATED_SKILLS_REGISTRY: RegisteredSkillItem[] = [
   { id: "bazi-nine-classics", label: "九典八字原典（子平・滴天髓・窮通・三命・三會五合三刑六害・十神神煞全掃描）", sourceRepo: "cantian-ai/bazi-mcp & 6tail/lunar-typescript & jinchenma94/bazi-skill", camp: "東方古法", domain: "八字命理", engineFile: "baziEngine.ts", version: "v9.5" },
   { id: "bazi-kline-solar", label: "NASA 均時差真太陽時（42全球城市）・45年人生K線・合盤與擇吉", sourceRepo: "xuemian168/bazi-skill & astronomy-engine", camp: "東方古法", domain: "八字流運", engineFile: "trueSolarTime.ts", version: "v9.5" },
+  { id: "wuxing-tongguan-tcm", label: "五行生克通關病藥 × 《黃帝內經》五臟子午流注養生 × 現代產業色票開運庫", sourceRepo: "bazi-mingli & saibo-suanming-skill & metaphysics-classics-guide & veritasian/colorlife", camp: "東方古法", domain: "五行通關養生", engineFile: "wuxingDeepDB.ts", version: "v1.0" },
   { id: "ziwei-four-mutagens", label: "中州・三合・飛星紫微斗數（20+經典格局・宮干自化忌祿・三層四化疊沖）", sourceRepo: "SylarLong/iztro & Linden-TR/ziwei-doushu-skill", camp: "東方古法", domain: "紫微斗數", engineFile: "ziweiEngine.ts", version: "v9.5" },
   { id: "bazi-ziwei-dual", label: "八字×紫微雙軌對帳與六十甲子神煞庫", sourceRepo: "dzcmemory-web/bazi-ziwei-skills", camp: "東方古法", domain: "雙軌校驗", engineFile: "baziSixtyJiazi.ts", version: "v8.5" },
   { id: "liuyao-jingfang", label: "京房八宮納甲六爻・六親六神・旬空月破", sourceRepo: "baiyanwu/liuyao-skill & zhouyi-divination", camp: "東方古法", domain: "周易占決", engineFile: "liuyaoEngine.ts", version: "v8.5" },

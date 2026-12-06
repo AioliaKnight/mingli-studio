@@ -56,6 +56,15 @@ const SIX_COMBINE_PAIRS: [string, string, string][] = [
   ["午", "未", "合土"],
 ];
 
+const SIX_HARM_PAIRS: [string, string][] = [
+  ["子", "未"],
+  ["丑", "午"],
+  ["寅", "巳"],
+  ["卯", "辰"],
+  ["申", "亥"],
+  ["酉", "戌"],
+];
+
 function detectPillarArcs(branches: string[]) {
   const arcs: { i: number; j: number; label: string; kind: "clash" | "combine" }[] = [];
   for (let i = 0; i < branches.length; i++) {
@@ -70,6 +79,15 @@ function detectPillarArcs(branches: string[]) {
       const comb = SIX_COMBINE_PAIRS.find(([x, y]) => (a === x && b === y) || (a === y && b === x));
       if (comb) {
         arcs.push({ i, j, label: `${a}${b}${comb[2]}`, kind: "combine" });
+        continue;
+      }
+      if ((a === "子" && b === "卯") || (a === "卯" && b === "子")) {
+        arcs.push({ i, j, label: "子卯相刑", kind: "clash" });
+        continue;
+      }
+      const harm = SIX_HARM_PAIRS.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+      if (harm) {
+        arcs.push({ i, j, label: `${a}${b}六害`, kind: "clash" });
       }
     }
   }
@@ -536,8 +554,33 @@ export function BaziPanel({
         </div>
       </section>
 
+      {/* Quick Section Jump Ribbon for Zero-Friction Navigation */}
+      <nav
+        aria-label="八字五行姓名章節導覽"
+        className="surface-card rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs border border-[var(--border-subtle)]"
+      >
+        {(
+          [
+            ["#bazi-wuxing-center", "五行通關・養生・產業"],
+            ["#bazi-six-facets", "八字六大面向"],
+            ["#bazi-nameology", "康熙五格姓名"],
+            ["#bazi-classics-dayun", "九典原典與大運"],
+          ] as const
+        ).map(([href, lbl]) => (
+          <a
+            key={href}
+            href={href}
+            className="px-3 py-1.5 rounded-xl surface-elevated hover:border-[var(--accent-gold)] border border-transparent font-bold whitespace-nowrap transition-all shrink-0 text-[var(--text-main)]"
+          >
+            {lbl}
+          </a>
+        ))}
+      </nav>
+
       {/* 2.5 Interactive Animated BaZi × Nameology WuXing Synergy Wheel */}
-      <WuXingSynergyWheel bazi={bazi} nameology={nameology} />
+      <div id="bazi-wuxing-center" className="scroll-mt-20">
+        <WuXingSynergyWheel bazi={bazi} nameology={nameology} />
+      </div>
 
       {/* 3. Five Elements Weighted Distribution + Branch Interactions & ShenSha */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -646,7 +689,7 @@ export function BaziPanel({
 
       {/* 4. BaZi Six-Facet Deep Commentary Grid (性格 / 事業 / 財富 / 感情 / 養生 / 大運) */}
       {bazi.facetCommentaries && bazi.facetCommentaries.length > 0 && (
-        <section className="space-y-3.5">
+        <section id="bazi-six-facets" className="space-y-3.5 scroll-mt-20">
           <div>
             <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
               <Sparkles className="w-4 h-4 tone-cinnabar" />
@@ -692,7 +735,7 @@ export function BaziPanel({
       )}
 
       {/* 5. Deep Nameology × BaZi Comprehensive Section (五格逐格詳解 + 三才流向 + 四面向評語 + 補運選字) */}
-      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <section id="bazi-nameology" className="surface-card rounded-2xl p-5 sm:p-6 space-y-5 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
           <div>
             <h3 className="font-serif-editorial text-lg font-bold flex items-center gap-2">
@@ -854,6 +897,7 @@ export function BaziPanel({
       </section>
 
       {/* 6. Classical Books Traceable Citations (Commercial Pro Gate) */}
+      <div id="bazi-classics-dayun" className="scroll-mt-20" />
       <PaywallGate
         tier={tier}
         feature="bazi_classical_citations"
