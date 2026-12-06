@@ -464,6 +464,7 @@ const S2T_MAP: Record<string, string> = {
   钏: "釧", 蜡: "蠟", 镇: "鎮", 庙: "廟", 坛: "壇", 节: "節", 斋: "齋", 醮: "醮",
   尝: "嚐", 临: "臨", 长: "長", 养: "養", 禄: "祿", 师: "師", 药: "藥", 医: "醫",
   竖: "豎", 盖: "蓋", 络: "絡", 补: "補", 结: "結", 网: "網", 远: "遠", 归: "歸",
+  带: "帶",
 };
 
 export function toTraditionalDaoistText(raw: string): string {

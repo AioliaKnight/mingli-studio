@@ -90,10 +90,12 @@ export interface PillarDetail {
   ganElement: ElementName;
   zhiElement: ElementName;
   tenGod: string;
-  hiddenStems: { gan: string; element: ElementName; tenGod: string }[];
+  hiddenStems: { gan: string; element: ElementName; tenGod: string; weightPct?: number; layer?: "本氣" | "中氣" | "餘氣" }[];
   naYin: string;
   lifeStage: string;
+  selfLifeStage?: string;
   kongWang: string;
+  pillarShenSha?: string[];
 }
 
 export interface ClassicalCitation {
@@ -197,6 +199,54 @@ export interface DaoistBaziProfile {
   };
 }
 
+export interface TenGodClusterItem {
+  key: "biJie" | "shiShang" | "caiXing" | "guanSha" | "yinXing";
+  label: string;
+  shortName: string;
+  members: string[];
+  pct: number;
+  count: number;
+  status: "旺相主導" | "中和適度" | "偏弱待補";
+  trait: string;
+  careerCue: string;
+}
+
+export interface MonthlyTransitItem {
+  monthNum: number; // 1..12 (正月..臘月)
+  monthName: string; // 正月..臘月
+  solarApprox: string; // 2月..次年1月
+  ganZhi: string;
+  ganTenGod: string;
+  element: ElementName;
+  favorability: "旺運" | "平穩" | "宜守";
+  score: number;
+  tip: string;
+}
+
+export interface AnnualTransitProfile {
+  year: number;
+  ganZhi: string;
+  naYin: string;
+  ganTenGod: string;
+  zhiTenGod: string;
+  favorability: "喜用順風" | "半喜半忌" | "忌神考驗";
+  score: number;
+  activeDaYunGanZhi?: string;
+  daYunResonance: string;
+  natalInteractions: string[];
+  summary: string;
+  opportunities: string;
+  risks: string;
+  monthlyRhythm: MonthlyTransitItem[];
+}
+
+export interface StartLuckInfo {
+  direction: string; // 陽男順排 / 陰男逆排 / 陽女逆排 / 陰女順排
+  startAgeText: string;
+  startSolarDate: string;
+  paipanRule: string;
+}
+
 export interface BaziResult {
   solarText: string;
   lunarText: string;
@@ -211,6 +261,9 @@ export interface BaziResult {
     chuanAlerts: string[];
   };
   daoistProfile?: DaoistBaziProfile;
+  tenGodDistribution?: TenGodClusterItem[];
+  startLuckInfo?: StartLuckInfo;
+  annualTransit?: AnnualTransitProfile;
   dayMaster: {
     gan: string;
     element: ElementName;

@@ -13,14 +13,17 @@ import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
 import {
   ArrowRight,
   BookOpen,
+  CalendarRange,
   CheckCircle2,
   Clock,
   Compass,
   Flame,
   HeartHandshake,
+  LayoutGrid,
   Layers,
   ShieldAlert,
   Sparkles,
+  Table2,
   Type,
 } from "lucide-react";
 
@@ -113,6 +116,15 @@ export function BaziPanel({
   const { dayMaster, trueSolar } = bazi;
   const activeYear = targetYear || new Date().getFullYear();
   const [studioTab, setStudioTab] = useState<StudioTabKey>("natal");
+  const [pillarViewMode, setPillarViewMode] = useState<"cards" | "classical">("cards");
+  const [selectedTenGodKey, setSelectedTenGodKey] = useState<string>(
+    () =>
+      [...(bazi.tenGodDistribution || [])].sort((a, b) => b.pct - a.pct)[0]?.key || "guanSha"
+  );
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(() => {
+    const nowM = new Date().getMonth(); // 0..11 (Jan=0 -> 臘月=11, Feb=1 -> 正月=0)
+    return (nowM + 11) % 12;
+  });
   const [selectedGrid, setSelectedGrid] = useState<NameGridDetail["label"]>("人格");
   const [focusedPillarIdx, setFocusedPillarIdx] = useState<number>(2); // default 日柱
   const currentDaYunIdx = Math.max(
@@ -123,6 +135,11 @@ export function BaziPanel({
 
   const tongGuan = useMemo(() => analyzeWuXingTongGuan(bazi), [bazi]);
   const activeBridgeEl: ElementName = tongGuan.bridgeElement || dayMaster.xiYong[0] || "木";
+  const activeTenGodCluster =
+    (bazi.tenGodDistribution || []).find((c) => c.key === selectedTenGodKey) ||
+    bazi.tenGodDistribution?.[0];
+  const activeMonthItem =
+    bazi.annualTransit?.monthlyRhythm[selectedMonthIdx] || bazi.annualTransit?.monthlyRhythm[0];
   const detailedGrids = nameology.fiveGridsDetailed || [];
   const sanCaiNodes = useMemo(
     () =>
@@ -226,68 +243,73 @@ export function BaziPanel({
                   })}
                 </div>
 
-                {/* Live SVG Branch Clash / Combine Arc Visualizer beneath Four Pillars */}
-                {pillarArcs.length > 0 && (
-                  <div className="w-full px-1">
-                    <svg
-                      viewBox={`0 0 400 ${24 + Math.min(3, pillarArcs.length) * 16}`}
-                      className="w-full h-auto max-h-16 select-none overflow-visible"
-                      aria-label="四柱地支合沖互動弧線"
-                    >
-                      {pillarArcs.slice(0, 3).map((arc, k) => {
-                        const x1 = arc.i * 100 + 50;
-                        const x2 = arc.j * 100 + 50;
-                        const mx = (x1 + x2) / 2;
-                        const ctrlY = 22 + k * 24;
-                        const pillY = 9 + k * 15;
-                        const stroke = arc.kind === "clash" ? "#a62c22" : "#1b664f";
-                        return (
-                          <g key={`${arc.i}-${arc.j}`}>
-                            <motion.path
-                              d={`M ${x1} 3 Q ${mx} ${ctrlY} ${x2} 3`}
-                              fill="none"
-                              stroke={stroke}
-                              strokeWidth="1.5"
-                              strokeOpacity="0.82"
-                              className={arc.kind === "clash" ? "sanfang-line" : undefined}
-                              initial={{ pathLength: 0, opacity: 0 }}
-                              animate={{ pathLength: 1, opacity: 0.85 }}
-                              transition={{ duration: 0.65, delay: 0.08 * k, ease: "easeOut" }}
-                            />
-                            <circle cx={x1} cy={3} r="2.5" fill={stroke} />
-                            <circle cx={x2} cy={3} r="2.5" fill={stroke} />
-                            <motion.g
-                              initial={{ opacity: 0, scale: 0.85 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{ duration: 0.35, delay: 0.25 + 0.08 * k }}
-                            >
-                              <rect
-                                x={mx - 28}
-                                y={pillY}
-                                width={56}
-                                height={13.5}
-                                rx={6.5}
-                                fill="var(--bg-card)"
+                {/* Live SVG Branch Clash / Combine Architectural Bracket Visualizer (Zero Label Overlap!) */}
+                {pillarArcs.length > 0 && (() => {
+                  const visibleArcs = pillarArcs.slice(0, 4);
+                  const svgH = 14 + visibleArcs.length * 22;
+                  return (
+                    <div className="w-full px-1 pt-0.5">
+                      <svg
+                        viewBox={`0 0 400 ${svgH}`}
+                        className="w-full h-auto max-h-28 select-none overflow-visible"
+                        aria-label="四柱地支合沖互動連線圖"
+                      >
+                        {visibleArcs.map((arc, k) => {
+                          const x1 = arc.i * 100 + 50;
+                          const x2 = arc.j * 100 + 50;
+                          const mx = (x1 + x2) / 2;
+                          const laneY = 14 + k * 21;
+                          const stroke = arc.kind === "clash" ? "#a62c22" : "#1b664f";
+                          const r = 6;
+                          const pathD = `M ${x1} 2 L ${x1} ${laneY - r} Q ${x1} ${laneY} ${x1 + r} ${laneY} L ${x2 - r} ${laneY} Q ${x2} ${laneY} ${x2} ${laneY - r} L ${x2} 2`;
+                          return (
+                            <g key={`${arc.i}-${arc.j}`}>
+                              <motion.path
+                                d={pathD}
+                                fill="none"
                                 stroke={stroke}
-                                strokeWidth="0.9"
+                                strokeWidth="1.4"
+                                strokeOpacity="0.82"
+                                strokeDasharray={arc.kind === "clash" ? "4 2.5" : undefined}
+                                initial={{ pathLength: 0, opacity: 0 }}
+                                animate={{ pathLength: 1, opacity: 0.85 }}
+                                transition={{ duration: 0.55, delay: 0.08 * k, ease: "easeOut" }}
                               />
-                              <text
-                                x={mx}
-                                y={pillY + 9.5}
-                                textAnchor="middle"
-                                fontSize="8.5"
-                                fontWeight="bold"
-                                fill={stroke}
+                              <circle cx={x1} cy={2.5} r="2.2" fill={stroke} />
+                              <circle cx={x2} cy={2.5} r="2.2" fill={stroke} />
+                              <motion.g
+                                initial={{ opacity: 0, scale: 0.88 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ duration: 0.3, delay: 0.2 + 0.08 * k }}
                               >
-                                {arc.label}
-                              </text>
-                            </motion.g>
-                          </g>
-                        );
-                      })}
-                    </svg>
-                  </div>
-                )}
+                                <rect
+                                  x={mx - 31}
+                                  y={laneY - 7.5}
+                                  width={62}
+                                  height={15}
+                                  rx={7.5}
+                                  fill="var(--bg-card)"
+                                  stroke={stroke}
+                                  strokeWidth="1"
+                                />
+                                <text
+                                  x={mx}
+                                  y={laneY + 3}
+                                  textAnchor="middle"
+                                  fontSize="8.8"
+                                  fontWeight="bold"
+                                  fill={stroke}
+                                >
+                                  {arc.label}
+                                </text>
+                              </motion.g>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+                  );
+                })()}
 
                 {/* Focused Pillar Instant Hidden-Stem Energy Strip */}
                 {focusedPillar && (
@@ -300,7 +322,7 @@ export function BaziPanel({
                         聚焦【{focusedPillar.label}・{focusedPillar.ganZhi}】
                       </span>
                       <span className="text-[var(--text-muted)]">
-                        {PILLAR_LIFE_STAGE[focusedPillar.label]?.age} · 長生{focusedPillar.lifeStage} · 旬空{focusedPillar.kongWang}
+                        {PILLAR_LIFE_STAGE[focusedPillar.label]?.age} · 星運{focusedPillar.lifeStage}{focusedPillar.selfLifeStage ? ` / 自坐${focusedPillar.selfLifeStage}` : ""} · 旬空{focusedPillar.kongWang}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
@@ -565,97 +587,298 @@ export function BaziPanel({
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="space-y-6"
           >
-            {/* 3A. Detailed Four Pillars Grid + True Solar Metrics */}
+            {/* 3A. Detailed Four Pillars Grid + Classical Master Table Toggle */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
-                  <Layers className="w-4 h-4 tone-cinnabar" />
-                  四柱八字詳盤（年・月・日・時藏干納音與長生）
-                </h3>
-                <div className="text-[11px] text-[var(--text-muted)]">
-                  經度修正 {trueSolar.longitudeOffsetMin >= 0 ? "+" : ""}{trueSolar.longitudeOffsetMin}m ｜ 天文均時差{" "}
-                  {trueSolar.equationOfTimeMin >= 0 ? "+" : ""}{trueSolar.equationOfTimeMin}m ｜ {trueSolar.shichenName}
+                <div>
+                  <h3 className="font-serif-editorial font-bold text-base sm:text-lg flex items-center gap-2">
+                    <Layers className="w-4 h-4 tone-cinnabar" />
+                    四柱八字詳盤（藏干權重・星運自坐・柱內神煞）
+                  </h3>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    經度修正 {trueSolar.longitudeOffsetMin >= 0 ? "+" : ""}{trueSolar.longitudeOffsetMin}m ｜ 天文均時差{" "}
+                    {trueSolar.equationOfTimeMin >= 0 ? "+" : ""}{trueSolar.equationOfTimeMin}m ｜ {trueSolar.shichenName}
+                    {bazi.startLuckInfo ? ` ｜ ${bazi.startLuckInfo.direction}` : ""}
+                  </div>
+                </div>
+                <div className="inline-flex items-center p-1 rounded-xl surface-card border border-[var(--border-subtle)] text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setPillarViewMode("cards")}
+                    className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                      pillarViewMode === "cards"
+                        ? "pill-cinnabar shadow-sm"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <LayoutGrid className="w-3 h-3" />
+                    精批卡片
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPillarViewMode("classical")}
+                    className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                      pillarViewMode === "classical"
+                        ? "pill-cinnabar shadow-sm"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <Table2 className="w-3 h-3" />
+                    古法排盤總表
+                  </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {bazi.pillars.map((p, idx) => {
-                  const isDay = p.label === "日柱";
-                  return (
-                    <motion.div
-                      key={p.label}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.28, delay: idx * 0.05 }}
-                      className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 card-interactive ${
-                        isDay ? "border-[var(--accent-cinnabar)]/70 ring-1 ring-[var(--accent-cinnabar)]/20" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="text-xs font-bold">{p.label}</span>
-                          <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
-                            {PILLAR_LIFE_STAGE[p.label]?.age}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-md font-bold ${
-                            isDay ? "pill-cinnabar" : "pill-gold"
+              <AnimatePresence mode="wait">
+                {pillarViewMode === "cards" ? (
+                  <motion.div
+                    key="view-cards"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+                  >
+                    {bazi.pillars.map((p, idx) => {
+                      const isDay = p.label === "日柱";
+                      return (
+                        <motion.div
+                          key={p.label}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.28, delay: idx * 0.045 }}
+                          className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 card-interactive ${
+                            isDay ? "border-[var(--accent-cinnabar)]/70 ring-1 ring-[var(--accent-cinnabar)]/20" : ""
                           }`}
                         >
-                          {p.tenGod}
-                        </span>
-                      </div>
-
-                      <div className="text-[10px] text-[var(--text-muted)] leading-snug">
-                        {PILLAR_LIFE_STAGE[p.label]?.represents}
-                      </div>
-
-                      <div className="flex items-center justify-center gap-2.5 py-1.5">
-                        <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.ganElement]}`}>
-                          <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.gan}</span>
-                          <span className="text-[10px] mt-1 opacity-85">{p.ganElement}</span>
-                        </div>
-                        <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.zhiElement]}`}>
-                          <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.zhi}</span>
-                          <span className="text-[10px] mt-1 opacity-85">{p.zhiElement}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
-                        <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                          <span className="text-[var(--text-muted)] shrink-0">地支藏干</span>
-                          <div className="flex flex-wrap sm:justify-end gap-1">
-                            {p.hiddenStems.map((h) => (
-                              <span
-                                key={`${h.gan}-${h.tenGod}`}
-                                className="text-[10px] px-1.5 py-[1px] rounded surface-elevated font-medium"
-                              >
-                                {h.gan}
-                                <span className="text-[var(--text-muted)]">({h.tenGod})</span>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-xs font-bold">{p.label}</span>
+                              <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
+                                {PILLAR_LIFE_STAGE[p.label]?.age}
                               </span>
-                            ))}
+                            </div>
+                            <span
+                              className={`text-[11px] px-2 py-0.5 rounded-md font-bold ${
+                                isDay ? "pill-cinnabar" : "pill-gold"
+                              }`}
+                            >
+                              {p.tenGod}
+                            </span>
                           </div>
-                        </div>
-                        <div className="flex justify-between gap-1">
-                          <span className="text-[var(--text-muted)] shrink-0">納音・長生</span>
-                          <span className="text-right">
-                            {p.naYin}・{p.lifeStage}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-[var(--text-muted)]">旬空</span>
-                          <span className="font-mono">{p.kongWang}</span>
-                        </div>
-                        <div className="pt-1.5 border-t border-[var(--border-subtle)]/60 text-[10.5px] text-[var(--text-muted)] leading-snug">
-                          <strong className="tone-gold">{p.tenGod}白話：</strong>
-                          {TEN_GOD_PLAIN[p.tenGod] || "主導此階段互動能量"}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
+
+                          <div className="text-[10px] text-[var(--text-muted)] leading-snug">
+                            {PILLAR_LIFE_STAGE[p.label]?.represents}
+                          </div>
+
+                          <div className="flex items-center justify-center gap-2.5 py-1.5">
+                            <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.ganElement]}`}>
+                              <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.gan}</span>
+                              <span className="text-[10px] mt-1 opacity-85">{p.ganElement}</span>
+                            </div>
+                            <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.zhiElement]}`}>
+                              <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">{p.zhi}</span>
+                              <span className="text-[10px] mt-1 opacity-85">{p.zhiElement}</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5 text-[11px] border-t border-[var(--border-subtle)] pt-2.5">
+                            <div className="space-y-1">
+                              <span className="text-[10px] text-[var(--text-muted)]">地支藏干（本／中／餘氣）</span>
+                              <div className="flex flex-wrap gap-1">
+                                {p.hiddenStems.map((h) => (
+                                  <span
+                                    key={`${h.gan}-${h.tenGod}`}
+                                    className="text-[10px] px-1.5 py-[1px] rounded surface-elevated font-medium inline-flex items-center gap-0.5"
+                                  >
+                                    <strong className="text-[var(--text-main)]">{h.gan}</strong>
+                                    <span className="text-[var(--text-muted)]">({h.tenGod})</span>
+                                    {h.weightPct && <span className="font-mono text-[9px] tone-gold">{h.weightPct}%</span>}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="flex justify-between gap-1">
+                              <span className="text-[var(--text-muted)] shrink-0">星運・自坐</span>
+                              <span className="text-right font-medium">
+                                {p.lifeStage}
+                                {p.selfLifeStage ? ` / 自坐${p.selfLifeStage}` : ""}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-1">
+                              <span className="text-[var(--text-muted)] shrink-0">納音・旬空</span>
+                              <span className="text-right font-mono text-[10.5px]">
+                                {p.naYin}・{p.kongWang}
+                              </span>
+                            </div>
+                            {p.pillarShenSha && p.pillarShenSha.length > 0 && (
+                              <div className="flex flex-wrap gap-1 pt-1">
+                                {p.pillarShenSha.slice(0, 3).map((ss) => (
+                                  <span key={ss} className="text-[9.5px] px-1.5 py-0.5 rounded pill-gold font-semibold">
+                                    {ss}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="pt-1.5 border-t border-[var(--border-subtle)]/60 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                              <strong className="tone-gold">{p.tenGod}白話：</strong>
+                              {TEN_GOD_PLAIN[p.tenGod] || "主導此階段互動能量"}
+                            </div>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="view-classical"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    className="surface-card rounded-2xl p-3 sm:p-4 overflow-x-auto border border-[var(--border-strong)]/60"
+                  >
+                    <table className="w-full min-w-[660px] text-center border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+                          <th className="py-2 px-2 text-left font-bold w-20">排盤項目</th>
+                          {bazi.pillars.map((p) => (
+                            <th
+                              key={p.label}
+                              className={`py-2 px-2 font-serif-editorial font-bold ${
+                                p.label === "日柱" ? "tone-cinnabar bg-[var(--accent-cinnabar)]/5 rounded-t-lg" : "text-[var(--text-main)]"
+                              }`}
+                            >
+                              {p.label}{p.label === "日柱" ? " ★" : ""}
+                            </th>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <th key={ep.label} className="py-2 px-2 font-serif-editorial font-bold tone-gold">
+                              {ep.label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]/60">
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">主星十神</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-2">
+                              <span className={`px-2 py-0.5 rounded font-bold text-[11px] ${p.label === "日柱" ? "pill-cinnabar" : "pill-gold"}`}>
+                                {p.tenGod}
+                              </span>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[10.5px] text-[var(--text-muted)]">三垣</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">天干</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2.5 px-2">
+                              <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg font-serif-editorial text-xl font-bold ${EL_COLOR[p.ganElement]}`}>
+                                {p.gan}
+                              </span>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2.5 px-2 font-serif-editorial text-lg font-bold text-[var(--text-main)]">
+                              {ep.ganZhi[0]}
+                            </td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">地支</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2.5 px-2">
+                              <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg font-serif-editorial text-xl font-bold ${EL_COLOR[p.zhiElement]}`}>
+                                {p.zhi}
+                              </span>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2.5 px-2 font-serif-editorial text-lg font-bold text-[var(--text-main)]">
+                              {ep.ganZhi[1]}
+                            </td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">藏干副星</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-1.5 align-top">
+                              <div className="flex flex-col gap-0.5 items-center">
+                                {p.hiddenStems.map((h) => (
+                                  <span key={`${h.gan}-${h.tenGod}`} className="text-[10.5px] leading-tight">
+                                    <strong>{h.gan}</strong>
+                                    <span className="text-[var(--text-muted)] ml-0.5">{h.tenGod}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">—</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">星運 / 自坐</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-2 text-[11px] font-medium">
+                              {p.lifeStage} <span className="text-[var(--text-muted)]">/ {p.selfLifeStage || "—"}</span>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">歸宿</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">納音</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-2 text-[11px]">{p.naYin}</td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[11px] tone-gold">{ep.naYin}</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">旬空</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-2 font-mono text-[11px] text-[var(--text-muted)]">{p.kongWang}</td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">—</td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">柱內神煞</td>
+                          {bazi.pillars.map((p) => (
+                            <td key={p.label} className="py-2 px-1.5 align-top">
+                              <div className="flex flex-wrap justify-center gap-1">
+                                {(p.pillarShenSha && p.pillarShenSha.length > 0 ? p.pillarShenSha : ["—"]).map((ss) => (
+                                  <span
+                                    key={ss}
+                                    className={
+                                      ss === "—"
+                                        ? "text-[10px] text-[var(--text-muted)]"
+                                        : "text-[9.5px] px-1.5 py-0.5 rounded pill-gold font-semibold"
+                                    }
+                                  >
+                                    {ss}
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                          ))}
+                          {(bazi.threePillarsExtra || []).filter((e) => e.label !== "胎息").map((ep) => (
+                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">—</td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Three-Yuan Extra Pillars (胎元・胎息・命宮・身宮) + MangPai Work Mechanics */}
               {(bazi.threePillarsExtra || bazi.mangPaiWork) && (
@@ -835,6 +1058,108 @@ export function BaziPanel({
                 </div>
               </div>
             </section>
+
+            {/* 3B.5 Interactive Five Ten-God Cluster Distribution (比劫・食傷・財星・官殺・印星) */}
+            {bazi.tenGodDistribution && bazi.tenGodDistribution.length > 0 && (
+              <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-4 border border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 tone-cinnabar" />
+                      五類十神心性能量分佈（點擊切換深度心性與職涯槓桿）
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      以四柱透干與地支本中餘氣藏干加權計算，量化你的自我、才華、變現、掌權與貴人驅動力。
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                  <div className="lg:col-span-7 space-y-2">
+                    {bazi.tenGodDistribution.map((cluster, idx) => {
+                      const isSel = activeTenGodCluster?.key === cluster.key;
+                      return (
+                        <button
+                          key={cluster.key}
+                          type="button"
+                          onClick={() => setSelectedTenGodKey(cluster.key)}
+                          className={`w-full text-left rounded-xl px-3 py-2 border transition-all cursor-pointer ${
+                            isSel
+                              ? "surface-elevated border-[var(--accent-cinnabar)]/70 shadow-sm"
+                              : "surface-elevated/50 border-transparent hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs mb-1">
+                            <span className="font-bold flex items-center gap-1.5">
+                              <span>{cluster.label}</span>
+                              <span
+                                className={`text-[9.5px] px-1.5 py-0.2 rounded font-bold ${
+                                  cluster.status === "旺相主導"
+                                    ? "pill-cinnabar"
+                                    : cluster.status === "中和適度"
+                                    ? "pill-jade"
+                                    : "surface-card text-[var(--text-muted)]"
+                                }`}
+                              >
+                                {cluster.status}
+                              </span>
+                            </span>
+                            <span className="font-mono font-extrabold tone-gold">{cluster.pct}%</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bar-track overflow-hidden">
+                            <motion.div
+                              className="h-full rounded-full"
+                              initial={{ width: 0 }}
+                              animate={{ width: `${Math.max(5, cluster.pct)}%` }}
+                              transition={{ duration: 0.55, delay: idx * 0.05 }}
+                              style={{
+                                backgroundColor:
+                                  cluster.status === "旺相主導"
+                                    ? "#a62c22"
+                                    : cluster.status === "中和適度"
+                                    ? "#1b664f"
+                                    : "#8c5a14",
+                              }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="lg:col-span-5">
+                    <AnimatePresence mode="wait">
+                      {activeTenGodCluster && (
+                        <motion.div
+                          key={activeTenGodCluster.key}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.18 }}
+                          className="surface-elevated rounded-xl p-4 space-y-2.5 border-l-4 border-[var(--accent-cinnabar)] text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                              {activeTenGodCluster.label}
+                            </span>
+                            <span className="font-mono font-bold pill-gold px-2 py-0.5 rounded-md">
+                              能量 {activeTenGodCluster.pct}%
+                            </span>
+                          </div>
+                          <p className="leading-relaxed text-[var(--text-main)]/92">
+                            {activeTenGodCluster.trait}
+                          </p>
+                          <div className="text-[11px] px-2.5 py-1.5 rounded-lg pill-jade leading-relaxed">
+                            <strong>適配職涯與場景：</strong>
+                            {activeTenGodCluster.careerCue}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* 3C. BaZi Six-Facet Deep Commentary Grid */}
             {bazi.facetCommentaries && bazi.facetCommentaries.length > 0 && (
@@ -1363,13 +1688,164 @@ export function BaziPanel({
               </div>
             </PaywallGate>
 
-            {/* DaYun 10-Year Timeline (Interactive Decade Spotlight + Mobile Horizontal Snap Rail) */}
+            {/* Annual LiuNian Transit + Interactive 12-Month Rhythm (五虎遁月法) */}
+            {bazi.annualTransit && (
+              <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-4 border border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                      <CalendarRange className="w-4 h-4 tone-cinnabar" />
+                      {bazi.annualTransit.year}【{bazi.annualTransit.ganZhi}】流年全景詳批 × 十二流月節律圖
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      天干【{bazi.annualTransit.ganTenGod}】・地支【{bazi.annualTransit.zhiTenGod}】・納音【{bazi.annualTransit.naYin}】
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                        bazi.annualTransit.favorability === "喜用順風"
+                          ? "pill-jade"
+                          : bazi.annualTransit.favorability === "忌神考驗"
+                          ? "pill-cinnabar"
+                          : "pill-gold"
+                      }`}
+                    >
+                      {bazi.annualTransit.favorability}
+                    </span>
+                    <span className="font-mono font-extrabold text-sm tone-cinnabar">
+                      {bazi.annualTransit.score} 分
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 text-xs">
+                  <div className="lg:col-span-7 surface-elevated rounded-xl p-3.5 space-y-2 border-l-4 border-[var(--accent-gold)]">
+                    <p className="leading-relaxed text-[var(--text-main)]/92 font-medium">
+                      {bazi.annualTransit.summary}
+                    </p>
+                    <p className="leading-relaxed text-[var(--text-main)]/88">
+                      <strong className="tone-gold">大運×流年連動：</strong>
+                      {bazi.annualTransit.daYunResonance}
+                    </p>
+                    {bazi.annualTransit.natalInteractions.length > 0 && (
+                      <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1">
+                        <div className="text-[11px] font-bold text-[var(--text-muted)]">流年引動原局四柱：</div>
+                        {bazi.annualTransit.natalInteractions.slice(0, 4).map((ni) => (
+                          <div key={ni} className="text-[11px] text-[var(--text-main)]/90 flex items-start gap-1.5">
+                            <span className="tone-cinnabar font-bold">•</span>
+                            <span>{ni}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
+                    <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                      <div className="text-[11px] font-bold tone-jade">年度順風進攻窗口</div>
+                      <p className="leading-relaxed text-[var(--text-main)]/90">{bazi.annualTransit.opportunities}</p>
+                    </div>
+                    <div className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]">
+                      <div className="text-[11px] font-bold tone-cinnabar">年度風控留意節點</div>
+                      <p className="leading-relaxed text-[var(--text-main)]/90">{bazi.annualTransit.risks}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Interactive 12-Month LiuYue Energy Bar Chart */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                    <span className="font-bold text-[var(--text-main)]">
+                      {bazi.annualTransit.year} 年十二流月能量起伏（五虎遁月法・點擊月份查看戰略）
+                    </span>
+                    <span className="hidden sm:inline">松石＝旺運進攻 ｜ 金＝平穩推進 ｜ 硃砂＝宜守控險</span>
+                  </div>
+                  <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 items-end pt-2">
+                    {bazi.annualTransit.monthlyRhythm.map((m, idx) => {
+                      const isSel = idx === selectedMonthIdx;
+                      const barColor =
+                        m.favorability === "旺運"
+                          ? "#1b664f"
+                          : m.favorability === "宜守"
+                          ? "#a62c22"
+                          : "#b07d24";
+                      const barH = Math.max(20, Math.round(((m.score - 35) / 65) * 62));
+                      return (
+                        <button
+                          key={m.monthNum}
+                          type="button"
+                          onClick={() => setSelectedMonthIdx(idx)}
+                          className={`flex flex-col items-center gap-1 rounded-xl py-1.5 px-1 border transition-all cursor-pointer ${
+                            isSel
+                              ? "surface-elevated border-[var(--accent-cinnabar)] shadow-sm"
+                              : "border-transparent hover:surface-elevated"
+                          }`}
+                        >
+                          <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)]">
+                            {m.score}
+                          </span>
+                          <div className="w-full h-16 flex items-end justify-center">
+                            <motion.div
+                              initial={{ height: 6 }}
+                              animate={{ height: `${barH}px` }}
+                              transition={{ duration: 0.45, delay: idx * 0.025 }}
+                              className="w-4 sm:w-5 rounded-t-md"
+                              style={{ backgroundColor: barColor, opacity: isSel ? 1 : 0.72 }}
+                            />
+                          </div>
+                          <span className="font-serif-editorial text-[11px] font-bold leading-none">
+                            {m.ganZhi}
+                          </span>
+                          <span className="text-[9.5px] text-[var(--text-muted)] leading-none">
+                            {m.monthName}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {activeMonthItem && (
+                      <motion.div
+                        key={`month-${activeMonthItem.monthNum}`}
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16 }}
+                        className="surface-elevated rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border border-[var(--border-subtle)]"
+                      >
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                            {activeMonthItem.monthName}・{activeMonthItem.ganZhi}（{activeMonthItem.solarApprox}）
+                          </span>
+                          <span className={`text-[10.5px] px-2 py-0.5 rounded-full font-bold ${EL_COLOR[activeMonthItem.element]}`}>
+                            {activeMonthItem.ganTenGod} · 地支{activeMonthItem.element}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-main)]/92 w-full sm:w-auto">
+                          {activeMonthItem.tip}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </section>
+            )}
+
+            {/* DaYun 10-Year Timeline (Interactive Decade Spotlight + Exact Start-Luck Metadata) */}
             <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 tone-gold" />
-                  八步十年大運走勢（點擊任一大運查看該十年戰略）
-                </h3>
+                <div>
+                  <h3 className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 tone-gold" />
+                    八步十年大運走勢（點擊任一大運查看該十年戰略）
+                  </h3>
+                  {bazi.startLuckInfo && (
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      {bazi.startLuckInfo.direction} ｜ {bazi.startLuckInfo.startAgeText}（公曆 {bazi.startLuckInfo.startSolarDate} 交運）｜ {bazi.startLuckInfo.paipanRule}
+                    </div>
+                  )}
+                </div>
                 <span className="text-[11px] sm:text-xs text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
                   <span className="sm:hidden">← 左右滑動點擊十年大運 →</span>
                   <span className="hidden sm:inline-flex items-center gap-1">

@@ -1,5 +1,6 @@
 import { Solar } from "lunar-typescript";
 import type {
+  AnnualTransitProfile,
   BaziFacetItem,
   BaziResult,
   BirthInput,
@@ -7,7 +8,10 @@ import type {
   DaYunItem,
   ElementName,
   FortuneKLinePoint,
+  MonthlyTransitItem,
   PillarDetail,
+  StartLuckInfo,
+  TenGodClusterItem,
 } from "../types";
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
 import {
@@ -61,6 +65,48 @@ export const ELEMENT_CONTROLLED_BY: Record<ElementName, ElementName> = {
 
 const STEMS = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+const LIFE_STAGES_12 = ["長生", "沐浴", "冠帶", "臨官", "帝旺", "衰", "病", "死", "墓", "絕", "胎", "養"];
+// 五陽順行、五陰逆行長生起點地支索引（子=0 .. 亥=11）
+const LIFE_STAGE_START: Record<string, { startIdx: number; forward: boolean }> = {
+  甲: { startIdx: 11, forward: true },  // 亥
+  乙: { startIdx: 6, forward: false },  // 午
+  丙: { startIdx: 2, forward: true },   // 寅
+  丁: { startIdx: 9, forward: false },  // 酉
+  戊: { startIdx: 2, forward: true },   // 寅
+  己: { startIdx: 9, forward: false },  // 酉
+  庚: { startIdx: 5, forward: true },   // 巳
+  辛: { startIdx: 0, forward: false },  // 子
+  壬: { startIdx: 8, forward: true },   // 申
+  癸: { startIdx: 3, forward: false },  // 卯
+};
+
+function computeLifeStage(stem: string, branch: string): string {
+  const cfg = LIFE_STAGE_START[stem];
+  const bIdx = BRANCHES.indexOf(branch);
+  if (!cfg || bIdx < 0) return "長生";
+  const offset = cfg.forward
+    ? (bIdx - cfg.startIdx + 12) % 12
+    : (cfg.startIdx - bIdx + 12) % 12;
+  return LIFE_STAGES_12[offset];
+}
+
+// 五虎遁月法：由年干推正月（寅月）天干索引
+const FIVE_TIGER_MONTH_START: Record<string, number> = {
+  甲: 2, 己: 2, // 丙寅
+  乙: 4, 庚: 4, // 戊寅
+  丙: 6, 辛: 6, // 庚寅
+  丁: 8, 壬: 8, // 壬寅
+  戊: 0, 癸: 0, // 甲寅
+};
+
+const LUNAR_MONTH_NAMES = [
+  "正月", "二月", "三月", "四月", "五月", "六月",
+  "七月", "八月", "九月", "十月", "冬月", "臘月",
+];
+const SOLAR_MONTH_APPROX = [
+  "立春・2月", "驚蟄・3月", "清明・4月", "立夏・5月", "芒種・6月", "小暑・7月",
+  "立秋・8月", "白露・9月", "寒露・10月", "立冬・11月", "大雪・12月", "小寒・次年1月",
+];
 
 // Authentic《三命通會》神煞歌訣
 const TIAN_YI: Record<string, string[]> = {
@@ -560,23 +606,36 @@ export function calculateBazi(input: BirthInput): BaziResult {
     naYin: string,
     lifeStage: string,
     kongWang: string
-  ): PillarDetail => ({
-    label,
-    gan,
-    zhi,
-    ganZhi: gan + zhi,
-    ganElement: GAN_ELEMENT[gan],
-    zhiElement: ZHI_ELEMENT[zhi],
-    tenGod: label === "日柱" ? "日主" : getTenGod(dayGan, gan),
-    hiddenStems: hideGans.map((hg) => ({
-      gan: hg,
-      element: GAN_ELEMENT[hg],
-      tenGod: getTenGod(dayGan, hg),
-    })),
-    naYin: SIXTY_JIAZI_DB[gan + zhi]?.naYin || naYin,
-    lifeStage,
-    kongWang,
-  });
+  ): PillarDetail => {
+    const pctMap =
+      hideGans.length === 1
+        ? [100]
+        : hideGans.length === 2
+        ? [70, 30]
+        : [60, 28, 12];
+    const layerNames: ("本氣" | "中氣" | "餘氣")[] = ["本氣", "中氣", "餘氣"];
+    return {
+      label,
+      gan,
+      zhi,
+      ganZhi: gan + zhi,
+      ganElement: GAN_ELEMENT[gan],
+      zhiElement: ZHI_ELEMENT[zhi],
+      tenGod: label === "日柱" ? "日主" : getTenGod(dayGan, gan),
+      hiddenStems: hideGans.map((hg, hIdx) => ({
+        gan: hg,
+        element: GAN_ELEMENT[hg],
+        tenGod: getTenGod(dayGan, hg),
+        weightPct: pctMap[hIdx] ?? 12,
+        layer: layerNames[hIdx] ?? "餘氣",
+      })),
+      naYin: SIXTY_JIAZI_DB[gan + zhi]?.naYin || toTraditionalDaoistText(naYin),
+      lifeStage: toTraditionalDaoistText(lifeStage) || computeLifeStage(dayGan, zhi),
+      selfLifeStage: computeLifeStage(gan, zhi),
+      kongWang,
+      pillarShenSha: [],
+    };
+  };
 
   const pillars: PillarDetail[] = [
     buildPillar("年柱", yearGan, yearZhi, ec.getYearHideGan(), ec.getYearNaYin(), ec.getYearDiShi(), ec.getYearXunKong()),
@@ -775,6 +834,125 @@ export function calculateBazi(input: BirthInput): BaziResult {
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
   ).slice(0, 14);
 
+  // Attach per-pillar ShenSha directly onto each PillarDetail for instant visual clarity
+  for (const p of pillars) {
+    p.pillarShenSha = uniqueShenSha
+      .filter((s) => s.pillar === p.label)
+      .map((s) => s.name);
+  }
+
+  // Five Ten-God Cluster Weighted Distribution (比劫・食傷・財星・官殺・印星)
+  const tgWeights: Record<TenGodClusterItem["key"], { w: number; count: number }> = {
+    biJie: { w: 0, count: 0 },
+    shiShang: { w: 0, count: 0 },
+    caiXing: { w: 0, count: 0 },
+    guanSha: { w: 0, count: 0 },
+    yinXing: { w: 0, count: 0 },
+  };
+  const mapTenGodCluster = (tg: string): TenGodClusterItem["key"] | null => {
+    if (tg === "比肩" || tg === "劫財") return "biJie";
+    if (tg === "食神" || tg === "傷官") return "shiShang";
+    if (tg === "正財" || tg === "偏財") return "caiXing";
+    if (tg === "正官" || tg === "七殺") return "guanSha";
+    if (tg === "正印" || tg === "偏印") return "yinXing";
+    return null;
+  };
+  pillars.forEach((p, idx) => {
+    if (idx !== 2) {
+      const ck = mapTenGodCluster(p.tenGod);
+      if (ck) {
+        tgWeights[ck].w += 1.1;
+        tgWeights[ck].count += 1;
+      }
+    }
+    const zhiW = idx === 1 ? 2.6 : idx === 2 ? 1.5 : 1.1;
+    p.hiddenStems.forEach((hs) => {
+      const ck = mapTenGodCluster(hs.tenGod);
+      if (ck) {
+        tgWeights[ck].w += zhiW * ((hs.weightPct ?? 30) / 100);
+        if (hs.layer === "本氣") tgWeights[ck].count += 1;
+      }
+    });
+  });
+  const totalTgW = Object.values(tgWeights).reduce((s, v) => s + v.w, 0) || 1;
+  const tgMeta: {
+    key: TenGodClusterItem["key"];
+    label: string;
+    shortName: string;
+    members: string[];
+    highTrait: string;
+    midTrait: string;
+    lowTrait: string;
+    careerCue: string;
+  }[] = [
+    {
+      key: "biJie",
+      label: "比劫（比肩・劫財）",
+      shortName: "比劫",
+      members: ["比肩", "劫財"],
+      highTrait: "主體意識與自主意志鮮明，抗壓同儕競爭力強，做事習慣掌握主動權。",
+      midTrait: "獨立與協作拿捏得宜，既能單兵推進也懂得團隊互助。",
+      lowTrait: "身段柔軟不愛硬碰硬，較容易顧慮他人立場，宜建立清晰個人界線。",
+      careerCue: "合夥平權、社群運營、獨立品牌與競技型賽道",
+    },
+    {
+      key: "shiShang",
+      label: "食傷（食神・傷官）",
+      shortName: "食傷",
+      members: ["食神", "傷官"],
+      highTrait: "創意才華、批判思維與表達輸出欲極強，天生靠作品、技術與洞見建立影響力。",
+      midTrait: "具備穩定的專業輸出與解決問題能力，懂得以產品或內容累積口碑。",
+      lowTrait: "偏向沉穩內斂或重視規則實作，輸出表達較保守，可刻意建立公開作品集。",
+      careerCue: "研發設計、內容自媒體、顧問教學、產品創新",
+    },
+    {
+      key: "caiXing",
+      label: "財星（正財・偏財）",
+      shortName: "財星",
+      members: ["正財", "偏財"],
+      highTrait: "商業嗅覺、資源變現與現實掌控力突出，對機會成本與回報率極為敏感。",
+      midTrait: "理財觀念務實平衡，懂得兼顧現金流安全與適度機會佈局。",
+      lowTrait: "較重視理想價值或專業深耕而非純追逐短利，宜靠固定定價與資產配置累積財富。",
+      careerCue: "商業拓展、金融投資、貿易營運、資產管理",
+    },
+    {
+      key: "guanSha",
+      label: "官殺（正官・七殺）",
+      shortName: "官殺",
+      members: ["正官", "七殺"],
+      highTrait: "責任感、組織秩序與高壓決斷力強，容易吸引管理重任與高規格考核。",
+      midTrait: "自律守信且具備良好的專案治理能力，能在規範中穩步晉升。",
+      lowTrait: "熱愛自由彈性、不喜繁文縟節束縛，最適合結果導向或自主創業環境。",
+      careerCue: "高階管理、組織治理、法務風控、危機專案總控",
+    },
+    {
+      key: "yinXing",
+      label: "印星（正印・偏印）",
+      shortName: "印星",
+      members: ["正印", "偏印"],
+      highTrait: "學習力、思辨深度與貴人保護網厚重，擅長整合知識系統與長線佈局。",
+      midTrait: "懂得在行動與反思之間取得平衡，關鍵節點常有導師或前輩提點。",
+      lowTrait: "行動派實戰導向，靠親身試錯學得最快，宜刻意為自己安排深度充電與導師覆盤。",
+      careerCue: "策略智庫、學術研發、品牌背書、平台顧問",
+    },
+  ];
+  const tenGodDistribution: TenGodClusterItem[] = tgMeta.map((m) => {
+    const pct = Math.round((tgWeights[m.key].w / totalTgW) * 100);
+    const status: TenGodClusterItem["status"] =
+      pct >= 26 ? "旺相主導" : pct >= 14 ? "中和適度" : "偏弱待補";
+    return {
+      key: m.key,
+      label: m.label,
+      shortName: m.shortName,
+      members: m.members,
+      pct,
+      count: tgWeights[m.key].count,
+      status,
+      trait: status === "旺相主導" ? m.highTrait : status === "中和適度" ? m.midTrait : m.lowTrait,
+      careerCue: m.careerCue,
+    };
+  });
+
   // Authentic Three-Yuan Extra Pillars (《淵海子平》《三命通會》& ZHENYI-ORG/Zhenyi-bazi 胎元・胎息・命宮・身宮)
   const taiYuanGZ = ec.getTaiYuan();
   const taiXiGZ = ec.getTaiXi();
@@ -897,6 +1075,13 @@ export function calculateBazi(input: BirthInput): BaziResult {
   // DaYun calculation via lunar-typescript (exact solar-term 3-day = 1-year 起運算法)
   const genderFlag = input.gender === "male" ? 1 : 0;
   const yun = ec.getYun(genderFlag);
+  const yearGanIsYang = GAN_POLARITY[yearGan] === "陽";
+  const startLuckInfo: StartLuckInfo = {
+    direction: `${yearGanIsYang ? "陽" : "陰"}${input.gender === "male" ? "男" : "女"}${yun.isForward() ? "順排" : "逆排"}`,
+    startAgeText: `出生後 ${yun.getStartYear()} 歲 ${yun.getStartMonth()} 個月 ${yun.getStartDay()} 天起運`,
+    startSolarDate: yun.getStartSolar().toYmd(),
+    paipanRule: "節氣真太陽時換柱（晚子時 Sect 2 基準）",
+  };
   const rawDaYun = yun.getDaYun();
   const daYun: DaYunItem[] = [];
 
@@ -1008,6 +1193,137 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const prevJie = lunar.getPrevJieQi(false);
   const nextJie = lunar.getNextJieQi(false);
 
+  // Target-Year LiuNian Deep Transit Analysis + 12 Monthly Rhythm (五虎遁月法)
+  const tyGan = targetYearGZ[0];
+  const tyZhi = targetYearGZ[1];
+  const tyGanEl = GAN_ELEMENT[tyGan];
+  const tyZhiEl = ZHI_ELEMENT[tyZhi];
+  const tyGanTenGod = getTenGod(dayGan, tyGan);
+  const tyZhiMainStem: Record<string, string> = {
+    子: "癸", 丑: "己", 寅: "甲", 卯: "乙", 辰: "戊", 巳: "丙",
+    午: "丁", 未: "己", 申: "庚", 酉: "辛", 戌: "戊", 亥: "壬",
+  };
+  const tyZhiTenGod = getTenGod(dayGan, tyZhiMainStem[tyZhi] || dayGan);
+  const activeDyForTarget =
+    daYun.find((d) => targetYearVal >= d.startYear && targetYearVal <= d.endYear) || daYun[0];
+
+  const tyFavRaw =
+    (xiYong.includes(tyGanEl) ? 1.2 : jiShen.includes(tyGanEl) ? -1.1 : 0) +
+    (xiYong.includes(tyZhiEl) ? 1.8 : jiShen.includes(tyZhiEl) ? -1.6 : 0) +
+    (activeDyForTarget?.favorability === "喜用" ? 0.6 : activeDyForTarget?.favorability === "忌神" ? -0.5 : 0);
+  const tyFavorability: AnnualTransitProfile["favorability"] =
+    tyFavRaw >= 1.0 ? "喜用順風" : tyFavRaw <= -1.0 ? "忌神考驗" : "半喜半忌";
+  const tyScore = Math.min(96, Math.max(46, Math.round(72 + tyFavRaw * 8)));
+
+  // Natal interactions with Target Year GanZhi
+  const natalInteractions: string[] = [];
+  const clashPairsCheck: [string, string][] = [
+    ["子", "午"], ["丑", "未"], ["寅", "申"], ["卯", "酉"], ["辰", "戌"], ["巳", "亥"],
+  ];
+  const sixCombineCheck: [string, string, string][] = [
+    ["子", "丑", "合土"], ["寅", "亥", "合木"], ["卯", "戌", "合火"],
+    ["辰", "酉", "合金"], ["巳", "申", "合水"], ["午", "未", "合土"],
+  ];
+  const sanHeCheck: [string, string, string][] = [
+    ["寅", "午", "半合火局"], ["午", "戌", "半合火局"],
+    ["申", "子", "半合水局"], ["子", "辰", "半合水局"],
+    ["亥", "卯", "半合木局"], ["卯", "未", "半合木局"],
+    ["巳", "酉", "半合金局"], ["酉", "丑", "半合金局"],
+  ];
+  const stemCombineCheck: [string, string, string][] = [
+    ["甲", "己", "合土"], ["乙", "庚", "合金"], ["丙", "辛", "合水"], ["丁", "壬", "合木"], ["戊", "癸", "合火"],
+  ];
+  pillars.forEach((p) => {
+    const sc = stemCombineCheck.find(([a, b]) => (tyGan === a && p.gan === b) || (tyGan === b && p.gan === a));
+    if (sc) natalInteractions.push(`流年天干【${tyGan}】與${p.label}【${p.gan}】五合${sc[2]}（牽動合作與主題資源）`);
+    if (clashPairsCheck.some(([a, b]) => (tyZhi === a && p.zhi === b) || (tyZhi === b && p.zhi === a))) {
+      natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】六沖（${p.label === "日柱" ? "夫妻宮／居住或核心節奏變動" : p.label === "月柱" ? "職場賽道或事業平台異動" : "外部環境調整"}）`);
+    }
+    const cb = sixCombineCheck.find(([a, b]) => (tyZhi === a && p.zhi === b) || (tyZhi === b && p.zhi === a));
+    if (cb) natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】六合${cb[2]}（利合作結盟與資源匯聚）`);
+    const sh = sanHeCheck.find(([a, b]) => (tyZhi === a && p.zhi === b) || (tyZhi === b && p.zhi === a));
+    if (sh) natalInteractions.push(`流年地支【${tyZhi}】與${p.label}【${p.zhi}】${sh[2]}（放大對應五行聲勢）`);
+  });
+
+  // DaYun × Target Year resonance
+  let daYunResonance = activeDyForTarget
+    ? `現行【${activeDyForTarget.ganZhi}大運（${activeDyForTarget.favorability}）】遇【${targetYearVal} ${targetYearGZ}流年】`
+    : `${targetYearVal} ${targetYearGZ}流年當值`;
+  if (activeDyForTarget) {
+    const dyG = activeDyForTarget.ganZhi[0];
+    const dyZ = activeDyForTarget.ganZhi[1];
+    if (activeDyForTarget.ganZhi === targetYearGZ) {
+      daYunResonance += "：構成罕見「歲運並臨」，全年重大轉折能量加倍，宜提前完成健檢、資產保險與核心決策備案。";
+    } else if (
+      ELEMENT_CONTROLS[tyGanEl] === GAN_ELEMENT[dyG] &&
+      clashPairsCheck.some(([a, b]) => (tyZhi === a && dyZ === b) || (tyZhi === b && dyZ === a))
+    ) {
+      daYunResonance += "：流年與大運形成「天克地沖」張力，主動求變轉軌優於被動僵持，切忌高槓桿豪賭。";
+    } else if (tyFavorability === "喜用順風" && activeDyForTarget.favorability === "忌神") {
+      daYunResonance += "：屬於「忌運逢喜年」的黃金解套窗口，上半年起即可針對核心事業主動出擊收割。";
+    } else if (tyFavorability === "喜用順風" && activeDyForTarget.favorability === "喜用") {
+      daYunResonance += "：屬於「運歲雙喜」超級順風期，極適合擴大代表作、升遷談判與長期資產配置。";
+    } else {
+      daYunResonance += "：運歲節奏交替推進，掌握喜用流月集中發力、忌神流月守穩現金流即為上策。";
+    }
+  }
+
+  // Deterministic 12-Month LiuYue Rhythm (五虎遁月法: 正月寅 -> 臘月丑)
+  const startMonthStemIdx = FIVE_TIGER_MONTH_START[tyGan] ?? 0;
+  const monthlyRhythm: MonthlyTransitItem[] = Array.from({ length: 12 }, (_, mIdx) => {
+    const mg = STEMS[(startMonthStemIdx + mIdx) % 10];
+    const mz = BRANCHES[(2 + mIdx) % 12]; // 寅=2 .. 丑=1
+    const mgEl = GAN_ELEMENT[mg];
+    const mzEl = ZHI_ELEMENT[mz];
+    const mTenGod = getTenGod(dayGan, mg);
+    const mClashDay = clashPairsCheck.some(([a, b]) => (mz === a && dayZhi === b) || (mz === b && dayZhi === a));
+    const mScoreRaw =
+      72 +
+      (xiYong.includes(mgEl) ? 7 : jiShen.includes(mgEl) ? -6 : 0) +
+      (xiYong.includes(mzEl) ? 13 : jiShen.includes(mzEl) ? -12 : 0) +
+      (mClashDay ? -6 : 0);
+    const mScore = Math.min(95, Math.max(46, Math.round(mScoreRaw)));
+    const mFav: MonthlyTransitItem["favorability"] =
+      mScore >= 79 ? "旺運" : mScore <= 62 ? "宜守" : "平穩";
+    const tip =
+      mFav === "旺運"
+        ? `本月【${mg}${mz}・${mTenGod}】直補喜用【${mzEl}】，適合推進關鍵談判、發布作品或擴大營收。`
+        : mFav === "宜守"
+        ? `本月【${mg}${mz}・${mTenGod}】偏忌${mClashDay ? "且沖日支" : ""}，重合約細節覆核、降槓桿與充足睡眠。`
+        : `本月【${mg}${mz}・${mTenGod}】氣場平和，按節奏打磨進度、維繫人脈即可穩步累積。`;
+    return {
+      monthNum: mIdx + 1,
+      monthName: LUNAR_MONTH_NAMES[mIdx],
+      solarApprox: SOLAR_MONTH_APPROX[mIdx],
+      ganZhi: mg + mz,
+      ganTenGod: mTenGod,
+      element: mzEl,
+      favorability: mFav,
+      score: mScore,
+      tip,
+    };
+  });
+
+  const bestMonths = [...monthlyRhythm].sort((a, b) => b.score - a.score).slice(0, 3).map((m) => `${m.monthName}(${m.ganZhi})`);
+  const cautionMonths = [...monthlyRhythm].sort((a, b) => a.score - b.score).slice(0, 2).map((m) => `${m.monthName}(${m.ganZhi})`);
+
+  const annualTransit: AnnualTransitProfile = {
+    year: targetYearVal,
+    ganZhi: targetYearGZ,
+    naYin: SIXTY_JIAZI_DB[targetYearGZ]?.naYin || "流年納音",
+    ganTenGod: tyGanTenGod,
+    zhiTenGod: tyZhiTenGod,
+    favorability: tyFavorability,
+    score: tyScore,
+    activeDaYunGanZhi: activeDyForTarget?.ganZhi,
+    daYunResonance,
+    natalInteractions,
+    summary: `${targetYearVal}【${targetYearGZ}】年天干走【${tyGanTenGod}（${tyGanEl}）】、地支坐【${tyZhiTenGod}（${tyZhiEl}）】，整體對你的原局屬於「${tyFavorability}（${tyScore}分）」。`,
+    opportunities: `全年順風高峰落在【${bestMonths.join("、")}】，最適合集中火力拿下年度關鍵指標、談成重要合作或升級事業平台。`,
+    risks: `節奏波動較大月份為【${cautionMonths.join("、")}】，重要財務承諾與情緒決策務必多留 48 小時緩衝期。`,
+    monthlyRhythm,
+  };
+
   // Six-Facet Comprehensive BaZi Commentary (性格 / 事業 / 財富 / 感情 / 健康養生 / 大運節律)
   const dominantElEntry = Object.entries(elements).sort((a, b) => b[1].pct - a[1].pct)[0];
   const weakestElEntry = Object.entries(elements).sort((a, b) => a[1].pct - b[1].pct)[0];
@@ -1092,6 +1408,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     threePillarsExtra,
     mangPaiWork,
     daoistProfile,
+    tenGodDistribution,
+    startLuckInfo,
+    annualTransit,
     dayMaster: {
       gan: dayGan,
       element: dmEl,
