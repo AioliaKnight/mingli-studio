@@ -26,6 +26,10 @@ import { TermExplain } from "@/components/common/TermExplain";
 import { AppDialog } from "@/components/common/AppDialog";
 import { MonthlyDetailModalBody } from "@/components/common/MonthlyDetailModalBody";
 import { AnimatedNumber } from "@/components/common/MotionPrimitives";
+import { auditQiongtongAndDitiansui } from "@/lib/data/baziQiongtongDitiansuiDB";
+import { matchZiWeiClassicalVerses } from "@/lib/data/ziweiClassicsCanonDB";
+import { analyzeAstroClassics } from "@/lib/data/astroClassicsCanonDB";
+import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import {
   AlertTriangle,
   ArrowRight,
@@ -574,6 +578,122 @@ export function MasterOverviewPanel({
             ))}
           </div>
         </div>
+
+        {/* Classical Books Cross-Canon Synthesis Strip (Directly pulls from 5 Classical DBs!) */}
+        {(() => {
+          const allStems = data.bazi.pillars.flatMap((p) => [
+            p.gan,
+            ...(p.hiddenStems || []).map((h) => h.gan),
+          ]);
+          const qt = auditQiongtongAndDitiansui({
+            dayMaster: data.bazi.dayMaster.gan,
+            monthBranch: data.bazi.pillars[1]?.zhi || "寅",
+            allStemsAndHidden: allStems,
+          });
+          const zw = matchZiWeiClassicalVerses(data.ziwei.palaces);
+          const astroC = analyzeAstroClassics({
+            planets: data.natalChart.planets,
+            ascendantSign: data.natalChart.ascendantSign,
+            ascendantDegree: data.natalChart.ascendantDegree,
+          });
+          const sunGate = data.humanDesign.personality[0]?.gate;
+          const gk = typeof sunGate === "number" ? lookupGeneKey(sunGate) : null;
+
+          return (
+            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] flex-wrap gap-1">
+                <span className="font-bold tracking-wider flex items-center gap-1.5 tone-gold">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  古典典籍原典跨脈核帳（點擊直達原典詳解）
+                </span>
+                <span className="text-[10px]">
+                  《窮通寶鑑》×《滴天髓》×《紫微全書》×《Picatrix 恆星旬度》× 基因天命
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {qt && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("bazi")}
+                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                  >
+                    <div className="text-[10px] font-bold tone-cinnabar flex items-center justify-between">
+                      <span>《窮通寶鑑》×《滴天髓》</span>
+                      <span className="px-1.5 rounded pill-gold text-[9.5px]">{qt.grade.split("・")[0]}</span>
+                    </div>
+                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                      {qt.entry.dayMaster}生{qt.entry.monthBranch}月 · 調候「{qt.entry.priorityStems.join("、")}」
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                      {qt.ditiansui.title} · {qt.entry.climateDiagnosis}
+                    </div>
+                  </button>
+                )}
+
+                {zw.matched[0] && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("ziwei")}
+                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                  >
+                    <div className="text-[10px] font-bold tone-gold flex items-center justify-between">
+                      <span>《紫微全書・骨髓賦》</span>
+                      <span className="px-1.5 rounded pill-jade text-[9.5px]">命中 {zw.matched.length} 條</span>
+                    </div>
+                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                      {zw.matched[0].name}
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                      「{zw.matched[0].originalVerse}」
+                    </div>
+                  </button>
+                )}
+
+                {astroC.sunDecan && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("natal")}
+                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                  >
+                    <div className="text-[10px] font-bold tone-indigo flex items-center justify-between">
+                      <span>古典 36 旬度 × 貝赫尼亞恆星</span>
+                      {astroC.fixedStarHits[0] && (
+                        <span className="px-1.5 rounded pill-indigo text-[9.5px]">
+                          ☌ {astroC.fixedStarHits[0].star.nameEn}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                      {astroC.sunDecan.signZh}第{astroC.sunDecan.decanNum}旬 · {astroC.sunDecan.titleZh}
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                      塔羅共振：{astroC.sunDecan.tarotCardZh}
+                    </div>
+                  </button>
+                )}
+
+                {gk && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("humandesign")}
+                    className="surface-card rounded-xl p-2.5 text-left border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] transition-all cursor-pointer space-y-0.5"
+                  >
+                    <div className="text-[10px] font-bold tone-jade flex items-center justify-between">
+                      <span>基因天命 64 閘門光譜</span>
+                      <span className="px-1.5 rounded pill-jade text-[9.5px]">閘門 {gk.gate} · {gk.hexagramZh}卦</span>
+                    </div>
+                    <div className="text-xs font-serif-editorial font-bold text-[var(--text-main)] truncate">
+                      {gk.shadowZh.split("（")[0]} → {gk.giftZh.split("（")[0]} → {gk.siddhiZh.split("（")[0]}
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] line-clamp-1">
+                      {gk.upgradePractice}
+                    </div>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Lunar / Unknown-Time Notices */}

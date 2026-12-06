@@ -8,6 +8,7 @@ import {
   calculateDailyShichenSchedule,
   calculateLiveQimenBoard,
 } from "@/lib/engines/qimenLiveEngine";
+import { lookupQimen81Pattern } from "@/lib/data/qimen81PatternsDB";
 import { AppDialog } from "@/components/common/AppDialog";
 import {
   CalendarClock,
@@ -1290,53 +1291,112 @@ export function FengShuiLuopan({
               </div>
 
               {gridMode === "qimen" ? (
-                <div className="grid grid-cols-3 gap-2">
-                  {liveQimen.palaces.map((qp) => {
-                    const isSelected = facingMountain.dir === qp.direction;
-                    const badgeClass =
-                      qp.rating === "大吉奇門"
-                        ? "pill-jade"
-                        : qp.rating === "吉門利方"
-                        ? "pill-gold"
-                        : qp.rating === "凶門宜守"
-                        ? "pill-cinnabar"
-                        : "pill-indigo";
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    {liveQimen.palaces.map((qp) => {
+                      const isSelected = facingMountain.dir === qp.direction;
+                      const pat81 = lookupQimen81Pattern(qp.heavenStem, qp.earthStem);
+                      const badgeClass =
+                        qp.rating === "大吉奇門"
+                          ? "pill-jade"
+                          : qp.rating === "吉門利方"
+                          ? "pill-gold"
+                          : qp.rating === "凶門宜守"
+                          ? "pill-cinnabar"
+                          : "pill-indigo";
+                      return (
+                        <button
+                          key={qp.palaceNum}
+                          type="button"
+                          onClick={() => aimAtDirection(qp.direction, `已對準奇門 ${qp.direction}・${qp.door}`)}
+                          className={`text-left rounded-xl p-2.5 transition-all cursor-pointer border active:scale-[0.97] space-y-1 ${
+                            isSelected
+                              ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/20"
+                              : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="font-bold tone-indigo">{qp.deity}</span>
+                            <span className="text-[var(--text-muted)]">
+                              {qp.direction}
+                              {qp.isHorse ? "🐎" : ""}
+                              {qp.isVoid ? "○" : ""}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="font-serif-editorial font-extrabold text-xs sm:text-sm tone-cinnabar">
+                              {qp.door}
+                            </span>
+                            <span className="font-mono text-[10px] font-bold">
+                              {qp.heavenStem}/{qp.earthStem}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] text-[var(--text-muted)] truncate">{qp.star}</span>
+                            <span className={`text-[9.5px] px-1.5 rounded-full font-bold shrink-0 ${badgeClass}`}>
+                              {qp.isZhiShi ? "值使" : qp.rating.slice(0, 2)}
+                            </span>
+                          </div>
+                          {pat81 && (
+                            <div
+                              className={`text-[9.5px] font-bold truncate pt-0.5 border-t border-[var(--border-subtle)]/60 ${
+                                pat81.tier === "大吉格"
+                                  ? "tone-jade"
+                                  : pat81.tier === "中吉格"
+                                  ? "tone-gold"
+                                  : pat81.tier === "凶格警戒"
+                                  ? "tone-cinnabar"
+                                  : "text-[var(--text-muted)]"
+                              }`}
+                            >
+                              {pat81.patternName.split("・")[0]}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Active Palace 《奇門遁甲統宗》 81-Pattern Classical Verse Card */}
+                  {(() => {
+                    const activeQp =
+                      liveQimen.palaces.find((p) => p.direction === facingMountain.dir) ||
+                      liveQimen.byDirection[liveQimen.bestDoorDirection] ||
+                      liveQimen.palaces[0];
+                    const activePat = activeQp
+                      ? lookupQimen81Pattern(activeQp.heavenStem, activeQp.earthStem)
+                      : null;
+                    if (!activeQp || !activePat) return null;
                     return (
-                      <button
-                        key={qp.palaceNum}
-                        type="button"
-                        onClick={() => aimAtDirection(qp.direction, `已對準奇門 ${qp.direction}・${qp.door}`)}
-                        className={`text-left rounded-xl p-2.5 transition-all cursor-pointer border active:scale-[0.97] space-y-1 ${
-                          isSelected
-                            ? "surface-card border-[var(--accent-cinnabar)] ring-2 ring-[var(--accent-cinnabar)]/20"
-                            : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-bold tone-indigo">{qp.deity}</span>
-                          <span className="text-[var(--text-muted)]">
-                            {qp.direction}
-                            {qp.isHorse ? "🐎" : ""}
-                            {qp.isVoid ? "○" : ""}
+                      <div className="antique-frame rounded-xl p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="font-serif-editorial font-extrabold tone-gold">
+                            📜 《奇門遁甲統宗》81 剋應格 · {activeQp.direction}宮（天盤{activeQp.heavenStem}＋地盤{activeQp.earthStem}）
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                              activePat.tier === "大吉格"
+                                ? "pill-jade"
+                                : activePat.tier === "中吉格"
+                                ? "pill-gold"
+                                : activePat.tier === "凶格警戒"
+                                ? "pill-cinnabar"
+                                : "pill-indigo"
+                            }`}
+                          >
+                            {activePat.patternName} · {activePat.tier}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="font-serif-editorial font-extrabold text-xs sm:text-sm tone-cinnabar">
-                            {qp.door}
-                          </span>
-                          <span className="font-mono text-[10px] font-bold">
-                            {qp.heavenStem}/{qp.earthStem}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] text-[var(--text-muted)]">{qp.star}</span>
-                          <span className={`text-[9.5px] px-1.5 rounded-full font-bold ${badgeClass}`}>
-                            {qp.isZhiShi ? "值使" : qp.rating.slice(0, 2)}
-                          </span>
-                        </div>
-                      </button>
+                        <blockquote className="font-serif-editorial italic text-[11.5px] px-2.5 py-1.5 rounded-lg surface-elevated border-l-2 border-[var(--accent-gold)] text-[var(--text-main)]">
+                          「{activePat.classicalVerse}」
+                        </blockquote>
+                        <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                          <strong className="tone-jade">▸ 現代運籌決策：</strong>
+                          {activePat.modernDecision}
+                        </p>
+                      </div>
                     );
-                  })}
+                  })()}
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2">

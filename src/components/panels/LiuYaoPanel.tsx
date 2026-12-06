@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from "react";
 import type { LiuYaoResult, MeihuaHexInfo, MeihuaResult } from "@/lib/types";
 import { castMeihua } from "@/lib/engines/meihuaEngine";
+import {
+  analyzeHexagramStructure,
+  ZENGSHAN_BUYI_16_RULES,
+} from "@/lib/data/ichingClassicsCanonDB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { LIUYAO_GODS_GUIDE, LIUYAO_RELATIVES_GUIDE } from "@/lib/plainGuides";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
@@ -634,6 +638,59 @@ export function LiuYaoPanel() {
           心中默念想問的事情，點擊上方「立即起卦排盤」，系統將免費為你排出完整京房八宮納甲卦盤。
         </div>
       )}
+
+      {/* Classical 《周易・大象傳》 × 錯綜互卦結構透視 × 《增刪卜易》應期法則 */}
+      {result && (() => {
+        const struct = analyzeHexagramStructure(result.baseHexagram.binary);
+        if (!struct) return null;
+        return (
+          <section className="antique-frame rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-serif-editorial font-bold text-sm sm:text-base tone-gold">
+                📖 《周易・大象傳》第 {struct.number} 卦「{struct.name}」× 錯綜互卦多維透視
+              </h4>
+              <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                十翼象傳 × 《增刪卜易》
+              </span>
+            </div>
+
+            <blockquote className="text-xs sm:text-sm font-serif-editorial italic px-3.5 py-2.5 rounded-xl surface-elevated border-l-3 border-[var(--accent-gold)] text-[var(--text-main)]">
+              「{struct.daxiang}」
+              <span className="block not-italic text-xs text-[var(--text-muted)] mt-1">
+                ▸ 現代決策心法：{struct.leadershipLesson}
+              </span>
+            </blockquote>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              {[struct.nuclearHex, struct.inverseHex, struct.oppositeHex]
+                .filter(Boolean)
+                .map((hx) => (
+                  <div
+                    key={hx!.relation}
+                    className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1"
+                  >
+                    <div className="text-[10.5px] font-bold tone-indigo">{hx!.relation}</div>
+                    <div className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
+                      {hx!.name}
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {ZENGSHAN_BUYI_16_RULES.slice(0, 4).map((rule) => (
+                <div key={rule.id} className="surface-elevated rounded-xl p-2.5 text-[11px] space-y-0.5">
+                  <div className="font-bold tone-cinnabar">
+                    {rule.sourceBook} · {rule.title}
+                  </div>
+                  <div className="italic text-[var(--text-main)]/90">「{rule.quote}」</div>
+                  <div className="text-[var(--text-muted)]">{rule.plainGuide}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Six Relatives & Six Gods Quick Reference Guide */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

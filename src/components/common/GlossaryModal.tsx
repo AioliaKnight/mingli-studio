@@ -486,7 +486,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               </span>
             </h3>
             <p className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">
-              跨 12 座權威資料庫全域檢索：八字六十甲子、紫微星格、周易 64 卦、偉特 78 牌、盧恩 24 符、二十四山九星、印度 27 月宿與生命靈數
+              跨 {kbStats.tables.length} 座權威典籍資料庫全域檢索：窮通寶鑑 120 局、滴天髓、紫微骨髓賦、奇門 81 格、周易大象、占星 36 旬度與貝赫尼亞恆星、基因天命 64 閘門
             </p>
           </div>
           <button
@@ -536,7 +536,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="跨 12 庫全域搜尋：喜用神、九紫、巽山、馬頭宿、高塔、菲胡、紫微、地天泰、魁罡、丙寅、20-34..."
+              placeholder={`跨 ${kbStats.tables.length} 座典籍庫全域搜尋：窮通、滴天髓、青龍返首、軒轅十四、骨髓賦、喜用神、九紫、地天泰、29...`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
@@ -557,7 +557,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           {globalHits.length > 0 && libTab !== "vault" && (
             <div className="rounded-xl p-2.5 surface-elevated border border-[var(--accent-gold)]/45 space-y-1.5">
               <div className="text-[10.5px] font-bold tone-gold flex items-center justify-between">
-                <span>✦ 跨 12 座資料庫即時檢索命中（{globalHits.length} 筆，點擊卡片直達分類）</span>
+                <span>✦ 跨 {kbStats.tables.length} 座資料庫即時檢索命中（{globalHits.length} 筆，點擊卡片直達分類）</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
                 {globalHits.slice(0, 8).map((hit) => (
