@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { MotionTabStage } from "@/components/common/MotionPrimitives";
@@ -19,21 +20,87 @@ import {
 } from "@/lib/storage";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
 import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
-import { PersonalDossierPanel } from "@/components/panels/PersonalDossierPanel";
-import { BaziPanel } from "@/components/panels/BaziPanel";
-import { FortuneKLineChart } from "@/components/panels/FortuneKLineChart";
-import { ZiWeiGrid } from "@/components/panels/ZiWeiGrid";
-import { NatalChartPanel } from "@/components/panels/NatalChartPanel";
-import { HumanDesignPanel } from "@/components/panels/HumanDesignPanel";
-import { TarotPanel } from "@/components/panels/TarotPanel";
-import { RunesPanel } from "@/components/panels/RunesPanel";
-import { LiuYaoPanel } from "@/components/panels/LiuYaoPanel";
-import { CompatAndTimingPanel, CrossVerificationPanel } from "@/components/panels/CrossAndToolsPanel";
-import { GlossaryModal } from "@/components/common/GlossaryModal";
-import { PricingModal } from "@/components/common/PricingModal";
-import { MasterConsultantModal } from "@/components/common/MasterConsultantModal";
-import { CommercialInfoModal, type CommercialTab } from "@/components/common/CommercialInfoModal";
+import type { CommercialTab } from "@/components/common/CommercialInfoModal";
 import { AppDialog } from "@/components/common/AppDialog";
+
+function PanelLoadingSkeleton() {
+  return (
+    <div className="antique-frame rounded-2xl p-6 space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-lg skeleton-shimmer shrink-0" />
+        <div className="space-y-2 flex-1">
+          <div className="h-4 w-44 rounded skeleton-shimmer" />
+          <div className="h-3 w-64 max-w-full rounded skeleton-shimmer" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="h-44 rounded-xl skeleton-shimmer" />
+        <div className="h-44 rounded-xl skeleton-shimmer" />
+      </div>
+    </div>
+  );
+}
+
+const PersonalDossierPanel = dynamic(
+  () => import("@/components/panels/PersonalDossierPanel").then((m) => m.PersonalDossierPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const BaziPanel = dynamic(
+  () => import("@/components/panels/BaziPanel").then((m) => m.BaziPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const FortuneKLineChart = dynamic(
+  () => import("@/components/panels/FortuneKLineChart").then((m) => m.FortuneKLineChart),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const ZiWeiGrid = dynamic(
+  () => import("@/components/panels/ZiWeiGrid").then((m) => m.ZiWeiGrid),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const NatalChartPanel = dynamic(
+  () => import("@/components/panels/NatalChartPanel").then((m) => m.NatalChartPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const HumanDesignPanel = dynamic(
+  () => import("@/components/panels/HumanDesignPanel").then((m) => m.HumanDesignPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const TarotPanel = dynamic(
+  () => import("@/components/panels/TarotPanel").then((m) => m.TarotPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const RunesPanel = dynamic(
+  () => import("@/components/panels/RunesPanel").then((m) => m.RunesPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const LiuYaoPanel = dynamic(
+  () => import("@/components/panels/LiuYaoPanel").then((m) => m.LiuYaoPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const CompatAndTimingPanel = dynamic(
+  () => import("@/components/panels/CrossAndToolsPanel").then((m) => m.CompatAndTimingPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const CrossVerificationPanel = dynamic(
+  () => import("@/components/panels/CrossAndToolsPanel").then((m) => m.CrossVerificationPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const GlossaryModal = dynamic(
+  () => import("@/components/common/GlossaryModal").then((m) => m.GlossaryModal),
+  { ssr: false }
+);
+const PricingModal = dynamic(
+  () => import("@/components/common/PricingModal").then((m) => m.PricingModal),
+  { ssr: false }
+);
+const MasterConsultantModal = dynamic(
+  () => import("@/components/common/MasterConsultantModal").then((m) => m.MasterConsultantModal),
+  { ssr: false }
+);
+const CommercialInfoModal = dynamic(
+  () => import("@/components/common/CommercialInfoModal").then((m) => m.CommercialInfoModal),
+  { ssr: false }
+);
 import {
   BirthProfileForm,
   type BirthFormState,
@@ -883,29 +950,37 @@ export default function HomePage() {
             loading={loading}
           />
         </AppDialog>
-        <GlossaryModal open={showGlossary} onClose={() => setShowGlossary(false)} />
-        <PricingModal
-          open={showPricing}
-          currentTier={tier}
-          onSelectTier={handleSelectTier}
-          onClose={() => setShowPricing(false)}
-        />
-        <MasterConsultantModal
-          open={showConsult}
-          onClose={() => setShowConsult(false)}
-          analysis={analysis}
-          userName={form.name.trim() || "緣主"}
-          tier={tier}
-          onUpgradeClick={() => {
-            setShowConsult(false);
-            setShowPricing(true);
-          }}
-        />
-        <CommercialInfoModal
-          open={legalTab !== null}
-          initialTab={legalTab || "faq"}
-          onClose={() => setLegalTab(null)}
-        />
+        {showGlossary && (
+          <GlossaryModal open={showGlossary} onClose={() => setShowGlossary(false)} />
+        )}
+        {showPricing && (
+          <PricingModal
+            open={showPricing}
+            currentTier={tier}
+            onSelectTier={handleSelectTier}
+            onClose={() => setShowPricing(false)}
+          />
+        )}
+        {showConsult && (
+          <MasterConsultantModal
+            open={showConsult}
+            onClose={() => setShowConsult(false)}
+            analysis={analysis}
+            userName={form.name.trim() || "緣主"}
+            tier={tier}
+            onUpgradeClick={() => {
+              setShowConsult(false);
+              setShowPricing(true);
+            }}
+          />
+        )}
+        {legalTab !== null && (
+          <CommercialInfoModal
+            open={legalTab !== null}
+            initialTab={legalTab || "faq"}
+            onClose={() => setLegalTab(null)}
+          />
+        )}
       </div>
     </div>
   );
