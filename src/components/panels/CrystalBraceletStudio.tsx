@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Gem,
   Sparkles,
@@ -11,16 +11,53 @@ import {
   Layers,
 } from "lucide-react";
 import type { ElementName } from "@/lib/types";
-import { RUNE_BY_ID, WUXING_THEME_COLORS } from "@/lib/engines/bindruneEngine";
+import { WUXING_THEME_COLORS } from "@/lib/engines/bindruneEngine";
 import {
-  buildBraceletSpecCardSvg,
   computeBraceletBeadCount,
   CRYSTAL_BY_ID,
   CRYSTAL_CATALOG_15,
   generateBraceletBeads,
   type BraceletPattern,
+  type CrystalDef,
   type SpacerMetal,
 } from "@/lib/engines/crystalBraceletEngine";
+import {
+  drawPhotorealisticBead,
+  renderBraceletSpecCardDataUrl,
+  renderBraceletToCanvas,
+  type BeadHitPoint,
+  type BraceletTrayTheme,
+} from "@/lib/engines/crystalBraceletRenderer";
+
+/** Photorealistic mini Retina mineral bead swatch for recipe & 15-crystal catalog */
+function MineralBeadSwatch({ crystal, size = 28 }: { crystal: CrystalDef; size?: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const cvs = ref.current;
+    if (!cvs) return;
+    const dpr = Math.min(window.devicePixelRatio || 2, 2);
+    cvs.width = Math.round(size * dpr);
+    cvs.height = Math.round(size * dpr);
+    const ctx = cvs.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    drawPhotorealisticBead(ctx, crystal, size / 2, size / 2, size * 0.43, {
+      seed: 313 + crystal.id.charCodeAt(0) * 19 + crystal.id.length * 7,
+      trayTheme: "travertine",
+      drawShadow: true,
+    });
+  }, [crystal, size]);
+
+  return (
+    <canvas
+      ref={ref}
+      style={{ width: size, height: size }}
+      className="shrink-0 block"
+      aria-hidden="true"
+    />
+  );
+}
 
 interface CrystalBraceletStudioProps {
   userName?: string;
@@ -81,8 +118,12 @@ export function CrystalBraceletStudio({
   const [beads, setBeads] = useState<string[]>(initialDesign.beads);
   const [charmRuneId, setCharmRuneId] = useState<string | null>(initialDesign.recommendedCharmRuneId);
   const [selectedBeadIdx, setSelectedBeadIdx] = useState<number>(0);
+  const [hoveredBeadIdx, setHoveredBeadIdx] = useState<number | null>(null);
+  const [trayTheme, setTrayTheme] = useState<BraceletTrayTheme>("travertine");
   const [catalogFilter, setCatalogFilter] = useState<ElementName | "全部">("全部");
   const [flashMsg, setFlashMsg] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hitPointsRef = useRef<BeadHitPoint[]>([]);
 
   const regenerate = (
     nextEls: ElementName[],
@@ -129,56 +170,76 @@ export function CrystalBraceletStudio({
   const focusedCrystal = CRYSTAL_BY_ID[beads[selectedBeadIdx] || beads[0]] || CRYSTAL_CATALOG_15[0];
 
   const handleDownloadSpecCard = () => {
-    const svgStr = buildBraceletSpecCardSvg({
+    const pngUrl = renderBraceletSpecCardDataUrl({
       beads,
       wristCm,
       beadMm,
       spacerMetal,
       charmRuneId,
       targetElements,
+      trayTheme,
       userName,
     });
-    const img = new Image();
-    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1200;
-      canvas.height = 1200;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, 1200, 1200);
-        const pngUrl = canvas.toDataURL("image/png");
-        const a = document.createElement("a");
-        a.href = pngUrl;
-        a.download = `mingli-crystal-bracelet-${targetElements.join("-")}-${beadMm}mm.png`;
-        a.click();
-        setFlashMsg("已下載 1200×1200 水晶訂製規格卡 PNG（可直接給水晶店配珠）");
-        setTimeout(() => setFlashMsg(null), 2800);
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    if (!pngUrl) return;
+    const a = document.createElement("a");
+    a.href = pngUrl;
+    a.download = `mingli-crystal-bracelet-${targetElements.join("-")}-${beadMm}mm.png`;
+    a.click();
+    setFlashMsg("已下載 1200×1200 寫實水晶訂製規格卡 PNG（可直接給水晶店配珠）");
+    setTimeout(() => setFlashMsg(null), 2800);
   };
 
-  // SVG Bracelet coordinates (420x420)
-  const cx = 210;
-  const cy = 196;
-  const ringR = 132;
-  const beadR = Math.min(22, Math.max(12, (Math.PI * ringR) / Math.max(beads.length, 1) - 2.2));
-  const spacerHex =
-    spacerMetal === "gold_18k"
-      ? "#eab308"
-      : spacerMetal === "silver_925"
-      ? "#cbd5e1"
-      : "#3f3f46";
+  // Render Photorealistic High-DPI Retina Crystal Bracelet Canvas
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const logicalSize = 460;
+    const dpr = Math.min(window.devicePixelRatio || 2, 2);
+    canvas.width = logicalSize * dpr;
+    canvas.height = logicalSize * dpr;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hitPointsRef.current = renderBraceletToCanvas(ctx, logicalSize, logicalSize, {
+      beads,
+      wristCm,
+      beadMm,
+      spacerMetal,
+      charmRuneId,
+      targetElements,
+      trayTheme,
+      selectedBeadIdx,
+      hoveredBeadIdx,
+      showCenterCaption: true,
+    });
+  }, [
+    beads,
+    wristCm,
+    beadMm,
+    spacerMetal,
+    charmRuneId,
+    targetElements,
+    trayTheme,
+    selectedBeadIdx,
+    hoveredBeadIdx,
+  ]);
+
+  const findHitBead = (e: React.MouseEvent<HTMLCanvasElement>): number | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 460;
+    const y = ((e.clientY - rect.top) / rect.height) * 460;
+    for (const pt of hitPointsRef.current) {
+      if (Math.hypot(x - pt.x, y - pt.y) <= pt.r + 4) return pt.index;
+    }
+    return null;
+  };
 
   const filteredCatalog = useMemo(() => {
     if (catalogFilter === "全部") return CRYSTAL_CATALOG_15;
     return CRYSTAL_CATALOG_15.filter((c) => c.wuxing === catalogFilter);
   }, [catalogFilter]);
-
-  const activeCharmRune = charmRuneId ? RUNE_BY_ID[charmRuneId] : null;
 
   return (
     <div className="space-y-4">
@@ -249,165 +310,64 @@ export function CrystalBraceletStudio({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Interactive 3D-Shaded Circular Crystal Bracelet Preview */}
         <div className="lg:col-span-6 surface-card rounded-2xl p-4 border border-[var(--border-subtle)] space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-serif-editorial font-bold text-sm tone-gold">
-              ✦ 點選任一水晶珠即可單顆微調（共 {beads.length} 顆 · {beadMm}mm）
+              ✦ 點選任一水晶珠即時微調（{beads.length} 顆 · {beadMm}mm）
             </span>
-            <button
-              type="button"
-              onClick={() => regenerate(targetElements, wristCm, beadMm, pattern)}
-              className="text-[11px] px-2 py-1 rounded-lg surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer inline-flex items-center gap-1"
-            >
-              <RotateCcw className="w-3 h-3" />
-              重排
-            </button>
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-0.5 p-0.5 rounded-lg surface-elevated text-[10.5px]">
+                <button
+                  type="button"
+                  onClick={() => setTrayTheme("travertine")}
+                  className={`px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                    trayTheme === "travertine"
+                      ? "btn-imperial"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  溫潤大理石盤
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrayTheme("velvet")}
+                  className={`px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                    trayTheme === "velvet"
+                      ? "btn-imperial"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  暗夜絲絨盤
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => regenerate(targetElements, wristCm, beadMm, pattern)}
+                className="text-[11px] px-2 py-1 rounded-lg surface-elevated text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                重排
+              </button>
+            </div>
           </div>
 
           <div
-            className="rounded-2xl border border-[var(--accent-gold)]/30 p-3 flex items-center justify-center"
-            style={{
-              background:
-                "radial-gradient(ellipse at 50% 45%, #1c1830 0%, #100e1c 65%, #090812 100%)",
-            }}
+            className={`rounded-2xl overflow-hidden border border-[var(--accent-gold)]/35 shadow-inner flex items-center justify-center transition-colors ${
+              trayTheme === "velvet" ? "bg-[#07070c]" : "bg-[#dfd2be]"
+            }`}
           >
-            <svg viewBox="0 0 420 420" className="w-full max-w-[380px] h-auto select-none">
-              <defs>
-                {CRYSTAL_CATALOG_15.map((c) => (
-                  <radialGradient key={c.id} id={`ui-bead-${c.id}`} cx="32%" cy="28%" r="68%">
-                    <stop offset="0%" stopColor={c.highlightHex} />
-                    <stop offset="48%" stopColor={c.midHex} />
-                    <stop offset="100%" stopColor={c.deepHex} />
-                  </radialGradient>
-                ))}
-                <filter id="beadShadow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000" floodOpacity="0.55" />
-                </filter>
-              </defs>
-
-              {/* Soft cord guide */}
-              <circle
-                cx={cx}
-                cy={cy}
-                r={ringR}
-                fill="none"
-                stroke="rgba(253, 224, 71, 0.22)"
-                strokeWidth="2.5"
-              />
-
-              {/* Center Info Readout */}
-              <text
-                x={cx}
-                y={cy - 10}
-                textAnchor="middle"
-                fontSize="16"
-                fontWeight="800"
-                fill="#fde68a"
-              >
-                補{targetElements.join("・")}能量串
-              </text>
-              <text
-                x={cx}
-                y={cy + 12}
-                textAnchor="middle"
-                fontSize="11"
-                fontWeight="600"
-                fill="#cbd5e1"
-              >
-                手圍 {wristCm} cm · {beadMm}mm × {beads.length} 顆
-              </text>
-              <text
-                x={cx}
-                y={cy + 30}
-                textAnchor="middle"
-                fontSize="9.5"
-                fill="#94a3b8"
-              >
-                已選第 #{selectedBeadIdx + 1} 顆：{focusedCrystal.nameZh}
-              </text>
-
-              {/* Individual Clickable Crystal Beads */}
-              {beads.map((id, idx) => {
-                const angle = (idx * 2 * Math.PI) / beads.length - Math.PI / 2;
-                const bx = cx + Math.cos(angle) * ringR;
-                const by = cy + Math.sin(angle) * ringR;
-                const isSel = idx === selectedBeadIdx;
-
-                const spAngle = ((idx + 0.5) * 2 * Math.PI) / beads.length - Math.PI / 2;
-                const sx = cx + Math.cos(spAngle) * ringR;
-                const sy = cy + Math.sin(spAngle) * ringR;
-                const showSpacer =
-                  idx === 0 || idx === beads.length - 1 || idx === Math.floor(beads.length / 2);
-
-                return (
-                  <g key={`bead-${idx}`}>
-                    {showSpacer && (
-                      <circle
-                        cx={sx}
-                        cy={sy}
-                        r="4.2"
-                        fill={spacerHex}
-                        stroke="#fff"
-                        strokeWidth="0.8"
-                      />
-                    )}
-                    <g
-                      className="cursor-pointer"
-                      onClick={() => setSelectedBeadIdx(idx)}
-                      filter="url(#beadShadow)"
-                    >
-                      <title>{`第 ${idx + 1} 顆：${CRYSTAL_BY_ID[id]?.nameZh}（點擊選取並替換）`}</title>
-                      {isSel && (
-                        <circle
-                          cx={bx}
-                          cy={by}
-                          r={beadR + 4.5}
-                          fill="none"
-                          stroke="#fde047"
-                          strokeWidth="2.2"
-                          strokeDasharray="4 2.5"
-                        />
-                      )}
-                      <circle
-                        cx={bx}
-                        cy={by}
-                        r={beadR}
-                        fill={`url(#ui-bead-${id})`}
-                        stroke={isSel ? "#ffffff" : "rgba(255,255,255,0.28)"}
-                        strokeWidth={isSel ? "1.8" : "1"}
-                      />
-                      {/* Glossy crystal catchlight */}
-                      <ellipse
-                        cx={bx - beadR * 0.28}
-                        cy={by - beadR * 0.3}
-                        rx={beadR * 0.24}
-                        ry={beadR * 0.14}
-                        fill="#ffffff"
-                        opacity="0.56"
-                        transform={`rotate(-28 ${bx - beadR * 0.28} ${by - beadR * 0.3})`}
-                      />
-                    </g>
-                  </g>
-                );
-              })}
-
-              {/* Optional Hanging Nordic Rune Silver/Gold Talisman Charm */}
-              {activeCharmRune && (
-                <g transform={`translate(${cx}, ${cy + ringR + beadR + 24})`}>
-                  <line x1="0" y1="-22" x2="0" y2="-11" stroke={spacerHex} strokeWidth="2.2" />
-                  <circle cx="0" cy="0" r="16" fill="#161422" stroke={spacerHex} strokeWidth="2.2" />
-                  <text
-                    x="0"
-                    y="6"
-                    textAnchor="middle"
-                    fontSize="18"
-                    fontWeight="800"
-                    fill={spacerHex}
-                  >
-                    {activeCharmRune.glyph}
-                  </text>
-                </g>
-              )}
-            </svg>
+            <canvas
+              ref={canvasRef}
+              onClick={(e) => {
+                const hit = findHitBead(e);
+                if (hit !== null) setSelectedBeadIdx(hit);
+              }}
+              onMouseMove={(e) => setHoveredBeadIdx(findHitBead(e))}
+              onMouseLeave={() => setHoveredBeadIdx(null)}
+              className={`w-full aspect-square block select-none ${
+                hoveredBeadIdx !== null ? "cursor-pointer" : "cursor-default"
+              }`}
+              aria-label="寫實天然五行水晶手串互動預覽"
+            />
           </div>
 
           {/* Sizing, Pattern, Metal & Charm Controls */}
@@ -565,12 +525,7 @@ export function CrystalBraceletStudio({
                   className="surface-elevated rounded-xl px-3 py-2 border border-[var(--border-subtle)] flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-6 h-6 rounded-full shrink-0 border border-white/40 shadow-xs"
-                      style={{
-                        background: `radial-gradient(circle at 32% 28%, ${crystal.highlightHex}, ${crystal.midHex} 55%, ${crystal.deepHex})`,
-                      }}
-                    />
+                    <MineralBeadSwatch crystal={crystal} size={30} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-extrabold text-[var(--text-main)]">
@@ -646,12 +601,7 @@ export function CrystalBraceletStudio({
                         : "surface-elevated border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/60"
                     }`}
                   >
-                    <span
-                      className="w-6 h-6 rounded-full shrink-0 border border-white/40 shadow-2xs"
-                      style={{
-                        background: `radial-gradient(circle at 32% 28%, ${c.highlightHex}, ${c.midHex} 55%, ${c.deepHex})`,
-                      }}
-                    />
+                    <MineralBeadSwatch crystal={c} size={30} />
                     <div className="min-w-0">
                       <div className="text-[11px] font-bold text-[var(--text-main)] truncate">
                         {c.nameZh}

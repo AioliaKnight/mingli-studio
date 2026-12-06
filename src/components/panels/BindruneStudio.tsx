@@ -103,9 +103,10 @@ export function BindruneStudio({
   const [layout, setLayout] = useState<BindruneLayout>("mirrored");
   const [style, setStyle] = useState<BindruneStyle>("nordic_gold");
   const [frame, setFrame] = useState<BindruneFrame>("futhark_ring");
-  const [strokeWidth, setStrokeWidth] = useState<number>(6.2);
+  const [strokeWidth, setStrokeWidth] = useState<number>(4.2);
   const [previewBackdrop, setPreviewBackdrop] = useState<PreviewBackdrop>("canvas");
   const [skinInkMode, setSkinInkMode] = useState<"tattoo_black" | "tattoo_cinnabar">("tattoo_black");
+  const [skinScale, setSkinScale] = useState<"sm" | "md" | "lg">("md");
   const [latinNameInput, setLatinNameInput] = useState<string>("Leo");
   const [pickerFilter, setPickerFilter] = useState<ElementName | "全部">("全部");
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
@@ -422,68 +423,290 @@ export function BindruneStudio({
             </div>
 
             {/* Live Vector Stage */}
-            <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] flex items-center justify-center min-h-[340px] sm:min-h-[400px]">
+            <div
+              className={`relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] flex items-center justify-center min-h-[360px] sm:min-h-[420px] transition-colors ${
+                previewBackdrop !== "canvas"
+                  ? "bg-[#181414]"
+                  : style === "nordic_gold"
+                  ? "bg-[#08080e]"
+                  : style === "astral_glow"
+                  ? "bg-[#060713]"
+                  : style === "carved_stone"
+                  ? "bg-[#e1d4be]"
+                  : "bg-[#f3ece0]"
+              }`}
+            >
               {previewBackdrop === "canvas" ? (
                 <div
-                  className="w-full max-w-[390px] aspect-square mx-auto p-2 [&_svg]:w-full [&_svg]:h-full [&_svg]:block"
+                  className="w-full max-w-[440px] aspect-square mx-auto [&_svg]:w-full [&_svg]:h-full [&_svg]:block"
                   dangerouslySetInnerHTML={{ __html: svgMarkup }}
                 />
               ) : (
-                /* Realistic Warm Skin-Tone Forearm / Wrist Tattoo Preview */
-                <div
-                  className="relative w-full h-[380px] sm:h-[410px] flex items-center justify-center overflow-hidden"
-                  style={{
-                    background:
-                      previewBackdrop === "skin_forearm"
-                        ? "linear-gradient(125deg, #d8b59a 0%, #e5c4a8 35%, #e9cbb2 52%, #cda486 85%, #b58a6d 100%)"
-                        : "linear-gradient(145deg, #d9b89d 0%, #ebd0b8 45%, #d6b193 85%, #bc9375 100%)",
-                  }}
-                >
-                  {/* Subtle anatomical shadow edges for forearm/wrist realism */}
-                  <div
-                    className="absolute inset-0 pointer-events-none"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse at 50% 48%, transparent 32%, rgba(72,44,24,0.28) 100%)",
-                    }}
-                  />
-                  {/* Tattoo ink color toggle right on skin preview */}
-                  <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-xl text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => setSkinInkMode("tattoo_black")}
-                      className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
-                        skinInkMode === "tattoo_black"
-                          ? "bg-white text-slate-950"
-                          : "text-slate-200 hover:bg-white/10"
-                      }`}
-                    >
-                      純黑墨
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSkinInkMode("tattoo_cinnabar")}
-                      className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
-                        skinInkMode === "tattoo_cinnabar"
-                          ? "bg-rose-600 text-white"
-                          : "text-rose-200 hover:bg-white/10"
-                      }`}
-                    >
-                      朱砂紅墨
-                    </button>
+                /* Editorial Studio Chiaroscuro Anatomical Skin Try-On Stage */
+                <div className="relative w-full h-[390px] sm:h-[420px] flex items-center justify-center overflow-hidden bg-[#181414]">
+                  {/* Sculpted Studio-Lit Anatomical Silhouette Backdrop */}
+                  <svg
+                    viewBox="0 0 600 440"
+                    className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                    preserveAspectRatio="xMidYMid slice"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <radialGradient id="studioBgGrad" cx="46%" cy="38%" r="72%">
+                        <stop offset="0%" stopColor="#2c2421" />
+                        <stop offset="65%" stopColor="#191514" />
+                        <stop offset="100%" stopColor="#0f0c0c" />
+                      </radialGradient>
+                      <linearGradient id="skinLightArm" x1="15%" y1="15%" x2="88%" y2="85%">
+                        <stop offset="0%" stopColor="#c59c7e" />
+                        <stop offset="32%" stopColor="#e5c4a8" />
+                        <stop offset="56%" stopColor="#edd1b8" />
+                        <stop offset="82%" stopColor="#cba385" />
+                        <stop offset="100%" stopColor="#9c7358" />
+                      </linearGradient>
+                      <radialGradient id="skinLightTorso" cx="48%" cy="34%" r="64%">
+                        <stop offset="0%" stopColor="#f0d5be" />
+                        <stop offset="48%" stopColor="#e1bca0" />
+                        <stop offset="82%" stopColor="#be9477" />
+                        <stop offset="100%" stopColor="#8d654d" />
+                      </radialGradient>
+                      <linearGradient id="clavicleShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#7a4e36" stopOpacity="0.42" />
+                        <stop offset="50%" stopColor="#f8e3cf" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="#8c5f44" stopOpacity="0.22" />
+                      </linearGradient>
+                      <filter id="skinSoftBlur" x="-15%" y="-15%" width="130%" height="130%">
+                        <feGaussianBlur stdDeviation="8" />
+                      </filter>
+                      <filter id="skinMicroGrain">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="3" stitchTiles="stitch" />
+                        <feColorMatrix type="saturate" values="0" />
+                      </filter>
+                      <pattern id="skinGrainPat" width="120" height="120" patternUnits="userSpaceOnUse">
+                        <rect width="120" height="120" filter="url(#skinMicroGrain)" />
+                      </pattern>
+                    </defs>
+
+                    <rect width="600" height="440" fill="url(#studioBgGrad)" />
+
+                    {previewBackdrop === "skin_forearm" && (
+                      <g>
+                        {/* Cast drop shadow behind sculpted inner forearm */}
+                        <path
+                          d="M -40,295 C 120,250 280,190 480,108 L 630,52 L 660,185 C 460,268 295,338 95,435 L -40,460 Z"
+                          fill="#090707"
+                          opacity="0.58"
+                          filter="url(#skinSoftBlur)"
+                        />
+                        {/* Sculpted diagonal inner forearm */}
+                        <path
+                          d="M -30,275 C 130,228 290,168 475,92 L 620,38 L 650,165 C 460,248 300,315 110,412 L -30,442 Z"
+                          fill="url(#skinLightArm)"
+                        />
+                        {/* Soft specular skin highlight ridge */}
+                        <path
+                          d="M 20,318 C 175,260 330,196 540,108"
+                          fill="none"
+                          stroke="#fff1e2"
+                          strokeWidth="36"
+                          strokeLinecap="round"
+                          opacity="0.22"
+                          filter="url(#skinSoftBlur)"
+                        />
+                        {/* Subtle inner muscle contour shadow */}
+                        <path
+                          d="M 45,382 C 210,320 380,250 590,162"
+                          fill="none"
+                          stroke="#6e452e"
+                          strokeWidth="22"
+                          opacity="0.24"
+                          filter="url(#skinSoftBlur)"
+                        />
+                      </g>
+                    )}
+
+                    {previewBackdrop === "skin_wrist" && (
+                      <g>
+                        <path
+                          d="M 162,450 C 168,350 182,250 188,165 C 192,110 175,55 190,-10 L 410,-10 C 424,55 408,112 414,168 C 420,250 432,350 438,450 Z"
+                          fill="#090707"
+                          opacity="0.52"
+                          filter="url(#skinSoftBlur)"
+                        />
+                        <path
+                          d="M 172,450 C 178,348 192,248 198,162 C 202,108 186,52 200,-10 L 400,-10 C 414,52 398,108 402,162 C 408,248 422,348 428,450 Z"
+                          fill="url(#skinLightTorso)"
+                        />
+                        {/* Delicate horizontal wrist creases at top */}
+                        <path d="M 218,106 Q 300,118 382,106" fill="none" stroke="#996c52" strokeWidth="1.4" opacity="0.34" />
+                        <path d="M 224,119 Q 300,128 376,119" fill="none" stroke="#996c52" strokeWidth="1.0" opacity="0.24" />
+                        {/* Flexor tendon subtle vertical highlights */}
+                        <path d="M 284,128 L 280,390" fill="none" stroke="#fff2e4" strokeWidth="14" opacity="0.18" filter="url(#skinSoftBlur)" />
+                        <path d="M 316,128 L 320,390" fill="none" stroke="#85583f" strokeWidth="10" opacity="0.15" filter="url(#skinSoftBlur)" />
+                      </g>
+                    )}
+
+                    {previewBackdrop === "skin_collar" && (
+                      <g>
+                        {/* Graceful neck + collarbone + décolletage studio silhouette */}
+                        <path
+                          d="M 188,-10 C 194,62 184,112 135,142 C 74,178 15,204 -20,235 L -20,450 L 620,450 L 620,235 C 585,204 526,178 465,142 C 416,112 406,62 412,-10 Z"
+                          fill="url(#skinLightTorso)"
+                        />
+                        {/* Suprasternal notch hollow shadow */}
+                        <ellipse cx="300" cy="146" rx="34" ry="22" fill="#7c5038" opacity="0.32" filter="url(#skinSoftBlur)" />
+                        {/* Left & right sculpted clavicle ridge highlight + under-clavicle shadow */}
+                        <path d="M 65,186 Q 178,154 274,158" fill="none" stroke="url(#clavicleShadow)" strokeWidth="20" strokeLinecap="round" filter="url(#skinSoftBlur)" />
+                        <path d="M 535,186 Q 422,154 326,158" fill="none" stroke="url(#clavicleShadow)" strokeWidth="20" strokeLinecap="round" filter="url(#skinSoftBlur)" />
+                        <path d="M 80,180 Q 182,150 272,155" fill="none" stroke="#fff3e6" strokeWidth="5.5" opacity="0.44" filter="url(#skinSoftBlur)" />
+                        <path d="M 520,180 Q 418,150 328,155" fill="none" stroke="#fff3e6" strokeWidth="5.5" opacity="0.44" filter="url(#skinSoftBlur)" />
+                        {/* Minimalist black silk drape hint along bottom corners */}
+                        <path d="M -20,360 Q 120,348 210,450 L -20,450 Z" fill="#131012" opacity="0.88" />
+                        <path d="M 620,360 Q 480,348 390,450 L 620,450 Z" fill="#131012" opacity="0.88" />
+                      </g>
+                    )}
+
+                    {previewBackdrop === "skin_nape" && (
+                      <g>
+                        {/* Back of neck & shoulders editorial silhouette */}
+                        <path
+                          d="M 192,-10 C 196,74 185,126 115,158 C 46,188 10,206 -20,242 L -20,450 L 620,450 L 620,242 C 590,206 554,188 485,158 C 415,126 404,74 408,-10 Z"
+                          fill="url(#skinLightTorso)"
+                        />
+                        {/* Soft updo hair shadow at upper neck */}
+                        <path d="M 160,-15 Q 300,72 440,-15 Z" fill="#181210" opacity="0.72" filter="url(#skinSoftBlur)" />
+                        {/* Delicate cervical spine center valley */}
+                        <path d="M 300,82 L 300,425" fill="none" stroke="#7c5038" strokeWidth="20" opacity="0.22" filter="url(#skinSoftBlur)" />
+                        <path d="M 248,175 Q 230,275 245,380" fill="none" stroke="#fff0e0" strokeWidth="24" opacity="0.16" filter="url(#skinSoftBlur)" />
+                        <path d="M 352,175 Q 370,275 355,380" fill="none" stroke="#fff0e0" strokeWidth="24" opacity="0.16" filter="url(#skinSoftBlur)" />
+                      </g>
+                    )}
+
+                    {/* Subtle organic skin pore texture overlay */}
+                    <rect width="600" height="440" fill="url(#skinGrainPat)" opacity="0.06" />
+                    {/* Editorial soft studio vignette */}
+                    <rect width="600" height="440" fill="none" stroke="#000000" strokeWidth="48" opacity="0.22" filter="url(#skinSoftBlur)" />
+                  </svg>
+
+                  {/* Top Controls: Ink Mode + Tattoo Scale */}
+                  <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-0.5 bg-black/55 backdrop-blur-md p-1 rounded-xl text-[10px]">
+                      {(
+                        [
+                          ["sm", "微細"],
+                          ["md", "標準"],
+                          ["lg", "大圖"],
+                        ] as const
+                      ).map(([sz, lbl]) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setSkinScale(sz)}
+                          className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
+                            skinScale === sz
+                              ? "bg-amber-200/90 text-slate-950"
+                              : "text-slate-200 hover:bg-white/10"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-xl text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setSkinInkMode("tattoo_black")}
+                        className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
+                          skinInkMode === "tattoo_black"
+                            ? "bg-white text-slate-950"
+                            : "text-slate-200 hover:bg-white/10"
+                        }`}
+                      >
+                        純黑墨
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSkinInkMode("tattoo_cinnabar")}
+                        className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer ${
+                          skinInkMode === "tattoo_cinnabar"
+                            ? "bg-rose-700 text-white"
+                            : "text-rose-200 hover:bg-white/10"
+                        }`}
+                      >
+                        朱砂紅墨
+                      </button>
+                    </div>
                   </div>
-                  {/* Tattoo ink blended naturally into skin */}
+
+                  {/* Tattoo Ink Organically Blended Into Skin Contour */}
                   <div
-                    className={`${
-                      previewBackdrop === "skin_wrist" || previewBackdrop === "skin_collar"
-                        ? "w-40 h-40"
-                        : previewBackdrop === "skin_nape"
-                        ? "w-48 h-48"
-                        : "w-64 h-64"
-                    } opacity-[0.86] mix-blend-multiply drop-shadow-[0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-300 [&_svg]:w-full [&_svg]:h-full [&_svg]:block`}
+                    className="relative z-[2] transition-all duration-300 [&_svg]:w-full [&_svg]:h-full [&_svg]:block"
+                    style={{
+                      width:
+                        previewBackdrop === "skin_wrist"
+                          ? skinScale === "sm"
+                            ? 116
+                            : skinScale === "lg"
+                            ? 168
+                            : 142
+                          : previewBackdrop === "skin_collar"
+                          ? skinScale === "sm"
+                            ? 108
+                            : skinScale === "lg"
+                            ? 162
+                            : 134
+                          : previewBackdrop === "skin_nape"
+                          ? skinScale === "sm"
+                            ? 130
+                            : skinScale === "lg"
+                            ? 200
+                            : 168
+                          : skinScale === "sm"
+                          ? 148
+                          : skinScale === "lg"
+                          ? 228
+                          : 192,
+                      height:
+                        previewBackdrop === "skin_wrist"
+                          ? skinScale === "sm"
+                            ? 116
+                            : skinScale === "lg"
+                            ? 168
+                            : 142
+                          : previewBackdrop === "skin_collar"
+                          ? skinScale === "sm"
+                            ? 108
+                            : skinScale === "lg"
+                            ? 162
+                            : 134
+                          : previewBackdrop === "skin_nape"
+                          ? skinScale === "sm"
+                            ? 130
+                            : skinScale === "lg"
+                            ? 200
+                            : 168
+                          : skinScale === "sm"
+                          ? 148
+                          : skinScale === "lg"
+                          ? 228
+                          : 192,
+                      transform:
+                        previewBackdrop === "skin_forearm"
+                          ? "translate(-6px, 8px) rotate(-22deg)"
+                          : previewBackdrop === "skin_collar"
+                          ? "translate(68px, 30px) rotate(6deg)"
+                          : previewBackdrop === "skin_wrist"
+                          ? "translate(0px, 28px)"
+                          : "translate(0px, 24px)",
+                      mixBlendMode: "multiply",
+                      opacity: skinInkMode === "tattoo_cinnabar" ? 0.84 : 0.8,
+                      filter: "blur(0.22px) contrast(1.06)",
+                    }}
                     dangerouslySetInnerHTML={{ __html: svgMarkup }}
                   />
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10.5px] px-3 py-1.5 rounded-xl bg-black/55 backdrop-blur-md text-amber-100">
+
+                  <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between text-[10.5px] px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md text-amber-100 border border-white/10">
                     <span>
                       {previewBackdrop === "skin_wrist"
                         ? "手腕內側細線微刺青比例（建議 3.5–4.5 cm）"
@@ -585,9 +808,9 @@ export function BindruneStudio({
                 </span>
                 <input
                   type="range"
-                  min={2.6}
-                  max={10.5}
-                  step={0.4}
+                  min={2.2}
+                  max={8.0}
+                  step={0.2}
                   value={strokeWidth}
                   onChange={(e) => setStrokeWidth(parseFloat(e.target.value))}
                   className="flex-1 accent-[var(--accent-gold)] cursor-pointer"
