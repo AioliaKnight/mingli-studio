@@ -500,8 +500,30 @@ export function calculateMonthlyFlyingStar(date: Date = new Date()): MonthlyFlyi
   };
 }
 
-/** 《紫白訣》核心雙星交會典籍庫（無序對 key = `${min}-${max}`） */
-const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
+/** 《紫白訣》×《飛星賦》全 45 組雙星交會完整典籍庫（無序對 key = `${min}-${max}`，100% 覆蓋零套話） */
+export const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
+  // === 1 白貪狼系列 (9 組) ===
+  "1-1": {
+    title: "一一雙白伏吟・名揚智謀兼防漂泊",
+    tier: "大吉疊旺",
+    classicalHint: "《飛星賦》：雙星伏吟水勢旺，主聰穎遠見、跨區人脈與流動財。",
+    plainAdvice: "極利出差開拓、海外聯絡、人際破冰與靈感發想；唯一留意別因點子太多而分散主線。",
+    remedy: "以木質桌面或常綠圓葉植栽承載旺水，讓才氣穩穩落地成業績。",
+  },
+  "1-2": {
+    title: "一二土剋水・防腎胃疲勞與家務摩擦",
+    tier: "煞疊須化",
+    classicalHint: "《紫白訣》：二黑剋一白，土混水濁，須防腸胃泌尿疲累與溝通沉悶。",
+    plainAdvice: "此方位本月容易因小事累積內耗或體力透支，不宜當作熬夜加班位，多留白通風。",
+    remedy: "擺放銅鈴、白瓷杯或六枚古銅錢，以「土→金→水」通關化滯。",
+  },
+  "1-3": {
+    title: "一三貪狼生震・名氣外顯兼防是非",
+    tier: "平勢漸進",
+    classicalHint: "水生木旺，衝勁與行動力大增，惟三碧帶躁易招競爭口舌。",
+    plainAdvice: "利衝刺業績與跨出舒適圈，但公開發言與合約措辭務必柔和精準，防無心之言引爭議。",
+    remedy: "點一盞柔和暖光小燈（木生火洩躁氣），讓行動力轉為正面聲望。",
+  },
   "1-4": {
     title: "四一同宮・發科名文昌格",
     tier: "大吉疊旺",
@@ -509,12 +531,26 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "水木相生極旺思考、寫作、談判簡報與考證提案，把重要腦力與商務溝通安排在此方位最見奇效。",
     remedy: "保持桌面清淨，放一盞暖白檯燈或四枝水培綠植即可引動文昌。",
   },
+  "1-5": {
+    title: "一五土煞壓水・防耳腎過勞與突發破財",
+    tier: "煞疊須化",
+    classicalHint: "《紫白訣》：五黃剋一白，主奔波耗神與水險／財務漏洞。",
+    plainAdvice: "五黃重土壓制生氣水，此方切忌動土修繕或存放重要財務憑證，保持安靜乾爽最穩妥。",
+    remedy: "置霧面銅器、金屬風鈴或白玉石鎮靜洩土，並保持除濕清爽。",
+  },
   "1-6": {
     title: "一六共宗・金水生輝貴人格",
     tier: "大吉疊旺",
     classicalHint: "《飛星賦》：金水多情，貪狼與武曲同行，主智謀與高階貴人。",
     plainAdvice: "理智與權威並進，極利跨部門協調、融資簽約與爭取長輩／主管實質資源。",
     remedy: "可置白瓷、金屬筆筒或簡約鐘錶放大金水清氣。",
+  },
+  "1-7": {
+    title: "一七金水多情・旺人緣桃花防口舌",
+    tier: "中吉順遂",
+    classicalHint: "《飛星賦》：金水多情，貪狼與破軍同行，旺異性緣與公關魅力。",
+    plainAdvice: "利社交拓展、直播帶貨與客戶維繫，但私生活與合作承諾須守界線，防曖昧誤會。",
+    remedy: "放一盆清雅常綠水培植栽，引金水生木化桃花為實質人脈財。",
   },
   "1-8": {
     title: "一八相逢・中男得財穩步進",
@@ -530,12 +566,14 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "本月此方位為絕佳財喜與人脈引爆點！極利新品發表、直播曝光、客源開發與情感升溫。",
     remedy: "保持明亮通風，木質擺設作水木火通關，讓九運旺氣綿延不絕。",
   },
-  "2-5": {
-    title: "二五交加・煞疊警戒宜靜守",
+
+  // === 2 黑巨門系列 (8 組) ===
+  "2-2": {
+    title: "二二雙病符・重土滯氣宜靜養",
     tier: "煞疊須化",
-    classicalHint: "《紫白訣》：二五交加，必損主；土煞重疊，忌動土喧嘩。",
-    plainAdvice: "流年與流月雙土煞疊加，此方位切忌敲打鑽牆、裝修搬動重物，也別長時間久坐熬夜。",
-    remedy: "放置銅鈴、銅葫蘆或六枚古銅錢以金洩土，並保持空間乾淨安靜。",
+    classicalHint: "雙二黑疊加，土氣過重易拖慢進度並影響睡眠腸胃。",
+    plainAdvice: "此區絕不適合久坐熬夜或當作主臥床頭；若床位已在此處，務必加強通風與化煞。",
+    remedy: "懸掛六帝錢或擺放銅葫蘆、白瓷圓罐以金洩土，忌紅紫發熱物。",
   },
   "2-3": {
     title: "二三鬥牛煞・防口舌摩擦",
@@ -544,12 +582,135 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "此區氣場偏急躁，容易為小事反覆爭執或溝通誤解，簽約與內部討論避開此方。",
     remedy: "置一盞溫和暖紅小夜燈或紅木小物，以「木→火→土」通關化戾氣。",
   },
+  "2-4": {
+    title: "二四木剋病土・防思緒內耗與家內溝通",
+    tier: "煞疊須化",
+    classicalHint: "《飛星賦》：風行地上，木入坤土，主思慮繁雜與長輩互動磨合。",
+    plainAdvice: "容易想太多而行動遲緩，家庭或團隊分工宜白紙黑字說清，減少揣測內耗。",
+    remedy: "以暖色檯燈或紅陶小物調和木土之爭，空間保持簡潔少堆書報。",
+  },
+  "2-5": {
+    title: "二五交加・煞疊警戒宜靜守",
+    tier: "煞疊須化",
+    classicalHint: "《紫白訣》：二五交加，必損主；土煞重疊，忌動土喧嘩。",
+    plainAdvice: "流年與流月雙土煞疊加，此方位切忌敲打鑽牆、裝修搬動重物，也別長時間久坐熬夜。",
+    remedy: "放置銅鈴、銅葫蘆或六枚古銅錢以金洩土，並保持空間乾淨安靜。",
+  },
+  "2-6": {
+    title: "二六土生金・富貴藏庫兼顧作息",
+    tier: "中吉順遂",
+    classicalHint: "《玄機賦》：巨入艮坤（土生乾金），田連阡陌，主穩健置產與主管緣。",
+    plainAdvice: "六白金氣有效洩化二黑病土，反轉為實業與房產累積之利，惟長輩與自身仍須留意作息。",
+    remedy: "擺放簡約白金屬鐘錶或白玉器皿，強化土生金之旺財循環。",
+  },
+  "2-7": {
+    title: "二七先天火・防燥熱破耗與火電檢修",
+    tier: "煞疊須化",
+    classicalHint: "《紫白訣》：二七合化先天火，氣躁易引電器過熱與急躁消費。",
+    plainAdvice: "檢查此方位插座與發熱電器安全，理財上忌衝動跟單或情緒消費。",
+    remedy: "置一杯靜水（安忍水）或淺藍灰圓形地墊降燥收心。",
+  },
+  "2-8": {
+    title: "二八雙土厚載・利置產守成防遲滯",
+    tier: "中吉順遂",
+    classicalHint: "八白正財土遇二黑陰土，利中長期儲蓄與不動產規劃，惟節奏偏慢。",
+    plainAdvice: "適合處理既有資產盤點、保險與保守配置，避免在此方做高節奏短線決策。",
+    remedy: "加一點霧金或白色圓形配件，讓厚土生金流動起來。",
+  },
+  "2-9": {
+    title: "二九火生病土・高能易倦須節制",
+    tier: "煞疊須化",
+    classicalHint: "九紫旺火生旺二黑土煞，短期看似熱鬧，實則耗氣易發炎上火。",
+    plainAdvice: "別被表面忙碌迷惑而忽略睡眠與血壓警訊，減少在此方進行高強度加班。",
+    remedy: "改用素雅米白與圓形銅器洩土降火，移開過於刺眼的紅紫燈具。",
+  },
+
+  // === 3 碧祿存系列 (7 組) ===
+  "3-3": {
+    title: "三三雙震木躁・防硬碰硬與急躁失言",
+    tier: "煞疊須化",
+    classicalHint: "雙三碧伏吟，震雷疊動，氣勢衝動易惹是非官非與交通擦撞。",
+    plainAdvice: "談判與社群發言宜先緩三秒，出行多留餘裕時間，避免與人意氣爭執。",
+    remedy: "點亮柔和暖光燈或置紅木／赤陶擺件，以火洩木轉躁為明。",
+  },
+  "3-4": {
+    title: "三四碧綠風魔・創意奔放防心猿意馬",
+    tier: "平勢漸進",
+    classicalHint: "《飛星賦》：碧綠風魔，木氣過旺主靈感跳躍卻易分心焦躁。",
+    plainAdvice: "適合頭腦風暴與跨界發想，但收尾交付須靠明確待辦清單把關，防虎頭蛇尾。",
+    remedy: "配暖黃色燈飾或溫暖木質檯燈，定神聚氣化浮躁為執行力。",
+  },
+  "3-5": {
+    title: "三五木剋五黃・防突發阻礙與文件糾紛",
+    tier: "煞疊須化",
+    classicalHint: "震木激動五黃大煞，主突發變故、合約瑕疵或足部筋骨拉傷。",
+    plainAdvice: "此方忌動土、忌堆放高大植物或音響震動，簽署重要協議務必請第二人複核。",
+    remedy: "放置銅鈴或金屬鎮紙，並以靜置留白為主。",
+  },
+  "3-6": {
+    title: "三六金木相剋・防權威衝突與筋骨痠痛",
+    tier: "煞疊須化",
+    classicalHint: "《玄空秘旨》：天門壓震，金剋木主與上司意見分歧或手足肩頸緊繃。",
+    plainAdvice: "向上匯報以客觀數據取代情緒反駁，久坐辦公每小時起身伸展肩頸與腳踝。",
+    remedy: "放一杯清水或藍黑色桌墊（金→水→木通關），立刻柔化對立感。",
+  },
   "3-7": {
     title: "三七穿心煞・防爭執與金耗",
     tier: "煞疊須化",
     classicalHint: "金木交戰，七赤剋三碧，主突發爭執、文件疏失或小額破財。",
     plainAdvice: "重要合約與財務帳目務必雙重覆核，出行或操作器械多留一份專注。",
     remedy: "擺放一杯清澈靜水或藍黑色抱枕，以「金→水→木」柔化剛沖。",
+  },
+  "3-8": {
+    title: "三八木剋財土・防小額漏財與年輕成員溝通",
+    tier: "平勢漸進",
+    classicalHint: "三碧剋八白正財土，有進帳也有計劃外支出，須控管預算。",
+    plainAdvice: "對外報價留好緩衝空間，家中有小孩或年輕團隊成員時多聽少催促。",
+    remedy: "點暖光立燈或放置赤陶飾品，以「木→火→土」化剋為生旺正財。",
+  },
+  "3-9": {
+    title: "三九木火通明・敏捷成名與快節奏突破",
+    tier: "大吉疊旺",
+    classicalHint: "《紫白訣》：木見火而生聰明奇士，九運三碧生九紫，轉煞為奇兵！",
+    plainAdvice: "原本躁動的三碧被九紫當令火轉化為超強執行與爆點創意，極利搶攻新市場與演說。",
+    remedy: "維持明亮俐落，避免雜亂線材即可把衝勁轉化為高曝光成果。",
+  },
+
+  // === 4 綠文曲系列 (6 組) ===
+  "4-4": {
+    title: "四四雙文昌・才思泉湧利創作教學",
+    tier: "大吉疊旺",
+    classicalHint: "雙四綠巽風疊會，大旺寫作、研究、策展、進修與溫和人緣。",
+    plainAdvice: "極適合設為閱讀寫作角、線上課程錄製位或考試衝刺書桌，靈感連綿不斷。",
+    remedy: "保持空氣流通與書桌整潔，放四枝水培綠植或青瓷筆筒更佳。",
+  },
+  "4-5": {
+    title: "四五廉貞入巽・防皮膚過敏與文書疏漏",
+    tier: "煞疊須化",
+    classicalHint: "木剋五黃土，主皮膚腸胃敏感、文書細節出錯或計劃延宕。",
+    plainAdvice: "重要企劃與稅務文件放慢核對，此方位少擺鮮豔花草與大型盆栽。",
+    remedy: "放置白色圓形瓷器或霧面銅件，卸除五黃土煞。",
+  },
+  "4-6": {
+    title: "四六金剋文木・防職場高壓與完美主義內耗",
+    tier: "平勢漸進",
+    classicalHint: "六白乾金剋四綠巽木，利嚴謹法務與精準執行，但易感壓力過大。",
+    plainAdvice: "處理精密流程效率高，但切忌對自己或夥伴過度吹毛求疵，適度留白減壓。",
+    remedy: "置一杯清水或透明玻璃水瓶，以「金→水→木」轉壓力為文昌助力。",
+  },
+  "4-7": {
+    title: "四七金木交鋒・防情感誤會與刀剪碰傷",
+    tier: "煞疊須化",
+    classicalHint: "七赤兌金剋四綠巽木，主言語尖銳誤傷感情或廚具文具小擦傷。",
+    plainAdvice: "親密對話少說反話，工作桌上剪刀美工刀用完即收進抽屜。",
+    remedy: "配深藍色桌墊或靜水擺件柔化金氣，言辭自然轉溫潤。",
+  },
+  "4-8": {
+    title: "四八土木相制・防過度操勞與資金卡點",
+    tier: "平勢漸進",
+    classicalHint: "四綠木剋八白土，主為業績與學業親力親為，努力有成但偏辛苦。",
+    plainAdvice: "把重複作業流程化或適度外包，別事事硬扛以免拖慢現金回收節奏。",
+    remedy: "置一盞暖色檯燈（木→火→土），立刻打通文昌生正財的財路。",
   },
   "4-9": {
     title: "四九木火通明・爆紅文昌喜慶",
@@ -558,12 +719,51 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "超級利好內容創作、個人品牌、行銷企劃與喜慶聚會，主動曝光極易收穫好口碑。",
     remedy: "配常綠植栽與溫暖光線，讓靈感源源不絕。",
   },
+
+  // === 5 黃廉貞系列 (5 組) ===
+  "5-5": {
+    title: "五五雙五黃・極重土煞務必靜鎮",
+    tier: "煞疊須化",
+    classicalHint: "雙五黃疊臨，為流年流月最須避開的紅區，嚴忌動土、敲牆與高音量。",
+    plainAdvice: "此方位切勿裝修、釘釘子、久坐辦公或放置紅色電暖器，以清淨留白為最高原則。",
+    remedy: "立即擺放銅鈴、銅葫蘆或六枚古銅錢靜鎮洩土，避開一切紅色刺激物。",
+  },
+  "5-6": {
+    title: "五六土生乾金・化煞為權穩中求進",
+    tier: "中吉順遂",
+    classicalHint: "六白金星有力洩化五黃土氣，反主堅毅自律、在壓力中掌權突圍。",
+    plainAdvice: "雖有考驗但完全可控，適合處理棘手制度改革與整頓專案，忌急躁硬撞。",
+    remedy: "配金屬擺件或白瓷器皿強化金氣，徹底把五黃轉化為執行定力。",
+  },
+  "5-7": {
+    title: "五七紫黃毒藥・防飲食腸胃與口舌破耗",
+    tier: "煞疊須化",
+    classicalHint: "《飛星賦》：紫黃毒藥，土生退氣七赤，須防飲食衛生與言語惹禍。",
+    plainAdvice: "注意外食衛生與呼吸道保養，避免在此方談敏感金錢條件或酒後失言。",
+    remedy: "擺放一杯安忍水或透明清淨水瓶，既洩土金又降口舌火氣。",
+  },
+  "5-8": {
+    title: "五八雙土疊塞・防進度卡關與筋骨緊繃",
+    tier: "煞疊須化",
+    classicalHint: "八白土遇五黃土，土重無洩易使回款或流程停滯不前。",
+    plainAdvice: "此方暫不宜啟動全新大型投資，宜先清倉整理舊案並保持動線暢通。",
+    remedy: "置霧面金屬或白色圓形陶瓶以金洩土，讓卡住的氣流重新流動。",
+  },
   "5-9": {
     title: "五九火炎土燥・防急躁過勞",
     tier: "煞疊須化",
     classicalHint: "九紫生助五黃土煞，旺火催土，需防血壓睡眠波動與情緒衝動。",
     plainAdvice: "雖有高能量衝勁，但易因心急出錯或過勞耗神；此方宜靜不宜折騰。",
     remedy: "移開紅色發熱電器，改置白色圓瓷或銅器以金洩土降溫。",
+  },
+
+  // === 6 白武曲系列 (4 組) ===
+  "6-6": {
+    title: "六六雙武曲・權柄貴人兼防剛愎",
+    tier: "大吉疊旺",
+    classicalHint: "雙六白金星重逢，利升遷、跨界談判、金融法務與高階管理。",
+    plainAdvice: "決策魄力與專業威信極佳，很適合拿來簽大單或定年度目標，惟對下屬多留彈性。",
+    remedy: "配米黃玉石或一杯清水，讓剛強金氣更具人情溫度。",
   },
   "6-7": {
     title: "六七交劍煞・防剛碰剛與金屬傷",
@@ -579,6 +779,45 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "本方位財氣紮實可靠，極利資產佈局、獎金談判、高價值客戶維護與長線儲蓄。",
     remedy: "置黃玉、陶瓷器皿或乾淨保險收納盒，穩穩鎖住財氣。",
   },
+  "6-9": {
+    title: "六九火燒天門・防上司壓力與頭痛血壓",
+    tier: "煞疊須化",
+    classicalHint: "《飛星賦》：火燒天門，九紫離火剋六白乾金，主高壓急躁與長輩健康提醒。",
+    plainAdvice: "九運最經典的「火剋乾金」組合！高效率背後易有頭痛、失眠或與主管頂撞，以土通關即解。",
+    remedy: "放置黃陶、玉石或大地米黃色地毯（火→土→金），立刻化高壓為權威財。",
+  },
+
+  // === 7 赤破軍系列 (3 組) ===
+  "7-7": {
+    title: "七七雙破軍・防口舌破耗與門窗安全",
+    tier: "煞疊須化",
+    classicalHint: "雙七赤退氣金疊加，主競爭加劇、小人耳語與非預期開銷。",
+    plainAdvice: "留意網路帳號、門窗安全與帳單訂閱漏財，公開討論避開挑釁字眼。",
+    remedy: "置透明清水或藍灰色軟裝化金生水，口舌自然轉為靈活公關力。",
+  },
+  "7-8": {
+    title: "七八土生金・轉型得財利專業變現",
+    tier: "中吉順遂",
+    classicalHint: "八白厚土溫潤生七赤，化破耗為口才演說與實戰銷售回款。",
+    plainAdvice: "適合靠演說、顧問、舊客回購與清庫存變現，踏實收斂即可見實利。",
+    remedy: "保持檯面明亮潔淨，配米白陶瓷器皿穩住現金流。",
+  },
+  "7-9": {
+    title: "七九回祿火煞・防情緒暴衝與桃花糾紛",
+    tier: "煞疊須化",
+    classicalHint: "九紫火剋七赤金，主情緒焦躁、口快傷人或電器過載。",
+    plainAdvice: "感情與合作溝通切忌在氣頭上放狠話，順手檢查高功率延長線與廚房爐火。",
+    remedy: "擺放米黃陶瓷或黃水晶以「火→土→金」通關降火。",
+  },
+
+  // === 8 白左輔系列 (2 組) ===
+  "8-8": {
+    title: "八八雙輔星・正財厚實利長線置產",
+    tier: "大吉疊旺",
+    classicalHint: "雙八白正財土疊會，主收入穩健、資產累積與家庭和樂。",
+    plainAdvice: "極適合規劃儲蓄、房產評估、長期客戶續約與穩定現金流業務，一步一腳印最豐收。",
+    remedy: "保持明亮通風，配暖光燈飾或天然黃水晶放大財庫磁場。",
+  },
   "8-9": {
     title: "八九火土相生・置產喜慶雙旺",
     tier: "大吉疊旺",
@@ -586,6 +825,8 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
     plainAdvice: "本月最討喜的財喜複合方位！非常適合談單、佈置客廳聚會或規劃資產增值。",
     remedy: "常保燈火明亮與空間開闊，放一盆圓潤暖色花藝即可加乘喜氣。",
   },
+
+  // === 9 紫右弼系列 (1 組) ===
   "9-9": {
     title: "九九雙離重明・極旺人氣防燥進",
     tier: "大吉疊旺",
@@ -596,44 +837,253 @@ const SPECIAL_STAR_COMBOS: Record<string, Omit<StarComboVerdict, "pairKey">> = {
 };
 
 export function evaluateAnnualMonthlyCombo(annualStar: number, monthlyStar: number): StarComboVerdict {
-  const a = Math.min(annualStar, monthlyStar);
-  const b = Math.max(annualStar, monthlyStar);
+  const a = Math.min(Math.max(1, Math.min(9, annualStar)), Math.max(1, Math.min(9, monthlyStar)));
+  const b = Math.max(Math.max(1, Math.min(9, annualStar)), Math.max(1, Math.min(9, monthlyStar)));
   const pairKey = `${a}-${b}`;
   const special = SPECIAL_STAR_COMBOS[pairKey];
   if (special) return { pairKey, ...special };
 
-  const aMeta = STAR_META[annualStar] || STAR_META[9];
-  const bMeta = STAR_META[monthlyStar] || STAR_META[1];
-  const hasBad = [2, 5].includes(annualStar) || [2, 5].includes(monthlyStar);
-  const hasTop = [9, 1, 8, 4, 6].includes(annualStar) && [9, 1, 8, 4, 6].includes(monthlyStar);
-
-  if (hasBad) {
-    return {
-      pairKey,
-      title: `${aMeta.shortName}會${bMeta.shortName}・帶煞宜靜調`,
-      tier: "煞疊須化",
-      classicalHint: "流年與流月見病符／五黃之氣，先求平穩無礙，再論進取。",
-      plainAdvice: "此方位本月不宜大幅變動或動土施工，保持整潔、通風、少堆雜物即是上策。",
-      remedy: "可置霧面銅器、白玉或素色圓形器皿柔化土煞。",
-    };
-  }
-  if (hasTop) {
-    return {
-      pairKey,
-      title: `${aMeta.shortName}會${bMeta.shortName}・雙吉順遂格`,
-      tier: "中吉順遂",
-      classicalHint: "吉星疊會，氣場清朗流通，順勢推進可得實質回報。",
-      plainAdvice: "適合安排會客、專注辦公、學習進修與日常高頻活動，維持光線柔和即可引吉。",
-      remedy: "保持地面清爽與適當留白，讓旺氣自然循環。",
-    };
-  }
+  // Defensive safety fallback (all 45 unordered pairs 1..9 are covered above)
+  const aMeta = STAR_META[a] || STAR_META[9];
+  const bMeta = STAR_META[b] || STAR_META[1];
   return {
     pairKey,
-    title: `${aMeta.shortName}會${bMeta.shortName}・平和漸進格`,
+    title: `${aMeta.shortName}會${bMeta.shortName}・流轉漸進格`,
     tier: "平勢漸進",
-    classicalHint: "吉凶互見而氣勢中和，宜按部就班、穩中求精。",
+    classicalHint: "飛星流轉中和，宜按部就班、穩中求精。",
     plainAdvice: "此方位氣場中性偏平，適合例行整理、收納與穩健執行既有計畫。",
     remedy: "維持整齊明亮，避開尖角與雜亂線材即可安穩順遂。",
+  };
+}
+
+/** 羅盤全方位實戰總斷輸出（融合：流年×流月45雙星 + 九運24山 + 分金空亡精準度 + 本命八宅 + 即時奇門） */
+export interface LuopanMasterVerdict {
+  spatialScore: number;
+  qimenScore: number;
+  tone: "jade" | "gold" | "cinnabar";
+  badgeLabel: string;
+  headline: string;
+  hudOneLiner: string;
+  hudDoTag: string;
+  hudAvoidTag: string;
+  explanation: string;
+  bestFor: string;
+  avoidAction: string;
+  decorTip: string;
+  roomHint: string;
+}
+
+export function evaluateLuopanMasterVerdict(params: {
+  facingDir: Direction8;
+  facingMountainName: string;
+  annualStarNum: number;
+  annualStarName: string;
+  annualNature: string;
+  personalMatch: string;
+  isPersonalBest: boolean;
+  starCombo: StarComboVerdict;
+  period9Mountain: Period9MountainEntry;
+  degreePrecision: DegreePrecisionReadout;
+  qimenScore: number;
+  qimenDoor: string;
+  qimenDeity: string;
+  qimenRating: string;
+  bestQimenDir: string;
+  bestQimenDoor: string;
+  shichenLabel: string;
+  shichenRange: string;
+}): LuopanMasterVerdict {
+  const {
+    facingDir,
+    facingMountainName,
+    annualStarNum,
+    annualStarName,
+    annualNature,
+    personalMatch,
+    isPersonalBest,
+    starCombo,
+    period9Mountain,
+    degreePrecision,
+    qimenScore,
+    qimenDoor,
+    qimenDeity,
+    qimenRating,
+    bestQimenDir,
+    bestQimenDoor,
+    shichenLabel,
+    shichenRange,
+  } = params;
+
+  // 4-Factor Weighted Spatial Score (0..100)
+  let spatial = 62;
+  // 1) Annual Star (35%)
+  if (annualStarNum === 9) spatial += 20;
+  else if (annualStarNum === 8 || annualStarNum === 1) spatial += 16;
+  else if (annualStarNum === 4 || annualStarNum === 6) spatial += 11;
+  else if (annualStarNum === 5) spatial -= 28;
+  else if (annualStarNum === 2) spatial -= 18;
+  else if (annualStarNum === 3 || annualStarNum === 7) spatial -= 12;
+
+  // 2) Annual×Monthly Dual Star Combo (20%)
+  if (starCombo.tier === "大吉疊旺") spatial += 11;
+  else if (starCombo.tier === "中吉順遂") spatial += 6;
+  else if (starCombo.tier === "煞疊須化") spatial -= 11;
+
+  // 3) Period-9 Mountain + Degree Precision (20%)
+  if (period9Mountain.verdictTier === "旺局") spatial += 6;
+  else if (period9Mountain.verdictTier === "須調") spatial -= 5;
+  if (degreePrecision.status === "大空亡警戒") spatial -= 14;
+  else if (degreePrecision.status === "小空亡臨界") spatial -= 8;
+  else if (degreePrecision.status === "正線下卦") spatial += 3;
+
+  // 4) Personal BaZhai Kua Match (25%)
+  if (isPersonalBest) spatial += 9;
+  else if (personalMatch.includes("避")) spatial -= 6;
+
+  const spatialScore = Math.max(18, Math.min(98, Math.round(spatial)));
+  const isEmptyLine =
+    degreePrecision.status === "大空亡警戒" || degreePrecision.status === "小空亡臨界";
+  const spaceGood = spatialScore >= 72 && !isEmptyLine;
+  const spaceBad = spatialScore <= 52 || annualNature === "凶煞須化" || starCombo.tier === "煞疊須化";
+  const timeGood = qimenScore >= 72 || qimenRating === "大吉奇門";
+  const timeBad = qimenScore <= 52 || qimenRating === "凶門宜守";
+
+  const shortAnnual = annualStarName.slice(0, 4);
+  const roomHintMap: Record<number, string> = {
+    9: "客廳主財位／辦公決策桌",
+    8: "居家正財位／資產收納櫃",
+    4: "書房書桌／創作與進修角",
+    1: "玄關迎客／業務洽談與人緣角",
+    6: "主管辦公桌／權威談判區",
+    5: "僅作靜態儲物或過道（切忌久坐動土）",
+    2: "避開主臥床頭，以通風留白為宜",
+    3: "避開會議爭辯區，配暖燈柔化",
+    7: "避開尖銳金屬擺設，收好帳目與工具",
+  };
+  const roomHint = roomHintMap[annualStarNum] || "日常彈性生活區";
+
+  if (isEmptyLine) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "cinnabar",
+      badgeLabel: degreePrecision.status,
+      headline: `${degreePrecision.status}・微調 3° 回到正山最穩`,
+      hudOneLiner: `目前逼近山界線（${facingMountainName}山），家具或門向微調 3° 回正線即能定氣！`,
+      hudDoTag: "微調 3° 歸正線",
+      hudAvoidTag: "勿騎線安床設桌",
+      explanation: `${degreePrecision.summary} 本宮雖見「${starCombo.title}」，但角度偏出山心容易氣場雜亂，把書桌或床位微轉 3°–5° 回到【${facingMountainName}山】正心內，就能完整吃到九運【${period9Mountain.period9Pattern.split("（")[0]}】紅利。`,
+      bestFor: `先將方向微調 3°–5° 歸正，再作「${roomHint}」運用`,
+      avoidAction: "避免讓大門、神位或主要書桌正好壓在八卦交界騎線上",
+      decorTip: degreePrecision.actionTip,
+      roomHint,
+    };
+  }
+
+  if (spaceGood && timeGood) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "jade",
+      badgeLabel: "時空雙旺",
+      headline: `時空雙旺・長期擺設與此刻行動皆上選`,
+      hudOneLiner: `${facingDir}（${facingMountainName}山）長期大旺財氣，此刻${shichenLabel}${qimenDoor}亦利即刻出發！`,
+      hudDoTag: `宜：${roomHint.split("／")[0]}與出發`,
+      hudAvoidTag: "忌：雜物遮光擋氣",
+      explanation: `【${facingDir}・${facingMountainName}山】逢「${starCombo.title}」配九運「${period9Mountain.period9Pattern.split("（")[0]}」（空間 ${spatialScore} 分），且此刻${shichenLabel}奇門正值「${qimenDoor}・${qimenDeity}」（${qimenScore} 分），無論設為長期主位或現在朝此出門簽約拜訪都是首選。`,
+      bestFor: `設為「${roomHint}」，或把握${shichenLabel}（${shichenRange}）即刻出門談判`,
+      avoidAction: "避免大型雜物堵塞採光與動線，浪費雙旺生氣",
+      decorTip: starCombo.remedy,
+      roomHint,
+    };
+  }
+
+  if (spaceGood && timeBad) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "jade",
+      badgeLabel: "空間大吉",
+      headline: `長期空間極佳・此刻出門建議改走${bestQimenDir}`,
+      hudOneLiner: `長期極適合當「${roomHint.split("／")[0]}」；但此刻${shichenLabel}出門改走${bestQimenDir}${bestQimenDoor}更順！`,
+      hudDoTag: `宜：長期作${roomHint.split("／")[0]}`,
+      hudAvoidTag: `忌：此${shichenLabel}硬談急簽`,
+      explanation: `把「長期空間」與「短時出門」分開看最準：論長期佈局，${facingDir}坐擁「${starCombo.title}」（空間 ${spatialScore} 分）非常適合固定辦公或催財；但論此刻${shichenLabel}，奇門逢「${qimenDoor}（${qimenScore} 分）」，若現在要出門洽公，改往【${bestQimenDir}・${bestQimenDoor}】順手得多。`,
+      bestFor: `長期固定佈置為「${roomHint}」，搭配${period9Mountain.wealthActivation.slice(0, 22)}…`,
+      avoidAction: `此${shichenLabel}先別朝${facingDir}急簽大單或與人硬碰硬爭執`,
+      decorTip: starCombo.remedy,
+      roomHint,
+    };
+  }
+
+  if (spaceBad && timeGood) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "gold",
+      badgeLabel: "短時借力",
+      headline: `此刻${qimenDoor}短時可用・長期居家宜靜守`,
+      hudOneLiner: `現在（${shichenLabel}）往${facingDir}${qimenDoor}辦事順遂，但居家空間勿長期久坐或動土！`,
+      hudDoTag: `宜：此${shichenLabel}短時出行`,
+      hudAvoidTag: "忌：敲牆裝修與久臥",
+      explanation: `【${facingDir}】流年流月值「${starCombo.title}」（空間 ${spatialScore} 分），居家長期佈置切忌敲打動土或作為主臥床頭；但此刻${shichenLabel}奇門有「${qimenDoor}・${qimenDeity}（${qimenScore} 分）」短時護持，臨時朝這方向跑客戶、寄送提案仍可借力。`,
+      bestFor: `僅限於本${shichenLabel}（${shichenRange}）短時外出洽公與聯絡`,
+      avoidAction: "全年忌在此方位動土鑽牆、放高熱電器或當作主要床位",
+      decorTip: starCombo.remedy,
+      roomHint,
+    };
+  }
+
+  if (!spaceBad && timeGood) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "jade",
+      badgeLabel: `奇門${qimenDoor}`,
+      headline: `此刻奇門大吉（${qimenDoor}）・把握當下順勢出擊`,
+      hudOneLiner: `把握${shichenLabel}往${facingDir}${qimenDoor}洽談拜訪（${qimenScore}分），日常空間平穩好整理！`,
+      hudDoTag: `宜：${shichenLabel}洽談啟動`,
+      hudAvoidTag: "忌：拖延錯過吉時",
+      explanation: `此刻（${shichenLabel}）正值【${facingDir}】奇門「${qimenDoor}・${qimenDeity}（${qimenScore} 分）」，非常利於當下外出談判、拜訪貴人、發表提案或重要通話；長期空間逢「${starCombo.title}」（${spatialScore} 分），保持整潔明亮即可穩健運作。`,
+      bestFor: `把握本${shichenLabel}（${shichenRange}）外出洽談、簽約或啟動重要任務`,
+      avoidAction: "勿猶豫拖延錯過此時辰紅利；長期空間避免堆放雜物",
+      decorTip: starCombo.remedy,
+      roomHint,
+    };
+  }
+
+  if (spaceBad) {
+    return {
+      spatialScore,
+      qimenScore,
+      tone: "cinnabar",
+      badgeLabel: "避煞宜靜",
+      headline: `逢「${starCombo.title.split("・")[0]}」・以靜制動先化煞`,
+      hudOneLiner: `${facingDir}值${shortAnnual}（${starCombo.title.split("・")[0]}），忌動土久坐，先擺化煞小物最安心！`,
+      hudDoTag: "宜：靜置留白＋化煞",
+      hudAvoidTag: "忌：動土／主臥／紅燈",
+      explanation: `【${facingDir}】值「${starCombo.title}」（空間 ${spatialScore} 分）：${starCombo.plainAdvice} 日常請避開把重要書桌或床頭設在此處，改用上方「辦公／睡眠」場景卡挑旺方。`,
+      bestFor: `作為靜態過道或整潔收納區（${roomHint}）`,
+      avoidAction: "嚴忌敲牆動土、長期久坐熬夜或擺放發熱紅色電器",
+      decorTip: starCombo.remedy,
+      roomHint,
+    };
+  }
+
+  return {
+    spatialScore,
+    qimenScore,
+    tone: "gold",
+    badgeLabel: "平穩可用",
+    headline: `氣場平順（${starCombo.title.split("・")[0]}）・微調佈置即加分`,
+    hudOneLiner: `${facingDir}（${facingMountainName}山）無明顯凶煞，適合日常起居與例行整理！`,
+    hudDoTag: `宜：${roomHint.split("／")[0]}`,
+    hudAvoidTag: "忌：昏暗雜亂線材",
+    explanation: `【${facingDir}・${facingMountainName}山】值「${starCombo.title}」（空間 ${spatialScore} 分）配此刻奇門「${qimenDoor}（${qimenScore} 分）」，整體平和穩定，日常使用無礙；若要找全年最強財位或睡位，可直接點上方場景卡片一鍵定位。`,
+    bestFor: `日常起居與彈性運用（${roomHint}）`,
+    avoidAction: "避免長期陰暗積灰或擺放尖銳枯萎植栽",
+    decorTip: starCombo.remedy,
+    roomHint,
   };
 }
 
@@ -690,7 +1140,7 @@ export function evaluateFengShuiDegree(deg: number): DegreePrecisionReadout {
   };
 }
 
-/** 依據本命八宅 + 流年飛星 + 流月飛星 + 八字喜用五行，輸出陽宅六域即時佈局指南 */
+/** 依據本命八宅 + 流年飛星 + 流月飛星 + 八字喜用五行，輸出陽宅六域即時佈局指南（嚴格排除五黃／二黑誤推） */
 export function buildSixRoomFengShuiGuide(params: {
   facingDir: Direction8;
   sittingDir: Direction8;
@@ -716,9 +1166,16 @@ export function buildSixRoomFengShuiGuide(params: {
   const baBaiDir = findDirByStar([8], "正東");
   const siLvDir = findDirByStar([4], "東北");
   const yiBaiDir = findDirByStar([1], "中宮" as unknown as Direction8);
-  const topPersonalDir = (bestDirections[0]?.direction as Direction8) || "正東";
-  const secondPersonalDir = (bestDirections[1]?.direction as Direction8) || "正南";
-  const thirdPersonalDir = (bestDirections[2]?.direction as Direction8) || "正北";
+
+  // Strictly filter out 5-Yellow & 2-Black when selecting safe personal directions!
+  const safePersonalDirs = bestDirections
+    .map((b) => b.direction as Direction8)
+    .filter((d) => d !== wuHuangDir && d !== erHeiDir);
+  const safeFallback: Direction8 = jiuZiDir !== wuHuangDir && jiuZiDir !== erHeiDir ? jiuZiDir : baBaiDir;
+
+  const topPersonalDir = safePersonalDirs[0] || safeFallback;
+  const secondPersonalDir = safePersonalDirs[1] || topPersonalDir;
+  const thirdPersonalDir = safePersonalDirs[2] || secondPersonalDir;
 
   const facingAnnual = annualPalaces.find((p) => p.direction === facingDir);
   const facingMonthly = monthlyChart.byDirection[facingDir];
@@ -735,6 +1192,11 @@ export function buildSixRoomFengShuiGuide(params: {
     (xiYongElement && elementPaletteMap[xiYongElement.slice(0, 1)]) ||
     "溫潤宣紙米白、霧面泥金與天然原木材質";
 
+  const sanctuaryDir =
+    yiBaiDir !== ("中宮" as unknown as Direction8) && yiBaiDir !== wuHuangDir && yiBaiDir !== erHeiDir
+      ? yiBaiDir
+      : topPersonalDir;
+
   return [
     {
       id: "door",
@@ -750,12 +1212,12 @@ export function buildSixRoomFengShuiGuide(params: {
     {
       id: "bedroom",
       roomName: "主臥床頭",
-      focusTag: `本命 ${kuaName} 養氣`,
+      focusTag: `本命 ${kuaName} 避煞養氣`,
       recommendedDir: secondPersonalDir,
       avoidDir: erHeiDir,
       status: "穩中求進",
-      verdict: `床頭靠實牆、首選朝向本命【${secondPersonalDir}】或【${topPersonalDir}】`,
-      actionSteps: `避開流年二黑病符（${erHeiDir}）與五黃位（${wuHuangDir}）作床頭直靠；床頭雙側設暖光夜燈，忌冷氣直吹或樑壓頂。`,
+      verdict: `床頭靠實牆、首選安全吉方【${secondPersonalDir}】${secondPersonalDir !== topPersonalDir ? `或【${topPersonalDir}】` : ""}`,
+      actionSteps: `已自動排除流年二黑病符（${erHeiDir}）與五黃位（${wuHuangDir}）；床頭雙側設暖光夜燈，忌冷氣直吹或樑壓頂。`,
       materialPalette: `寢具色系優先採用八字喜用：${personalPalette}。`,
     },
     {
@@ -787,7 +1249,7 @@ export function buildSixRoomFengShuiGuide(params: {
       recommendedDir: thirdPersonalDir,
       avoidDir: wuHuangDir,
       status: "重點避煞",
-      verdict: `灶火宜避開五黃（${wuHuangDir}），爐灶開關／操作面朝本命【${thirdPersonalDir}】`,
+      verdict: `灶火避開五黃（${wuHuangDir}），爐灶操作面朝安全吉方【${thirdPersonalDir}】`,
       actionSteps: `水火不相沖（水槽與爐灶保持至少 45 公分距離或以原木砧板過渡），抽油煙機常清保食祿清淨。`,
       materialPalette: "潔淨米白石材檯面、原木餐具收納、暖色系柔和照明。",
     },
@@ -795,10 +1257,10 @@ export function buildSixRoomFengShuiGuide(params: {
       id: "sanctuary",
       roomName: "靜心角／神位",
       focusTag: "一白／天醫定神",
-      recommendedDir: yiBaiDir === ("中宮" as unknown as Direction8) ? topPersonalDir : yiBaiDir,
+      recommendedDir: sanctuaryDir,
       avoidDir: wuHuangDir,
       status: "穩中求進",
-      verdict: `以本命【${topPersonalDir}】搭配柔和自然光建立日常定心場域`,
+      verdict: `以【${sanctuaryDir}】搭配柔和自然光建立日常定心場域`,
       actionSteps: `空間宜高潔莊重、背後有實牆依托，避開正對廁所門或走道直沖，每日開窗換氣 10 分鐘即能聚福定神。`,
       materialPalette: `專屬喜用材質建議：${personalPalette}。`,
     },

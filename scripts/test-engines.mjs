@@ -261,17 +261,32 @@ await test("11. ZiWei Northern-School Flying-Star SiHua (48 canons) & BaZi 40 Sh
   assert.ok(Boolean(jiTrace?.clashPalace), "化忌 trace must compute opposite-palace clash (忌沖對宮)");
 });
 
-await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, Monthly Flying Star & 6-Room Guide", async () => {
+await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, 45 Dual-Star Canon, Monthly Flying Star & Safe 6-Room Guide", async () => {
   const {
     PERIOD9_24_MOUNTAIN_DB,
+    SPECIAL_STAR_COMBOS,
     calculateMonthlyFlyingStar,
     evaluateAnnualMonthlyCombo,
     evaluateFengShuiDegree,
+    evaluateLuopanMasterVerdict,
     buildSixRoomFengShuiGuide,
   } = await import("@/lib/data/fengShuiXuanKongDB");
   const { calculateFengShui } = await import("@/lib/engines/fengShuiAndCyclesEngine");
 
   assert.equal(Object.keys(PERIOD9_24_MOUNTAIN_DB).length, 24, "Must cover all 24 Period-9 mountains");
+  assert.equal(Object.keys(SPECIAL_STAR_COMBOS).length, 45, "Must cover ALL 45 unordered classical XuanKong dual-star pairs (1-1 through 9-9)");
+
+  // Verify zero generic fallback across all 9x9 = 81 star combinations
+  const uniqueTitles = new Set();
+  for (let a = 1; a <= 9; a++) {
+    for (let b = 1; b <= 9; b++) {
+      const c = evaluateAnnualMonthlyCombo(a, b);
+      assert.ok(!c.title.includes("流轉漸進格"), `Pair ${a}-${b} must hit classical DB, not fallback`);
+      assert.ok(c.classicalHint.length > 8 && c.plainAdvice.length > 10 && c.remedy.length > 6);
+      uniqueTitles.add(c.title);
+    }
+  }
+  assert.equal(uniqueTitles.size, 45, "All 45 unordered dual-star pairs must have unique classical titles");
 
   // 2026 丙午年 (午年屬於子午卯酉 -> 正月寅月起 8 白逆飛)
   const feb2026 = calculateMonthlyFlyingStar(new Date(2026, 1, 10)); // 寅月 (立春後)
@@ -284,11 +299,15 @@ await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, Monthly Flying Star & 
   assert.equal(combo19.tier, "大吉疊旺", "9x1 combo must be 大吉疊旺");
   const combo25 = evaluateAnnualMonthlyCombo(2, 5);
   assert.equal(combo25.tier, "煞疊須化", "2x5 combo must be 煞疊須化");
+  const combo69 = evaluateAnnualMonthlyCombo(6, 9);
+  assert.ok(combo69.title.includes("火燒天門"), "6x9 combo must identify 火燒天門");
 
   assert.equal(evaluateFengShuiDegree(180).status, "正線下卦", "180° exact South must be 正線下卦");
   assert.equal(evaluateFengShuiDegree(22.5).status, "大空亡警戒", "22.5° Bagua boundary must warn 大空亡警戒");
 
   const fsProfile = calculateFengShui(1992, 8, 15, "male", 2026);
+  const wuHuangDir = fsProfile.palaces.find((p) => p.starNumber === 5)?.direction;
+  const erHeiDir = fsProfile.palaces.find((p) => p.starNumber === 2)?.direction;
   const rooms = buildSixRoomFengShuiGuide({
     facingDir: "東南",
     sittingDir: "西北",
@@ -299,6 +318,35 @@ await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, Monthly Flying Star & 
     xiYongElement: "火",
   });
   assert.equal(rooms.length, 6, "Must generate all 6 practical living-room Feng Shui cards");
+  for (const r of rooms.filter((x) => ["bedroom", "kitchen", "sanctuary"].includes(x.id))) {
+    assert.notEqual(r.recommendedDir, wuHuangDir, `${r.roomName} must never recommend 5-Yellow (${wuHuangDir})`);
+    assert.notEqual(r.recommendedDir, erHeiDir, `${r.roomName} must never recommend 2-Black (${erHeiDir})`);
+  }
+
+  // Verify unified 4-factor master verdict penalizes 大空亡 and builds crisp zero-scroll HUD fields
+  const emptyLineVerdict = evaluateLuopanMasterVerdict({
+    facingDir: "東北",
+    facingMountainName: "丑",
+    annualStarNum: 4,
+    annualStarName: "四綠文曲",
+    annualNature: "吉星",
+    personalMatch: "個人吉方",
+    isPersonalBest: true,
+    starCombo: evaluateAnnualMonthlyCombo(4, 1),
+    period9Mountain: PERIOD9_24_MOUNTAIN_DB["丑"],
+    degreePrecision: evaluateFengShuiDegree(22.5),
+    qimenScore: 78,
+    qimenDoor: "開門",
+    qimenDeity: "值符",
+    qimenRating: "大吉奇門",
+    bestQimenDir: "正西",
+    bestQimenDoor: "生門",
+    shichenLabel: "辰時",
+    shichenRange: "07:00–09:00",
+  });
+  assert.equal(emptyLineVerdict.badgeLabel, "大空亡警戒");
+  assert.equal(emptyLineVerdict.tone, "cinnabar");
+  assert.ok(emptyLineVerdict.hudOneLiner.length > 10 && emptyLineVerdict.hudDoTag.length > 3);
 });
 
 await test("13. GitHub-Integrated Engines: Astro Dignities & Hellenistic Lots, I-Ching 4-View Transforms & HD Bridging Gates", async () => {
