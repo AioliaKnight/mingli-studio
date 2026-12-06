@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RotateCcw, ZoomIn, ZoomOut, Play, Pause, Compass } from "lucide-react";
 import {
+  COLOR_SCALES_META,
   HERMETIC_THREE_VEILS,
   KABBALAH_22_PATHS,
   LIGHTNING_FLASH_SEQUENCE,
@@ -13,6 +14,7 @@ import {
   SERPENT_OF_WISDOM_NODES,
   SERPENT_OF_WISDOM_PATHS,
   type ColorScaleKey,
+  type ColorScaleSwatch,
   type KabbalahSpreadReport,
   type SephirahId,
 } from "@/lib/data/kabbalahTreeDB";
@@ -33,7 +35,7 @@ interface KabbalahTree3DCanvasProps {
   onFallbackTo2D?: () => void;
 }
 
-/** Generate a smooth radial glow texture on an offscreen canvas (zero external assets) */
+/** Generate a smooth radial glow texture on an offscreen canvas */
 function createGlowTexture(innerRgba: string, midRgba: string): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement("canvas");
@@ -43,12 +45,138 @@ function createGlowTexture(innerRgba: string, midRgba: string): THREE.CanvasText
   if (ctx) {
     const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
     grad.addColorStop(0, innerRgba);
-    grad.addColorStop(0.35, midRgba);
+    grad.addColorStop(0.36, midRgba);
     grad.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Deterministic procedural 256×256 Liber 777 crystal texture for each Sephirah × Color Scale:
+ * - Supports authentic Golden Dawn Quartered 4-Element Malkuth (Citrine/Olive/Russet/Black)
+ * - Supports Emperor Scale Quartered + Gold Flecks
+ * - Supports Empress Scale Flecked multi-color crystalline particles & Rayed starbursts (Black rayed Yellow)
+ */
+function createLiber777SphereTexture(
+  swatch: ColorScaleSwatch,
+  seed: number,
+): THREE.CanvasTexture | null {
+  if (!swatch.effect) return null;
+
+  const w = 256;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const effect = swatch.effect;
+
+  if (effect.type === "quartered") {
+    // Authentic Golden Dawn Malkuth 4-Element Quartering mapped onto equirectangular sphere UV:
+    // Top cap (Air=Citrine), Bottom cap (Earth=Black), Right band (Water=Olive), Left band (Fire=Russet)
+    const [citrine, olive, russet, black] = effect.colors;
+    ctx.fillStyle = olive;
+    ctx.fillRect(0, 0, w, h);
+
+    // Left / Right longitudinal split for Russet (Fire) & Olive (Water)
+    ctx.fillStyle = russet;
+    ctx.fillRect(0, 0, w * 0.5, h);
+    ctx.fillStyle = olive;
+    ctx.fillRect(w * 0.5, 0, w * 0.5, h);
+
+    // Top triangular/polar region = Citrine (Air), Bottom polar region = Black (Earth)
+    ctx.fillStyle = citrine;
+    ctx.fillRect(0, 0, w, h * 0.31);
+    ctx.fillStyle = black;
+    ctx.fillRect(0, h * 0.69, w, h * 0.31);
+
+    // Diagonal cross-veins for visible 4-quadrant front face!
+    ctx.beginPath();
+    ctx.moveTo(w * 0.25, h * 0.5);
+    ctx.lineTo(w * 0.5, h * 0.18);
+    ctx.lineTo(w * 0.75, h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = citrine;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.25, h * 0.5);
+    ctx.lineTo(w * 0.5, h * 0.82);
+    ctx.lineTo(w * 0.75, h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = black;
+    ctx.fill();
+
+    // Subtle sacred gold seam lines
+    ctx.strokeStyle = "rgba(253, 224, 71, 0.45)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.31);
+    ctx.lineTo(w, h * 0.31);
+    ctx.moveTo(0, h * 0.69);
+    ctx.lineTo(w, h * 0.69);
+    ctx.stroke();
+
+    // Emperor Scale: Flecked with Gold
+    if (effect.fleckColor) {
+      ctx.fillStyle = effect.fleckColor;
+      let rng = (seed * 9301 + 49297) % 233280;
+      for (let i = 0; i < 85; i++) {
+        rng = (rng * 9301 + 49297) % 233280;
+        const fx = (rng / 233280) * w;
+        rng = (rng * 9301 + 49297) % 233280;
+        const fy = (rng / 233280) * h;
+        const r = 1.4 + (i % 3) * 0.8;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (effect.type === "rayed") {
+    // e.g. Malkuth Empress: Black rayed Yellow
+    ctx.fillStyle = swatch.hex;
+    ctx.fillRect(0, 0, w, h);
+    const rayCount = 16;
+    for (let i = 0; i < rayCount; i++) {
+      const col = effect.colors[i % effect.colors.length];
+      ctx.fillStyle = col;
+      const x = (i / rayCount) * w;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + w / (rayCount * 3.1), 0);
+      ctx.lineTo(x + w / (rayCount * 6.2), h);
+      ctx.lineTo(x - w / (rayCount * 6.2), h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (effect.type === "flecked") {
+    // Authentic Empress Scale flecked crystalline particles
+    ctx.fillStyle = swatch.hex;
+    ctx.fillRect(0, 0, w, h);
+    let rng = (seed * 7919 + 104729) % 233280;
+    for (let i = 0; i < 95; i++) {
+      rng = (rng * 9301 + 49297) % 233280;
+      const fx = (rng / 233280) * w;
+      rng = (rng * 9301 + 49297) % 233280;
+      const fy = (rng / 233280) * h;
+      const r = 1.8 + (i % 4) * 0.85;
+      ctx.fillStyle = effect.colors[i % effect.colors.length];
+      ctx.beginPath();
+      ctx.arc(fx, fy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
@@ -67,6 +195,17 @@ function buildPathCurve3D(
   const mid = p0.clone().add(p2).multiplyScalar(0.5);
   mid.z += arcZ;
   return new THREE.QuadraticBezierCurve3(p0, mid, p2);
+}
+
+/** Luminance helper so dark Liber 777 colors (Black / Indigo) receive crisp obsidian sheen */
+function isVeryDarkColor(hex: string): boolean {
+  const c = hex.replace("#", "");
+  if (c.length !== 6) return false;
+  const lum =
+    0.299 * parseInt(c.slice(0, 2), 16) +
+    0.587 * parseInt(c.slice(2, 4), 16) +
+    0.114 * parseInt(c.slice(4, 6), 16);
+  return lum < 52;
 }
 
 export function KabbalahTree3DCanvas({
@@ -91,12 +230,11 @@ export function KabbalahTree3DCanvas({
   const [autoRotate, setAutoRotate] = useState(true);
   const [hoveredInfo, setHoveredInfo] = useState<string | null>(null);
 
-  // Live mutable camera & interaction state refs (avoid restarting WebGL context on UI toggles)
   const cameraStateRef = useRef({
-    theta: 0.18,
+    theta: 0.16,
     phi: 1.48,
     radius: 15.6,
-    targetTheta: 0.18,
+    targetTheta: 0.16,
     targetPhi: 1.48,
     targetRadius: 15.6,
     isDragging: false,
@@ -107,7 +245,6 @@ export function KabbalahTree3DCanvas({
     userTouched: false,
   });
 
-  // Sync reactive props into refs for the 60fps loop
   const propsRef = useRef({
     report,
     flowMode,
@@ -138,7 +275,7 @@ export function KabbalahTree3DCanvas({
   }, [autoRotate]);
 
   const handleResetView = () => {
-    cameraStateRef.current.targetTheta = 0.18;
+    cameraStateRef.current.targetTheta = 0.16;
     cameraStateRef.current.targetPhi = 1.48;
     cameraStateRef.current.targetRadius = 15.6;
     cameraStateRef.current.userTouched = false;
@@ -147,12 +284,11 @@ export function KabbalahTree3DCanvas({
 
   const handleZoom = (delta: number) => {
     cameraStateRef.current.targetRadius = Math.min(
-      19,
-      Math.max(8.2, cameraStateRef.current.targetRadius + delta),
+      20,
+      Math.max(8.5, cameraStateRef.current.targetRadius + delta),
     );
   };
 
-  // Main WebGL Scene lifecycle
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -174,7 +310,7 @@ export function KabbalahTree3DCanvas({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
@@ -187,24 +323,24 @@ export function KabbalahTree3DCanvas({
     const treeGroup = new THREE.Group();
     scene.add(treeGroup);
 
-    // Lighting — Celestial Sanctuary 3-point lighting
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.72);
+    // 3-Point Celestial Studio Lighting (makes dark obsidian/indigo crystal spheres gleam crisply)
+    const ambient = new THREE.AmbientLight(0xe0e7ff, 0.85);
     scene.add(ambient);
 
-    const keyLight = new THREE.PointLight(0xffdf99, 2.4, 34);
-    keyLight.position.set(5, 7, 8);
+    const keyLight = new THREE.PointLight(0xfff1c9, 2.6, 36);
+    keyLight.position.set(5.5, 7.5, 9.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x818cf8, 1.9, 32);
-    rimLight.position.set(-7, -3, -6);
+    const rimLight = new THREE.PointLight(0x93c5fd, 2.2, 34);
+    rimLight.position.set(-7.5, -2.5, -5.5);
     scene.add(rimLight);
 
-    const heartLight = new THREE.PointLight(0xf59e0b, 1.6, 16);
-    heartLight.position.set(0, 0.2, 2.5);
+    const heartLight = new THREE.PointLight(0xf59e0b, 1.5, 16);
+    heartLight.position.set(0, 0.2, 2.6);
     treeGroup.add(heartLight);
 
-    // 1. Starfield Backdrop
-    const starCount = 460;
+    // 1. Starfield Backdrop (520 multi-tier stars)
+    const starCount = 520;
     const starPositions = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
     const palette = [
@@ -212,9 +348,10 @@ export function KabbalahTree3DCanvas({
       new THREE.Color("#c7d2fe"),
       new THREE.Color("#ddd6fe"),
       new THREE.Color("#ffffff"),
+      new THREE.Color("#bae6fd"),
     ];
     for (let i = 0; i < starCount; i++) {
-      const r = 13 + Math.random() * 19;
+      const r = 13.5 + Math.random() * 20;
       const th = Math.random() * Math.PI * 2;
       const ph = Math.acos(2 * Math.random() - 1);
       starPositions[i * 3] = r * Math.sin(ph) * Math.cos(th);
@@ -239,61 +376,117 @@ export function KabbalahTree3DCanvas({
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    // 2. Three Sacred Pillar Light Columns (Boaz / Shekhinah / Jachin)
+    // 2. Three Sacred Pillar Light Columns
     const pillarConfigs = [
       { x: -2.35, z: -0.45, color: 0xf43f5e, h: 7.4, y: 0.85 },
       { x: 0, z: 0.35, color: 0xfbbf24, h: 10.1, y: 0.05 },
       { x: 2.35, z: -0.45, color: 0x38bdf8, h: 7.4, y: 0.85 },
     ];
-    const pillarMeshes: THREE.Mesh[] = [];
     for (const pc of pillarConfigs) {
-      const geo = new THREE.CylinderGeometry(0.032, 0.032, pc.h, 12, 1, true);
+      const geo = new THREE.CylinderGeometry(0.03, 0.03, pc.h, 12, 1, true);
       const mat = new THREE.MeshBasicMaterial({
         color: pc.color,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.17,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(pc.x, pc.y, pc.z);
       treeGroup.add(mesh);
-      pillarMeshes.push(mesh);
     }
 
-    // Sacred Mandala Ground Halo below Malkuth
+    // Sacred Dual-Ring Mandala Ground Halo below Malkuth
     const mandalaGroup = new THREE.Group();
     mandalaGroup.position.set(0, -5.08, 0.15);
     mandalaGroup.rotation.x = Math.PI / 2;
-    const outerRingGeo = new THREE.RingGeometry(2.65, 2.74, 64);
-    const outerRingMat = new THREE.MeshBasicMaterial({
-      color: 0xd9a84e,
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    mandalaGroup.add(new THREE.Mesh(outerRingGeo, outerRingMat));
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.68, 2.77, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0xd9a84e,
+        transparent: true,
+        opacity: 0.3,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    mandalaGroup.add(outerRing);
 
-    const innerRingGeo = new THREE.RingGeometry(1.48, 1.54, 48);
-    const innerRingMat = new THREE.MeshBasicMaterial({
-      color: 0x818cf8,
-      transparent: true,
-      opacity: 0.25,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    mandalaGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat));
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.52, 1.58, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x818cf8,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    mandalaGroup.add(innerRing);
+
+    // Sacred 6-Point Star (Hexagram) inscribed in floor mandala
+    const hexPts: THREE.Vector3[] = [];
+    for (let tIdx = 0; tIdx < 2; tIdx++) {
+      const offset = tIdx * (Math.PI / 3);
+      for (let k = 0; k <= 3; k++) {
+        const a = offset + (k % 3) * ((Math.PI * 2) / 3);
+        hexPts.push(new THREE.Vector3(Math.cos(a) * 2.65, Math.sin(a) * 2.65, 0));
+      }
+    }
+    const hexGeo = new THREE.BufferGeometry().setFromPoints(hexPts);
+    const hexLine = new THREE.Line(
+      hexGeo,
+      new THREE.LineBasicMaterial({
+        color: 0xfde68a,
+        transparent: true,
+        opacity: 0.18,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    mandalaGroup.add(hexLine);
     treeGroup.add(mandalaGroup);
 
-    // 3. Glow Sprite Textures
+    // 3. Glow Sprite Textures + Pre-baked Liber 777 Procedural Textures Cache
     const goldGlowTex = createGlowTexture("rgba(255,244,205,0.95)", "rgba(245,158,11,0.42)");
     const violetGlowTex = createGlowTexture("rgba(233,213,255,0.95)", "rgba(139,92,246,0.45)");
     const crimsonGlowTex = createGlowTexture("rgba(254,202,202,0.95)", "rgba(220,38,38,0.48)");
+    const nebulaGlowTex = createGlowTexture("rgba(254,240,138,0.22)", "rgba(99,102,241,0.08)");
 
-    // 4. Build 11 Sephiroth 3D Crystal Nodes (10 Canonical + Hidden Da'at)
+    // Soft Heart Nebula behind Tiphareth
+    const heartNebula = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: nebulaGlowTex,
+        color: 0xfde68a,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    heartNebula.position.set(0, 0.12, -1.6);
+    heartNebula.scale.set(9.5, 9.5, 1);
+    treeGroup.add(heartNebula);
+
+    // Pre-generate procedural textures for every Sephirah × 4 Scales that has an effect (quartered/flecked/rayed)
+    const scaleTextureCache: Record<string, THREE.CanvasTexture | null> = {};
+    const allDisposableTextures: THREE.CanvasTexture[] = [
+      goldGlowTex,
+      violetGlowTex,
+      crimsonGlowTex,
+      nebulaGlowTex,
+    ];
+    for (const node of SEPHIROTH_NODES) {
+      for (const sc of COLOR_SCALES_META) {
+        const key = `${node.id}:${sc.key}`;
+        const tex = createLiber777SphereTexture(node.fourScales[sc.key], node.number + 11);
+        scaleTextureCache[key] = tex;
+        if (tex) allDisposableTextures.push(tex);
+      }
+    }
+
+    // 4. Build 11 Sephiroth 3D Crystal Nodes
     const interactiveMeshes: THREE.Object3D[] = [];
     const sphereEntries: Record<
       string,
@@ -307,6 +500,7 @@ export function KabbalahTree3DCanvas({
         ringA: THREE.Mesh;
         ringB: THREE.Mesh;
         baseRadius: number;
+        lastTexKey: string;
       }
     > = {};
 
@@ -316,27 +510,26 @@ export function KabbalahTree3DCanvas({
 
       const baseRadius =
         node.id === "tiphareth" || node.id === "kether"
-          ? 0.48
+          ? 0.49
           : node.isHidden
           ? 0.37
-          : 0.41;
+          : 0.42;
 
-      const coreGeo = new THREE.SphereGeometry(baseRadius, 32, 32);
+      const coreGeo = new THREE.SphereGeometry(baseRadius, 36, 36);
       const coreMat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(node.queenScaleHex),
         emissive: new THREE.Color(node.kingScaleHex),
-        emissiveIntensity: node.isHidden ? 0.55 : 0.35,
-        roughness: 0.22,
-        metalness: 0.32,
-        transparent: node.isHidden ? true : false,
-        opacity: node.isHidden ? 0.68 : 1,
+        emissiveIntensity: node.isHidden ? 0.55 : 0.25,
+        roughness: 0.2,
+        metalness: 0.28,
+        transparent: Boolean(node.isHidden),
+        opacity: node.isHidden ? 0.72 : 1,
       });
       const core = new THREE.Mesh(coreGeo, coreMat);
       core.userData = { kind: "sphere", id: node.id };
       group.add(core);
       interactiveMeshes.push(core);
 
-      // Outer crystal shell
       const shellGeo = new THREE.SphereGeometry(baseRadius * 1.24, 24, 24);
       const shellMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(node.kingScaleHex),
@@ -349,7 +542,6 @@ export function KabbalahTree3DCanvas({
       const shell = new THREE.Mesh(shellGeo, shellMat);
       group.add(shell);
 
-      // Halo sprite
       const haloMat = new THREE.SpriteMaterial({
         map: node.isHidden ? violetGlowTex : goldGlowTex,
         color: new THREE.Color(node.kingScaleHex),
@@ -362,12 +554,11 @@ export function KabbalahTree3DCanvas({
       halo.scale.set(baseRadius * 4.4, baseRadius * 4.4, 1);
       group.add(halo);
 
-      // Gyroscopic orbit rings (highlight active/selected spheres)
       const ringAGeo = new THREE.TorusGeometry(baseRadius * 1.48, 0.018, 8, 48);
       const ringAMat = new THREE.MeshBasicMaterial({
         color: 0xfde68a,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.7,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -379,7 +570,7 @@ export function KabbalahTree3DCanvas({
       const ringBMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(node.kingScaleHex),
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.48,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -399,10 +590,11 @@ export function KabbalahTree3DCanvas({
         ringA,
         ringB,
         baseRadius,
+        lastTexKey: "",
       };
     }
 
-    // 5. Build 22 Canonical Hebrew Paths (3D Curved Tubes + Wider Invisible Hit Tubes)
+    // 5. Build 22 Canonical Hebrew Paths (3D Curved Tubes dynamically tinted by all 4 Liber 777 Scales!)
     const pathEntries: Record<
       number,
       {
@@ -416,20 +608,19 @@ export function KabbalahTree3DCanvas({
 
     for (const p of KABBALAH_22_PATHS) {
       const curve = buildPathCurve3D(p.from, p.to, p.arcZ);
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.044, 10, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.046, 10, false);
       const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(p.kingScaleHex),
-        emissive: new THREE.Color(p.kingScaleHex),
-        emissiveIntensity: 0.25,
-        roughness: 0.3,
-        metalness: 0.4,
+        color: new THREE.Color(p.fourScales.queen.hex),
+        emissive: new THREE.Color(p.fourScales.queen.hex),
+        emissiveIntensity: 0.26,
+        roughness: 0.28,
+        metalness: 0.35,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.52,
       });
       const mesh = new THREE.Mesh(tubeGeo, mat);
       treeGroup.add(mesh);
 
-      // Slightly wider invisible raycast hit tube for effortless clicking
       const hitGeo = new THREE.TubeGeometry(curve, 16, 0.18, 6, false);
       const hitMat = new THREE.MeshBasicMaterial({ visible: false });
       const hitMesh = new THREE.Mesh(hitGeo, hitMat);
@@ -441,35 +632,37 @@ export function KabbalahTree3DCanvas({
       pathEntries[p.pathNumber] = { curve, mesh, mat, hitMesh, labelPoint };
     }
 
-    // 6. Build 3 Hermetic Veils (3D Translucent Energy Discs + Glowing Rings) + 3 Negative Existence Crown Arcs above Kether
+    // 6. Build 3 Hermetic Veils + 3 Negative Existence Crown Arcs above Kether
     const veilsGroup = new THREE.Group();
     const veilDiscs: THREE.Mesh[] = [];
     for (const veil of HERMETIC_THREE_VEILS) {
       const vGroup = new THREE.Group();
       vGroup.position.set(0, veil.y3d, 0);
 
-      const discGeo = new THREE.CircleGeometry(veil.radius3d, 64);
-      const discMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(veil.strokeColor),
-        transparent: true,
-        opacity: 0.08,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const disc = new THREE.Mesh(discGeo, discMat);
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(veil.radius3d, 64),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(veil.strokeColor),
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       disc.rotation.x = Math.PI / 2;
       vGroup.add(disc);
 
-      const rimGeo = new THREE.TorusGeometry(veil.radius3d, 0.024, 12, 72);
-      const rimMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(veil.strokeColor),
-        transparent: true,
-        opacity: 0.65,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const rim = new THREE.Mesh(rimGeo, rimMat);
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(veil.radius3d, 0.024, 12, 72),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(veil.strokeColor),
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       rim.rotation.x = Math.PI / 2;
       vGroup.add(rim);
 
@@ -477,27 +670,27 @@ export function KabbalahTree3DCanvas({
       veilDiscs.push(rim);
     }
 
-    // Three Veils of Negative Existence (0 Ain / 00 Ain Soph / 000 Ain Soph Aur) crown halos above Kether
     [
-      { r: 1.05, y: 5.05, op: 0.55 },
-      { r: 1.48, y: 5.26, op: 0.38 },
-      { r: 1.92, y: 5.48, op: 0.24 },
+      { r: 1.05, y: 5.05, op: 0.58 },
+      { r: 1.48, y: 5.26, op: 0.40 },
+      { r: 1.92, y: 5.48, op: 0.25 },
     ].forEach((arc) => {
-      const arcGeo = new THREE.TorusGeometry(arc.r, 0.015, 8, 56, Math.PI);
-      const arcMat = new THREE.MeshBasicMaterial({
-        color: 0xfef3c7,
-        transparent: true,
-        opacity: arc.op,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+      const arcMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(arc.r, 0.015, 8, 56, Math.PI),
+        new THREE.MeshBasicMaterial({
+          color: 0xfef3c7,
+          transparent: true,
+          opacity: arc.op,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       arcMesh.position.set(0, arc.y - 0.55, 0.35);
       veilsGroup.add(arcMesh);
     });
     treeGroup.add(veilsGroup);
 
-    // 7. Build Lightning Flash Conduit & Serpent of Wisdom CurvePath + Streaming Energy Comets
+    // 7. Build Lightning Flash & Authentic Serpent of Wisdom Conduits + Streaming Energy Comets
     const lightningPath = new THREE.CurvePath<THREE.Vector3>();
     for (let i = 0; i < LIGHTNING_FLASH_SEQUENCE.length - 1; i++) {
       const a = SEPHIROTH_MAP[LIGHTNING_FLASH_SEQUENCE[i]];
@@ -510,7 +703,6 @@ export function KabbalahTree3DCanvas({
       );
     }
 
-    // Authentic Serpent of Wisdom along the 9 REAL canonical paths (32→30→27→24→22→19→16→14→12)
     const serpentPath = new THREE.CurvePath<THREE.Vector3>();
     for (let i = 0; i < SERPENT_OF_WISDOM_PATHS.length; i++) {
       const pathNum = SERPENT_OF_WISDOM_PATHS[i];
@@ -520,40 +712,41 @@ export function KabbalahTree3DCanvas({
       serpentPath.add(buildPathCurve3D(def.from, def.to, def.arcZ, shouldReverse));
     }
 
-    // Filament lines for Lightning & Serpent
-    const lightningLineGeo = new THREE.BufferGeometry().setFromPoints(lightningPath.getPoints(120));
-    const lightningLineMat = new THREE.LineBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-    });
-    const lightningLine = new THREE.Line(lightningLineGeo, lightningLineMat);
+    const lightningLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(lightningPath.getPoints(120)),
+      new THREE.LineBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
     treeGroup.add(lightningLine);
 
-    const serpentLineGeo = new THREE.BufferGeometry().setFromPoints(serpentPath.getPoints(140));
-    const serpentLineMat = new THREE.LineBasicMaterial({
-      color: 0x34d399,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending,
-    });
-    const serpentLine = new THREE.Line(serpentLineGeo, serpentLineMat);
+    const serpentLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(serpentPath.getPoints(140)),
+      new THREE.LineBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
     treeGroup.add(serpentLine);
 
-    // 26 Bioluminescent Energy Comet Particles
     const cometCount = 26;
     const comets: Array<{ sprite: THREE.Sprite; offset: number }> = [];
     for (let i = 0; i < cometCount; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: goldGlowTex,
-        color: 0xfef08a,
-        transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const sprite = new THREE.Sprite(mat);
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: goldGlowTex,
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       const scale = 0.24 + (i % 4 === 0 ? 0.22 : 0.06);
       sprite.scale.set(scale, scale, 1);
       treeGroup.add(sprite);
@@ -620,17 +813,19 @@ export function KabbalahTree3DCanvas({
       hoveredKind = hit;
       if (hit?.kind === "sphere") {
         const n = SEPHIROTH_MAP[hit.id];
+        const sw = n.fourScales[propsRef.current.colorScale];
         renderer.domElement.style.cursor = "pointer";
         setHoveredInfo(
           propsRef.current.qliphothMode
             ? `逆樹陰影 · ${n.qliphothName}（對應 ${n.zhName} ${n.name}）— 點擊展開詳解`
-            : `第 ${n.number} 質點 · ${n.zhName} ${n.name}（${n.hebrew}）— 點擊展開詳解`,
+            : `第 ${n.number} 質點 · ${n.zhName} ${n.name}（${sw.label}）— 點擊展開詳解`,
         );
       } else if (hit?.kind === "path") {
         const p = PATH_BY_NUMBER[hit.pathNumber];
+        const sw = p.fourScales[propsRef.current.colorScale];
         renderer.domElement.style.cursor = "pointer";
         setHoveredInfo(
-          `路徑 ${p.pathNumber} · ${p.hebrewLetter} ${p.letterName} ↔ 塔羅 #${p.majorNumber} ${p.tarotZhName}（${p.astroAttribution}）— 點擊展開詳解`,
+          `路徑 ${p.pathNumber} · ${p.hebrewLetter} ${p.letterName} ↔ #${p.majorNumber} ${p.tarotZhName}（${sw.label}）— 點擊展開詳解`,
         );
       } else {
         renderer.domElement.style.cursor = "grab";
@@ -654,7 +849,6 @@ export function KabbalahTree3DCanvas({
     };
 
     const onWheel = (e: WheelEvent) => {
-      // Only hijack scroll wheel when Ctrl/Meta/Alt is held (prevents trapping vertical page scroll)
       if (!e.ctrlKey && !e.metaKey && !e.altKey) return;
       e.preventDefault();
       handleZoom(e.deltaY * 0.008);
@@ -666,7 +860,6 @@ export function KabbalahTree3DCanvas({
     renderer.domElement.addEventListener("pointercancel", onPointerUp);
     renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
 
-    // Responsive ResizeObserver
     let currentWidth = width;
     let currentHeight = height;
     const resizeObserver = new ResizeObserver(() => {
@@ -682,7 +875,7 @@ export function KabbalahTree3DCanvas({
     });
     resizeObserver.observe(container);
 
-    // 9. 60fps Animation & 3D→2D Label Projection Loop
+    // 9. 60fps Animation & 3D→2D Projection Loop
     let rafId = 0;
     const clock = new THREE.Clock();
     const projVec = new THREE.Vector3();
@@ -703,14 +896,11 @@ export function KabbalahTree3DCanvas({
 
       const st = cameraStateRef.current;
 
-      // Gentle cinematic breathing orbit when autoRotate is ON
       if (st.autoRotate && !st.isDragging) {
         if (!st.userTouched) {
-          // Graceful ±24° sanctuary sway so the sacred front geometry stays crystal-clear while revealing full 3D parallax
-          st.targetTheta = Math.sin(t * 0.34) * 0.42;
-          st.targetPhi = 1.48 + Math.cos(t * 0.25) * 0.06;
+          st.targetTheta = Math.sin(t * 0.34) * 0.4;
+          st.targetPhi = 1.48 + Math.cos(t * 0.25) * 0.055;
         } else {
-          // If user manually rotated, gently spin continuously
           st.targetTheta += 0.0035;
         }
       }
@@ -726,13 +916,16 @@ export function KabbalahTree3DCanvas({
       );
       camera.lookAt(0, -0.18, 0);
 
-      // Starfield & mandala slow rotation
       stars.rotation.y = t * 0.015;
-      mandalaGroup.rotation.z = t * 0.12;
-      heartLight.color.setHex(curQliphoth ? 0xdc2626 : 0xf59e0b);
-      heartLight.intensity = 1.45 + Math.sin(t * 2.2) * 0.35;
+      mandalaGroup.rotation.z = t * 0.1;
 
-      // Update Veils visibility & breathing
+      const tiphSwatch = SEPHIROTH_MAP.tiphareth.fourScales[curColorScale];
+      heartLight.color.set(curQliphoth ? "#dc2626" : tiphSwatch.hex);
+      heartLight.intensity = 1.45 + Math.sin(t * 2.2) * 0.35;
+      (heartNebula.material as THREE.SpriteMaterial).color.set(
+        curQliphoth ? "#9f1239" : tiphSwatch.hex,
+      );
+
       veilsGroup.visible = curVeils;
       if (curVeils) {
         veilDiscs.forEach((rim, idx) => {
@@ -740,7 +933,7 @@ export function KabbalahTree3DCanvas({
         });
       }
 
-      // Update 11 Sephiroth visual states
+      // Update 11 Sephiroth spheres with authentic Liber 777 procedural textures & colors
       for (const node of SEPHIROTH_NODES) {
         const entry = sphereEntries[node.id];
         if (!entry) continue;
@@ -759,29 +952,76 @@ export function KabbalahTree3DCanvas({
         entry.core.scale.setScalar(scale);
         entry.shell.scale.setScalar(scale);
 
+        // Gently rotate textured crystal spheres (Malkuth 4-element / Empress flecked) so full pattern gleams
+        const swatch = node.fourScales[curColorScale];
+        if (swatch.effect && !curQliphoth) {
+          entry.core.rotation.y = t * 0.35 + node.number;
+        }
+
+        const desiredTexKey = curQliphoth ? "qliphoth" : `${node.id}:${curColorScale}`;
+        if (entry.lastTexKey !== desiredTexKey) {
+          entry.lastTexKey = desiredTexKey;
+          const tex = curQliphoth ? null : scaleTextureCache[desiredTexKey] || null;
+          entry.coreMat.map = tex;
+          entry.coreMat.needsUpdate = true;
+        }
+
         if (curQliphoth) {
           entry.coreMat.color.setHex(0x1f1218);
           entry.coreMat.emissive.setHex(isActive || isSelected ? 0xe11d48 : 0x7f1d1d);
           entry.coreMat.emissiveIntensity = isSelected || isHovered ? 1.15 : isActive ? 0.82 : 0.42;
+          entry.shellMat.color.setHex(0xf43f5e);
+          entry.shellMat.opacity = 0.22;
           entry.halo.material.map = crimsonGlowTex;
           entry.halo.material.color.setHex(0xf43f5e);
         } else {
-          const activeHex = node.fourScales[curColorScale]?.hex || node.queenScaleHex;
-          const auraHex = curColorScale === "king" ? node.kingScaleHex : activeHex;
-          entry.coreMat.color.set(activeHex);
-          entry.coreMat.emissive.set(auraHex);
-          entry.coreMat.emissiveIntensity =
-            isSelected || isHovered ? 1.05 : isActive ? 0.72 : node.isHidden ? 0.52 : 0.28;
+          const hasTex = Boolean(entry.coreMat.map);
+          const veryDark = !hasTex && isVeryDarkColor(swatch.hex);
+
+          // When using a procedural CanvasTexture (e.g. Malkuth 4-element or Empress flecks),
+          // keep material base color white so texture hues stay 100% pure!
+          entry.coreMat.color.set(hasTex ? "#ffffff" : swatch.hex);
+          entry.coreMat.emissive.set(
+            hasTex
+              ? swatch.effect?.colors?.[0] || swatch.hex
+              : veryDark
+              ? "#3b3556"
+              : swatch.hex,
+          );
+          entry.coreMat.emissiveIntensity = hasTex
+            ? isSelected || isHovered
+              ? 0.45
+              : isActive
+              ? 0.28
+              : 0.14
+            : veryDark
+            ? isSelected || isHovered
+              ? 0.65
+              : isActive
+              ? 0.42
+              : 0.22
+            : isSelected || isHovered
+            ? 0.95
+            : isActive
+            ? 0.58
+            : node.isHidden
+            ? 0.52
+            : 0.24;
+
+          const haloHex = veryDark
+            ? "#818cf8"
+            : swatch.effect?.fleckColor || swatch.effect?.colors?.[0] || swatch.hex;
+          entry.shellMat.color.set(haloHex);
+          entry.shellMat.opacity = veryDark ? 0.34 : 0.18;
           entry.halo.material.map = node.isHidden ? violetGlowTex : goldGlowTex;
-          entry.halo.material.color.set(auraHex);
+          entry.halo.material.color.set(haloHex);
         }
 
         const haloScale = entry.baseRadius * (isSelected || isHovered ? 6.2 : isActive ? 5.2 : 3.6);
         entry.halo.scale.set(haloScale, haloScale, 1);
         (entry.halo.material as THREE.SpriteMaterial).opacity =
-          isSelected || isHovered ? 0.9 : isActive ? 0.68 : 0.32;
+          isSelected || isHovered ? 0.88 : isActive ? 0.65 : 0.3;
 
-        // Gyroscopic rings active for spread hits / selection / hover
         const showRings = isActive || isSelected || isHovered || Boolean(node.isHidden);
         entry.ringA.visible = showRings;
         entry.ringB.visible = showRings;
@@ -793,7 +1033,6 @@ export function KabbalahTree3DCanvas({
           );
         }
 
-        // Project 3D Sephirah center to 2D DOM overlay
         const labelEl = sphereLabelRefs.current[node.id];
         if (labelEl) {
           projVec.set(node.x3d, node.y3d, node.z3d).project(camera);
@@ -806,7 +1045,7 @@ export function KabbalahTree3DCanvas({
         }
       }
 
-      // Update 22 Paths
+      // Update ALL 22 Paths using exact Liber 777 Four-Scale Colors!
       for (const p of KABBALAH_22_PATHS) {
         const entry = pathEntries[p.pathNumber];
         if (!entry) continue;
@@ -816,34 +1055,39 @@ export function KabbalahTree3DCanvas({
         const isHovered = hoveredKind?.kind === "path" && hoveredKind.pathNumber === p.pathNumber;
         const isSerpentPath = curFlow === "serpent" && SERPENT_OF_WISDOM_PATHS.includes(p.pathNumber);
 
+        const pathSwatch = p.fourScales[curColorScale];
+        const pathVeryDark = isVeryDarkColor(pathSwatch.hex);
+
         if (isSelected || isHovered) {
           entry.mat.color.setHex(0xffffff);
           entry.mat.emissive.setHex(curQliphoth ? 0xfb7185 : 0xfde047);
-          entry.mat.emissiveIntensity = 1.15;
+          entry.mat.emissiveIntensity = 1.18;
           entry.mat.opacity = 0.98;
-          entry.mesh.scale.set(1, 1, 1);
         } else if (isActive) {
-          entry.mat.color.set(curQliphoth ? "#f43f5e" : "#fbbf24");
+          entry.mat.color.set(curQliphoth ? "#f43f5e" : pathVeryDark ? "#fbbf24" : pathSwatch.hex);
           entry.mat.emissive.set(curQliphoth ? "#e11d48" : "#f59e0b");
-          entry.mat.emissiveIntensity = 0.72 + Math.sin(t * 3 + p.pathNumber) * 0.2;
-          entry.mat.opacity = 0.92;
+          entry.mat.emissiveIntensity = 0.78 + Math.sin(t * 3 + p.pathNumber) * 0.22;
+          entry.mat.opacity = 0.95;
         } else if (isSerpentPath) {
-          entry.mat.color.setHex(curQliphoth ? 0xbe123c : 0x34d399);
+          entry.mat.color.set(curQliphoth ? "#be123c" : pathVeryDark ? "#34d399" : pathSwatch.hex);
           entry.mat.emissive.setHex(curQliphoth ? 0x9f1239 : 0x10b981);
-          entry.mat.emissiveIntensity = 0.42;
-          entry.mat.opacity = 0.62;
+          entry.mat.emissiveIntensity = 0.45;
+          entry.mat.opacity = 0.72;
         } else {
-          entry.mat.color.set(curQliphoth ? "#6b2135" : p.kingScaleHex);
-          entry.mat.emissive.set(curQliphoth ? "#4c0519" : p.kingScaleHex);
-          entry.mat.emissiveIntensity = 0.16;
-          entry.mat.opacity = 0.32;
+          const displayCol = curQliphoth
+            ? "#6b2135"
+            : pathVeryDark
+            ? pathSwatch.effect?.colors?.[0] || "#475569"
+            : pathSwatch.hex;
+          entry.mat.color.set(displayCol);
+          entry.mat.emissive.set(curQliphoth ? "#4c0519" : displayCol);
+          entry.mat.emissiveIntensity = pathVeryDark ? 0.24 : 0.22;
+          entry.mat.opacity = 0.48;
         }
 
-        // Project 22 Path pill badges
         const badgeEl = pathLabelRefs.current[p.pathNumber];
         if (badgeEl) {
-          const shouldShow =
-            curLabelMode !== "clean" || isActive || isSelected || isHovered;
+          const shouldShow = curLabelMode !== "clean" || isActive || isSelected || isHovered;
           if (!shouldShow) {
             badgeEl.style.opacity = "0";
             badgeEl.style.pointerEvents = "none";
@@ -852,7 +1096,7 @@ export function KabbalahTree3DCanvas({
             const sx = (projVec.x * 0.5 + 0.5) * currentWidth;
             const sy = (-projVec.y * 0.5 + 0.5) * currentHeight;
             const inFront = projVec.z < 1;
-            badgeEl.style.opacity = inFront ? (isActive || isSelected || isHovered ? "1" : "0.78") : "0";
+            badgeEl.style.opacity = inFront ? (isActive || isSelected || isHovered ? "1" : "0.82") : "0";
             badgeEl.style.pointerEvents = inFront ? "auto" : "none";
             badgeEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
             badgeEl.style.zIndex = String(
@@ -862,7 +1106,6 @@ export function KabbalahTree3DCanvas({
         }
       }
 
-      // Project 3 Hermetic Veil labels when enabled
       if (curVeils) {
         for (const v of HERMETIC_THREE_VEILS) {
           const el = veilLabelRefs.current[v.id];
@@ -875,7 +1118,6 @@ export function KabbalahTree3DCanvas({
         }
       }
 
-      // Animate Streaming Energy Comets (Lightning Flash vs Authentic Serpent of Wisdom)
       const activeCurvePath = curFlow === "lightning" ? lightningPath : serpentPath;
       lightningLine.visible = curFlow === "lightning";
       serpentLine.visible = curFlow === "serpent";
@@ -906,9 +1148,7 @@ export function KabbalahTree3DCanvas({
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.domElement.removeEventListener("pointercancel", onPointerUp);
       renderer.domElement.removeEventListener("wheel", onWheel);
-      goldGlowTex.dispose();
-      violetGlowTex.dispose();
-      crimsonGlowTex.dispose();
+      for (const tex of allDisposableTextures) tex.dispose();
       starGeo.dispose();
       starMat.dispose();
       renderer.dispose();
@@ -922,7 +1162,7 @@ export function KabbalahTree3DCanvas({
           偵測到此裝置未開啟 WebGL 3D 加速
         </div>
         <p className="text-xs text-amber-200/75">
-          可一鍵切換為 2D 聖典精密圖譜（SVG），完整保留所有質點與 22 條希伯來路徑互動功能。
+          可一鍵切換為 2D 聖典精密圖譜（SVG），完整保留 Liber 777 四界色階與 22 條希伯來路徑互動功能。
         </p>
         {onFallbackTo2D && (
           <button
@@ -941,6 +1181,8 @@ export function KabbalahTree3DCanvas({
     ? SEPHIROTH_NODES
     : SEPHIROTH_NODES.filter((n) => !n.isHidden);
 
+  const activeScaleMeta = COLOR_SCALES_META.find((c) => c.key === colorScale) || COLOR_SCALES_META[1];
+
   return (
     <div
       className="relative w-full h-[560px] sm:h-[640px] rounded-2xl overflow-hidden border border-[var(--accent-gold)]/35 shadow-xl select-none"
@@ -950,12 +1192,10 @@ export function KabbalahTree3DCanvas({
           : "radial-gradient(ellipse at 50% 42%, #191538 0%, #0d0b22 58%, #070612 100%)",
       }}
     >
-      {/* WebGL Canvas Host */}
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* Crisp 3D→2D Projected HTML Labels Layer (pointer-events-none wrapper, clickable buttons) */}
+      {/* Crisp 3D→2D Projected HTML Labels Layer */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* 3 Hermetic Veil floating tags */}
         {showThreeVeils &&
           HERMETIC_THREE_VEILS.map((v) => (
             <div
@@ -965,7 +1205,7 @@ export function KabbalahTree3DCanvas({
               }}
               className="absolute top-0 left-0 px-2 py-0.5 rounded-full text-[9.5px] font-bold backdrop-blur-md border whitespace-nowrap transition-opacity"
               style={{
-                backgroundColor: "rgba(10, 8, 24, 0.72)",
+                backgroundColor: "rgba(10, 8, 24, 0.75)",
                 borderColor: `${v.strokeColor}88`,
                 color: v.strokeColor,
                 opacity: 0,
@@ -975,7 +1215,6 @@ export function KabbalahTree3DCanvas({
             </div>
           ))}
 
-        {/* 22 Path Projected Badges */}
         {KABBALAH_22_PATHS.map((p) => {
           const isActive = report.activePaths.includes(p.pathNumber);
           const isSelected = selectedPathNumber === p.pathNumber;
@@ -996,7 +1235,7 @@ export function KabbalahTree3DCanvas({
                 pathLabelRefs.current[p.pathNumber] = el;
               }}
               onClick={() => onSelectPath(p.pathNumber)}
-              title={`路徑 ${p.pathNumber} · ${p.hebrewLetter} ${p.letterName} ↔ 塔羅 #${p.majorNumber} ${p.tarotZhName}`}
+              title={`路徑 ${p.pathNumber} · ${p.hebrewLetter} ${p.letterName} ↔ #${p.majorNumber} ${p.tarotZhName}`}
               className={`absolute top-0 left-0 px-1.5 py-[1px] rounded-full text-[9.5px] font-bold font-mono leading-tight border cursor-pointer transition-colors hover:scale-110 ${
                 isSelected
                   ? "bg-amber-300 text-slate-950 border-white shadow-[0_0_12px_rgba(253,224,71,0.85)]"
@@ -1004,7 +1243,7 @@ export function KabbalahTree3DCanvas({
                   ? qliphothMode
                     ? "bg-rose-600/95 text-white border-rose-200 shadow-[0_0_10px_rgba(244,63,94,0.8)]"
                     : "bg-amber-500/95 text-slate-950 border-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.75)]"
-                  : "bg-[#110e28]/80 text-amber-100/85 border-amber-300/35 hover:border-amber-200 hover:bg-amber-400/25"
+                  : "bg-[#110e28]/82 text-amber-100/90 border-amber-300/35 hover:border-amber-200 hover:bg-amber-400/25"
               }`}
               style={{ opacity: 0 }}
             >
@@ -1013,7 +1252,6 @@ export function KabbalahTree3DCanvas({
           );
         })}
 
-        {/* Sephiroth Projected Full-Name Badges (Never Truncated!) */}
         {visibleSpheres.map((node) => {
           const hitCount = report.activeSpheres[node.id] || 0;
           const isActive = hitCount > 0;
@@ -1036,7 +1274,7 @@ export function KabbalahTree3DCanvas({
                     : "bg-[#1c1638]/90 text-amber-100 border-amber-300/80 shadow-[0_0_10px_rgba(245,158,11,0.55)]"
                   : node.isHidden
                   ? "bg-violet-950/85 text-violet-200 border-violet-400/70 border-dashed"
-                  : "bg-[#0d0a20]/78 text-slate-200/90 border-white/15 hover:border-amber-300/60"
+                  : "bg-[#0d0a20]/80 text-slate-200/92 border-white/15 hover:border-amber-300/60"
               }`}
               style={{ opacity: 0 }}
             >
@@ -1059,19 +1297,16 @@ export function KabbalahTree3DCanvas({
 
       {/* Top-Left Live HUD Badge */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 pointer-events-none">
-        <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-300/35 text-[10.5px] font-bold text-amber-200 flex items-center gap-1.5">
+        <span className="px-2.5 py-1 rounded-full bg-black/58 backdrop-blur-md border border-amber-300/35 text-[10.5px] font-bold text-amber-200 flex items-center gap-1.5">
           <Compass className="w-3 h-3 text-amber-300" />
-          3D 星際光柱 · 拖曳旋轉 / 點擊質點或路徑開彈窗
+          {qliphothMode
+            ? "逆樹陰影 Qliphoth 3D 透視"
+            : `Liber 777 · ${activeScaleMeta.zhLabel}（${activeScaleMeta.worldLabel}）`}
         </span>
-        {qliphothMode && (
-          <span className="px-2.5 py-1 rounded-full bg-rose-950/85 backdrop-blur-md border border-rose-400/60 text-[10.5px] font-bold text-rose-200">
-            逆樹陰影 Qliphoth 透視中
-          </span>
-        )}
       </div>
 
       {/* Top-Right 3D Camera Controls */}
-      <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-xl border border-white/15">
+      <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-black/58 backdrop-blur-md p-1 rounded-xl border border-white/15">
         <button
           type="button"
           onClick={() => setAutoRotate((v) => !v)}
@@ -1112,13 +1347,13 @@ export function KabbalahTree3DCanvas({
 
       {/* Bottom Interactive Hover Telemetry Bar */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-        <div className="px-3 py-1.5 rounded-xl bg-black/62 backdrop-blur-md border border-white/15 text-[11px] text-amber-100/95 truncate max-w-[78%]">
+        <div className="px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/15 text-[11px] text-amber-100/95 truncate max-w-[78%]">
           {hoveredInfo ||
             (flowMode === "lightning"
-              ? "⚡ 閃電之徑（1→10）：神聖靈光自王冠 Kether 逐級降臨至人間王國 Malkuth"
-              : "🐍 智慧之蛇（路徑 32→30→27→24→22→19→16→14→12）：沿真實希伯來路徑由下而上覺醒")}
+              ? "⚡ 閃電之徑（1→10）：拖曳旋轉 3D 聖殿，點擊任一質點／路徑展開 Liber 777 詳解"
+              : "🐍 智慧之蛇（32→30→27→24→22→19→16→14→12）：沿真實希伯來路徑蜿蜒覺醒")}
         </div>
-        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/55 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 shrink-0">
+        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/58 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 shrink-0">
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-rose-400" /> 嚴厲左柱
           </span>

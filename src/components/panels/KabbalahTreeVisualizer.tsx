@@ -37,6 +37,7 @@ import {
   SERPENT_OF_WISDOM_NODES,
   THREE_NEGATIVE_VEILS,
   type ColorScaleKey,
+  type ColorScaleSwatch,
   type KabbalahPathDef,
   type SephirahId,
   type SephirahNode,
@@ -83,7 +84,91 @@ function isDarkHex(hex: string): boolean {
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b < 142;
+  return 0.299 * r + 0.587 * g + 0.114 * b < 146;
+}
+
+/** Deterministic SVG fleck coordinates inside a unit circle (no Math.random hydration mismatch) */
+const FLECK_POINTS: Array<[number, number, number]> = [
+  [-0.55, -0.45, 2.2],
+  [0.48, -0.52, 2.0],
+  [-0.12, -0.72, 1.8],
+  [0.68, -0.1, 2.1],
+  [-0.72, 0.08, 1.9],
+  [0.18, 0.66, 2.2],
+  [-0.46, 0.56, 2.0],
+  [0.52, 0.44, 1.9],
+  [-0.24, 0.22, 1.6],
+  [0.28, -0.22, 1.7],
+  [-0.64, -0.22, 1.6],
+  [0.36, 0.2, 1.5],
+];
+
+/** CSS Swatch Preview Circle supporting solid, quartered 4-element Malkuth, rayed, and flecked Liber 777 styles */
+function LiberSwatchDot({
+  swatch,
+  sizeClass = "w-3.5 h-3.5",
+  overrideHex,
+}: {
+  swatch: ColorScaleSwatch;
+  sizeClass?: string;
+  overrideHex?: string;
+}) {
+  if (overrideHex) {
+    return (
+      <span
+        className={`${sizeClass} rounded-full border border-white/50 shrink-0 shadow-2xs`}
+        style={{ backgroundColor: overrideHex }}
+      />
+    );
+  }
+  const eff = swatch.effect;
+  if (eff?.type === "quartered") {
+    const [citrine, olive, russet, black] = eff.colors;
+    return (
+      <span
+        className={`${sizeClass} rounded-full border border-amber-300/80 shrink-0 shadow-2xs`}
+        style={{
+          background: `conic-gradient(from -45deg, ${citrine} 0deg 90deg, ${olive} 90deg 180deg, ${black} 180deg 270deg, ${russet} 270deg 360deg)`,
+        }}
+        title={swatch.label}
+      />
+    );
+  }
+  if (eff?.type === "rayed") {
+    const rayCol = eff.colors[0] || "#FACC15";
+    return (
+      <span
+        className={`${sizeClass} rounded-full border border-white/50 shrink-0 shadow-2xs`}
+        style={{
+          background: `repeating-conic-gradient(${swatch.hex} 0deg 20deg, ${rayCol} 20deg 30deg)`,
+        }}
+        title={swatch.label}
+      />
+    );
+  }
+  if (eff?.type === "flecked") {
+    const f0 = eff.colors[0] || "#FACC15";
+    const f1 = eff.colors[1] || f0;
+    return (
+      <span
+        className={`${sizeClass} rounded-full border border-white/50 shrink-0 shadow-2xs`}
+        style={{
+          backgroundColor: swatch.hex,
+          backgroundImage: `radial-gradient(${f0} 22%, transparent 25%), radial-gradient(${f1} 22%, transparent 25%)`,
+          backgroundSize: "6px 6px",
+          backgroundPosition: "0 0, 3px 3px",
+        }}
+        title={swatch.label}
+      />
+    );
+  }
+  return (
+    <span
+      className={`${sizeClass} rounded-full border border-white/50 shrink-0 shadow-2xs`}
+      style={{ backgroundColor: swatch.hex }}
+      title={swatch.label}
+    />
+  );
 }
 
 type ModalInspectTarget =
@@ -113,7 +198,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
   const [showThreeVeils, setShowThreeVeils] = useState(false);
   const [qliphothMode, setQliphothMode] = useState(false);
 
-  // Zero-scroll AppDialog popup target
   const [modalTarget, setModalTarget] = useState<ModalInspectTarget>(null);
   const [gematriaModalOpen, setGematriaModalOpen] = useState(false);
   const [gematriaInput, setGematriaInput] = useState("קבלה");
@@ -182,6 +266,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
       ? "pill-indigo"
       : "pill-jade";
 
+  const activeScaleMeta =
+    COLOR_SCALES_META.find((c) => c.key === colorScale) || COLOR_SCALES_META[1];
+
   return (
     <div className="space-y-4">
       {/* Top Lurianic Kabbalah 3-Phase Diagnostic Banner */}
@@ -190,7 +277,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 tone-gold shrink-0" />
             <span className="font-serif-editorial font-bold text-sm sm:text-base">
-              卡巴拉生命之樹 × Liber 777 聖典 × 盧里亞修復（3D 星際光柱版）
+              卡巴拉生命之樹 × Liber 777 四界色階 × 盧里亞修復（3D／2D 雙引擎）
             </span>
           </div>
           <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${phasePillClass}`}>
@@ -315,7 +402,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   setQliphothMode(false);
                   setColorScale(sc.key);
                 }}
-                title={`${sc.enLabel} (${sc.worldLabel})`}
+                title={`${sc.enLabel} (${sc.worldLabel}) — 同步套用於全部 10 質點與 22 條路徑`}
                 className={`px-2 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                   !qliphothMode && colorScale === sc.key
                     ? "pill-gold border border-[var(--accent-gold)]/70"
@@ -356,7 +443,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
 
       {/* Main Split Grid: 3D/2D Hero Stage (Left 7 cols) + Quick-Jump & Telemetry (Right 5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: 3D WebGL Canvas OR 2D Precision SVG */}
+        {/* Left: 3D WebGL Canvas OR 2D Authentic Liber 777 Precision SVG */}
         <div className="lg:col-span-7 space-y-3">
           {renderMode === "3d" ? (
             <KabbalahTree3DCanvas
@@ -380,21 +467,46 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   : "surface-card border-[var(--border-subtle)]"
               }`}
             >
+              {/* 2D Active Color Scale Indicator */}
+              <div className="flex items-center justify-between gap-2 mb-2 px-1">
+                <span
+                  className={`text-[10.5px] px-2.5 py-0.5 rounded-full font-bold ${
+                    qliphothMode ? "pill-cinnabar" : "pill-gold"
+                  }`}
+                >
+                  {qliphothMode
+                    ? "逆樹陰影 Qliphoth（2D 聖典圖譜）"
+                    : `Liber 777 · ${activeScaleMeta.zhLabel}（${activeScaleMeta.worldLabel}）`}
+                </span>
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  含 Malkuth 四元素分割與 Empress 星點色階
+                </span>
+              </div>
+
               <div className="relative mx-auto max-w-[490px]">
                 <svg
-                  viewBox={`0 0 ${KABBALAH_SVG_WIDTH} ${KABBALAH_SVG_HEIGHT}`}
+                  viewBox={`0 ${showThreeVeils ? -20 : 0} ${KABBALAH_SVG_WIDTH} ${
+                    showThreeVeils ? KABBALAH_SVG_HEIGHT + 20 : KABBALAH_SVG_HEIGHT
+                  }`}
                   className="w-full h-auto select-none overflow-visible"
                   role="img"
-                  aria-label="卡巴拉生命之樹 10 質點與 22 希伯來路徑聖典圖譜"
+                  aria-label="卡巴拉生命之樹 Liber 777 四界色階聖典圖譜"
                 >
                   <defs>
                     <filter id="kabbalahGlow2d" x="-40%" y="-40%" width="180%" height="180%">
-                      <feGaussianBlur stdDeviation="4" result="blur" />
+                      <feGaussianBlur stdDeviation="3.8" result="blur" />
                       <feMerge>
                         <feMergeNode in="blur" />
                         <feMergeNode in="SourceGraphic" />
                       </feMerge>
                     </filter>
+                    {/* Specular Crystal Sheen (inspired by mdnm/kaabalah visual renderer) */}
+                    <radialGradient id="crystalSpecular2d" cx="32%" cy="28%" r="68%">
+                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.46" />
+                      <stop offset="35%" stopColor="#ffffff" stopOpacity="0.12" />
+                      <stop offset="78%" stopColor="#000000" stopOpacity="0.06" />
+                      <stop offset="100%" stopColor="#000000" stopOpacity="0.28" />
+                    </radialGradient>
                     <linearGradient id="lightningGrad2d" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={qliphothMode ? "#fb7185" : "#f5d78e"} />
                       <stop offset="50%" stopColor={qliphothMode ? "#e11d48" : "#d9922c"} />
@@ -405,7 +517,50 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       <stop offset="50%" stopColor="#34d399" />
                       <stop offset="100%" stopColor="#f5d78e" />
                     </linearGradient>
+                    {/* ClipPaths for Quartered Malkuth & Flecked/Rayed Empress Spheres */}
+                    {visibleSpheres.map((node) => {
+                      const r = node.isHidden
+                        ? 23
+                        : node.id === "tiphareth" || node.id === "kether"
+                        ? 29
+                        : 26;
+                      return (
+                        <clipPath key={`clip-${node.id}`} id={`sphere-clip-${node.id}`}>
+                          <circle cx="0" cy="0" r={r} />
+                        </clipPath>
+                      );
+                    })}
                   </defs>
+
+                  {/* Optional Three Veils of Negative Existence Arcs above Kether */}
+                  {showThreeVeils && (
+                    <g opacity="0.72">
+                      <path
+                        d="M 186 24 A 46 24 0 0 1 274 24"
+                        fill="none"
+                        stroke="#d97706"
+                        strokeWidth="1.2"
+                        strokeDasharray="3 3"
+                      />
+                      <path
+                        d="M 166 16 A 66 32 0 0 1 294 16"
+                        fill="none"
+                        stroke="#b45309"
+                        strokeWidth="1"
+                        strokeDasharray="3 4"
+                      />
+                      <text
+                        x="230"
+                        y="-7"
+                        textAnchor="middle"
+                        fontSize="8.2"
+                        fontWeight="700"
+                        fill="var(--accent-gold)"
+                      >
+                        0 Ain · 00 Ain Soph · 000 Ain Soph Aur
+                      </text>
+                    </g>
+                  )}
 
                   {/* Three Pillar Headers + Soft Pillar Guide Lines */}
                   <g opacity={qliphothMode ? "0.65" : "0.52"}>
@@ -438,9 +593,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     />
                     <text
                       x="88"
-                      y="17"
+                      y="19"
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="9.8"
                       fontWeight="700"
                       fill={qliphothMode ? "#fda4af" : "var(--text-muted)"}
                     >
@@ -448,9 +603,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     </text>
                     <text
                       x="230"
-                      y="17"
+                      y="19"
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="9.8"
                       fontWeight="700"
                       fill={qliphothMode ? "#fde047" : "var(--accent-gold)"}
                     >
@@ -458,9 +613,9 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     </text>
                     <text
                       x="372"
-                      y="17"
+                      y="19"
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="9.8"
                       fontWeight="700"
                       fill={qliphothMode ? "#e9d5ff" : "var(--text-muted)"}
                     >
@@ -468,7 +623,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     </text>
                   </g>
 
-                  {/* Optional 3 Hermetic Veils (shown together with Da'at) */}
+                  {/* Optional 3 Hermetic Veils */}
                   {showThreeVeils &&
                     HERMETIC_THREE_VEILS.map((veil) => (
                       <g key={veil.id}>
@@ -521,12 +676,13 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     transition={{ duration: 1.4, ease: "easeInOut" }}
                   />
 
-                  {/* Layer 1: All 22 Hebrew Path Lines */}
+                  {/* Layer 1: All 22 Hebrew Path Lines tinted by active Liber 777 Scale */}
                   {KABBALAH_22_PATHS.map((p) => {
                     const a = SEPHIROTH_MAP[p.from];
                     const b = SEPHIROTH_MAP[p.to];
                     const isActive = report.activePaths.includes(p.pathNumber);
                     const isSelected = selectedPathNumber === p.pathNumber;
+                    const pSwatch = p.fourScales[colorScale];
 
                     return (
                       <g
@@ -542,6 +698,17 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                           stroke="transparent"
                           strokeWidth="16"
                         />
+                        {/* Subtle contrast casing for light-colored Liber 777 paths (Yellow/Silver/White) */}
+                        <line
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke={qliphothMode ? "#3b0a17" : "#4a3f30"}
+                          strokeWidth={isSelected ? "6.2" : isActive ? "5.2" : "3.2"}
+                          strokeOpacity={isActive || isSelected ? 0.45 : 0.24}
+                          strokeLinecap="round"
+                        />
                         <line
                           x1={a.x}
                           y1={a.y}
@@ -550,16 +717,15 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                           stroke={
                             isSelected
                               ? "#fbbf24"
-                              : isActive
-                              ? qliphothMode
-                                ? "#f43f5e"
-                                : "var(--accent-cinnabar)"
                               : qliphothMode
-                              ? "#7f1d1d"
-                              : "var(--border-strong)"
+                              ? isActive
+                                ? "#f43f5e"
+                                : "#7f1d1d"
+                              : pSwatch.hex
                           }
-                          strokeWidth={isSelected ? "4" : isActive ? "3.2" : "1.5"}
-                          strokeOpacity={isActive || isSelected ? 0.96 : 0.45}
+                          strokeWidth={isSelected ? "4.2" : isActive ? "3.5" : "2.1"}
+                          strokeOpacity={isActive || isSelected ? 0.98 : 0.72}
+                          strokeLinecap="round"
                           filter={isActive || isSelected ? "url(#kabbalahGlow2d)" : undefined}
                         />
                       </g>
@@ -592,7 +758,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                         onClick={() => setModalTarget({ kind: "path", pathNumber: p.pathNumber })}
                       >
                         <title>
-                          {`路徑 ${p.pathNumber} (${p.hebrewLetter} ${p.letterName}) ↔ 塔羅 #${p.majorNumber} ${p.tarotZhName} · ${p.astroAttribution}`}
+                          {`路徑 ${p.pathNumber} (${p.hebrewLetter} ${p.letterName}) ↔ #${p.majorNumber} ${p.tarotZhName} · ${p.fourScales[colorScale].label}`}
                         </title>
                         <rect
                           x={-pillWidth / 2}
@@ -643,7 +809,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                     );
                   })}
 
-                  {/* Layer 3: 10 Canonical Sephiroth + Conditional Hidden Da'at */}
+                  {/* Layer 3: 10 Authentic Liber 777 Colored Sephiroth + Conditional Hidden Da'at */}
                   {visibleSpheres.map((node) => {
                     const hitCount = report.activeSpheres[node.id] || 0;
                     const isActive = hitCount > 0;
@@ -653,14 +819,19 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       : node.id === "tiphareth" || node.id === "kether"
                       ? 29
                       : 26;
-                    const scaleHex = node.fourScales[colorScale]?.hex || node.colorHex;
+
+                    const swatch = node.fourScales[colorScale];
                     const fillHex = qliphothMode
                       ? isActive
                         ? "#581022"
                         : "#260b14"
-                      : scaleHex;
-                    const isFilled = isActive || Boolean(node.isHidden) || qliphothMode;
-                    const darkFill = qliphothMode || (isFilled && isDarkHex(fillHex));
+                      : swatch.hex;
+                    const isQuartered = !qliphothMode && swatch.effect?.type === "quartered";
+                    const isRayed = !qliphothMode && swatch.effect?.type === "rayed";
+                    const isFlecked = !qliphothMode && swatch.effect?.type === "flecked";
+                    // Quartered Malkuth & dark spheres use crisp white text with subtle halo stroke for 100% legibility!
+                    const darkFill =
+                      qliphothMode || isQuartered || isRayed || isDarkHex(fillHex);
 
                     return (
                       <g
@@ -671,9 +842,11 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       >
                         <title>
                           {node.isHidden
-                            ? `隱秘知識 Da'at（深淵之橋 · Gematria=${node.hebrewGematria}）— 點擊查看詳解`
-                            : `第 ${node.number} 質點 · ${node.zhName} ${node.name}（${node.hebrew} · Gematria=${node.hebrewGematria}）— 點擊查看詳解`}
+                            ? `隱秘知識 Da'at（${swatch.label} · Gematria=${node.hebrewGematria}）— 點擊查看詳解`
+                            : `第 ${node.number} 質點 · ${node.zhName} ${node.name}（${swatch.label} · Gematria=${node.hebrewGematria}）— 點擊查看詳解`}
                         </title>
+
+                        {/* Active / Selected Outer Aura Ring */}
                         {(isActive || isSelected || node.isHidden) && (
                           <circle
                             r={radius + 6}
@@ -684,25 +857,102 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                                 : qliphothMode
                                 ? "#fb7185"
                                 : isSelected
-                                ? "var(--accent-gold)"
+                                ? "#f59e0b"
                                 : "var(--accent-cinnabar)"
                             }
-                            strokeWidth={isSelected ? "2.4" : "1.8"}
+                            strokeWidth={isSelected ? "2.6" : "2"}
                             strokeDasharray={node.isHidden ? "4 3" : undefined}
-                            opacity="0.72"
+                            opacity="0.8"
                             filter="url(#kabbalahGlow2d)"
                           />
                         )}
+
+                        {/* Sphere Surface Group clipped to exact circle */}
+                        <g
+                          clipPath={`url(#sphere-clip-${node.id})`}
+                          opacity={isActive || isSelected || node.isHidden ? 1 : 0.88}
+                        >
+                          {/* Base Fill */}
+                          <circle r={radius} fill={fillHex} />
+
+                          {/* Authentic Malkuth 4-Element Diagonal Quartering (Queen & Emperor Scale) */}
+                          {isQuartered && swatch.effect && (
+                            <>
+                              {/* Top Triangle — Citrine (Air) */}
+                              <polygon
+                                points={`0,0 ${-radius},${-radius} ${radius},${-radius}`}
+                                fill={swatch.effect.colors[0]}
+                              />
+                              {/* Right Triangle — Olive (Water) */}
+                              <polygon
+                                points={`0,0 ${radius},${-radius} ${radius},${radius}`}
+                                fill={swatch.effect.colors[1]}
+                              />
+                              {/* Left Triangle — Russet (Fire) */}
+                              <polygon
+                                points={`0,0 ${-radius},${-radius} ${-radius},${radius}`}
+                                fill={swatch.effect.colors[2]}
+                              />
+                              {/* Bottom Triangle — Black (Earth) */}
+                              <polygon
+                                points={`0,0 ${-radius},${radius} ${radius},${radius}`}
+                                fill={swatch.effect.colors[3]}
+                              />
+                              {/* Emperor Scale: Flecked with Gold */}
+                              {swatch.effect.fleckColor &&
+                                FLECK_POINTS.map(([fx, fy, fr], i) => (
+                                  <circle
+                                    key={i}
+                                    cx={fx * radius}
+                                    cy={fy * radius}
+                                    r={fr}
+                                    fill={swatch.effect!.fleckColor}
+                                    opacity="0.92"
+                                  />
+                                ))}
+                            </>
+                          )}
+
+                          {/* Authentic Malkuth Empress Scale: Black Rayed Yellow */}
+                          {isRayed && swatch.effect && (
+                            <g opacity="0.82">
+                              {Array.from({ length: 12 }, (_, idx) => {
+                                const a1 = (idx * 30 * Math.PI) / 180;
+                                const a2 = ((idx * 30 + 10) * Math.PI) / 180;
+                                return (
+                                  <polygon
+                                    key={idx}
+                                    points={`0,0 ${(Math.cos(a1) * radius * 1.2).toFixed(1)},${(Math.sin(a1) * radius * 1.2).toFixed(1)} ${(Math.cos(a2) * radius * 1.2).toFixed(1)},${(Math.sin(a2) * radius * 1.2).toFixed(1)}`}
+                                    fill={swatch.effect!.colors[idx % swatch.effect!.colors.length]}
+                                  />
+                                );
+                              })}
+                            </g>
+                          )}
+
+                          {/* Authentic Empress Scale Multi-Color Crystalline Flecks */}
+                          {isFlecked && swatch.effect && (
+                            <g opacity="0.9">
+                              {FLECK_POINTS.map(([fx, fy, fr], i) => (
+                                <circle
+                                  key={i}
+                                  cx={fx * radius}
+                                  cy={fy * radius}
+                                  r={fr}
+                                  fill={swatch.effect!.colors[i % swatch.effect!.colors.length]}
+                                />
+                              ))}
+                            </g>
+                          )}
+
+                          {/* Multi-stop Specular Crystal Glass Overlay */}
+                          <circle r={radius} fill="url(#crystalSpecular2d)" />
+                        </g>
+
+                        {/* Crisp Outer Ring Border */}
                         <circle
                           r={radius}
-                          fill={
-                            isActive || node.isHidden
-                              ? fillHex
-                              : qliphothMode
-                              ? "#1b0910"
-                              : "var(--bg-card)"
-                          }
-                          fillOpacity={node.isHidden ? 0.84 : 1}
+                          fill="none"
                           stroke={
                             node.isHidden
                               ? "#c4b5fd"
@@ -711,26 +961,25 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                               : isActive
                               ? qliphothMode
                                 ? "#fb7185"
-                                : "var(--accent-gold)"
+                                : "#f59e0b"
                               : qliphothMode
                               ? "#9f1239"
-                              : "var(--border-strong)"
+                              : "#786548"
                           }
-                          strokeWidth={isSelected ? "2.8" : isActive ? "2.3" : "1.5"}
+                          strokeWidth={isSelected ? "2.8" : isActive ? "2.4" : "1.5"}
                           strokeDasharray={node.isHidden ? "4 2.5" : undefined}
                         />
+
+                        {/* High-Contrast Text with Subtle Halo for Quartered/Rayed Spheres */}
                         <text
                           y="-9"
                           textAnchor="middle"
                           fontSize="8.8"
                           fontWeight="800"
-                          fill={
-                            darkFill
-                              ? "#fde68a"
-                              : isActive
-                              ? "#2e2418"
-                              : "var(--text-muted)"
-                          }
+                          fill={darkFill ? "#fef08a" : "#4a3824"}
+                          paintOrder="stroke"
+                          stroke={isQuartered || isRayed ? "rgba(0,0,0,0.68)" : "none"}
+                          strokeWidth={isQuartered || isRayed ? "2.2" : "0"}
                         >
                           {node.isHidden ? "✦" : node.number}
                         </text>
@@ -739,31 +988,26 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                           textAnchor="middle"
                           fontSize="11"
                           fontWeight="800"
-                          fill={
-                            darkFill
-                              ? "#ffffff"
-                              : isActive
-                              ? "#1f1810"
-                              : "var(--text-main)"
-                          }
+                          fill={darkFill ? "#ffffff" : "#1c150c"}
+                          paintOrder="stroke"
+                          stroke={isQuartered || isRayed ? "rgba(0,0,0,0.72)" : "none"}
+                          strokeWidth={isQuartered || isRayed ? "2.6" : "0"}
                         >
                           {node.zhName}
                         </text>
                         <text
                           y="14.5"
                           textAnchor="middle"
-                          fontSize={node.name.length >= 8 ? "8.2" : "8.8"}
+                          fontSize={node.name.length >= 8 ? "8.1" : "8.7"}
                           fontWeight="700"
-                          fill={
-                            darkFill
-                              ? "#f6e7cb"
-                              : isActive
-                              ? "#4a3824"
-                              : "var(--text-muted)"
-                          }
+                          fill={darkFill ? "#f6e7cb" : "#3b2c1a"}
+                          paintOrder="stroke"
+                          stroke={isQuartered || isRayed ? "rgba(0,0,0,0.72)" : "none"}
+                          strokeWidth={isQuartered || isRayed ? "2.2" : "0"}
                         >
                           {node.name}
                         </text>
+
                         {hitCount > 0 && (
                           <g transform={`translate(${radius - 3}, ${-radius + 3})`}>
                             <circle
@@ -791,7 +1035,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           )}
 
-          {/* 3 Hermetic Veils + 3 Negative Existence Veils Summary Cards when enabled */}
+          {/* 3 Negative Existence Veils + 3 Hermetic Veils Summary Cards when enabled */}
           {showThreeVeils && (
             <div className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
@@ -916,9 +1160,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               <div className="grid grid-cols-2 gap-1.5">
                 {visibleSpheres.map((s) => {
                   const hit = report.activeSpheres[s.id] || 0;
-                  const swatchHex = qliphothMode
-                    ? "#e11d48"
-                    : s.fourScales[colorScale]?.hex || s.queenScaleHex;
+                  const swatch = s.fourScales[colorScale];
                   return (
                     <button
                       key={s.id}
@@ -931,9 +1173,10 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       }`}
                     >
                       <div className="min-w-0 flex items-center gap-2">
-                        <span
-                          className="w-3 h-3 rounded-full shrink-0 border border-white/40 shadow-2xs"
-                          style={{ backgroundColor: swatchHex }}
+                        <LiberSwatchDot
+                          swatch={swatch}
+                          sizeClass="w-3.5 h-3.5"
+                          overrideHex={qliphothMode ? "#e11d48" : undefined}
                         />
                         <div className="min-w-0">
                           <div className="text-[11px] font-bold text-[var(--text-main)] truncate">
@@ -964,18 +1207,21 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       key={p.pathNumber}
                       type="button"
                       onClick={() => setModalTarget({ kind: "path", pathNumber: p.pathNumber })}
-                      className={`text-left px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-1 hover:border-[var(--accent-gold)] ${
+                      className={`text-left px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-1.5 hover:border-[var(--accent-gold)] ${
                         isActive
                           ? "surface-elevated border-[var(--accent-cinnabar)]/70"
                           : "surface-elevated/60 border-[var(--border-subtle)]"
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-bold text-[var(--text-main)] truncate">
-                          #{p.majorNumber} {p.tarotZhName} · {p.hebrewLetter}
-                        </div>
-                        <div className="text-[9.5px] text-[var(--text-muted)] truncate">
-                          徑 {p.pathNumber} · {p.astroAttribution.split("·")[0]}
+                      <div className="min-w-0 flex items-center gap-1.5">
+                        <LiberSwatchDot swatch={p.fourScales[colorScale]} sizeClass="w-2.5 h-2.5" />
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-[var(--text-main)] truncate">
+                            #{p.majorNumber} {p.tarotZhName} · {p.hebrewLetter}
+                          </div>
+                          <div className="text-[9.5px] text-[var(--text-muted)] truncate">
+                            徑 {p.pathNumber} · {p.astroAttribution.split("·")[0]}
+                          </div>
                         </div>
                       </div>
                       {isActive && (
@@ -988,7 +1234,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             )}
 
             <div className="text-[10.5px] text-[var(--text-muted)] pt-0.5">
-              💡 整合 open_777 與 liber777json 實證典籍：點選任一質點／路徑即彈出完整四界色階、寶石、薰香、脈輪、五魂與易經橋接。
+              💡 嚴格對照 Liber 777（open_777 / liber777json）132 組四界色階，包含王國 Malkuth 四元素分割與皇后界星點／放射色紋。
             </div>
           </div>
 
@@ -1132,7 +1378,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                   {inspectedPath.astroAttribution}
                 </div>
 
-                {/* Clickable Endpoint Sephiroth Bridge */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className="text-[11px] font-bold text-[var(--text-muted)]">連接質點：</span>
                   <button
@@ -1171,37 +1416,40 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             )}
 
-            {/* Verified Liber 777 Path Correspondences */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div className="surface-elevated rounded-xl p-3 space-y-1.5">
-                <div className="text-[10.5px] font-bold text-[var(--text-muted)]">
-                  Liber 777 王界／后界雙色票
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-white/50"
-                      style={{ backgroundColor: inspectedPath.kingScaleHex }}
-                    />
-                    {inspectedPath.kingScaleLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-white/50"
-                      style={{ backgroundColor: inspectedPath.queenScaleHex }}
-                    />
-                    {inspectedPath.queenScaleLabel}
-                  </span>
-                </div>
+            {/* Full 4-Scale Liber 777 Grid for Paths (Cols XV–XVIII) */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                <Palette className="w-3.5 h-3.5 tone-gold" />
+                Liber 777 路徑四界色階（Col XV–XVIII）
               </div>
-              <div className="surface-elevated rounded-xl p-3 space-y-1">
-                <div className="text-[10.5px] font-bold text-[var(--text-muted)] flex items-center gap-1">
-                  <Gem className="w-3 h-3 tone-gold" />
-                  對應寶石 × 聖香（Col XL / XLII）
-                </div>
-                <div className="text-[11.5px] font-bold text-[var(--text-main)]">
-                  {inspectedPath.preciousStone} ｜ {inspectedPath.perfume}
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px]">
+                {COLOR_SCALES_META.map((sc) => {
+                  const sw = inspectedPath.fourScales[sc.key];
+                  return (
+                    <div
+                      key={sc.key}
+                      className="surface-elevated rounded-xl p-2 space-y-1 border border-[var(--border-subtle)]"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <LiberSwatchDot swatch={sw} sizeClass="w-3.5 h-3.5" />
+                        <span className="font-bold text-[var(--text-main)]">{sc.zhLabel}</span>
+                      </div>
+                      <div className="text-[9.5px] text-[var(--text-muted)] leading-tight">
+                        {sw.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="surface-elevated rounded-xl p-3 space-y-1 text-xs">
+              <div className="text-[10.5px] font-bold text-[var(--text-muted)] flex items-center gap-1">
+                <Gem className="w-3 h-3 tone-gold" />
+                對應寶石 × 聖香（Col XL / XLII）
+              </div>
+              <div className="text-[11.5px] font-bold text-[var(--text-main)]">
+                {inspectedPath.preciousStone} ｜ {inspectedPath.perfume}
               </div>
             </div>
 
@@ -1226,22 +1474,19 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
           </div>
         ) : inspectedSphere ? (
           <div className="p-5 space-y-4">
-            {/* Essence + Gematria + Mystic Triangular Number */}
             <div className="surface-elevated rounded-2xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
-                    {inspectedSphere.world.toUpperCase()} · {inspectedSphere.tarotGroup}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10.5px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                  {inspectedSphere.world.toUpperCase()} · {inspectedSphere.tarotGroup}
+                </span>
+                <span className="text-[10.5px] px-2 py-0.5 rounded-full surface-card border border-[var(--border-subtle)] font-mono font-bold">
+                  {inspectedSphere.hebrew} = {inspectedSphere.hebrewGematria}
+                </span>
+                {inspectedSphere.mysticNumber > 0 && (
+                  <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-indigo font-mono font-bold">
+                    神秘三角數 T({inspectedSphere.number}) = {inspectedSphere.mysticNumber}
                   </span>
-                  <span className="text-[10.5px] px-2 py-0.5 rounded-full surface-card border border-[var(--border-subtle)] font-mono font-bold">
-                    {inspectedSphere.hebrew} = {inspectedSphere.hebrewGematria}
-                  </span>
-                  {inspectedSphere.mysticNumber > 0 && (
-                    <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-indigo font-mono font-bold">
-                      神秘三角數 T({inspectedSphere.number}) = {inspectedSphere.mysticNumber}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
               <p className="text-xs sm:text-[13.5px] text-[var(--text-main)] leading-relaxed font-medium">
                 {inspectedSphere.essence}
@@ -1252,7 +1497,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             </div>
 
-            {/* Spread Hits */}
             {(report.sphereCardMap[inspectedSphere.id]?.length || 0) > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {report.sphereCardMap[inspectedSphere.id]!.map((lbl) => (
@@ -1266,7 +1510,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             )}
 
-            {/* Liber 777 Four Color Scales Grid (Col XV–XVIII) */}
+            {/* Liber 777 Four Color Scales Grid with Authentic Quartered/Flecked/Rayed Swatches */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-[var(--text-muted)] flex items-center gap-1">
                 <Palette className="w-3.5 h-3.5 tone-gold" />
@@ -1281,10 +1525,7 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
                       className="surface-elevated rounded-xl p-2 space-y-1 border border-[var(--border-subtle)]"
                     >
                       <div className="flex items-center gap-1.5">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/50 shrink-0"
-                          style={{ backgroundColor: sw.hex }}
-                        />
+                        <LiberSwatchDot swatch={sw} sizeClass="w-4 h-4" />
                         <span className="font-bold text-[var(--text-main)]">{sc.zhLabel}</span>
                       </div>
                       <div className="text-[9.5px] text-[var(--text-muted)] leading-tight">
@@ -1296,7 +1537,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             </div>
 
-            {/* Classical Correspondences Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div className="surface-elevated rounded-xl p-3 space-y-0.5">
                 <div className="text-[10.5px] text-[var(--text-muted)]">神聖名（Divine Name）</div>
@@ -1344,7 +1584,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </div>
             </div>
 
-            {/* Virtue vs Vice */}
             <div className="surface-elevated rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
                 <strong className="tone-jade">顯化美德：</strong>
@@ -1356,7 +1595,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </span>
             </div>
 
-            {/* Lurianic Commentary */}
             <div className="surface-elevated rounded-2xl p-3.5 border-l-3 border-[var(--accent-jade)] space-y-1">
               <div className="text-xs font-extrabold tone-jade">盧里亞卡巴拉註解</div>
               <p className="text-xs sm:text-[13px] text-[var(--text-main)]/95 leading-relaxed">
@@ -1364,7 +1602,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </p>
             </div>
 
-            {/* Qliphoth Shadow Box */}
             <div className="surface-elevated rounded-2xl p-3.5 border-l-3 border-rose-500/80 space-y-1">
               <div className="text-xs font-extrabold text-rose-500 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5" />
@@ -1375,7 +1612,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
               </p>
             </div>
 
-            {/* Connected Major Arcana Paths Quick-Jump */}
             {connectedPathsForSphere.length > 0 && (
               <div className="space-y-2">
                 <div className="text-xs font-bold text-[var(--text-muted)]">
@@ -1419,7 +1655,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
         maxWidthClass="sm:max-w-2xl"
       >
         <div className="p-5 space-y-4">
-          {/* Input & Quick Presets */}
           <div className="space-y-2">
             <div className="flex gap-2">
               <input
@@ -1448,7 +1683,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           </div>
 
-          {/* 4-System Gematria Score Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div className="surface-elevated rounded-xl p-2.5 border border-[var(--accent-gold)]/45">
               <div className="text-[10px] text-[var(--text-muted)]">標準值 Hechrachi</div>
@@ -1481,7 +1715,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           </div>
 
-          {/* Letter-by-Letter Breakdown */}
           {gematriaResult.breakdown.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-[var(--text-muted)]">
@@ -1505,7 +1738,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           )}
 
-          {/* Sacred Resonances */}
           {gematriaResult.resonances.length > 0 && (
             <div className="space-y-2">
               <div className="text-xs font-bold tone-gold">✦ 聖典數秘共振詞條</div>
@@ -1545,7 +1777,6 @@ export function KabbalahTreeVisualizer({ cards }: KabbalahTreeVisualizerProps) {
             </div>
           )}
 
-          {/* Reference Lexicon Summary */}
           <div className="text-[10.5px] text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
             內建 {SACRED_GEMATRIA_LEXICON.length} 組經程式數學核對的卡巴拉聖典詞條（涵蓋無極三幕 0/00/000、十質點與盧里亞核心詞彙），演算法對齊 GitHub 開源庫 avi-perl/Hebrew 與 yellis/Gematria。
           </div>

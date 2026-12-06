@@ -3,10 +3,11 @@
  *
  * Primary-Source Cross-Verified against LIVE, audited GitHub open-source projects & classics:
  * - adamblvck/open_777 (★47 — Liber 777 Reference Dataset & Viewer: liber_777_csv_utf8.csv)
- * - aj07mm/liber777json (★27 — Complete 187-column Liber 777 JSON dataset)
+ * - aj07mm/liber777json (★27 — Complete 187-column Liber 777 JSON dataset, Cols XV–XVIII)
  * - avi-perl/Hebrew (★47) & yellis/Gematria (★23) & hebcal/gematriya (Hebrew Gematria standards)
  * - kennethreitz/kennethreitz.org (★16 — Shem HaMephorash 72 Angels & Golden Dawn decans)
- * - ctrlaltjakub/Toth-Tarot-Handbook (★10) & mdnm/kaabalah (★5)
+ * - ctrlaltjakub/Toth-Tarot-Handbook (★10), mdnm/kaabalah (★5 — proportional Tree SVG & palette),
+ *   & tjr214/tree-of-life (★4 — 4-scale flecked/rayed color model cross-checked against Liber 777)
  * - Classical Texts: Sefer Yetzirah (32 Paths of Wisdom), Athanasius Kircher (1652),
  *   Hermetic Order of the Golden Dawn (Book T / Liber 777), Rabbi Isaac Luria (Etz Chaim)
  */
@@ -38,9 +39,16 @@ export type KabbalahPillarKey = "severity" | "equilibrium" | "mercy";
 export type HebrewLetterType = "母字母（3元素）" | "雙字母（7行星）" | "單字母（12星座）";
 export type ColorScaleKey = "king" | "queen" | "emperor" | "empress";
 
+export interface ColorScaleEffect {
+  type: "flecked" | "rayed" | "quartered";
+  colors: string[];
+  fleckColor?: string;
+}
+
 export interface ColorScaleSwatch {
   label: string;
   hex: string;
+  effect?: ColorScaleEffect;
 }
 
 export interface FourColorScales {
@@ -49,6 +57,14 @@ export interface FourColorScales {
   emperor: ColorScaleSwatch; // Col XVII — Yetzirah (形成界)
   empress: ColorScaleSwatch; // Col XVIII — Assiah (物質界)
 }
+
+/** Authentic Golden Dawn / Liber 777 Col XVI Quartered Four-Element Colors of Malkuth */
+export const MALKUTH_FOUR_ELEMENTS = {
+  citrine: "#D4C328", // Top — Air (檸檬黃)
+  olive: "#5C7A29",   // Right — Water (橄欖綠)
+  russet: "#8F3E26",  // Left — Fire (赤褐色)
+  black: "#18181B",   // Bottom — Earth (玄黑)
+} as const;
 
 export interface NegativeVeilDef {
   id: "ain" | "ain_soph" | "ain_soph_aur";
@@ -130,6 +146,7 @@ export interface KabbalahPathDef {
   from: SephirahId;
   to: SephirahId;
   element: TarotElement;
+  fourScales: FourColorScales; // Complete Liber 777 Cols XV–XVIII for every Path!
   kingScaleLabel: string; // Liber 777 Col XV
   kingScaleHex: string;
   queenScaleLabel: string; // Liber 777 Col XVI
@@ -364,10 +381,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "統一意志碎裂為無止盡的內耗與二元對立。",
     lurianicNote: "對應「收縮 Tzimtzum」後第一道穿透虛空的無限光線（Kav），代表最純粹的初心與靈感種子。",
     fourScales: {
-      king: { label: "純粹輝光 Brilliance", hex: "#ffffff" },
-      queen: { label: "皓白光輝 White Brilliance", hex: "#e2e8f0" },
-      emperor: { label: "純白晶光 White Brilliance", hex: "#f8fafc" },
-      empress: { label: "白灑金點 White Flecked Gold", hex: "#fef3c7" },
+      king: { label: "純粹輝光 Brilliance", hex: "#FFFFFF" },
+      queen: { label: "皓白光輝 White Brilliance", hex: "#F8FAFC" },
+      emperor: { label: "純白晶光 White Brilliance", hex: "#F1F5F9" },
+      empress: {
+        label: "白灑金點 White Flecked Gold",
+        hex: "#F8FAFC",
+        effect: { type: "flecked", colors: ["#F59E0B", "#FDE047"] },
+      },
     },
     spiritualExperience: "與神合一（Union with God）",
     soulLevel: "Yechidah（יחידה · 唯一神性本源魂）",
@@ -413,10 +434,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "失控的創造衝動反成混亂阻力，想法四散卻無法落地。",
     lurianicNote: "在盧里亞體系中，Abba（智慧）與 Imma（理解）永恆對望，為宇宙提供持續不墜的生機流。",
     fourScales: {
-      king: { label: "純柔天藍 Pure Soft Blue", hex: "#93c5fd" },
-      queen: { label: "星灰銀幕 Grey", hex: "#94a3b8" },
-      emperor: { label: "珍珠藍灰 Blue Pearl Grey", hex: "#cbd5e1" },
-      empress: { label: "白灑三原光點 White Flecked R/B/Y", hex: "#e0f2fe" },
+      king: { label: "純柔天藍 Pure Soft Blue", hex: "#93C5FD" },
+      queen: { label: "星灰銀幕 Grey", hex: "#9CA3AF" },
+      emperor: { label: "珍珠藍灰 Blue Pearl Grey", hex: "#B0C4DE" },
+      empress: {
+        label: "白灑紅藍黃三光點 White Flecked R/B/Y",
+        hex: "#F3F4F6",
+        effect: { type: "flecked", colors: ["#EF4444", "#3B82F6", "#FACC15"] },
+      },
     },
     spiritualExperience: "直面神光異象（Vision of God Face to Face）",
     soulLevel: "Chiah（חיה · 創造生命力魂）",
@@ -462,10 +487,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "將結構異化為封閉高牆，以悲觀與隱瞞逃避真相。",
     lurianicNote: "「母性容器」若過窄則器皿破碎；透過理解與包容，方能將 Chokhmah 的靈感轉為可承載的秩序。",
     fourScales: {
-      king: { label: "深紅猩色 Crimson", hex: "#dc2626" },
-      queen: { label: "深邃玄黑 Black", hex: "#312e81" },
-      emperor: { label: "沉穩深褐 Dark Brown", hex: "#78350f" },
-      empress: { label: "灰灑粉光 Grey Flecked Pink", hex: "#9ca3af" },
+      king: { label: "深紅猩色 Crimson", hex: "#DC143C" },
+      queen: { label: "深邃玄黑 Black", hex: "#14141C" },
+      emperor: { label: "沉穩深褐 Dark Brown", hex: "#5C3A21" },
+      empress: {
+        label: "灰灑粉光 Grey Flecked Pink",
+        hex: "#8B929E",
+        effect: { type: "flecked", colors: ["#F472B6", "#FBCFE8"] },
+      },
     },
     spiritualExperience: "悲憫與敬畏異象（Vision of Sorrow / Wonder）",
     soulLevel: "Neshamah（נשמה · 高階直覺靈魂）",
@@ -482,9 +511,9 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     x3d: -2.35,
     y3d: 3.18,
     z3d: -0.45,
-    colorHex: "#3a3846",
-    kingScaleHex: "#dc2626",
-    queenScaleHex: "#312e81",
+    colorHex: "#14141C",
+    kingScaleHex: "#DC143C",
+    queenScaleHex: "#14141C",
   },
   {
     id: "daath",
@@ -511,10 +540,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "未準備好卻強行跨界時，自我碎裂為混亂雜音。",
     lurianicNote: "當 Chokhmah（靈感）與 Binah（結構）深度共振，Da'at 便在深淵中顯現為真正內化的智慧。",
     fourScales: {
-      king: { label: "薰衣草紫光 Lavender", hex: "#a78bfa" },
-      queen: { label: "深淵銀紫 Grey-White Violet", hex: "#6d28d9" },
-      emperor: { label: "純紫羅蘭 Pure Violet", hex: "#7c3aed" },
-      empress: { label: "深灰灑金點 Grey Flecked Gold", hex: "#4c1d95" },
+      king: { label: "薰衣草紫光 Lavender", hex: "#C4B5FD" },
+      queen: { label: "深淵灰白 Grey-White", hex: "#D8D8E6" },
+      emperor: { label: "純紫羅蘭 Pure Violet", hex: "#8B5CF6" },
+      empress: {
+        label: "灰灑金點 Grey Flecked Gold",
+        hex: "#6B7280",
+        effect: { type: "flecked", colors: ["#F59E0B", "#FDE047"] },
+      },
     },
     spiritualExperience: "跨越深淵之無我頓悟（Crossing the Abyss）",
     soulLevel: "Neshamah 與 Ruach 之橋樑",
@@ -561,10 +594,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "無止盡的佔有欲與好大喜功，將豐盛消耗為空洞奢華。",
     lurianicNote: "深淵之下第一個顯化質點；若無 Geburah（節制）平衡，慈悲將流於無界限的過度承諾。",
     fourScales: {
-      king: { label: "深邃紫羅蘭 Deep Violet", hex: "#6366f1" },
-      queen: { label: "皇家寶藍 Blue", hex: "#2563eb" },
-      emperor: { label: "濃郁深紫 Deep Purple", hex: "#5b21b6" },
-      empress: { label: "深天藍灑金 Deep Azure Flecked Yellow", hex: "#1d4ed8" },
+      king: { label: "深邃紫羅蘭 Deep Violet", hex: "#6D28D9" },
+      queen: { label: "皇家寶藍 Blue", hex: "#1D4ED8" },
+      emperor: { label: "濃郁深紫 Deep Purple", hex: "#581C87" },
+      empress: {
+        label: "深天藍灑黃 Deep Azure Flecked Yellow",
+        hex: "#1E40AF",
+        effect: { type: "flecked", colors: ["#FACC15", "#FEF08A"] },
+      },
     },
     spiritualExperience: "慈愛異象（The Vision of Love）",
     soulLevel: "Ruach（רוח · 理智心魂・仁愛面）",
@@ -610,10 +647,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "失去慈悲導向的懲罰執念，連同珍貴根基一起焚毀。",
     lurianicNote: "五號牌常象徵「器皿破碎」的壓力點——但修剪朽木正是為了讓新芽在 Tiphareth 獲得空間。",
     fourScales: {
-      king: { label: "熾熱橘光 Orange", hex: "#f97316" },
-      queen: { label: "猩紅赤焰 Scarlet Red", hex: "#dc2626" },
-      emperor: { label: "耀眼鮮紅 Bright Scarlet", hex: "#ef4444" },
-      empress: { label: "赤紅灑墨 Red Flecked Black", hex: "#991b1b" },
+      king: { label: "熾熱橘光 Orange", hex: "#F97316" },
+      queen: { label: "猩紅赤焰 Scarlet Red", hex: "#DC2626" },
+      emperor: { label: "耀眼鮮紅 Bright Scarlet", hex: "#EF4444" },
+      empress: {
+        label: "赤紅灑墨 Red Flecked Black",
+        hex: "#B91C1C",
+        effect: { type: "flecked", colors: ["#111827", "#1F2937"] },
+      },
     },
     spiritualExperience: "力量異象（The Vision of Power）",
     soulLevel: "Ruach（רוח · 理智心魂・意志面）",
@@ -659,10 +700,10 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "將太陽中心扭曲為自戀炫耀，失去真誠的共鳴與謙卑。",
     lurianicNote: "生命之樹中連接最多路徑（8 條）的樞紐！回到真實自性與核心價值，便能自動化解左右兩柱衝突。",
     fourScales: {
-      king: { label: "黎明玫瑰粉 Clear Pink Rose", hex: "#fb7185" },
-      queen: { label: "燦爛金黃 Yellow (Gold)", hex: "#facc15" },
-      emperor: { label: "醇厚鮭紅 Rich Salmon", hex: "#f97316" },
-      empress: { label: "琥珀黃金 Gold Amber", hex: "#d97706" },
+      king: { label: "黎明玫瑰粉 Clear Pink Rose", hex: "#FDA4AF" },
+      queen: { label: "燦爛金黃 Yellow (Gold)", hex: "#FACC15" },
+      emperor: { label: "醇厚鮭紅 Rich Salmon", hex: "#FA8072" },
+      empress: { label: "琥珀黃金 Gold Amber", hex: "#D97706" },
     },
     spiritualExperience: "萬物和諧異象（Vision of the Harmony of Things）",
     soulLevel: "Ruach（רוח · 理智心魂・太陽核心）",
@@ -708,10 +749,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "慾望四處飛散而無法聚焦，陷入無止盡的情感匱乏。",
     lurianicNote: "代表情緒與審美的原動力；需與 Hod（理性分析）協作，避免陷入感官執迷或衝動決策。",
     fourScales: {
-      king: { label: "暖金琥珀 Amber", hex: "#f59e0b" },
-      queen: { label: "翠綠祖母綠 Emerald", hex: "#10b981" },
-      emperor: { label: "亮黃翠綠 Bright Yellow-Green", hex: "#84cc16" },
-      empress: { label: "橄欖灑金 Olive Flecked Gold", hex: "#4d7c0f" },
+      king: { label: "暖金琥珀 Amber", hex: "#F59E0B" },
+      queen: { label: "翠綠祖母綠 Emerald", hex: "#10B981" },
+      emperor: { label: "亮黃翠綠 Bright Yellow-Green", hex: "#84CC16" },
+      empress: {
+        label: "橄欖灑金 Olive Flecked Gold",
+        hex: "#556B2F",
+        effect: { type: "flecked", colors: ["#FACC15", "#F59E0B"] },
+      },
     },
     spiritualExperience: "凱旋之美異象（Vision of Beauty Triumphant）",
     soulLevel: "Ruach（רוח · 情感直覺翼）",
@@ -757,10 +802,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "把聰明才智用於合理化自我欺騙與挑剔批評。",
     lurianicNote: "代表心智編碼能力；若單獨過重易陷入過度反芻，須借 Netzach 的熱情與身體感受落地。",
     fourScales: {
-      king: { label: "皇家紫紅 Violet Purple", hex: "#a855f7" },
-      queen: { label: "明澄橘橙 Orange", hex: "#f97316" },
-      emperor: { label: "赤褐鏽紅 Red-Russet", hex: "#b45309" },
-      empress: { label: "黃褐灑白 Yellow-Brown Flecked White", hex: "#a16207" },
+      king: { label: "皇家紫紅 Violet Purple", hex: "#9333EA" },
+      queen: { label: "明澄橘橙 Orange", hex: "#F97316" },
+      emperor: { label: "赤褐鏽紅 Red-Russet", hex: "#A04028" },
+      empress: {
+        label: "黃褐灑白 Yellow-Brown Flecked White",
+        hex: "#9A7B2C",
+        effect: { type: "flecked", colors: ["#F8FAFC", "#E2E8F0"] },
+      },
     },
     spiritualExperience: "榮耀異象（Vision of Splendour · 以西結戰車）",
     soulLevel: "Ruach（רוח · 思維編碼翼）",
@@ -806,10 +855,14 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "被扭曲的潛意識投射與恐懼幻影困住，不敢踏入現實。",
     lurianicNote: "所有上方質點的能量都先匯聚於 Yesod 過濾，再注入 Malkuth——調整日常習慣與信念即改變現實。",
     fourScales: {
-      king: { label: "星夜靛藍 Indigo", hex: "#4f46e5" },
-      queen: { label: "夢境紫羅蘭 Violet", hex: "#9333ea" },
-      emperor: { label: "深邃暗紫 Very Dark Purple", hex: "#581c87" },
-      empress: { label: "黃綠灑天藍 Citrine Flecked Azure", hex: "#84cc16" },
+      king: { label: "星夜靛藍 Indigo", hex: "#4B0082" },
+      queen: { label: "夢境紫羅蘭 Violet", hex: "#8B5CF6" },
+      emperor: { label: "深邃暗紫 Very Dark Purple", hex: "#3B0764" },
+      empress: {
+        label: "檸檬黃灑天藍 Citrine Flecked Azure",
+        hex: "#C5B328",
+        effect: { type: "flecked", colors: ["#38BDF8", "#0EA5E9"] },
+      },
     },
     spiritualExperience: "宇宙機理異象（Vision of the Machinery of the Universe）",
     soulLevel: "Nephesh（נפש · 潛意識星光生魂）",
@@ -855,10 +908,39 @@ export const SEPHIROTH_NODES: SephirahNode[] = [
     qliphothShadow: "只看見眼前得失與匱乏恐懼，失去對生命整體意義的連結。",
     lurianicNote: "Shekhinah 居於王國之中——靈性不在遠方，而在你今天完成的每一件具體小事裡（Tikkun Olam）。",
     fourScales: {
-      king: { label: "大地輝黃 Yellow", hex: "#eab308" },
-      queen: { label: "四元素大地（黃綠/橄欖/赤褐/玄黑）", hex: "#854d0e" },
-      emperor: { label: "四元素灑金點 Citrine/Olive Flecked Gold", hex: "#a16207" },
-      empress: { label: "玄黑射金光 Black Rayed Yellow", hex: "#451a03" },
+      king: { label: "大地輝黃 Yellow", hex: "#FACC15" },
+      queen: {
+        label: "四元素分割（檸檬黃／橄欖綠／赤褐／玄黑）",
+        hex: "#5C7A29",
+        effect: {
+          type: "quartered",
+          colors: [
+            MALKUTH_FOUR_ELEMENTS.citrine,
+            MALKUTH_FOUR_ELEMENTS.olive,
+            MALKUTH_FOUR_ELEMENTS.russet,
+            MALKUTH_FOUR_ELEMENTS.black,
+          ],
+        },
+      },
+      emperor: {
+        label: "四元素分割灑金點 Quartered Flecked Gold",
+        hex: "#6B832E",
+        effect: {
+          type: "quartered",
+          colors: [
+            MALKUTH_FOUR_ELEMENTS.citrine,
+            MALKUTH_FOUR_ELEMENTS.olive,
+            MALKUTH_FOUR_ELEMENTS.russet,
+            MALKUTH_FOUR_ELEMENTS.black,
+          ],
+          fleckColor: "#FACC15",
+        },
+      },
+      empress: {
+        label: "玄黑放射金芒 Black Rayed Yellow",
+        hex: "#14141A",
+        effect: { type: "rayed", colors: ["#FACC15", "#FEF08A"] },
+      },
     },
     spiritualExperience: "神聖守護天使異象（Vision of the Holy Guardian Angel）",
     soulLevel: "Guph（גוף · 物質肉身與臨在載體）",
@@ -888,13 +970,152 @@ export const SEPHIROTH_MAP: Record<SephirahId, SephirahNode> = Object.fromEntrie
 export const SEPHIROTH_10_NODES: SephirahNode[] = SEPHIROTH_NODES.filter((n) => !n.isHidden);
 
 /**
+ * Complete Liber 777 Four Color Scales (Cols XV–XVIII) for all 22 Paths (11–32)
+ * Verified 1-to-1 against primary aj07mm/liber777json & adamblvck/open_777
+ */
+const PATH_FOUR_SCALES_777: Record<number, FourColorScales> = {
+  11: {
+    king: { label: "明亮淡黃 Bright Pale Yellow", hex: "#FEF9C3" },
+    queen: { label: "晴空天藍 Sky Blue", hex: "#38BDF8" },
+    emperor: { label: "藍祖母綠 Blue Emerald Green", hex: "#0D9488" },
+    empress: { label: "翠綠灑金 Emerald Flecked Gold", hex: "#10B981", effect: { type: "flecked", colors: ["#FACC15"] } },
+  },
+  12: {
+    king: { label: "明耀金黃 Yellow", hex: "#FACC15" },
+    queen: { label: "深邃紫色 Purple", hex: "#9333EA" },
+    emperor: { label: "銀灰 Grey", hex: "#9CA3AF" },
+    empress: { label: "靛藍射紫光 Indigo Rayed Violet", hex: "#3730A3", effect: { type: "rayed", colors: ["#A855F7"] } },
+  },
+  13: {
+    king: { label: "澄澈月藍 Blue", hex: "#2563EB" },
+    queen: { label: "流銀月光 Silver", hex: "#CBD5E1" },
+    emperor: { label: "冷冽淡藍 Cold Pale Blue", hex: "#BAE6FD" },
+    empress: { label: "銀光射天藍 Silver Rayed Sky-Blue", hex: "#CBD5E1", effect: { type: "rayed", colors: ["#38BDF8"] } },
+  },
+  14: {
+    king: { label: "祖母翠綠 Emerald Green", hex: "#10B981" },
+    queen: { label: "晴空蔚藍 Sky Blue", hex: "#38BDF8" },
+    emperor: { label: "初春嫩綠 Early Spring Green", hex: "#4ADE80" },
+    empress: { label: "亮玫紅射淡黃 Bright Cerise Rayed Pale Yellow", hex: "#E11D48", effect: { type: "rayed", colors: ["#FEF08A"] } },
+  },
+  15: {
+    king: { label: "熾烈猩紅 Scarlet", hex: "#EF4444" },
+    queen: { label: "正紅 Red", hex: "#DC2626" },
+    emperor: { label: "耀眼烈焰 Brilliant Flame", hex: "#FF4500" },
+    empress: { label: "熾熱輝紅 Glowing Red", hex: "#B91C1C" },
+  },
+  16: {
+    king: { label: "紅橘光 Red-Orange", hex: "#EA580C" },
+    queen: { label: "深靛藍 Deep Indigo", hex: "#312E81" },
+    emperor: { label: "深暖橄欖 Deep Warm Olive", hex: "#556B2F" },
+    empress: { label: "醇厚深褐 Rich Brown", hex: "#78350F" },
+  },
+  17: {
+    king: { label: "明澄橘色 Orange", hex: "#F97316" },
+    queen: { label: "淡紫紅 Pale Mauve", hex: "#D8B4FE" },
+    emperor: { label: "新黃革色 New Yellow Leather", hex: "#CA8A04" },
+    empress: { label: "帶紫紅灰 Reddish Grey Inclined to Mauve", hex: "#9E7B86" },
+  },
+  18: {
+    king: { label: "琥珀金 Amber", hex: "#F59E0B" },
+    queen: { label: "栗紅 Maroon", hex: "#800020" },
+    emperor: { label: "明豔赤褐 Rich Bright Russet", hex: "#A0522D" },
+    empress: { label: "深綠褐 Dark Greenish Brown", hex: "#4B5320" },
+  },
+  19: {
+    king: { label: "帶綠明黃 Yellow, Greenish", hex: "#D9F99D" },
+    queen: { label: "深邃皇家紫 Deep Purple", hex: "#581C87" },
+    emperor: { label: "沉靜銀灰 Grey", hex: "#808080" },
+    empress: { label: "赤紅琥珀 Reddish Amber", hex: "#B45309" },
+  },
+  20: {
+    king: { label: "帶黃嫩綠 Green, Yellowish", hex: "#A3E635" },
+    queen: { label: "石板灰 Slate Grey", hex: "#64748B" },
+    emperor: { label: "青灰綠 Green Grey", hex: "#6B8E78" },
+    empress: { label: "李紫梅色 Plum Colour", hex: "#6D2856" },
+  },
+  21: {
+    king: { label: "紫羅蘭 Violet", hex: "#8B5CF6" },
+    queen: { label: "深天藍 Blue", hex: "#2563EB" },
+    emperor: { label: "濃郁皇家紫 Rich Purple", hex: "#7E22CE" },
+    empress: { label: "亮藍射金黃 Bright Blue Rayed Yellow", hex: "#3B82F6", effect: { type: "rayed", colors: ["#FACC15"] } },
+  },
+  22: {
+    king: { label: "祖母翠綠 Emerald Green", hex: "#10B981" },
+    queen: { label: "清澄天藍 Blue", hex: "#2563EB" },
+    emperor: { label: "深藍綠 Deep Blue-Green", hex: "#0F766E" },
+    empress: { label: "淡雅淺綠 Pale Green", hex: "#86EFAC" },
+  },
+  23: {
+    king: { label: "深海湛藍 Deep Blue", hex: "#1D4ED8" },
+    queen: { label: "碧海青綠 Sea-Green", hex: "#2E8B57" },
+    emperor: { label: "深橄欖綠 Deep Olive-Green", hex: "#3F6212" },
+    empress: { label: "白灑紫光 White Flecked Purple", hex: "#F8FAFC", effect: { type: "flecked", colors: ["#9333EA"] } },
+  },
+  24: {
+    king: { label: "青藍綠 Green-Blue", hex: "#0D9488" },
+    queen: { label: "沉褐土色 Dull Brown", hex: "#785130" },
+    emperor: { label: "極深褐 Very Dark Brown", hex: "#422006" },
+    empress: { label: "暗靛甲蟲褐 Livid Indigo Brown", hex: "#27223B" },
+  },
+  25: {
+    king: { label: "清澄天藍 Blue", hex: "#2563EB" },
+    queen: { label: "金陽明黃 Yellow", hex: "#FACC15" },
+    emperor: { label: "生機翠綠 Green", hex: "#16A34A" },
+    empress: { label: "深邃鮮藍 Dark Vivid Blue", hex: "#1E3A8A" },
+  },
+  26: {
+    king: { label: "深邃靛藍 Indigo", hex: "#4B0082" },
+    queen: { label: "曜石玄黑 Black", hex: "#18181B" },
+    emperor: { label: "藍黑夜幕 Blue-Black", hex: "#0F172A" },
+    empress: { label: "冷深灰近黑 Cold Dark Grey Near Black", hex: "#27272A" },
+  },
+  27: {
+    king: { label: "電掣猩紅 Scarlet", hex: "#EF4444" },
+    queen: { label: "赤焰紅 Red", hex: "#DC2626" },
+    emperor: { label: "威尼斯紅 Venetian Red", hex: "#B91C1C" },
+    empress: { label: "亮紅射藍橘 Bright Red Rayed Azure/Orange", hex: "#EF4444", effect: { type: "rayed", colors: ["#38BDF8", "#F97316"] } },
+  },
+  28: {
+    king: { label: "星辰紫羅蘭 Violet", hex: "#8B5CF6" },
+    queen: { label: "晴空天藍 Sky Blue", hex: "#38BDF8" },
+    emperor: { label: "藍韻紫紅 Blueish Mauve", hex: "#818CF8" },
+    empress: { label: "白帶淡紫 White Tinged Purple", hex: "#EDE9FE" },
+  },
+  29: {
+    king: { label: "深紅紫光 Crimson (Ultra-Violet)", hex: "#BE123C" },
+    queen: { label: "米黃灑銀白 Buff Flecked Silver-White", hex: "#E6D39A", effect: { type: "flecked", colors: ["#F8FAFC"] } },
+    emperor: { label: "透光淺粉褐 Translucent Pinkish Brown", hex: "#C29B8C" },
+    empress: { label: "岩灰石色 Stone Colour", hex: "#8C857B" },
+  },
+  30: {
+    king: { label: "輝煌橘陽 Orange", hex: "#F97316" },
+    queen: { label: "燦耀金黃 Gold Yellow", hex: "#EAB308" },
+    emperor: { label: "醇厚琥珀 Rich Amber", hex: "#D97706" },
+    empress: { label: "琥珀射赤光 Amber Rayed Red", hex: "#F59E0B", effect: { type: "rayed", colors: ["#EF4444"] } },
+  },
+  31: {
+    king: { label: "熾焰橘紅 Glowing Orange-Scarlet", hex: "#FF3B1D" },
+    queen: { label: "朱紅 Vermilion", hex: "#E34234" },
+    emperor: { label: "猩紅灑金 Scarlet Flecked Gold", hex: "#DC2626", effect: { type: "flecked", colors: ["#FACC15"] } },
+    empress: { label: "朱紅灑深紅翠綠 Vermilion Flecked Crimson & Emerald", hex: "#E34234", effect: { type: "flecked", colors: ["#BE123C", "#10B981"] } },
+  },
+  32: {
+    king: { label: "深宙靛藍 Indigo", hex: "#4B0082" },
+    queen: { label: "玄黑大地 Black", hex: "#141418" },
+    emperor: { label: "深藍夜黑 Blue-Black", hex: "#0F172A" },
+    empress: { label: "玄黑射藍芒 Black Rayed Blue", hex: "#141418", effect: { type: "rayed", colors: ["#3B82F6"] } },
+  },
+};
+
+/**
  * 22 Paths (Sefer Yetzirah Paths 11–32 ↔ Rider-Waite-Smith / Golden Dawn Major Arcana 0–21)
  * Verified 1-to-1 against Liber 777 (adamblvck/open_777 & aj07mm/liber777json):
  * - 3 Mother Letters + 7 Double Letters + 12 Simple Letters = 22
  * - Total Gematria sum = 1,495
  * - Mystic Numbers = exact triangular numbers T(11)=66 .. T(32)=528
  */
-export const KABBALAH_22_PATHS: KabbalahPathDef[] = [
+const KABBALAH_22_PATHS_RAW: Array<Omit<KabbalahPathDef, "fourScales">> = [
   {
     pathNumber: 11,
     mysticNumber: 66,
@@ -1578,6 +1799,18 @@ export const KABBALAH_22_PATHS: KabbalahPathDef[] = [
     lurianicTikkun: "收尾、交付並公開成果，讓一個完整的循環成為下一次躍升的起點。",
   },
 ];
+
+export const KABBALAH_22_PATHS: KabbalahPathDef[] = KABBALAH_22_PATHS_RAW.map((p) => {
+  const scales = PATH_FOUR_SCALES_777[p.pathNumber];
+  return {
+    ...p,
+    fourScales: scales,
+    kingScaleLabel: scales.king.label,
+    kingScaleHex: scales.king.hex,
+    queenScaleLabel: scales.queen.label,
+    queenScaleHex: scales.queen.hex,
+  };
+});
 
 export const PATH_BY_MAJOR_ID: Record<string, KabbalahPathDef> = Object.fromEntries(
   KABBALAH_22_PATHS.map((p) => [p.cardId, p]),
