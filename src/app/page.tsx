@@ -321,8 +321,19 @@ export default function HomePage() {
     }
 
     runAnalysis(formStateToBirthInput(initialForm));
+
+    // Global ⌘K / Ctrl+K shortcut to launch the 16-Database Classical Encyclopedia instantaneously
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowGlossary((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
     return () => {
       unsubSync();
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
@@ -491,10 +502,13 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setShowGlossary(true)}
                 className="min-h-[36px] text-xs px-2.5 sm:px-3 py-1.5 rounded-xl surface-card hover:border-[var(--border-strong)] flex items-center gap-1.5 cursor-pointer font-semibold active:scale-95"
-                title="十脈典籍百科與資料庫管理"
+                title="十脈典籍百科與資料庫管理（快捷鍵 ⌘K / Ctrl+K）"
               >
                 <BookMarked className="w-3.5 h-3.5 tone-gold" />
                 <span className="hidden sm:inline">典籍百科</span>
+                <kbd className="hidden lg:inline-block text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  ⌘K
+                </kbd>
               </button>
 
               <button

@@ -166,6 +166,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
   const [importMode, setImportMode] = useState<"merge" | "overwrite">("merge");
   const [vaultFeedback, setVaultFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const refreshVaultPanel = async (kind: DivinationKind | "all" = logKindFilter, search = logSearch) => {
     setVaultStats(getVaultStats());
@@ -197,11 +198,17 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
 
   useEffect(() => {
     if (!open) return;
+    const focusTimer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
   const q = query.trim().toLowerCase();
@@ -517,7 +524,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               </span>
             </h3>
             <p className="text-[11px] sm:text-xs text-[var(--text-muted)] mt-0.5">
-              跨 {kbStats.tables.length} 座權威典籍資料庫全域檢索：窮通寶鑑 120 局、滴天髓、紫微骨髓賦、奇門 81 格、周易大象、占星 36 旬度與貝赫尼亞恆星、基因天命 64 閘門
+              跨 {kbStats.tables.length} 座權威典籍資料庫全域檢索：窮通寶鑑、三命通會、滴天髓、紫微骨髓賦、奇門 81 格、大六壬、周易大象、占星恆星與吠陀大運、基因天命
             </p>
           </div>
           <button
@@ -530,9 +537,9 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           </button>
         </div>
 
-        {/* Top 9 Unified Library & Vault Tabs */}
+        {/* Top 10 Unified Library & Vault Tabs */}
         <div className="px-4 sm:px-5 pt-2.5 pb-2 border-b border-[var(--border-subtle)] space-y-2.5 bg-[var(--bg-card)]">
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <div className="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible pb-0.5 no-scrollbar">
             {(
               [
                 ["glossary", `術語百科 (${GLOSSARY_LIST.length})`, ScrollText],
@@ -567,13 +574,14 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
           <div className="relative">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              ref={searchInputRef}
               type="text"
-              placeholder={`跨 ${kbStats.tables.length} 座典籍庫全域搜尋：窮通、滴天髓、青龍返首、軒轅十四、骨髓賦、喜用神、九紫、地天泰、29...`}
+              placeholder={`跨 ${kbStats.tables.length} 座典籍庫全域搜尋：窮通、滴天髓、三命通會、大六壬、青龍返首、軒轅十四、骨髓賦、喜用神...`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+              className="w-full pl-9 pr-14 py-2 text-xs sm:text-sm rounded-xl surface-elevated focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
             />
-            {query && (
+            {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
@@ -582,6 +590,10 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            ) : (
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)] bg-[var(--bg-card)] absolute right-2.5 top-1/2 -translate-y-1/2">
+                ESC
+              </kbd>
             )}
           </div>
 
@@ -612,7 +624,7 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
 
           {/* Contextual Sub-Filters */}
           {libTab === "glossary" && (
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <div className="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible pb-0.5 no-scrollbar">
               {CATEGORIES.map((c) => {
                 const cnt =
                   c === "全部"

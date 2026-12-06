@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>離線模式｜天機玄樞 MingLi Studio</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f4ecdc;
+      color: #241b13;
+      font-family: "Noto Sans TC", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #13110e;
+        color: #f3ead8;
+      }
+      .card {
+        background: #1b1814 !important;
+        border-color: rgba(214, 176, 108, 0.35) !important;
+      }
+      .muted {
+        color: #b5a68e !important;
+      }
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #fcf8ef;
+      border: 1px solid rgba(133, 96, 48, 0.45);
+      border-radius: 22px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 16px 36px -14px rgba(72, 48, 20, 0.22);
+    }
+    .seal {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 16px;
+      border-radius: 14px;
+      background: #a62c22;
+      color: #fdf6e8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 2px;
+      box-shadow: inset 0 0 0 2px rgba(253, 246, 232, 0.35);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+    }
+    .muted {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      line-height: 1.78;
+      color: #655340;
+    }
+    button {
+      background: #9b2c23;
+      color: #fdf8ee;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="seal">玄樞</div>
+    <h1>目前處於離線狀態</h1>
+    <p class="muted">
+      網路連線暫時中斷。您先前排過盤的命造資料與占卜紀錄皆已安全儲存在本機 Vault 資料庫中，待恢復網路後點擊下方按鈕即可無縫續讀。
+    </p>
+    <button type="button" onclick="window.location.reload()">重新連線載入命盤</button>
+  </main>
+</body>
+</html>

@@ -1,26 +1,72 @@
 {
-  "name": "天機玄樞 · MingLi Studio",
+  "id": "/?source=pwa",
+  "name": "天機玄樞 · MingLi Studio｜東西十脈命理典籍平台",
   "short_name": "天機玄樞",
-  "description": "五大命理體系交叉驗證平台｜九典八字、真太陽時運勢K線、紫微斗數、京房六爻、合盤擇吉",
-  "start_url": "/",
+  "description": "東西十脈命理交叉驗證與 16 座古典典籍庫｜窮通寶鑑、三命通會、滴天髓、紫微骨髓賦、3D卡巴拉、奇門81格、大六壬、盧恩刺青與五行水晶工坊",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#f4ecdc",
   "theme_color": "#9b2c23",
   "lang": "zh-Hant",
-  "categories": ["lifestyle", "utilities", "education"],
+  "dir": "ltr",
+  "categories": ["lifestyle", "utilities", "education", "reference"],
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "八字原局・三大古籍",
+      "short_name": "八字原局",
+      "description": "檢視四柱原局、窮通寶鑑 120 調候與三命通會",
+      "url": "/?tab=bazi",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "紫微斗數・骨髓賦",
+      "short_name": "紫微斗數",
+      "description": "十二宮三方四正與古籍實盤命中",
+      "url": "/?tab=ziwei",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "塔羅・盧恩刺青與水晶",
+      "short_name": "塔羅盧恩",
+      "description": "78張偉特塔羅、3D卡巴拉、刺青與水晶手串工坊",
+      "url": "/?tab=tarot&oracle=runes",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "六爻・梅花・大六壬",
+      "short_name": "三式占決",
+      "description": "京房六爻、梅花易數與大六壬三傳十二將",
+      "url": "/?tab=liuyao",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
