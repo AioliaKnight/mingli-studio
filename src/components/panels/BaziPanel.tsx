@@ -61,17 +61,27 @@ function getShenShaToneClass(name: string): string {
   return "pill-jade";
 }
 
+function getShenShaDotColor(name: string): string {
+  const canon = lookupBaziShenShaCanon(name);
+  if (canon?.category === "煞星磨練") return "bg-[#a62c22]";
+  if (canon?.category === "中性動能") return "bg-[#254f7a]";
+  return "bg-[#1b664f]";
+}
+
+function getShenShaSortRank(name: string): number {
+  const canon = lookupBaziShenShaCanon(name);
+  if (canon?.category === "吉神") return 0;
+  if (canon?.category === "中性動能") return 1;
+  return 2;
+}
+
 function getPillarShenShaList(p: PillarDetail, bazi: BaziResult): string[] {
-  if (Array.isArray(p.pillarShenSha) && p.pillarShenSha.length > 0) {
-    return p.pillarShenSha;
-  }
-  return Array.from(
-    new Set(
-      (bazi.shenSha || [])
-        .filter((s) => s.pillar === p.label)
-        .map((s) => s.name)
-    )
-  ).slice(0, 6);
+  const fromGlobal = (bazi.shenSha || [])
+    .filter((s) => s.pillar === p.label)
+    .map((s) => s.name);
+  const fromPillar = Array.isArray(p.pillarShenSha) ? p.pillarShenSha : [];
+  const merged = Array.from(new Set([...fromPillar, ...fromGlobal]));
+  return merged.sort((a, b) => getShenShaSortRank(a) - getShenShaSortRank(b));
 }
 
 const SIX_CLASH_PAIRS: [string, string][] = [
@@ -147,6 +157,7 @@ export function BaziPanel({
   const activeYear = targetYear || new Date().getFullYear();
   const [studioTab, setStudioTab] = useState<StudioTabKey>("natal");
   const [pillarViewMode, setPillarViewMode] = useState<"classical" | "cards">("classical");
+  const [expandAllPillarShenSha, setExpandAllPillarShenSha] = useState<boolean>(false);
   const [focusedPillarIdx, setFocusedPillarIdx] = useState<number>(2); // default 日柱
   const [selectedTenGodKey, setSelectedTenGodKey] = useState<string>(
     () =>
@@ -385,17 +396,35 @@ export function BaziPanel({
                         })}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--border-subtle)]/60">
-                      <span className="text-[10px] font-bold tone-gold shrink-0">本柱神煞：</span>
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-[var(--border-subtle)]/60">
+                      <span className="text-[10px] font-bold tone-gold shrink-0">
+                        本柱神煞（{focusedPillarShenSha.length}）：
+                      </span>
                       {focusedPillarShenSha.length > 0 ? (
-                        focusedPillarShenSha.map((ss) => (
-                          <span
-                            key={ss}
-                            className={`tag-slip text-[10px] font-bold ${getShenShaToneClass(ss)}`}
-                          >
-                            <TermExplain term={ss} label={ss} className="font-bold" />
-                          </span>
-                        ))
+                        <>
+                          {(expandAllPillarShenSha
+                            ? focusedPillarShenSha
+                            : focusedPillarShenSha.slice(0, 4)
+                          ).map((ss) => (
+                            <span
+                              key={ss}
+                              className={`tag-slip whitespace-nowrap text-[10px] font-bold ${getShenShaToneClass(ss)}`}
+                            >
+                              <TermExplain term={ss} label={ss} className="font-bold" />
+                            </span>
+                          ))}
+                          {focusedPillarShenSha.length > 4 && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandAllPillarShenSha((v) => !v)}
+                              className="text-[10px] px-2 py-0.5 rounded-full surface-card border border-[var(--border-strong)]/70 font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer whitespace-nowrap"
+                            >
+                              {expandAllPillarShenSha
+                                ? "收合"
+                                : `+${focusedPillarShenSha.length - 4} 顆`}
+                            </button>
+                          )}
+                        </>
                       ) : (
                         <span className="text-[10px] text-[var(--text-muted)]">
                           此柱清純無雜煞，以正格十神為主
@@ -716,226 +745,402 @@ export function BaziPanel({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18 }}
-                    className="surface-card rounded-2xl p-3 sm:p-4 overflow-x-auto border border-[var(--border-strong)]/60"
+                    className="antique-frame rounded-2xl p-3 sm:p-4 space-y-3"
                   >
-                    <table className="w-full min-w-[680px] text-center border-collapse text-xs">
-                      <thead>
-                        <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-                          <th className="py-2 px-2 text-left font-bold w-24">排盤項目</th>
+                    {/* Crisp Sub-Toolbar: Mobile Scroll Hint + ShenSha Expand/Collapse All */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center gap-2 flex-wrap text-[var(--text-muted)]">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-[#1b664f]" />
+                          吉神護佑
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-[#254f7a]" />
+                          動能魅力
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-[#a62c22]" />
+                          張力提醒
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {bazi.pillars.some((p) => getPillarShenShaList(p, bazi).length > 3) && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandAllPillarShenSha((v) => !v)}
+                            className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer transition-all border ${
+                              expandAllPillarShenSha
+                                ? "pill-gold border-current"
+                                : "surface-elevated border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                            }`}
+                          >
+                            {expandAllPillarShenSha ? "精簡顯示神煞（每柱 3 顆）" : "展開全部柱內神煞"}
+                          </button>
+                        )}
+                        <a
+                          href="#bazi-shensha-encyclopedia"
+                          className="px-2.5 py-1 rounded-lg surface-elevated border border-[var(--border-subtle)] text-[10.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                        >
+                          40 神煞辨證 ↓
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Fixed-Layout Zero-Warp Classical Four-Pillar Table */}
+                    <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] surface-card">
+                      <table className="w-full min-w-[740px] table-fixed text-center border-collapse text-xs">
+                        <colgroup>
+                          <col className="w-[86px]" />
                           {bazi.pillars.map((p) => (
-                            <th
-                              key={p.label}
-                              className={`py-2 px-2 font-serif-editorial font-bold ${
-                                p.label === "日柱"
-                                  ? "tone-cinnabar bg-[var(--accent-cinnabar)]/5 rounded-t-lg"
-                                  : "text-[var(--text-main)]"
-                              }`}
-                            >
-                              {p.label}
-                              {p.label === "日柱" ? " ★" : ""}
-                            </th>
+                            <col key={`col-${p.label}`} className="w-[15.2%]" />
                           ))}
                           {sanYuanCols.map((ep) => (
-                            <th key={ep.label} className="py-2 px-2 font-serif-editorial font-bold tone-gold">
-                              {ep.label}
-                            </th>
+                            <col key={`col-${ep.label}`} className="w-[10.2%]" />
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border-subtle)]/60">
-                        <tr>
-                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            主星十神
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2 px-2 ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              <span
-                                className={`px-2 py-0.5 rounded font-bold text-[11px] ${
-                                  p.label === "日柱" ? "pill-cinnabar" : "pill-gold"
+                        </colgroup>
+                        <thead>
+                          <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-card-elevated)]/70 text-[11px] text-[var(--text-muted)]">
+                            <th className="py-2.5 px-2.5 text-left font-bold sticky left-0 z-10 bg-[var(--bg-card-elevated)] border-r border-[var(--border-subtle)]/70">
+                              排盤項目
+                            </th>
+                            {bazi.pillars.map((p) => {
+                              const isDay = p.label === "日柱";
+                              return (
+                                <th
+                                  key={p.label}
+                                  className={`py-2.5 px-1.5 font-serif-editorial ${
+                                    isDay
+                                      ? "bg-[var(--accent-cinnabar)]/8 border-x border-[var(--accent-cinnabar)]/25"
+                                      : ""
+                                  }`}
+                                >
+                                  <div
+                                    className={`font-extrabold text-xs ${
+                                      isDay ? "tone-cinnabar" : "text-[var(--text-main)]"
+                                    }`}
+                                  >
+                                    {p.label}
+                                    {isDay ? " ★" : ""}
+                                  </div>
+                                  <div className="text-[9.5px] font-sans font-normal text-[var(--text-muted)] mt-0.5">
+                                    {PILLAR_LIFE_STAGE[p.label]?.age || ""}
+                                  </div>
+                                </th>
+                              );
+                            })}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <th
+                                key={ep.label}
+                                className={`py-2.5 px-1 font-serif-editorial ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
                                 }`}
                               >
-                                {p.tenGod}
-                              </span>
+                                <div className="font-bold text-xs tone-gold">{ep.label}</div>
+                                <div className="text-[9.5px] font-sans font-normal text-[var(--text-muted)] mt-0.5">
+                                  三垣
+                                </div>
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-subtle)]/65">
+                          <tr>
+                            <td className="py-2 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              主星十神
                             </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2 px-2 text-[10.5px] text-[var(--text-muted)]">
-                              三垣
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            天干
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2.5 px-2 ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              <span
-                                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg font-serif-editorial text-xl font-bold ${EL_COLOR[p.ganElement]}`}
-                              >
-                                {p.gan}
-                              </span>
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2.5 px-2 font-serif-editorial text-lg font-bold text-[var(--text-main)]">
-                              {ep.ganZhi[0]}
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2.5 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            地支
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2.5 px-2 ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              <span
-                                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg font-serif-editorial text-xl font-bold ${EL_COLOR[p.zhiElement]}`}
-                              >
-                                {p.zhi}
-                              </span>
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2.5 px-2 font-serif-editorial text-lg font-bold text-[var(--text-main)]">
-                              {ep.ganZhi[1]}
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            藏干副星
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2 px-1.5 align-top ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              <div className="flex flex-col gap-0.5 items-center">
-                                {p.hiddenStems.map((h) => (
-                                  <span key={`${h.gan}-${h.tenGod}`} className="text-[10.5px] leading-tight">
-                                    <strong>{h.gan}</strong>
-                                    <span className="text-[var(--text-muted)] ml-0.5">{h.tenGod}</span>
-                                    {h.weightPct && (
-                                      <span className="font-mono text-[9px] tone-gold ml-0.5">{h.weightPct}%</span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">
-                              —
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            星運 / 自坐
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2 px-2 text-[11px] font-medium ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              {p.lifeStage}{" "}
-                              <span className="text-[var(--text-muted)]">/ {p.selfLifeStage || "—"}</span>
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">
-                              歸宿
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            納音
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2 px-2 text-[11px] ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              {p.naYin}
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2 px-2 text-[11px] tone-gold">
-                              {ep.naYin}
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="py-2 px-2 text-left text-[11px] font-semibold text-[var(--text-muted)]">
-                            旬空
-                          </td>
-                          {bazi.pillars.map((p) => (
-                            <td
-                              key={p.label}
-                              className={`py-2 px-2 font-mono text-[11px] text-[var(--text-muted)] ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5" : ""}`}
-                            >
-                              {p.kongWang}
-                            </td>
-                          ))}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2 px-2 text-[10px] text-[var(--text-muted)]">
-                              —
-                            </td>
-                          ))}
-                        </tr>
-                        <tr className="bg-[var(--bg-card-elevated)]/45">
-                          <td className="py-2.5 px-2 text-left text-[11px] font-bold tone-cinnabar align-top">
-                            柱內神煞
-                            <div className="text-[9.5px] font-normal text-[var(--text-muted)] mt-0.5">
-                              點擊看釋義
-                            </div>
-                          </td>
-                          {bazi.pillars.map((p) => {
-                            const pStars = getPillarShenShaList(p, bazi);
-                            return (
+                            {bazi.pillars.map((p) => (
                               <td
                                 key={p.label}
-                                className={`py-2.5 px-1.5 align-top ${p.label === "日柱" ? "bg-[var(--accent-cinnabar)]/5 rounded-b-lg" : ""}`}
+                                className={`py-2 px-1.5 ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
                               >
-                                <div className="flex flex-wrap justify-center gap-1">
-                                  {pStars.length > 0 ? (
-                                    pStars.map((ss) => (
-                                      <span
-                                        key={ss}
-                                        className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${getShenShaToneClass(ss)}`}
-                                      >
-                                        <TermExplain term={ss} label={ss} className="font-bold" />
-                                      </span>
-                                    ))
-                                  ) : (
-                                    <span className="text-[10px] text-[var(--text-muted)]">清純無雜煞</span>
-                                  )}
+                                <span
+                                  className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-md font-bold text-[11px] ${
+                                    p.label === "日柱" ? "pill-cinnabar" : "pill-gold"
+                                  }`}
+                                >
+                                  {p.tenGod}
+                                </span>
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2 px-1 text-[10px] text-[var(--text-muted)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                先後天
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2.5 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              天干
+                            </td>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2.5 px-1.5 ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                <div className="inline-flex flex-col items-center gap-0.5">
+                                  <span
+                                    className={`inline-flex items-center justify-center w-10 h-10 rounded-xl font-serif-editorial text-xl font-extrabold shadow-xs ${EL_COLOR[p.ganElement]}`}
+                                  >
+                                    {p.gan}
+                                  </span>
+                                  <span className="text-[9.5px] font-medium text-[var(--text-muted)]">
+                                    {p.ganElement}
+                                  </span>
                                 </div>
                               </td>
-                            );
-                          })}
-                          {sanYuanCols.map((ep) => (
-                            <td key={ep.label} className="py-2.5 px-2 text-[10px] text-[var(--text-muted)] align-top">
-                              先後天參看
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2.5 px-1 font-serif-editorial text-lg font-bold text-[var(--text-main)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                {ep.ganZhi[0]}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2.5 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              地支
                             </td>
-                          ))}
-                        </tr>
-                      </tbody>
-                    </table>
-                    <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)]/60 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
-                      <span>神煞色標：松石＝吉神護佑 ｜ 青藍＝動能魅力 ｜ 硃砂＝張力提醒</span>
-                      <span>提示：點選表內任一神煞名稱即可查看古籍原義與現代實戰用法</span>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2.5 px-1.5 ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                <div className="inline-flex flex-col items-center gap-0.5">
+                                  <span
+                                    className={`inline-flex items-center justify-center w-10 h-10 rounded-xl font-serif-editorial text-xl font-extrabold shadow-xs ${EL_COLOR[p.zhiElement]}`}
+                                  >
+                                    {p.zhi}
+                                  </span>
+                                  <span className="text-[9.5px] font-medium text-[var(--text-muted)]">
+                                    {p.zhiElement}
+                                  </span>
+                                </div>
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2.5 px-1 font-serif-editorial text-lg font-bold text-[var(--text-main)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                {ep.ganZhi[1]}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70 align-top">
+                              藏干副星
+                            </td>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2 px-1.5 align-top ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                <div className="flex flex-col gap-1 items-center">
+                                  {p.hiddenStems.map((h) => (
+                                    <span
+                                      key={`${h.gan}-${h.tenGod}`}
+                                      className="text-[10.5px] leading-tight whitespace-nowrap"
+                                    >
+                                      <strong className="text-[var(--text-main)]">{h.gan}</strong>
+                                      <span className="text-[var(--text-muted)] ml-0.5">{h.tenGod}</span>
+                                      {h.weightPct && (
+                                        <span className="font-mono text-[9px] tone-gold ml-0.5">{h.weightPct}%</span>
+                                      )}
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2 px-1 text-[10px] text-[var(--text-muted)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                —
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              星運 / 自坐
+                            </td>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2 px-1 text-[11px] font-medium whitespace-nowrap ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                {p.lifeStage}
+                                <span className="text-[var(--text-muted)]"> / {p.selfLifeStage || "—"}</span>
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2 px-1 text-[10px] text-[var(--text-muted)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                歸宿
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              納音
+                            </td>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2 px-1 text-[11px] whitespace-nowrap ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                {p.naYin}
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2 px-1 text-[10.5px] tone-gold whitespace-nowrap ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                {ep.naYin}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="py-2 px-2.5 text-left text-[11px] font-semibold text-[var(--text-muted)] sticky left-0 z-10 bg-[var(--bg-card)] border-r border-[var(--border-subtle)]/70">
+                              旬空
+                            </td>
+                            {bazi.pillars.map((p) => (
+                              <td
+                                key={p.label}
+                                className={`py-2 px-1 font-mono text-[11px] text-[var(--text-muted)] ${
+                                  p.label === "日柱"
+                                    ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                    : ""
+                                }`}
+                              >
+                                {p.kongWang}
+                              </td>
+                            ))}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-2 px-1 text-[10px] text-[var(--text-muted)] ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                —
+                              </td>
+                            ))}
+                          </tr>
+                          {/* Redesigned Zero-Warp Per-Pillar ShenSha Row: Clean Vertical Stack + Smart Collapse */}
+                          <tr className="bg-[var(--bg-card-elevated)]/45">
+                            <td className="py-3 px-2.5 text-left text-[11px] font-bold tone-cinnabar align-top sticky left-0 z-10 bg-[var(--bg-card-elevated)] border-r border-[var(--border-subtle)]/70">
+                              <div>柱內神煞</div>
+                              <div className="text-[9.5px] font-normal text-[var(--text-muted)] mt-0.5">
+                                點擊看原典
+                              </div>
+                            </td>
+                            {bazi.pillars.map((p) => {
+                              const pStars = getPillarShenShaList(p, bazi);
+                              const visibleStars = expandAllPillarShenSha ? pStars : pStars.slice(0, 3);
+                              const hiddenCount = Math.max(0, pStars.length - visibleStars.length);
+                              return (
+                                <td
+                                  key={p.label}
+                                  className={`py-2.5 px-1.5 align-top ${
+                                    p.label === "日柱"
+                                      ? "bg-[var(--accent-cinnabar)]/5 border-x border-[var(--accent-cinnabar)]/20"
+                                      : ""
+                                  }`}
+                                >
+                                  <div className="flex flex-col items-center gap-1">
+                                    {visibleStars.length > 0 ? (
+                                      <>
+                                        {visibleStars.map((ss) => (
+                                          <span
+                                            key={ss}
+                                            className={`w-full max-w-[96px] inline-flex items-center justify-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-bold whitespace-nowrap truncate border border-transparent ${getShenShaToneClass(ss)}`}
+                                          >
+                                            <span
+                                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${getShenShaDotColor(ss)}`}
+                                            />
+                                            <TermExplain term={ss} label={ss} className="font-bold truncate" />
+                                          </span>
+                                        ))}
+                                        {hiddenCount > 0 && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setExpandAllPillarShenSha(true)}
+                                            className="w-full max-w-[96px] py-0.5 rounded-md text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] surface-card border border-dashed border-[var(--border-strong)]/80 hover:border-[var(--accent-gold)] cursor-pointer transition-colors whitespace-nowrap"
+                                          >
+                                            +{hiddenCount} 顆展開 ▾
+                                          </button>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <span className="text-[10px] text-[var(--text-muted)] py-1">清純無雜</span>
+                                    )}
+                                  </div>
+                                </td>
+                              );
+                            })}
+                            {sanYuanCols.map((ep, sIdx) => (
+                              <td
+                                key={ep.label}
+                                className={`py-3 px-1 text-[10px] text-[var(--text-muted)] align-top whitespace-nowrap ${
+                                  sIdx === 0 ? "border-l border-[var(--border-strong)]/70" : ""
+                                }`}
+                              >
+                                參看四柱
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
+                      <span>每柱預設依「吉神 → 動能 → 警醒」優先顯示核心 3 顆，確保盤面嚴謹對齊不跑版。</span>
+                      <span>點選任一神煞可看白話詳解，或展開全部檢視。</span>
                     </div>
                   </motion.div>
                 ) : (
@@ -945,31 +1150,39 @@ export function BaziPanel({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18 }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch"
                   >
                     {bazi.pillars.map((p, idx) => {
                       const isDay = p.label === "日柱";
                       const pStars = getPillarShenShaList(p, bazi);
+                      const visibleCardStars = expandAllPillarShenSha ? pStars : pStars.slice(0, 4);
+                      const hiddenCardCount = Math.max(0, pStars.length - visibleCardStars.length);
                       return (
                         <motion.div
                           key={p.label}
                           initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.28, delay: idx * 0.045 }}
-                          className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 card-interactive ${
+                          className={`surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 h-full card-interactive relative overflow-hidden ${
                             isDay ? "border-[var(--accent-cinnabar)]/70 ring-1 ring-[var(--accent-cinnabar)]/20" : ""
                           }`}
                         >
+                          {isDay && (
+                            <span className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[var(--accent-cinnabar)] via-[var(--accent-gold)] to-[var(--accent-cinnabar)]" />
+                          )}
                           <div className="space-y-2.5">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-1">
                               <div>
-                                <span className="text-xs font-bold">{p.label}</span>
+                                <span className={`text-xs font-extrabold ${isDay ? "tone-cinnabar" : ""}`}>
+                                  {p.label}
+                                  {isDay ? " ★" : ""}
+                                </span>
                                 <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
                                   {PILLAR_LIFE_STAGE[p.label]?.age}
                                 </span>
                               </div>
                               <span
-                                className={`text-[11px] px-2 py-0.5 rounded-md font-bold ${
+                                className={`text-[11px] px-2 py-0.5 rounded-md font-bold whitespace-nowrap ${
                                   isDay ? "pill-cinnabar" : "pill-gold"
                                 }`}
                               >
@@ -983,7 +1196,7 @@ export function BaziPanel({
 
                             <div className="flex items-center justify-center gap-2.5 py-1">
                               <div
-                                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.ganElement]}`}
+                                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center shadow-xs ${EL_COLOR[p.ganElement]}`}
                               >
                                 <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">
                                   {p.gan}
@@ -991,7 +1204,7 @@ export function BaziPanel({
                                 <span className="text-[10px] mt-1 opacity-85">{p.ganElement}</span>
                               </div>
                               <div
-                                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${EL_COLOR[p.zhiElement]}`}
+                                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center shadow-xs ${EL_COLOR[p.zhiElement]}`}
                               >
                                 <span className="font-serif-editorial text-xl sm:text-2xl font-bold leading-none">
                                   {p.zhi}
@@ -1007,7 +1220,7 @@ export function BaziPanel({
                                   {p.hiddenStems.map((h) => (
                                     <span
                                       key={`${h.gan}-${h.tenGod}`}
-                                      className="text-[10px] px-1.5 py-[1px] rounded surface-elevated font-medium inline-flex items-center gap-0.5"
+                                      className="text-[10px] px-1.5 py-[1px] rounded surface-elevated font-medium inline-flex items-center gap-0.5 whitespace-nowrap"
                                     >
                                       <strong className="text-[var(--text-main)]">{h.gan}</strong>
                                       <span className="text-[var(--text-muted)]">({h.tenGod})</span>
@@ -1020,43 +1233,55 @@ export function BaziPanel({
                               </div>
                               <div className="flex justify-between gap-1">
                                 <span className="text-[var(--text-muted)] shrink-0">星運・自坐</span>
-                                <span className="text-right font-medium">
+                                <span className="text-right font-medium whitespace-nowrap">
                                   {p.lifeStage}
                                   {p.selfLifeStage ? ` / 自坐${p.selfLifeStage}` : ""}
                                 </span>
                               </div>
                               <div className="flex justify-between gap-1">
                                 <span className="text-[var(--text-muted)] shrink-0">納音・旬空</span>
-                                <span className="text-right font-mono text-[10.5px]">
+                                <span className="text-right font-mono text-[10.5px] whitespace-nowrap">
                                   {p.naYin}・{p.kongWang}
                                 </span>
                               </div>
                             </div>
 
-                            {/* Dedicated Labeled Per-Pillar ShenSha Box (Always Visible!) */}
-                            <div className="rounded-xl p-2 surface-elevated border border-[var(--border-subtle)]/80 space-y-1">
+                            {/* Equal-Rhythm Per-Pillar ShenSha Tray (2-col clean grid + smart expand) */}
+                            <div className="rounded-xl p-2.5 surface-elevated border border-[var(--border-subtle)]/80 space-y-1.5">
                               <div className="text-[10px] font-bold tone-cinnabar flex items-center justify-between">
                                 <span>柱內神煞</span>
-                                <span className="text-[9.5px] font-normal text-[var(--text-muted)]">
-                                  {pStars.length} 顆
+                                <span className="font-mono text-[9.5px] font-normal text-[var(--text-muted)]">
+                                  共 {pStars.length} 顆
                                 </span>
                               </div>
-                              <div className="flex flex-wrap gap-1">
-                                {pStars.length > 0 ? (
-                                  pStars.map((ss) => (
-                                    <span
-                                      key={ss}
-                                      className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold ${getShenShaToneClass(ss)}`}
+                              {visibleCardStars.length > 0 ? (
+                                <div className="space-y-1.5">
+                                  <div className="grid grid-cols-2 gap-1">
+                                    {visibleCardStars.map((ss) => (
+                                      <span
+                                        key={ss}
+                                        className={`inline-flex items-center justify-center gap-1 text-[9.5px] px-1.5 py-0.5 rounded-md font-bold whitespace-nowrap truncate ${getShenShaToneClass(ss)}`}
+                                      >
+                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getShenShaDotColor(ss)}`} />
+                                        <TermExplain term={ss} label={ss} className="font-bold truncate" />
+                                      </span>
+                                    ))}
+                                  </div>
+                                  {hiddenCardCount > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandAllPillarShenSha(true)}
+                                      className="w-full py-0.5 rounded-md text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] surface-card border border-dashed border-[var(--border-strong)]/80 hover:border-[var(--accent-gold)] cursor-pointer transition-colors"
                                     >
-                                      <TermExplain term={ss} label={ss} className="font-bold" />
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span className="text-[10px] text-[var(--text-muted)]">
-                                    清純無雜煞，以正格十神論斷
-                                  </span>
-                                )}
-                              </div>
+                                      展開其餘 +{hiddenCardCount} 顆神煞 ▾
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-[var(--text-muted)] block">
+                                  清純無雜煞，以正格十神論斷
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -1392,11 +1617,13 @@ export function BaziPanel({
             </section>
 
             {/* 3B-2. Interactive 40-Star BaZi ShenSha Encyclopedia & Dialectical Canon Decoder */}
-            <BaziShenShaExplorer
-              shenSha={bazi.shenSha}
-              xiYong={dayMaster.xiYong}
-              jiShen={dayMaster.jiShen}
-            />
+            <div id="bazi-shensha-encyclopedia" className="scroll-mt-20">
+              <BaziShenShaExplorer
+                shenSha={bazi.shenSha}
+                xiYong={dayMaster.xiYong}
+                jiShen={dayMaster.jiShen}
+              />
+            </div>
 
             {/* 3C. Interactive Five Ten-God Cluster Distribution */}
             {bazi.tenGodDistribution && bazi.tenGodDistribution.length > 0 && (
