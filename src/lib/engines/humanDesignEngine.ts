@@ -74,7 +74,7 @@ function findDesignDate(birthUtc: Date): Date {
 }
 
 // All 36 authentic Human Design Channels & connected Centers
-const ALL_CHANNELS: HDChannelInfo[] = [
+export const ALL_CHANNELS: HDChannelInfo[] = [
   { id: "64-47", gates: [64, 47], centers: ["head", "ajna"], name: "抽象通道", theme: "從混亂靈感中提煉洞見與故事" },
   { id: "61-24", gates: [61, 24], centers: ["head", "ajna"], name: "察覺通道", theme: "獨立思考、反覆推敲深層真相" },
   { id: "63-4", gates: [63, 4], centers: ["head", "ajna"], name: "邏輯通道", theme: "質疑驗證、以系統公式找答案" },

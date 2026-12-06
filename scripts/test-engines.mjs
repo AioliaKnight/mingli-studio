@@ -301,6 +301,35 @@ await test("12. Feng Shui Period-9 Xuan Kong 24-Mountain, Monthly Flying Star & 
   assert.equal(rooms.length, 6, "Must generate all 6 practical living-room Feng Shui cards");
 });
 
+await test("13. GitHub-Integrated Engines: Astro Dignities & Hellenistic Lots, I-Ching 4-View Transforms & HD Bridging Gates", async () => {
+  const { calculateNatalChart } = await import("@/lib/engines/natalChartEngine");
+  const { evaluateClassicalAstroDignities } = await import("@/lib/data/astroDignitySectDB");
+  const { computeIChingFourTransforms } = await import("@/lib/data/ichingTransformDB");
+  const { calculateHumanDesign } = await import("@/lib/engines/humanDesignEngine");
+  const { analyzeHumanDesignStructure } = await import("@/lib/data/humanDesignBridgingDB");
+
+  // 1. Classical Astro Dignities, Sect & Lots
+  const natal = calculateNatalChart(sampleInput);
+  const astroDig = evaluateClassicalAstroDignities(natal);
+  assert.equal(astroDig.dignities.length, 7, "Must audit all 7 classical planets");
+  assert.ok(astroDig.lotOfFortune.house >= 1 && astroDig.lotOfFortune.house <= 12, "Lot of Fortune house must be 1..12");
+  assert.ok(astroDig.lotOfSpirit.house >= 1 && astroDig.lotOfSpirit.house <= 12, "Lot of Spirit house must be 1..12");
+
+  // 2. I-Ching 錯綜互卦 (地天泰 111000 -> 錯=天地否 000111, 綜=天地否 000111, 互=雷澤歸妹 110100)
+  const transforms = computeIChingFourTransforms("111000");
+  assert.equal(transforms.length, 4, "Must compute 本卦/互卦/錯卦/綜卦");
+  assert.equal(transforms[0].name, "地天泰");
+  assert.equal(transforms[1].name, "雷澤歸妹", "Nuclear hexagram of 地天泰 (111000) must be 雷澤歸妹 (110100)");
+  assert.equal(transforms[2].name, "天地否", "Opposite hexagram of 地天泰 must be 天地否");
+  assert.equal(transforms[3].name, "天地否", "Inverted hexagram of 地天泰 must be 天地否");
+
+  // 3. Human Design Split-Definition Bridging Gates & 4-Gate Cross
+  const hd = calculateHumanDesign(sampleInput);
+  const hdStruct = analyzeHumanDesignStructure(hd);
+  assert.equal(hdStruct.crossPillars.length, 4, "Must decode all 4 Incarnation Cross gates");
+  assert.ok(hdStruct.definitionPlainGuide.length > 10, "Must provide plain definition guide");
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ENGINE TESTS COMPLETE: ${results.length - failed.length}/${results.length} passed ===`);
 if (failed.length > 0) process.exit(1);

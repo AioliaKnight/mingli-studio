@@ -7,6 +7,7 @@ import {
   analyzeHexagramStructure,
   ZENGSHAN_BUYI_16_RULES,
 } from "@/lib/data/ichingClassicsCanonDB";
+import { computeIChingFourTransforms } from "@/lib/data/ichingTransformDB";
 import {
   castDaLiuRenOracle,
   DALIUREN_12_GENERALS_DB,
@@ -862,20 +863,46 @@ export function LiuYaoPanel() {
               </span>
             </blockquote>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              {[struct.nuclearHex, struct.inverseHex, struct.oppositeHex]
-                .filter(Boolean)
-                .map((hx) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {computeIChingFourTransforms(result.baseHexagram.binary).map((hx) => {
+                const rolePill =
+                  hx.role === "本卦"
+                    ? "pill-cinnabar"
+                    : hx.role === "互卦"
+                    ? "pill-gold"
+                    : hx.role === "錯卦"
+                    ? "pill-indigo"
+                    : "pill-jade";
+                return (
                   <div
-                    key={hx!.relation}
-                    className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1"
+                    key={hx.role}
+                    className="surface-card rounded-xl p-3 border border-[var(--border-subtle)] space-y-1.5 text-xs"
                   >
-                    <div className="text-[10.5px] font-bold tone-indigo">{hx!.relation}</div>
-                    <div className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
-                      {hx!.name}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={`tag-slip font-bold ${rolePill}`}>
+                        {hx.role} · {hx.roleTag}
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        第{hx.kingWen}卦
+                      </span>
                     </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-serif-editorial font-extrabold text-sm text-[var(--text-main)]">
+                        {hx.name}
+                      </span>
+                      <span className="text-[10.5px] text-[var(--text-muted)]">
+                        {hx.upperTrigram}/{hx.lowerTrigram}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-main)]/90 leading-relaxed">
+                      {hx.plainMeaning}
+                    </p>
+                    <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]/60">
+                      {hx.perspectiveTip}
+                    </p>
                   </div>
-                ))}
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">

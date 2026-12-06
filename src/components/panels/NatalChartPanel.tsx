@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { ASTRO_HOUSES_DB, ASTRO_SIGNS_DB } from "@/lib/data/astroAndHumanDesignDB";
 import { analyzeAstroClassics } from "@/lib/data/astroClassicsCanonDB";
+import { evaluateClassicalAstroDignities } from "@/lib/data/astroDignitySectDB";
 import { calculateVimshottariTimeline } from "@/lib/data/vedicDasha9DB";
 import {
   buildAstroDeepAnalysis,
@@ -1156,6 +1157,88 @@ export function NatalChartPanel({
                     </p>
                   </div>
                 </div>
+
+                {/* Classical Ptolemaic Essential Dignities (廟旺陷落) × Mutual Reception × Hellenistic Lots (福點/精神點) */}
+                {(() => {
+                  const classicalAudit = evaluateClassicalAstroDignities(chart);
+                  return (
+                    <div className="surface-elevated rounded-2xl p-4 sm:p-5 space-y-4 border border-[var(--border-subtle)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                          <Award className="w-4 h-4 tone-gold" />
+                          古典七政先天尊貴度（廟旺陷落）× 希臘福點與精神點
+                        </div>
+                        <span className="tag-metric">{classicalAudit.sect}</span>
+                      </div>
+
+                      {/* 7 Classical Planets Dignity Strip */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        {classicalAudit.dignities.map((d) => {
+                          const pillCls =
+                            d.tone === "jade"
+                              ? "pill-jade"
+                              : d.tone === "gold"
+                              ? "pill-gold"
+                              : d.tone === "cinnabar"
+                              ? "pill-cinnabar"
+                              : "pill-indigo";
+                          return (
+                            <div
+                              key={d.key}
+                              className="surface-card rounded-xl p-2.5 border border-[var(--border-subtle)] space-y-1 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-[var(--text-main)]">
+                                  {d.symbol} {d.name} · {d.sign}
+                                </span>
+                                <span className={`tag-slip font-bold ${pillCls}`}>
+                                  {d.status.split(" ")[0]}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                                {d.plainMeaning}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {classicalAudit.mutualReceptions.length > 0 && (
+                        <div className="editorial-callout callout-jade text-xs space-y-1">
+                          <strong className="tone-jade block">✦ 檢出古典「入廟互容」成格（Mutual Reception）</strong>
+                          {classicalAudit.mutualReceptions.map((mr) => (
+                            <p key={mr} className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                              {mr}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Hellenistic Lot of Fortune & Lot of Spirit */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        {[classicalAudit.lotOfFortune, classicalAudit.lotOfSpirit].map((lot, idx) => (
+                          <div
+                            key={lot.nameEn}
+                            className={`editorial-callout ${idx === 0 ? "callout-gold" : "callout-indigo"} space-y-1`}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <strong className={idx === 0 ? "tone-gold" : "tone-indigo"}>
+                                {idx === 0 ? "⊗ " : "⊙ "}
+                                {lot.name}
+                              </strong>
+                              <span className="tag-metric">
+                                {lot.sign} {lot.degreeInSign}° · 第 {lot.house} 宮
+                              </span>
+                            </div>
+                            <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]/92">
+                              {lot.meaning}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

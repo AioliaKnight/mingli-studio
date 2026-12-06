@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import type { HDCenterKey, HumanDesignResult } from "@/lib/types";
 import { HD_CHANNELS_DB, HD_GATES_DB } from "@/lib/data/astroAndHumanDesignDB";
+import { analyzeHumanDesignStructure } from "@/lib/data/humanDesignBridgingDB";
 import { lookupGeneKey } from "@/lib/data/geneKeys64DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { MotionStaggerGrid, MotionStaggerItem } from "@/components/common/MotionPrimitives";
@@ -767,6 +768,54 @@ export function HumanDesignPanel({ hd }: { hd: HumanDesignResult }) {
                 設計紅星天文時刻（太陽精準退行 88°）：{hd.designDateUtc}
               </div>
             </div>
+
+            {/* Split-Definition Structure & Deterministic Bridging Gates Calculator */}
+            {(() => {
+              const hdStruct = analyzeHumanDesignStructure(hd);
+              return (
+                <div className="pt-2 space-y-2.5 border-t border-[var(--border-subtle)] text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-serif-editorial font-bold tone-cinnabar flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 tone-gold" />
+                      定義結構精算：{hdStruct.definition}
+                      {hdStruct.islandCount >= 2 ? `（${hdStruct.islandCount} 座能量島嶼）` : ""}
+                    </div>
+                    <span className="tag-metric">
+                      {hdStruct.bridgingGates.length > 0
+                        ? `檢出 ${hdStruct.bridgingGates.length} 個橋接閘門`
+                        : hdStruct.definition === "單一定義"
+                        ? "自給自足單一迴路"
+                        : "環境能量鏡像"}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+                    {hdStruct.definitionPlainGuide}
+                  </p>
+                  {hdStruct.bridgingGates.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {hdStruct.bridgingGates.map((bg) => (
+                        <div
+                          key={`bridge-${bg.gate}-${bg.channelId}`}
+                          className="editorial-callout callout-indigo space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                            <span className="font-bold tone-indigo">
+                              ⚡ 橋接閘門 {bg.gate}（{bg.iching}）
+                            </span>
+                            <span className="tag-slip pill-gold font-mono text-[10px]">
+                              接通 {bg.channelId} {bg.channelName}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-[var(--text-main)]/92">
+                            {bg.whyAttracted}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Gene Keys 64 Frequency Spectrum for the 4 Core Incarnation Cross Gates */}
             {(() => {

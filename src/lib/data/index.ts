@@ -44,6 +44,9 @@ export {
   getShenShaPillarGuidance,
 } from "./baziShenShaCanonDB";
 export { ZODIAC_DECANS_36_DB, BEHENIAN_FIXED_STARS_15_DB, analyzeAstroClassics } from "./astroClassicsCanonDB";
+export { evaluateClassicalAstroDignities } from "./astroDignitySectDB";
+export { computeIChingFourTransforms } from "./ichingTransformDB";
+export { analyzeHumanDesignStructure } from "./humanDesignBridgingDB";
 export { QIMEN_81_PATTERNS_DB, lookupQimen81Pattern } from "./qimen81PatternsDB";
 export {
   PERIOD9_24_MOUNTAIN_DB,
