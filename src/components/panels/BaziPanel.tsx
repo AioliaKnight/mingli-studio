@@ -30,7 +30,7 @@ const STUDIO_TABS: { key: StudioTabKey; label: string; sub: string; icon: "layer
   { key: "natal", label: "原局詳盤・六面向", sub: "四柱藏干・調候神煞", icon: "layers" },
   { key: "wuxing", label: "五行通關・養生・產業", sub: "生克羅盤・內經開運", icon: "flame" },
   { key: "nameology", label: "五格姓名・補運選字", sub: "三才流向・康熙吉字", icon: "type" },
-  { key: "classics_dayun", label: "九典原典・八十年大運", sub: "古籍溯源・十年流運", icon: "book" },
+  { key: "classics_dayun", label: "道統檔案・九典・大運", sub: "太歲北斗・稱骨・十年運", icon: "book" },
 ];
 
 const EL_COLOR: Record<ElementName, string> = {
@@ -656,6 +656,55 @@ export function BaziPanel({
                   );
                 })}
               </div>
+
+              {/* Three-Yuan Extra Pillars (胎元・胎息・命宮・身宮) + MangPai Work Mechanics */}
+              {(bazi.threePillarsExtra || bazi.mangPaiWork) && (
+                <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5 border border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-serif-editorial font-bold text-sm sm:text-base flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 tone-gold" />
+                      三垣歸宿（胎元・胎息・命宮・身宮）× 盲派做功機制
+                    </div>
+                    {bazi.mangPaiWork && (
+                      <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-gold font-bold">
+                        {bazi.mangPaiWork.primaryType}
+                      </span>
+                    )}
+                  </div>
+
+                  {bazi.threePillarsExtra && bazi.threePillarsExtra.length > 0 && (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {bazi.threePillarsExtra.map((ep) => (
+                        <div key={ep.label} className="surface-elevated rounded-xl p-3 space-y-1 border border-[var(--border-subtle)]/70">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold tone-gold">{ep.label}</span>
+                            <span className="text-[10px] text-[var(--text-muted)]">{ep.naYin}</span>
+                          </div>
+                          <div className="font-serif-editorial text-lg font-bold text-[var(--text-main)] leading-tight">
+                            {ep.ganZhi}
+                          </div>
+                          <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">{ep.role}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {bazi.mangPaiWork && (
+                    <div className="rounded-xl px-3.5 py-2.5 surface-elevated text-xs leading-relaxed space-y-1.5 border-l-4 border-[var(--accent-cinnabar)]">
+                      <p className="text-[var(--text-main)]/92">
+                        <strong className="tone-cinnabar">盲派做功判讀：</strong>
+                        {bazi.mangPaiWork.mechanism}
+                      </p>
+                      {bazi.mangPaiWork.chuanAlerts.length > 0 && (
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          <strong className="tone-gold">盲派六穿留意：</strong>
+                          {bazi.mangPaiWork.chuanAlerts.join("；")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
 
             {/* 3B. Unified 扶抑 × 調候 × 通關合參總綱 + 干支合沖與核心神煞 */}
@@ -1113,6 +1162,160 @@ export function BaziPanel({
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="space-y-6"
           >
+            {/* Daoist Metaphysics Canonical Dossier (太歲・北斗本命・袁天罡稱骨・下元九運・道曆星宿) */}
+            {bazi.daoistProfile && (
+              <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 border border-[var(--border-strong)]/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <h3 className="font-serif-editorial text-base sm:text-lg font-bold flex items-center gap-2">
+                      <Compass className="w-4 h-4 tone-cinnabar" />
+                      道教命理正統檔案（太歲星君・北斗本命・袁天罡稱骨・下元九運）
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      {bazi.daoistProfile.taoFullDate}
+                    </p>
+                  </div>
+                  <span className="text-xs px-3 py-1 rounded-full pill-gold font-bold">
+                    {bazi.daoistProfile.taoCalendarYear} · {bazi.daoistProfile.natalXiu.name}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* 1. TaiSui General & FanTaiSui Detection */}
+                  <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                        六十甲子太歲星君 × {bazi.daoistProfile.taiSui.targetYear} 歲運檢測
+                      </span>
+                      <span
+                        className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
+                          bazi.daoistProfile.taiSui.status === "犯太歲宜慎"
+                            ? "pill-cinnabar"
+                            : bazi.daoistProfile.taiSui.status === "微動留意"
+                            ? "pill-gold"
+                            : "pill-jade"
+                        }`}
+                      >
+                        {bazi.daoistProfile.taiSui.status}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="surface-card rounded-lg p-2.5">
+                        <div className="text-[10px] text-[var(--text-muted)]">本命太歲（{bazi.daoistProfile.taiSui.birthYearGanZhi}）</div>
+                        <div className="font-serif-editorial font-bold text-sm mt-0.5">
+                          {bazi.daoistProfile.taiSui.benMingGeneral}
+                        </div>
+                      </div>
+                      <div className="surface-card rounded-lg p-2.5">
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          {bazi.daoistProfile.taiSui.targetYear} 值年太歲（{bazi.daoistProfile.taiSui.targetYearGanZhi}）
+                        </div>
+                        <div className="font-serif-editorial font-bold text-sm mt-0.5">
+                          {bazi.daoistProfile.taiSui.zhiNianGeneral}
+                        </div>
+                      </div>
+                    </div>
+                    {bazi.daoistProfile.taiSui.fanTaiSuiTypes.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {bazi.daoistProfile.taiSui.fanTaiSuiTypes.map((ft) => (
+                          <span key={ft} className="text-[10.5px] px-2 py-0.5 rounded pill-cinnabar font-bold">
+                            {ft}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                      {bazi.daoistProfile.taiSui.guidance}
+                    </p>
+                  </div>
+
+                  {/* 2. BeiDou Seven-Star BenMingXing */}
+                  <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-serif-editorial font-bold text-sm tone-indigo">
+                        《北斗本命延生真經》本命星君
+                      </span>
+                      <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-indigo font-bold">
+                        {bazi.daoistProfile.beiDouStar.palaceName}
+                      </span>
+                    </div>
+                    <div className="surface-card rounded-lg p-3 space-y-1">
+                      <div className="font-serif-editorial font-bold text-base text-[var(--text-main)]">
+                        {bazi.daoistProfile.beiDouStar.canonicalTitle}
+                      </div>
+                      <div className="text-[11px] font-semibold tone-gold">
+                        星君氣場：{bazi.daoistProfile.beiDouStar.archetype}
+                      </div>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                      <strong className="tone-jade">道家修心心法：</strong>
+                      {bazi.daoistProfile.beiDouStar.cultivationTip}
+                    </p>
+                  </div>
+
+                  {/* 3. Yuan TianGang Bone-Weight Divination */}
+                  <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-serif-editorial font-bold text-sm tone-gold">
+                        唐・袁天罡《稱骨算命歌》
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-full pill-cinnabar">
+                          骨重 {bazi.daoistProfile.boneWeight.label}
+                        </span>
+                        <span className="text-[10.5px] px-2 py-0.5 rounded-full pill-gold font-bold">
+                          {bazi.daoistProfile.boneWeight.tier}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                      四柱骨重拆解：{bazi.daoistProfile.boneWeight.breakdown}
+                    </div>
+                    <blockquote className="surface-card rounded-lg px-3 py-2 font-serif-editorial text-xs sm:text-[13px] leading-relaxed text-[var(--text-main)] border-l-2 border-[var(--accent-gold)]">
+                      「{bazi.daoistProfile.boneWeight.poem}」
+                    </blockquote>
+                    <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                      <strong className="tone-jade">現代轉譯：</strong>
+                      {bazi.daoistProfile.boneWeight.modernNote}
+                    </p>
+                  </div>
+
+                  {/* 4. SanYuan JiuYun (Li-Fire Epoch) + 28 Xiu & PengZu Taboo */}
+                  <div className="surface-elevated rounded-xl p-4 space-y-2.5 border border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-serif-editorial font-bold text-sm tone-cinnabar">
+                        {bazi.daoistProfile.jiuYun.epochName}（{bazi.daoistProfile.jiuYun.span}）
+                      </span>
+                      <span className="text-[11px] px-2.5 py-0.5 rounded-full pill-jade font-bold">
+                        {bazi.daoistProfile.jiuYun.fitLevel}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--text-main)]/90">
+                      {bazi.daoistProfile.jiuYun.summary}
+                    </p>
+                    <div className="text-[11px] px-2.5 py-1.5 rounded-lg pill-gold leading-relaxed">
+                      <strong>時代行動建議：</strong>
+                      {bazi.daoistProfile.jiuYun.actionTip}
+                    </div>
+                    <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1 text-[11px] text-[var(--text-muted)]">
+                      <div>
+                        <strong className="text-[var(--text-main)]">本命二十八星宿：</strong>
+                        {bazi.daoistProfile.natalXiu.fourSymbol}・{bazi.daoistProfile.natalXiu.name}（{bazi.daoistProfile.natalXiu.luck}）｜建除：{bazi.daoistProfile.natalZhiXing}
+                      </div>
+                      <div>
+                        <strong className="text-[var(--text-main)]">先天吉神方位：</strong>
+                        喜神【{bazi.daoistProfile.natalDirections.xi}】・財神【{bazi.daoistProfile.natalDirections.cai}】・福神【{bazi.daoistProfile.natalDirections.fu}】
+                      </div>
+                      <div>
+                        <strong className="text-[var(--text-main)]">彭祖百忌參看：</strong>
+                        {bazi.daoistProfile.pengZuTaboo}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* Classical Books Traceable Citations (Commercial Pro Gate) */}
             <PaywallGate
               tier={tier}

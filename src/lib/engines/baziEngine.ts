@@ -10,6 +10,15 @@ import type {
   PillarDetail,
 } from "../types";
 import { SIXTY_JIAZI_DB } from "../data/baziSixtyJiazi";
+import {
+  calculateBoneWeight,
+  evaluateJiuYunResonance,
+  evaluateMangPaiWork,
+  evaluateTaiSui,
+  FOUR_SYMBOLS_BY_GONG,
+  getBeiDouBenMingStar,
+  toTraditionalDaoistText,
+} from "../data/daoistMetaphysicsDB";
 import { computeTrueSolarTime } from "./trueSolarTime";
 
 export const GAN_ELEMENT: Record<string, ElementName> = {
@@ -109,6 +118,75 @@ const HONG_LUAN: Record<string, string> = {
 
 // 魁罡四日柱（庚辰、庚戌、壬辰、戊戌：剛毅決斷領袖格）
 const KUI_GANG_DAYS = new Set(["庚辰", "庚戌", "壬辰", "戊戌"]);
+
+// 天德貴人（《三命通會》依月支查四柱干支，最大逢凶化吉德星）
+const TIAN_DE_GUIREN: Record<string, string> = {
+  寅: "丁", 卯: "申", 辰: "壬", 巳: "辛", 午: "亥", 未: "甲",
+  申: "癸", 酉: "寅", 戌: "丙", 亥: "乙", 子: "巳", 丑: "庚",
+};
+
+// 天喜星（紅鸞對宮：喜慶人緣、添丁置業之吉星）
+const TIAN_XI: Record<string, string> = {
+  子: "酉", 丑: "申", 寅: "未", 卯: "午", 辰: "巳", 巳: "辰",
+  午: "卯", 未: "寅", 申: "丑", 酉: "子", 戌: "亥", 亥: "戌",
+};
+
+// 金輿（祿前二位：坐車乘輿、高階資源與伴侶厚助）
+const JIN_YU: Record<string, string> = {
+  甲: "辰", 乙: "巳", 丙: "未", 丁: "申", 戊: "未",
+  己: "申", 庚: "戌", 辛: "亥", 壬: "丑", 癸: "寅",
+};
+
+// 紅豔煞（依日干查地支：獨特審美魅力與情感張力）
+const HONG_YAN: Record<string, string> = {
+  甲: "午", 乙: "午", 丙: "寅", 丁: "未", 戊: "辰",
+  己: "辰", 庚: "戌", 辛: "酉", 壬: "子", 癸: "申",
+};
+
+// 天醫星（依月支查地支前一位：對養生醫療、心理療癒具敏銳直覺）
+const TIAN_YI_DOCTOR: Record<string, string> = {
+  寅: "丑", 卯: "寅", 辰: "卯", 巳: "辰", 午: "巳", 未: "午",
+  申: "未", 酉: "申", 戌: "酉", 亥: "戌", 子: "亥", 丑: "子",
+};
+
+// 孤辰／寡宿（依年支三會方查：獨立精神世界、宜重深度默契）
+const GU_CHEN: Record<string, string> = {
+  亥: "寅", 子: "寅", 丑: "寅",
+  寅: "巳", 卯: "巳", 辰: "巳",
+  巳: "申", 午: "申", 未: "申",
+  申: "亥", 酉: "亥", 戌: "亥",
+};
+const GUA_SU: Record<string, string> = {
+  亥: "戌", 子: "戌", 丑: "戌",
+  寅: "丑", 卯: "丑", 辰: "丑",
+  巳: "辰", 午: "辰", 未: "辰",
+  申: "未", 酉: "未", 戌: "未",
+};
+
+// 十惡大敗日 & 陰差陽錯日（《淵海子平》《三命通會》理財與情感提醒）
+const SHI_E_DA_BAI = new Set(["甲辰", "乙巳", "丙申", "丁亥", "戊戌", "己丑", "庚辰", "辛巳", "壬申", "癸亥"]);
+const YIN_CHA_YANG_CUO = new Set(["丙子", "丁丑", "戊寅", "辛卯", "壬辰", "癸巳", "丙午", "丁未", "戊申", "辛酉", "壬戌", "癸亥"]);
+
+function getJiangXing(branch: string): string {
+  if (["寅", "午", "戌"].includes(branch)) return "午";
+  if (["申", "子", "辰"].includes(branch)) return "子";
+  if (["巳", "酉", "丑"].includes(branch)) return "酉";
+  return "卯";
+}
+
+function getJieSha(branch: string): string {
+  if (["寅", "午", "戌"].includes(branch)) return "亥";
+  if (["申", "子", "辰"].includes(branch)) return "巳";
+  if (["巳", "酉", "丑"].includes(branch)) return "寅";
+  return "申";
+}
+
+function getWangShen(branch: string): string {
+  if (["寅", "午", "戌"].includes(branch)) return "巳";
+  if (["申", "子", "辰"].includes(branch)) return "亥";
+  if (["巳", "酉", "丑"].includes(branch)) return "申";
+  return "寅";
+}
 
 // Authentic Verbatim《滴天髓·天干》十天干總論原文
 const DI_TIAN_SUI_STEM: Record<string, string> = {
@@ -609,17 +687,27 @@ export function calculateBazi(input: BirthInput): BaziResult {
   const tiaoHou = getSeasonalTiaoHou(dayGan, monthZhi, xiYong, jiShen, strengthLabel, strengthScore);
   const jiaziInfo = SIXTY_JIAZI_DB[pillars[2].ganZhi];
 
-  // Authentic ShenSha scan (十干祿神、真羊刃、天乙/太極/國印/月德貴人、紅鸞、魁罡、文昌、驛馬、桃花、華蓋)
+  // Authentic 24-Star ZiPing & Daoist ShenSha scan
   const shenSha: BaziResult["shenSha"] = [];
   const allBranches = pillars.map((p) => ({ label: p.label, zhi: p.zhi }));
   const tianYiTargets = TIAN_YI[dayGan] || [];
   const taiJiTargets = TAI_JI_GUIREN[dayGan] || [];
   const yueDeTarget = YUE_DE_GUIREN[monthZhi];
+  const tianDeTarget = TIAN_DE_GUIREN[monthZhi];
 
   if (KUI_GANG_DAYS.has(pillars[2].ganZhi)) {
     shenSha.push({ name: "魁罡貴人", pillar: "日柱", meaning: "剛毅果斷、掌權領袖氣場極強，最喜純粹有制、忌刑沖混雜" });
   }
+  if (SHI_E_DA_BAI.has(pillars[2].ganZhi)) {
+    shenSha.push({ name: "十惡大敗", pillar: "日柱", meaning: "花錢大手筆或初期財務節奏起伏大，透過強制自動化儲蓄與資產配置即可化解" });
+  }
+  if (YIN_CHA_YANG_CUO.has(pillars[2].ganZhi)) {
+    shenSha.push({ name: "陰差陽錯", pillar: "日柱", meaning: "親密關係與家庭觀念較有主見，溝通宜直白透明、晚婚或獨立空間更和睦" });
+  }
   for (const p of pillars) {
+    if (tianDeTarget && (p.gan === tianDeTarget || p.zhi === tianDeTarget)) {
+      shenSha.push({ name: "天德貴人", pillar: p.label, meaning: "道統至善護佑吉星，一生逢凶化吉、關鍵時刻常得天時與清望貴人相助" });
+    }
     if (yueDeTarget && p.gan === yueDeTarget) {
       shenSha.push({ name: "月德貴人", pillar: p.label, meaning: "天然護身福德吉神，遇險易化險為夷、得正向口碑加持" });
     }
@@ -631,6 +719,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     if (LU_SHEN[dayGan] === b.zhi) {
       shenSha.push({ name: "祿神", pillar: b.label, meaning: "衣祿自足、根氣深厚，主憑自身專業立身致富" });
     }
+    if (JIN_YU[dayGan] === b.zhi) {
+      shenSha.push({ name: "金輿", pillar: b.label, meaning: "坐擁資源乘輿之象，主體面生活、優質人脈與伴侶實質助力" });
+    }
     if (WEN_CHANG[dayGan] === b.zhi) {
       shenSha.push({ name: "文昌貴人", pillar: b.label, meaning: "思維敏銳、利於學習研究與內容表達輸出" });
     }
@@ -638,13 +729,25 @@ export function calculateBazi(input: BirthInput): BaziResult {
       shenSha.push({ name: "國印貴人", pillar: b.label, meaning: "誠信可靠、具組織掌權印信與長遠公信力" });
     }
     if (taiJiTargets.includes(b.zhi)) {
-      shenSha.push({ name: "太極貴人", pillar: b.label, meaning: "悟性深厚、擅長洞察底層規律與哲思研究" });
+      shenSha.push({ name: "太極貴人", pillar: b.label, meaning: "悟性深厚、擅長洞察底層規律、道學與哲思研究" });
+    }
+    if (getJiangXing(yearZhi) === b.zhi || getJiangXing(dayZhi) === b.zhi) {
+      shenSha.push({ name: "將星", pillar: b.label, meaning: "具統帥管理氣魄與組織執行力，適合帶隊承擔核心專案" });
+    }
+    if (TIAN_YI_DOCTOR[monthZhi] === b.zhi) {
+      shenSha.push({ name: "天醫星", pillar: b.label, meaning: "對身心養生、醫療健康或心理療癒具天然靈覺與助人緣" });
     }
     if (YANG_REN_TRUE[dayGan] === b.zhi) {
       shenSha.push({ name: "真羊刃", pillar: b.label, meaning: "陽干剛烈魄力極強，宜制化為權，防急躁冒進" });
     }
     if (HONG_LUAN[yearZhi] === b.zhi) {
       shenSha.push({ name: "紅鸞星", pillar: b.label, meaning: "主情感喜慶、審美魅力與良緣互動升溫" });
+    }
+    if (TIAN_XI[yearZhi] === b.zhi) {
+      shenSha.push({ name: "天喜星", pillar: b.label, meaning: "喜悅人緣、合作和諧與家族慶典添福吉兆" });
+    }
+    if (HONG_YAN[dayGan] === b.zhi) {
+      shenSha.push({ name: "紅豔煞", pillar: b.label, meaning: "自帶藝術感性與獨特個人魅力，宜專注審美表達並守好情感界線" });
     }
     if (getYiMa(yearZhi) === b.zhi || getYiMa(dayZhi) === b.zhi) {
       shenSha.push({ name: "驛馬", pillar: b.label, meaning: "主變動遠行、跨境發展或頻繁轉場求財" });
@@ -653,12 +756,87 @@ export function calculateBazi(input: BirthInput): BaziResult {
       shenSha.push({ name: "咸池桃花", pillar: b.label, meaning: "人緣魅力與公眾影響力強，利於社交傳播" });
     }
     if (getHuaGai(yearZhi) === b.zhi || getHuaGai(dayZhi) === b.zhi) {
-      shenSha.push({ name: "華蓋", pillar: b.label, meaning: "獨立思考、重精神世界與藝術玄學領悟力" });
+      shenSha.push({ name: "華蓋", pillar: b.label, meaning: "獨立思考、重精神世界與藝術道學領悟力" });
+    }
+    if (GU_CHEN[yearZhi] === b.zhi) {
+      shenSha.push({ name: "孤辰", pillar: b.label, meaning: "精神獨立性強、喜靜思獨處，適合深度研究與獨立決策" });
+    }
+    if (GUA_SU[yearZhi] === b.zhi) {
+      shenSha.push({ name: "寡宿", pillar: b.label, meaning: "重內在靈魂契合而非流於表面社交，貴在適度向親近者敞開心扉" });
+    }
+    if (getJieSha(yearZhi) === b.zhi) {
+      shenSha.push({ name: "劫煞", pillar: b.label, meaning: "遇突發變故反應敏捷；喜用時化作破局機敏，忌神時宜防衝動決策" });
+    }
+    if (getWangShen(yearZhi) === b.zhi) {
+      shenSha.push({ name: "亡神", pillar: b.label, meaning: "城府謀略深沉善於籌劃，宜保心念澄明、切忌過度算計內耗" });
     }
   }
   const uniqueShenSha = Array.from(
     new Map(shenSha.map((s) => [`${s.name}:${s.pillar}`, s])).values()
-  ).slice(0, 10);
+  ).slice(0, 14);
+
+  // Authentic Three-Yuan Extra Pillars (《淵海子平》《三命通會》& ZHENYI-ORG/Zhenyi-bazi 胎元・胎息・命宮・身宮)
+  const taiYuanGZ = ec.getTaiYuan();
+  const taiXiGZ = ec.getTaiXi();
+  const mingGongGZ = ec.getMingGong();
+  const shenGongGZ = ec.getShenGong();
+  const threePillarsExtra: BaziResult["threePillarsExtra"] = [
+    {
+      label: "胎元",
+      ganZhi: taiYuanGZ,
+      naYin: SIXTY_JIAZI_DB[taiYuanGZ]?.naYin || toTraditionalDaoistText(ec.getTaiYuanNaYin()),
+      role: "受胎先天根氣，主原生體質與潛在起點資源",
+    },
+    {
+      label: "胎息",
+      ganZhi: taiXiGZ,
+      naYin: SIXTY_JIAZI_DB[taiXiGZ]?.naYin || "先天息氣",
+      role: "日柱天合地合所化，主內在呼吸元氣與抗壓韌性",
+    },
+    {
+      label: "命宮",
+      ganZhi: mingGongGZ,
+      naYin: SIXTY_JIAZI_DB[mingGongGZ]?.naYin || toTraditionalDaoistText(ec.getMingGongNaYin()),
+      role: "神煞歸宿之所，如人之居室，定一生心性志趣與貴格高低",
+    },
+    {
+      label: "身宮",
+      ganZhi: shenGongGZ,
+      naYin: SIXTY_JIAZI_DB[shenGongGZ]?.naYin || toTraditionalDaoistText(ec.getShenGongNaYin()),
+      role: "後天行運落腳處，主 35 歲後中晚年事業定型與安身之道",
+    },
+  ];
+
+  // MangPai Work Mechanics (盲派做功與六穿評估)
+  const mangPaiWork = evaluateMangPaiWork(pillars, interactions);
+
+  // Authentic Daoist Metaphysics Profile (道曆・太歲・北斗本命・袁天罡稱骨・下元九運)
+  const tao = lunar.getTao();
+  const targetYearVal = input.targetYear || new Date().getFullYear();
+  const targetYearGZ = yearGanZhi(targetYearVal);
+  const birthYearGZ = yearGan + yearZhi;
+  const xiuName = `${toTraditionalDaoistText(lunar.getXiu())}${lunar.getZheng()}${toTraditionalDaoistText(lunar.getAnimal())}宿`;
+  const daoistProfile: BaziResult["daoistProfile"] = {
+    taoCalendarYear: `道曆 ${toTraditionalDaoistText(tao.getYearInChinese())} 年`,
+    taoFullDate: toTraditionalDaoistText(tao.toFullString()),
+    natalXiu: {
+      name: xiuName,
+      fourSymbol: FOUR_SYMBOLS_BY_GONG[lunar.getGong()] || "四象二十八宿",
+      luck: lunar.getXiuLuck(),
+      song: toTraditionalDaoistText(lunar.getXiuSong()),
+    },
+    pengZuTaboo: `${toTraditionalDaoistText(lunar.getPengZuGan())}；${toTraditionalDaoistText(lunar.getPengZuZhi())}`,
+    natalZhiXing: `${lunar.getZhiXing()}日（${lunar.getDayTianShen()}・${lunar.getDayTianShenType()}）`,
+    natalDirections: {
+      xi: lunar.getDayPositionXiDesc(),
+      cai: lunar.getDayPositionCaiDesc(),
+      fu: lunar.getDayPositionFuDesc(),
+    },
+    taiSui: evaluateTaiSui(birthYearGZ, targetYearVal, targetYearGZ),
+    beiDouStar: getBeiDouBenMingStar(yearZhi),
+    boneWeight: calculateBoneWeight(birthYearGZ, lunar.getMonth(), lunar.getDay(), timeZhi),
+    jiuYun: evaluateJiuYunResonance(dmEl, xiYong, jiShen),
+  };
 
   // Authentic Nine-Classics Verbatim Citations + Modern Plain-Language Translations
   const citations: ClassicalCitation[] = [
@@ -705,6 +883,14 @@ export function calculateBazi(input: BirthInput): BaziResult {
       }`,
       plainTranslation: `日柱就是你的「核心個性＋親密關係底色」：你屬於【${jiaziInfo?.archetype || "穩健自主型"}】，伴侶與長期夥伴最看重【${pillars[2].hiddenStems[0]?.tenGod || "比肩"}】式的互動頻率，中晚年則靠【${pillars[3].tenGod}】累積長線回報。`,
       basis: `日柱納音【${pillars[2].naYin}】${jiaziInfo?.specialTags?.length ? `｜日柱特徵：${jiaziInfo.specialTags.join("、")}` : ""}｜旬空【${pillars[2].kongWang}】`,
+    },
+    {
+      book: "《淵海子平・三垣盲派》",
+      topic: `三垣歸宿（命宮${mingGongGZ}・胎元${taiYuanGZ}）× ${mangPaiWork.primaryType}`,
+      excerpt: "「神無廟無所歸，人無室無所棲，命無宮無所主；凡推命者，既看四柱，必參胎元、命宮、身宮以驗終身歸宿。」",
+      interpretation: `命宮【${mingGongGZ}（${threePillarsExtra[2].naYin}）】、身宮【${shenGongGZ}（${threePillarsExtra[3].naYin}）】、胎元【${taiYuanGZ}（${threePillarsExtra[0].naYin}）】。${mangPaiWork.mechanism}${mangPaiWork.chuanAlerts.length > 0 ? ` 盲派穿害提醒：${mangPaiWork.chuanAlerts.join("；")}。` : ""}`,
+      plainTranslation: `四柱看「你有什麼牌」，三垣與盲派做功看「你怎麼把牌打成業績」：你的核心做功屬於【${mangPaiWork.primaryType}】，中晚年落腳重心參考身宮【${shenGongGZ}】的能量走向。`,
+      basis: `胎元${taiYuanGZ}｜胎息${taiXiGZ}｜命宮${mingGongGZ}｜身宮${shenGongGZ}`,
     },
   ];
 
@@ -903,6 +1089,9 @@ export function calculateBazi(input: BirthInput): BaziResult {
     jieQiContext: `${prevJie?.getName() || "節氣"}後 · 距${nextJie?.getName() || "下節氣"}`,
     trueSolar,
     pillars,
+    threePillarsExtra,
+    mangPaiWork,
+    daoistProfile,
     dayMaster: {
       gan: dayGan,
       element: dmEl,

@@ -142,6 +142,61 @@ export interface BaziFacetItem {
   basis: string;
 }
 
+export interface ThreeYuanPillar {
+  label: "胎元" | "胎息" | "命宮" | "身宮";
+  ganZhi: string;
+  naYin: string;
+  role: string;
+}
+
+export interface DaoistBaziProfile {
+  taoCalendarYear: string;
+  taoFullDate: string;
+  natalXiu: {
+    name: string;
+    fourSymbol: string;
+    luck: string;
+    song: string;
+  };
+  pengZuTaboo: string;
+  natalZhiXing: string;
+  natalDirections: { xi: string; cai: string; fu: string };
+  taiSui: {
+    birthYearGanZhi: string;
+    benMingGeneral: string;
+    targetYear: number;
+    targetYearGanZhi: string;
+    zhiNianGeneral: string;
+    fanTaiSuiTypes: string[];
+    status: "平順安泰" | "微動留意" | "犯太歲宜慎";
+    guidance: string;
+  };
+  beiDouStar: {
+    starName: string;
+    canonicalTitle: string;
+    palaceName: string;
+    archetype: string;
+    cultivationTip: string;
+  };
+  boneWeight: {
+    weightTenths: number;
+    label: string;
+    breakdown: string;
+    tier: "上上大貴" | "中上厚福" | "先苦後甘" | "白手自立";
+    poem: string;
+    modernNote: string;
+  };
+  jiuYun: {
+    epochName: string;
+    span: string;
+    trigram: string;
+    element: ElementName;
+    fitLevel: "順勢紅利" | "借勢調候" | "沉穩築底";
+    summary: string;
+    actionTip: string;
+  };
+}
+
 export interface BaziResult {
   solarText: string;
   lunarText: string;
@@ -149,6 +204,13 @@ export interface BaziResult {
   jieQiContext: string;
   trueSolar: TrueSolarTimeResult;
   pillars: PillarDetail[];
+  threePillarsExtra?: ThreeYuanPillar[];
+  mangPaiWork?: {
+    primaryType: string;
+    mechanism: string;
+    chuanAlerts: string[];
+  };
+  daoistProfile?: DaoistBaziProfile;
   dayMaster: {
     gan: string;
     element: ElementName;
