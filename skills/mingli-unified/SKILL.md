@@ -19,9 +19,9 @@ metadata:
 
 ## 1. Core Product & Engineering Principles
 
-1. **Deterministic Calculation First**: Never hand-calculate pillars, solar terms, Zi Wei stars, planetary longitudes, LiuYao NaJia, or Tarot spreads in prose. Always execute the deterministic TypeScript engines (`src/lib/engines/*`, 21 modules) or REST APIs (`/api/analyze`, `/api/tarot`, `/api/liuyao`, `/api/compat-timing`, `/api/consult`, `/api/checkout`).
+1. **Deterministic Calculation First**: Never hand-calculate pillars, solar terms, Zi Wei stars, planetary longitudes, LiuYao NaJia, or Tarot spreads in prose. Always execute the deterministic TypeScript engines (`src/lib/engines/*`, 21 modules) or REST APIs (`/api/analyze`, `/api/tarot`, `/api/liuyao`, `/api/compat-timing`, `/api/consult`, `/api/kb`, `/api/checkout`).
 2. **Single Source of Truth for Knowledge Bases**:
-   - All classical databases live in `src/lib/data/` (30 modules, `911+ KB`) and are audited via `npm run kb:audit` (`scripts/sync-knowledge-db.mjs --audit-only`) and synced live from GitHub via `npm run kb:sync` (37 verified HTTP-200 repos, ★46,377+).
+   - All classical databases live in `src/lib/data/` (42 files / 40 audited canon modules, `1,225+ KB`) and are audited via `npm run kb:audit` (`scripts/sync-knowledge-db.mjs --audit-only`) and synced live from GitHub via `npm run kb:sync` (60 curated live repos, ★61,014+).
    - Never cite dead/404 GitHub repositories; only cite repos verified live in `githubResearchCatalog.generated.ts`.
    - `unifiedKnowledgeRegistry.ts` must stay synchronized with `kbManifest.generated.ts`.
 3. **Candid, Balanced, Actionable Editorial Voice**:
@@ -48,7 +48,7 @@ metadata:
   - `.tag-slip`: Crisp `6px` Song/Ming book-slip chip for `#keywords`, ShenSha, citations, and audit chips.
   - `.tag-metric`: `tabular-nums` precision score badge (`71/100`, `92分`, `78%`).
 - **Editorial Reading Typography**:
-  - Use `.editorial-prose` (`~14.3px`, `line-height: 1.92`) for analysis paragraphs and `.editorial-callout` (`.callout-jade` / `.callout-cinnabar` / `.callout-gold` / `.callout-indigo`) for structured Pros/Cons/Verdict/SOP annotations.
+  - Use `.editorial-prose` (`~14.3px`, `line-height: 1.96`) for analysis paragraphs and `.editorial-callout` (`.callout-jade` / `.callout-cinnabar` / `.callout-gold` / `.callout-indigo`) for structured Pros/Cons/Verdict/SOP annotations.
   - Upright Classical Chinese serif typography (`blockquote` never italic).
 
 ## 3. API Endpoints & Verification Commands
@@ -59,9 +59,9 @@ metadata:
   - `POST /api/liuyao` — Jingfang Eight Palaces NaJia LiuYao (`coins` / `numbers` / `time`).
   - `POST /api/compat-timing` — Dual BaZi compatibility & 7-day personalized auspicious timing.
   - `POST /api/consult` — Chart-grounded 1-on-1 consultation endpoint.
+  - `GET /api/kb` — Server-side unified knowledge base search (`?q=...&limit=...`) and manifest/stats endpoint.
   - `POST /api/checkout` — Commercial tier activation (`free` / `pro` / `master`) for Stripe / ECPay / Binance Pay.
-- **Required Verification Pipeline Before Every Release**:
-  1. `npm run kb:audit` — Offline integrity check of all classical DB counts + Tarot zero-finance-jargon audit.
-  2. `npm run test:engines` — Automated deterministic regression tests across all core metaphysics engines.
-  3. `npx tsc --noEmit && npm run build` — Strict TypeScript check + Next.js production build.
+- **Required Verification Pipeline Before Every Release (Node.js >= 22.0.0)**:
+  1. `npm run verify` — Runs `kb:audit` (40 classical DBs + Tarot zero-finance-jargon) + `test:engines` (16/16 deterministic regression tests) + `tsc --noEmit`.
+  2. `npm run build` — Next.js production build & route bundle verification (automated via `.github/workflows/ci.yml`).
   4. Headless Chrome live screenshot verification (Day & Night modes) before pushing to `origin/main`.
