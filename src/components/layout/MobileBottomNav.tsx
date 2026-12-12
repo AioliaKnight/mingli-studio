@@ -100,6 +100,7 @@ export function MobileBottomNav({
             <button
               key={key}
               type="button"
+              aria-current={active ? "page" : undefined}
               onClick={() => {
                 onChange(key);
                 window.scrollTo({ top: 0, behavior: "smooth" });

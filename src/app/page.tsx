@@ -587,7 +587,7 @@ export default function HomePage() {
         </div>
 
         {/* Minimalist Luxury Editorial Header */}
-        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/88 no-print">
+        <header className="sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/88 shadow-[0_1px_0_var(--border-subtle),0_8px_24px_-16px_rgba(36,27,19,0.16)] no-print">
           <div className="max-w-[1380px] mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -673,7 +673,7 @@ export default function HomePage() {
           </div>
 
           {/* Serene 2-Column Editorial Layout on Desktop (lg+) */}
-          <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8 items-start">
+          <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8 items-start">
             {/* Minimalist Left Sticky Sidebar */}
             <aside className="hidden lg:block sticky top-[72px] space-y-4 no-print">
               {/* Clean Profile Pill Card */}
@@ -743,22 +743,56 @@ export default function HomePage() {
                   </div>
                 )}
 
-                {tier === "free" ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowPricing(true)}
-                    className="w-full py-1.5 px-2.5 rounded-xl pill-gold text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 active:scale-[0.98]"
-                  >
-                    <Crown className="w-3.5 h-3.5" />
-                    解鎖全卷會員
-                  </button>
-                ) : (
-                  <div className="text-[10.5px] text-center py-1 rounded-lg pill-jade font-bold">
-                    ✦ {tierLabel} 尊榮權限啟用中
-                  </div>
-                )}
+              </div>
 
-                {/* Dual-Audience Mode Switcher: Mass Explorer vs Pro Practitioner Workbench */}
+              {/* Clean 1-Line Navigation Index */}
+              <nav className="surface-card rounded-2xl p-2.5 space-y-3.5" aria-label="典籍卷目側欄導覽">
+                {NAV_GROUPS.map((grp, gIdx) => (
+                  <div key={grp.group} className={`space-y-0.5 ${gIdx > 0 ? "pt-2.5 border-t border-[var(--border-subtle)]/65" : ""}`}>
+                    <div className="px-2.5 pb-1 flex items-center gap-2">
+                      <span className="w-1 h-2.5 rounded-full bg-[var(--accent-gold)]/75" />
+                      <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)]">
+                        {grp.group}
+                      </span>
+                    </div>
+                    {grp.items.map(({ key, label, icon: Icon }) => {
+                      const active = activeTab === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => handleNavigate(key)}
+                          className={`relative w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 cursor-pointer ${
+                            active
+                              ? "text-[var(--btn-primary-text)]"
+                              : "hover:bg-[var(--bg-card-elevated)] hover:translate-x-0.5 text-[var(--text-main)]"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="sidebar-active-pill"
+                              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                              className="absolute inset-0 rounded-xl btn-imperial shadow-xs"
+                            />
+                          )}
+                          <Icon
+                            className={`relative z-10 w-4 h-4 shrink-0 ${
+                              active ? "text-[var(--btn-primary-text)]" : "tone-gold"
+                            }`}
+                          />
+                          <span className="relative z-10 font-serif-editorial text-[13px] font-bold tracking-wide truncate">
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </nav>
+
+              {/* Secondary Workspace Mode & Membership Utility Card */}
+              <div className="surface-card rounded-2xl p-3 space-y-2.5">
                 <div
                   className="grid grid-cols-2 gap-1 p-1 rounded-xl surface-elevated border border-[var(--border-subtle)] text-[10.5px]"
                   role="group"
@@ -792,6 +826,21 @@ export default function HomePage() {
                   </button>
                 </div>
 
+                {tier === "free" ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowPricing(true)}
+                    className="w-full py-1.5 px-2.5 rounded-xl pill-gold text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 active:scale-[0.98]"
+                  >
+                    <Crown className="w-3.5 h-3.5" />
+                    解鎖全卷會員
+                  </button>
+                ) : (
+                  <div className="text-[10.5px] text-center py-1 rounded-lg pill-jade font-bold">
+                    ✦ {tierLabel} 尊榮權限啟用中
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setShowOnboardingTour(true)}
@@ -801,51 +850,6 @@ export default function HomePage() {
                   新手 1 分鐘互動導引
                 </button>
               </div>
-
-              {/* Clean 1-Line Navigation Index */}
-              <nav className="surface-card rounded-2xl p-2.5 space-y-3.5" aria-label="典籍卷目側欄導覽">
-                {NAV_GROUPS.map((grp, gIdx) => (
-                  <div key={grp.group} className={`space-y-0.5 ${gIdx > 0 ? "pt-2.5 border-t border-[var(--border-subtle)]/65" : ""}`}>
-                    <div className="px-2.5 pb-1 flex items-center gap-2">
-                      <span className="w-1 h-2.5 rounded-full bg-[var(--accent-gold)]/75" />
-                      <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)]">
-                        {grp.group}
-                      </span>
-                    </div>
-                    {grp.items.map(({ key, label, icon: Icon }) => {
-                      const active = activeTab === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => handleNavigate(key)}
-                          className={`relative w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 cursor-pointer ${
-                            active
-                              ? "text-[var(--btn-primary-text)]"
-                              : "hover:bg-[var(--bg-card-elevated)] hover:translate-x-0.5 text-[var(--text-main)]"
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="sidebar-active-pill"
-                              transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                              className="absolute inset-0 rounded-xl btn-imperial shadow-xs"
-                            />
-                          )}
-                          <Icon
-                            className={`relative z-10 w-4 h-4 shrink-0 ${
-                              active ? "text-[var(--btn-primary-text)]" : "tone-gold"
-                            }`}
-                          />
-                          <span className="relative z-10 font-serif-editorial text-[13px] font-bold tracking-wide truncate">
-                            {label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </nav>
             </aside>
 
             {/* Main Reading & Analysis Column */}
@@ -905,19 +909,30 @@ export default function HomePage() {
                       ["personal", "個人剖析", UserCheck],
                       ["cross", "交叉驗證", Scale],
                     ] as const
-                  ).map(([k, lbl, Icon]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => handleNavigate(k)}
-                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                        activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      {lbl}
-                    </button>
-                  ))}
+                  ).map(([k, lbl, Icon]) => {
+                    const isActive = activeTab === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => handleNavigate(k)}
+                        className={`relative py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                          isActive ? "text-[var(--btn-primary-text)]" : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="mobile-sub-overview-pill"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-lg btn-imperial"
+                          />
+                        )}
+                        <Icon className="relative z-10 w-3.5 h-3.5" />
+                        <span className="relative z-10">{lbl}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
@@ -931,19 +946,30 @@ export default function HomePage() {
                       ["liuyao", "六爻梅花", Coins],
                       ["tools", "風水擇吉", Compass],
                     ] as const
-                  ).map(([k, lbl, Icon]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => handleNavigate(k)}
-                      className={`py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                        activeTab === k ? "btn-imperial" : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      <Icon className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{lbl}</span>
-                    </button>
-                  ))}
+                  ).map(([k, lbl, Icon]) => {
+                    const isActive = activeTab === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => handleNavigate(k)}
+                        className={`relative py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                          isActive ? "text-[var(--btn-primary-text)]" : "text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="mobile-sub-utility-pill"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-lg btn-imperial"
+                          />
+                        )}
+                        <Icon className="relative z-10 w-3 h-3 shrink-0" />
+                        <span className="relative z-10 truncate">{lbl}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 

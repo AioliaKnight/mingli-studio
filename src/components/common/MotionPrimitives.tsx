@@ -29,10 +29,10 @@ export function MotionTabStage({
   return (
     <motion.div
       key={tabKey}
-      initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: -8, filter: "blur(2px)" }}
-      transition={{ duration: 0.34, ease: LUXURY_EASE }}
+      initial={{ opacity: 0, y: 10, scale: 0.994 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -6, scale: 0.996 }}
+      transition={{ duration: 0.24, ease: LUXURY_EASE }}
     >
       {children}
     </motion.div>
