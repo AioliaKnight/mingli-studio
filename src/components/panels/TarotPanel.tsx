@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -11,12 +12,28 @@ import {
   analyzePictorialInteractions,
   getCardPictorialMeta,
 } from "@/lib/data/tarotPictorialInteractionDB";
-import { KabbalahTreeVisualizer } from "./KabbalahTreeVisualizer";
 import { TarotDeckPicker, type ShuffledDeckSlot } from "./TarotDeckPicker";
-import { TarotPictorialInteractionDeck } from "./TarotPictorialInteractionDeck";
-import { TarotLineageDialog } from "./tarot/TarotLineageDialog";
-import { TarotDeckAtlasModal } from "./tarot/TarotDeckAtlasModal";
-import { TarotPhysicalDeckModal } from "./tarot/TarotPhysicalDeckModal";
+
+const KabbalahTreeVisualizer = dynamic(
+  () => import("./KabbalahTreeVisualizer").then((m) => m.KabbalahTreeVisualizer),
+  { ssr: false }
+);
+const TarotPictorialInteractionDeck = dynamic(
+  () => import("./TarotPictorialInteractionDeck").then((m) => m.TarotPictorialInteractionDeck),
+  { ssr: false }
+);
+const TarotLineageDialog = dynamic(
+  () => import("./tarot/TarotLineageDialog").then((m) => m.TarotLineageDialog),
+  { ssr: false }
+);
+const TarotDeckAtlasModal = dynamic(
+  () => import("./tarot/TarotDeckAtlasModal").then((m) => m.TarotDeckAtlasModal),
+  { ssr: false }
+);
+const TarotPhysicalDeckModal = dynamic(
+  () => import("./tarot/TarotPhysicalDeckModal").then((m) => m.TarotPhysicalDeckModal),
+  { ssr: false }
+);
 import {
   recommendTarotSpread,
   reframeTarotQuestion,

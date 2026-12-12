@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import type { BaziResult, ElementName, NameologyResult, PillarDetail } from "@/lib/types";
 import type { PlanTier } from "@/lib/entitlements";
@@ -10,10 +11,22 @@ import { auditQiongtongAndDitiansui } from "@/lib/data/baziQiongtongDitiansuiDB"
 import { lookupSanmingRishi } from "@/lib/data/sanmingRishi120DB";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
 import { TermExplain } from "@/components/common/TermExplain";
-import { WuXingSynergyWheel } from "@/components/panels/WuXingSynergyWheel";
-import { BaziNameologyTab } from "@/components/panels/BaziNameologyTab";
-import { BaziDaoistLuckTab } from "@/components/panels/BaziDaoistLuckTab";
-import { BaziShenShaExplorer } from "@/components/panels/bazi/BaziShenShaExplorer";
+const WuXingSynergyWheel = dynamic(
+  () => import("@/components/panels/WuXingSynergyWheel").then((m) => m.WuXingSynergyWheel),
+  { ssr: false }
+);
+const BaziNameologyTab = dynamic(
+  () => import("@/components/panels/BaziNameologyTab").then((m) => m.BaziNameologyTab),
+  { ssr: false }
+);
+const BaziDaoistLuckTab = dynamic(
+  () => import("@/components/panels/BaziDaoistLuckTab").then((m) => m.BaziDaoistLuckTab),
+  { ssr: false }
+);
+const BaziShenShaExplorer = dynamic(
+  () => import("@/components/panels/bazi/BaziShenShaExplorer").then((m) => m.BaziShenShaExplorer),
+  { ssr: false }
+);
 import { lookupBaziShenShaCanon } from "@/lib/data/baziShenShaCanonDB";
 import {
   ArrowRight,

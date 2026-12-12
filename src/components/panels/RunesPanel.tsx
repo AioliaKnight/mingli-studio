@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import type {
   BirthRuneProfile,
   DrawnRuneItem,
@@ -17,8 +18,14 @@ import {
 } from "@/lib/engines/runesEngine";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 import { InfoExplainer } from "@/components/common/InfoExplainer";
-import { BindruneStudio } from "./BindruneStudio";
-import { CrystalBraceletStudio } from "./CrystalBraceletStudio";
+const BindruneStudio = dynamic(
+  () => import("./BindruneStudio").then((m) => m.BindruneStudio),
+  { ssr: false }
+);
+const CrystalBraceletStudio = dynamic(
+  () => import("./CrystalBraceletStudio").then((m) => m.CrystalBraceletStudio),
+  { ssr: false }
+);
 import {
   BookOpen,
   Check,
