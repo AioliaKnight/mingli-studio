@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { AppMotionProvider } from "@/components/common/MotionPrimitives";
 import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
@@ -8,20 +8,6 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
-  display: "swap",
-});
-
-const notoSansTC = Noto_Sans_TC({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-sans-tc",
-  display: "swap",
-});
-
-const notoSerif = Noto_Serif_TC({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "900"],
-  variable: "--font-serif",
   display: "swap",
 });
 
@@ -146,7 +132,15 @@ const JSON_LD = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant" className={`${inter.variable} ${notoSansTC.variable} ${notoSerif.variable}`}>
+    <html lang="zh-Hant" className={inter.variable}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700;900&display=swap"
+        />
+      </head>
       <body className="antialiased min-h-screen">
         <script
           type="application/ld+json"

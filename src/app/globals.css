@@ -5,6 +5,8 @@
    High-contrast traditional Chinese mineral pigments on warm silk parchment
    ========================================================================= */
 :root {
+  --font-sans-tc: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
   --bg-page: #f4ecdc;
   --bg-glow:
     radial-gradient(ellipse 90% 55% at 12% 0%, rgba(182, 134, 62, 0.14), transparent 62%),
