@@ -494,6 +494,20 @@ a,
 .editorial-prose > p + p {
   margin-top: 0.9rem;
 }
+.editorial-prose-compact {
+  font-size: 0.855rem;
+  line-height: 1.84;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--text-main) 93%, transparent);
+}
+.editorial-measure {
+  max-width: 68ch;
+}
+.editorial-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
 .editorial-lead {
   font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
   font-size: 1.02rem;
@@ -510,7 +524,7 @@ a,
 .editorial-callout {
   position: relative;
   border-radius: 0.875rem;
-  padding: 0.9rem 1.05rem;
+  padding: 1rem 1.15rem;
   border: 1px solid var(--border-subtle);
   background: linear-gradient(
     180deg,

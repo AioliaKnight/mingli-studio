@@ -303,3 +303,73 @@ export function pickEditorialVoice(seed: string, pool: readonly string[]): strin
   }
   return pool[(h >>> 0) % pool.length];
 }
+
+export interface BranchSpouseEditorial {
+  zhi: string;
+  archetype: string;
+  chemistry: string;
+  blindspot: string;
+}
+
+export const BRANCH_SPOUSE_EDITORIAL: Record<string, BranchSpouseEditorial> = {
+  子: { zhi: "子", archetype: "聰慧靈動・桃花生水", chemistry: "伴侶多思維敏捷、外貌清秀且具幽默感，互動重視精神交流與新鮮感。", blindspot: "彼此都太聰明時容易互相試探，減少猜心、把需求直接說出口更長久。" },
+  丑: { zhi: "丑", archetype: "沉穩務實・金庫藏鋒", chemistry: "對象多踏實可靠、重實際承諾與家庭責任，屬於默默把事情辦妥的實幹型。", blindspot: "情緒表達偏悶，吵架容易冷戰憋氣，要刻意練習溫柔溝通。" },
+  寅: { zhi: "寅", archetype: "開朗進取・棟樑帶貴", chemistry: "伴侶有主見、有事業企圖心且重視體面與成長，能彼此激勵向上。", blindspot: "雙方都強勢時容易爭主導權，重大決策分清主責領域最省摩擦。" },
+  卯: { zhi: "卯", archetype: "溫潤審美・文雅桃花", chemistry: "對象氣質優雅細膩、重視生活品味與情緒儀式感，人緣佳且懂體貼。", blindspot: "心軟猶豫與人際邊界偏模糊，共同建立清晰社交界線能讓關係更安心。" },
+  辰: { zhi: "辰", archetype: "大氣包容・水庫藏龍", chemistry: "伴侶格局寬廣、能扛事且重視長期資產與家庭根基，危機時刻特別靠譜。", blindspot: "有時過於固執或愛說教，多給對方傾聽而非馬上給建議。" },
+  巳: { zhi: "巳", archetype: "敏銳多智・內斂熱情", chemistry: "對象洞察力強、外冷內熱且具策略頭腦，兩人私下極有默契與火花。", blindspot: "防衛心與猜疑心較重，財務與行蹤維持透明最能消除內耗。" },
+  午: { zhi: "午", archetype: "坦率炙熱・光彩照人", chemistry: "伴侶熱情大方、性格直爽不藏私，相處氣氛熱絡且彼此互相撐腰。", blindspot: "脾氣來得快去得也快，衝突當下先冷靜 15 分鐘再談事情。" },
+  未: { zhi: "未", archetype: "溫和守成・木庫涵養", chemistry: "對象細心顧家、重視日常煙火與長線照顧，相處越久越顯溫潤踏實。", blindspot: "容易把委屈往肚裡吞、積久一次爆發，定期深談傾吐壓力極關鍵。" },
+  申: { zhi: "申", archetype: "機敏果斷・驛馬多變", chemistry: "伴侶反應快、適應力強、跨界能力突出，生活節奏充實不沉悶。", blindspot: "耐心較短且說話直接，少用職場批判語氣跟伴侶對話。" },
+  酉: { zhi: "酉", archetype: "精緻自律・金玉桃花", chemistry: "對象重視外表整潔、邏輯清晰且對生活品質有高要求，談吐體面。", blindspot: "完美主義挑剔小細節，學會把注意力放在對方的付出而非缺點。" },
+  戌: { zhi: "戌", archetype: "忠誠護短・火庫重義", chemistry: "伴侶重承諾、有正義感與保護欲，一旦認定便極為護短且願共患難。", blindspot: "防線高且不易服軟，學會適度示弱能讓緊繃關係瞬間融冰。" },
+  亥: { zhi: "亥", archetype: "善良通透・雙魚慧根", chemistry: "對象富同理心、包容力強且具藝術或哲學靈性，能給彼此深層情緒港灣。", blindspot: "容易替外界或親友背情緒黑鍋，守好小家庭時間與資源邊界。" },
+};
+
+export function getBranchSpouseEditorial(zhi: string): BranchSpouseEditorial {
+  return BRANCH_SPOUSE_EDITORIAL[zhi] || BRANCH_SPOUSE_EDITORIAL["子"];
+}
+
+export interface ElementBalanceEditorial {
+  element: "木" | "火" | "土" | "金" | "水";
+  whenStrong: string;
+  whenWeak: string;
+  dailyHabit: string;
+}
+
+export const ELEMENT_BALANCE_EDITORIAL: Record<"木" | "火" | "土" | "金" | "水", ElementBalanceEditorial> = {
+  木: {
+    element: "木",
+    whenStrong: "計畫多、行動急、易因過度想開疆闢土而緊繃勞肝，宜用「金（規則斷捨）」與「火（作品發表）」疏導。",
+    whenWeak: "容易猶豫拖延、缺乏破局啟動魄力，宜補青綠植物、晨間伸展與明確的週計畫里程碑。",
+    dailyHabit: "清晨接觸自然日光與木質書桌環境，每週安排一次有氧拉伸舒展筋骨。",
+  },
+  火: {
+    element: "火",
+    whenStrong: "熱情直率但易急躁失眠、口快傷人，宜補「水（靜心復盤）」與「土（落地流程）」降燥定錨。",
+    whenWeak: "易感疲憊提不起勁、曝光自信不足，宜多曬太陽、保持空間溫暖明亮並主動公開表達。",
+    dailyHabit: "午間適度日照 15 分鐘，夜間遠離螢幕藍光以溫水泡腳收斂浮火。",
+  },
+  土: {
+    element: "土",
+    whenStrong: "穩重踏實但易固執遲緩、思慮過重，宜用「木（跨界學習）」疏土與「金（精簡決策）」提速。",
+    whenWeak: "缺乏耐力與安全感底盤、易被外界牽著走，宜規律飲食作息與建立固定儲蓄護城河。",
+    dailyHabit: "維持定時定量三餐與秩序感桌面，每季做一次實體資產與物品斷捨離。",
+  },
+  金: {
+    element: "金",
+    whenStrong: "原則極硬、言詞犀利易傷和氣，宜用「水（換位傾聽）」柔化與「火（溫度讚美）」調融。",
+    whenWeak: "界線感模糊、容易心軟吃虧且執行欠缺收口，宜建立書面清單與明確拒絕底線。",
+    dailyHabit: "保持室內空氣流通與深呼吸節奏，重要溝通前先列出 3 點清晰結論。",
+  },
+  水: {
+    element: "水",
+    whenStrong: "想法多變、情緒易受環境染著且行動易散，宜用「土（截止日與紀律）」築堤與「木（專注創作）」引流。",
+    whenWeak: "思維容易僵化卡死、欠缺變通與情緒彈性，宜多補充水分、聽流動音樂與跨領域閱讀。",
+    dailyHabit: "每日充足飲水、維持優質深層睡眠，睡前寫下三件已完成的定錨小事。",
+  },
+};
+
+export function getElementBalanceEditorial(el: "木" | "火" | "土" | "金" | "水"): ElementBalanceEditorial {
+  return ELEMENT_BALANCE_EDITORIAL[el] || ELEMENT_BALANCE_EDITORIAL["木"];
+}

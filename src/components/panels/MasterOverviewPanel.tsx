@@ -624,7 +624,7 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("bazi")}
-                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
+                    className="surface-card card-interactive rounded-xl p-3.5 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1.5"
                   >
                     <div className="text-[10.5px] font-bold tone-cinnabar flex items-center justify-between gap-1">
                       <span>《窮通寶鑑》×《滴天髓》</span>
@@ -633,7 +633,7 @@ export function MasterOverviewPanel({
                     <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {qt.entry.dayMaster}生{qt.entry.monthBranch}月 · 調候「{qt.entry.priorityStems.join("、")}」
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
+                    <div className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                       {qt.ditiansui.title} · {qt.entry.climateDiagnosis}
                     </div>
                   </button>
@@ -643,7 +643,7 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("ziwei")}
-                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
+                    className="surface-card card-interactive rounded-xl p-3.5 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1.5"
                   >
                     <div className="text-[10.5px] font-bold tone-gold flex items-center justify-between gap-1">
                       <span>《紫微全書・骨髓賦》</span>
@@ -652,7 +652,7 @@ export function MasterOverviewPanel({
                     <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {zw.matched[0].name}
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
+                    <div className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                       「{zw.matched[0].originalVerse}」
                     </div>
                   </button>
@@ -662,7 +662,7 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("natal")}
-                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
+                    className="surface-card card-interactive rounded-xl p-3.5 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1.5"
                   >
                     <div className="text-[10.5px] font-bold tone-indigo flex items-center justify-between gap-1">
                       <span>古典 36 旬度 × 恆星</span>
@@ -675,7 +675,7 @@ export function MasterOverviewPanel({
                     <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {astroC.sunDecan.signZh}第{astroC.sunDecan.decanNum}旬 · {astroC.sunDecan.titleZh}
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
+                    <div className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                       塔羅共振：{astroC.sunDecan.tarotCardZh}
                     </div>
                   </button>
@@ -685,7 +685,7 @@ export function MasterOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate("humandesign")}
-                    className="surface-card card-interactive rounded-xl p-3 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1"
+                    className="surface-card card-interactive rounded-xl p-3.5 text-left border border-[var(--border-subtle)] cursor-pointer space-y-1.5"
                   >
                     <div className="text-[10.5px] font-bold tone-jade flex items-center justify-between gap-1">
                       <span>基因天命 64 閘門</span>
@@ -694,7 +694,7 @@ export function MasterOverviewPanel({
                     <div className="text-[13px] font-serif-editorial font-bold text-[var(--text-main)] truncate">
                       {gk.shadowZh.split("（")[0]} → {gk.giftZh.split("（")[0]} → {gk.siddhiZh.split("（")[0]}
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 leading-relaxed">
+                    <div className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                       {gk.upgradePractice}
                     </div>
                   </button>
@@ -733,7 +733,7 @@ export function MasterOverviewPanel({
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 明牌優勢（真正好在哪裡）
               </div>
-              <p className="leading-[1.86] text-[var(--text-main)]/93">
+              <p className="editorial-prose-compact">
                 {syn.honestVerdict.brightSide}
               </p>
             </div>
@@ -743,7 +743,7 @@ export function MasterOverviewPanel({
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 結構硬傷（必須正視的短板與代價）
               </div>
-              <p className="leading-[1.86] text-[var(--text-main)]/93">
+              <p className="editorial-prose-compact">
                 {syn.honestVerdict.hardTruth}
               </p>
             </div>
