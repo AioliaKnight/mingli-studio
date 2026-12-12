@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -19,9 +19,7 @@ import {
   writeStorage,
 } from "@/lib/storage";
 import type { BirthInput, UnifiedAnalysisResponse } from "@/lib/types";
-import { MasterOverviewPanel } from "@/components/panels/MasterOverviewPanel";
-import { ProWorkbenchBar } from "@/components/common/ProWorkbenchBar";
-import { OnboardingTourDialog, OnboardingWelcomeBanner } from "@/components/common/OnboardingGuide";
+import { OnboardingWelcomeBanner } from "@/components/common/OnboardingGuide";
 import { KB_MANIFEST } from "@/lib/data/kbManifest.generated";
 import type { CommercialTab } from "@/components/common/CommercialInfoModal";
 import { AppDialog } from "@/components/common/AppDialog";
@@ -44,6 +42,18 @@ function PanelLoadingSkeleton() {
   );
 }
 
+const MasterOverviewPanel = dynamic(
+  () => import("@/components/panels/MasterOverviewPanel").then((m) => m.MasterOverviewPanel),
+  { loading: () => <PanelLoadingSkeleton /> }
+);
+const ProWorkbenchBar = dynamic(
+  () => import("@/components/common/ProWorkbenchBar").then((m) => m.ProWorkbenchBar),
+  { ssr: false }
+);
+const OnboardingTourDialog = dynamic(
+  () => import("@/components/common/OnboardingGuide").then((m) => m.OnboardingTourDialog),
+  { ssr: false }
+);
 const PersonalDossierPanel = dynamic(
   () => import("@/components/panels/PersonalDossierPanel").then((m) => m.PersonalDossierPanel),
   { loading: () => <PanelLoadingSkeleton /> }
@@ -200,6 +210,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
+  const analyzeAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -253,12 +264,17 @@ export default function HomePage() {
       }
     }
 
+    analyzeAbortRef.current?.abort();
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+
     setLoading(true);
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
       const json = (await res.json()) as UnifiedAnalysisResponse & { error?: string };
       if (!res.ok) throw new Error(json.error || "排盤失敗");
@@ -272,11 +288,14 @@ export default function HomePage() {
         toast.success(`已更新「${payload.name}」十脈命盤並寫入本機快取`);
       }
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       const msg = e instanceof Error ? e.message : "排盤計算發生異常";
       setError(msg);
       toast.error(msg);
     } finally {
-      setLoading(false);
+      if (analyzeAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 

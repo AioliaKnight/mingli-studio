@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "kb:sync": "node scripts/sync-knowledge-db.mjs",
     "kb:audit": "node scripts/sync-knowledge-db.mjs --audit-only",
-    "test:engines": "node scripts/test-engines.mjs",
+    "test:engines": "node --experimental-strip-types scripts/test-engines.mjs",
     "verify": "npm run kb:audit && npm run test:engines && npm run typecheck"
   },
   "dependencies": {
@@ -37,5 +37,8 @@
     "@types/react-dom": "^19.1.5",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   }
 }
