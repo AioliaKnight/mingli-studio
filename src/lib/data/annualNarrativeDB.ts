@@ -187,6 +187,54 @@ export function checkBranchPair(
 /**
  * 45 年運勢 K 線「高辨識度、零重複」年度重點摘要生成器
  */
+/**
+ * 確定性語境輪換挑選器（依干支、年份與五行穩定雜湊，確保同十神在 45 年 K 線與 12 流月呈現多樣文風且 100% 可重現）
+ */
+function pickNarrativeVariant(seed: string, variants: readonly string[]): string {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return variants[(h >>> 0) % variants.length];
+}
+
+const ELEMENT_SEASON_FLAVOR: Record<ElementName, readonly string[]> = {
+  木: ["生發擴張之氣", "向上舒展之勢", "開枝散葉之機"],
+  火: ["明朗彰顯之象", "熱度匯聚之局", "破冰升溫之勢"],
+  土: ["厚載沉澱之氣", "築底定錨之局", "整合收斂之機"],
+  金: ["肅清收割之勢", "斷捨定規之象", "淬鍊提純之局"],
+  水: ["靈動滲透之氣", "流轉佈局之機", "深潛蓄勢之象"],
+};
+
+const KLINE_CADENCE_OPENERS = [
+  "流年節奏顯示",
+  "歲運交會之下",
+  "此年盤勢焦點在於",
+  "順逆權衡來看",
+] as const;
+
+const MONTH_BOOST_PREFIXES = [
+  "本月氣場順水推舟，",
+  "月令能量正值上揚窗口，",
+  "此月勝率與推進效率居高，",
+  "順勢發力之月，",
+] as const;
+
+const MONTH_STEADY_PREFIXES = [
+  "本月宜穩中求進，",
+  "月令走勢平穩可控，",
+  "此月適合深耕基本盤，",
+  "節奏沉穩之月，",
+] as const;
+
+const MONTH_GUARD_PREFIXES = [
+  "本月風阻略升，務必放慢節拍：",
+  "月令考驗耐心與邊界，",
+  "此月宜以守代攻，",
+  "遇壓校準之月，",
+] as const;
+
 export function composeKLineHighlight(params: {
   year: number;
   ganZhi: string;
@@ -260,7 +308,9 @@ export function composeKLineHighlight(params: {
       ? `逢忌神${zhiElement}考驗`
       : `${tgMeta.yearTag}`;
 
-  return `${ganZhi}年${comboTag}（${envTag}${triggerStr}）：${stance}`;
+  const flavor = pickNarrativeVariant(`${params.year}-${ganZhi}-${zhiElement}`, ELEMENT_SEASON_FLAVOR[zhiElement]);
+  const opener = pickNarrativeVariant(`${ganZhi}-${ganTenGod}-${close}`, KLINE_CADENCE_OPENERS);
+  return `${ganZhi}年${comboTag}（${envTag}・帶${flavor}${triggerStr}）：${opener}，${stance}`;
 }
 
 /**
@@ -291,13 +341,17 @@ export function composeMonthlyTip(params: {
     ? `月氣偏近忌神【${zhiElement}】，`
     : "";
 
+  const seed = `${ganZhi}-${ganTenGod}-${zhiElement}-${score}`;
   if (score >= 78) {
-    return `【${ganZhi}·${ganTenGod}】${branchNote}${tgMeta.monthBoost}`;
+    const pre = branchNote ? "" : pickNarrativeVariant(seed, MONTH_BOOST_PREFIXES);
+    return `【${ganZhi}·${ganTenGod}】${branchNote}${pre}${tgMeta.monthBoost}`;
   }
   if (score <= 58 || isClash) {
-    return `【${ganZhi}·${ganTenGod}】${branchNote}${tgMeta.monthGuard}`;
+    const pre = branchNote ? "" : pickNarrativeVariant(seed, MONTH_GUARD_PREFIXES);
+    return `【${ganZhi}·${ganTenGod}】${branchNote}${pre}${tgMeta.monthGuard}`;
   }
-  return `【${ganZhi}·${ganTenGod}】${branchNote}${tgMeta.monthSteady}`;
+  const pre = branchNote ? "" : pickNarrativeVariant(seed, MONTH_STEADY_PREFIXES);
+  return `【${ganZhi}·${ganTenGod}】${branchNote}${pre}${tgMeta.monthSteady}`;
 }
 
 /**

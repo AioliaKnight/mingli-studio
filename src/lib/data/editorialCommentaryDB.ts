@@ -247,3 +247,59 @@ export function getZodiacEditorial(sign: string): ZodiacEditorial {
     .replace("人馬", "射手");
   return ZODIAC_EDITORIAL[normalized] || ZODIAC_EDITORIAL["白羊座"];
 }
+
+export interface HumanDesignEditorial {
+  type: string;
+  coreTruth: string;
+  energyTrap: string;
+  decisionRule: string;
+}
+
+export const HUMAN_DESIGN_TYPE_EDITORIAL: Record<string, HumanDesignEditorial> = {
+  生產者: {
+    type: "生產者",
+    coreTruth: "你是世界最穩定的續航引擎，只要對準真正有熱情的賽道，專注累積的複利極為驚人。",
+    energyTrap: "最怕被大腦焦慮推著硬開新局，或為了人情答應根本沒感覺的雜事，結果越忙越挫敗。",
+    decisionRule: "先等外部具體訊號出現，再用薦骨第一秒的「想／不想」直覺篩掉 80% 雜訊。",
+  },
+  顯示生產者: {
+    type: "顯示生產者",
+    coreTruth: "你是天生的高速跨界多工者，跳步驟、斜槓整合與快速迭代本來就是你的正常節奏。",
+    energyTrap: "最常因跳太快漏掉關鍵收尾，或硬逼自己像傳統專才一樣只做單一枯燥流程而憋出內傷。",
+    decisionRule: "回應後立刻小步試跑，邊做邊砍掉不順手的枝節，重要變動前先簡短告知相關利害人。",
+  },
+  投射者: {
+    type: "投射者",
+    coreTruth: "你的價值不在於拼工時，而在於一眼看穿系統瓶頸、指點方向與優化資源配置。",
+    energyTrap: "最忌主動給沒被邀請的建議，或跟能量型人格硬拼熬夜加班，只會換來苦澀與透支。",
+    decisionRule: "把心力放在打磨不可替代的專業辨識度，只回應真正看見你價值的正式邀請。",
+  },
+  顯示者: {
+    type: "顯示者",
+    coreTruth: "你是少數自帶點火器與開創氣場的發起者，適合破冰、定調、發動新局而非長期守成。",
+    energyTrap: "最容易因懶得溝通而獨斷行事，引來周遭阻力與控制欲反彈，進而陷入憤怒內耗。",
+    decisionRule: "行動前花 30 秒「先告知、不徵求同意」，就能讓 90% 的阻力轉為支持。",
+  },
+  反映者: {
+    type: "反映者",
+    coreTruth: "你是極罕見的環境光譜鏡，能精準感知團隊文化、市場氣溫與人心真實健康度。",
+    energyTrap: "待在混濁低頻的環境會讓你誤以為自己出了問題，倉促拍板則容易後悔失望。",
+    decisionRule: "重大決定給自己完整一個月亮週期（28 天）沉澱觀察，先選對環境再選任務。",
+  },
+};
+
+export function getHumanDesignEditorial(type: string): HumanDesignEditorial {
+  for (const key of Object.keys(HUMAN_DESIGN_TYPE_EDITORIAL)) {
+    if (type.includes(key)) return HUMAN_DESIGN_TYPE_EDITORIAL[key];
+  }
+  return HUMAN_DESIGN_TYPE_EDITORIAL["生產者"];
+}
+
+export function pickEditorialVoice(seed: string, pool: readonly string[]): string {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return pool[(h >>> 0) % pool.length];
+}

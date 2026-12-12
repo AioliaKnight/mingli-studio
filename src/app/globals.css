@@ -143,12 +143,38 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+/* Warm Cinnabar-Gold Text Selection Highlight */
+::selection {
+  background-color: color-mix(in srgb, var(--accent-gold) 26%, transparent);
+  color: var(--text-main);
+}
+.theme-ink ::selection {
+  background-color: color-mix(in srgb, var(--accent-gold) 34%, transparent);
+  color: #fdf8ee;
+}
+
 /* Authentic Upright Classical Chinese Verse Typography (Never slanted fake-italic!) */
 blockquote {
   font-style: normal !important;
   font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
-  letter-spacing: 0.045em;
-  line-height: 1.88;
+  letter-spacing: 0.05em;
+  line-height: 1.92;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid color-mix(in srgb, var(--accent-cinnabar) 62%, var(--accent-gold));
+  border-radius: 0 0.65rem 0.65rem 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-gold) 8%, transparent),
+    transparent 88%
+  );
+}
+
+/* Tabular Numbers & Clean Hairline Tables */
+table {
+  font-variant-numeric: tabular-nums;
+}
+th {
+  letter-spacing: 0.04em;
 }
 
 /* Refined Thin Warm-Gold Custom Scrollbar */
@@ -457,13 +483,26 @@ a,
 }
 
 .editorial-prose {
-  font-size: 0.895rem;
-  line-height: 1.92;
-  letter-spacing: 0.022em;
-  color: color-mix(in srgb, var(--text-main) 93%, transparent);
+  font-size: 0.91rem;
+  line-height: 1.96;
+  letter-spacing: 0.025em;
+  color: color-mix(in srgb, var(--text-main) 94%, transparent);
+  hanging-punctuation: first allow-end last;
 }
 .editorial-prose > p + p {
-  margin-top: 0.82rem;
+  margin-top: 0.9rem;
+}
+.editorial-lead {
+  font-family: var(--font-serif), "Noto Serif TC", "Songti TC", Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.88;
+  letter-spacing: 0.035em;
+  color: var(--text-main);
+}
+@media (hover: hover) {
+  .surface-card:hover {
+    border-color: color-mix(in srgb, var(--border-strong) 78%, var(--border-subtle));
+  }
 }
 
 .editorial-callout {
